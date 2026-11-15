@@ -1,0 +1,308 @@
+"""Behavioral tests for ``cli.service_routes`` through a real Typer app.
+
+Service operations become commands: the valid command renders its result,
+rejected input exits non-zero with the validation cause, an input-less
+operation runs without options, and ``--help`` never builds the service.
+
+Copyright (c) 2026 FLEXT Team. All rights reserved.
+SPDX-License-Identifier: MIT
+"""
+
+from __future__ import annotations
+
+from typing import override
+
+import pytest
+
+from flext_cli import cli
+from tests import c, h, m, p, r, s, t, tm, u
+
+
+@c.Tests.MARK.usefixtures("preserve_logging")
+class TestsFlextCliServiceRoutes:
+    """Behavioral contract of service-derived CLI routes."""
+
+    class Greeter(s[p.Tests.ServiceStatus]):
+        """Service whose public operations are the CLI.
+
+        The service extends the tests sibling hierarchy, not
+        ``FlextCliServiceBase``: ``cli.service_routes`` accepts any core
+        ``FlextService`` subclass, so this keeps the contract honest for
+        conforming services outside the CLI base.
+        """
+
+        greeting: str = "hello"
+        ready: int = 1
+
+        def greet_default(self) -> p.Result[p.Tests.ServiceStatus]:
+            """Run the default service action.
+
+            Returns:
+                The resulting ``p.Result[p.Tests.ServiceStatus]``.
+
+            """
+            return self.report()
+
+        @h.handler(command=m.Tests.ServiceGreeting)
+        def greet_all(
+            self,
+            request: p.Tests.ServiceGreeting,
+        ) -> p.Result[str]:
+            """Greet someone by name.
+
+            Returns:
+                The resulting ``p.Result[str]``.
+
+            """
+            return r[str].ok(
+                " ".join([f"{self.greeting} {request.name}"] * request.times)
+            )
+
+        def report(self) -> p.Result[p.Tests.ServiceStatus]:
+            """Report the service status.
+
+            Returns:
+                The resulting ``p.Result[p.Tests.ServiceStatus]``.
+
+            """
+            return r[p.Tests.ServiceStatus].ok(
+                m.Tests.ServiceStatus(ready=self.ready),
+            )
+
+    class AlternateGreeter(Greeter):
+        """A provider cannot replace the function selected by the route catalog."""
+
+        @override
+        def greet_all(self, request: p.Tests.ServiceGreeting) -> p.Result[str]:
+            """Expose a different implementation under the same method name.
+
+            Returns:
+                The resulting ``p.Result[str]``.
+
+            """
+            return r[str].ok(f"replacement {request.name}")
+
+    @staticmethod
+    def _app(
+        provide: t.Cli.NullaryOperation[p.Service[p.Tests.ServiceStatus]],
+    ) -> p.Cli.Application:
+        app = cli.create_app_with_common_params(name="greeter", help_text="Greeter")
+        cli.register_result_routes(
+            app,
+            cli.service_routes(TestsFlextCliServiceRoutes.Greeter, provide=provide),
+        )
+        return app
+
+    @staticmethod
+    def _unconfigured() -> p.Service[p.Tests.ServiceStatus]:
+        msg = "adapter environment is not configured"
+        raise RuntimeError(msg)
+
+    def test_valid_command_renders_result_value(self) -> None:
+        """A valid invocation exits zero and renders the operation value."""
+        app = self._app(self.Greeter)
+
+        outcome = tm.ok(
+            cli.invoke_app(app, args=["greet-all", "--name", "ana", "--times", "2"]),
+        )
+
+        tm.ok(u.Cli.process_succeeded(outcome.outcome))
+        tm.that(outcome.stdout, has="hello ana hello ana")
+
+    @pytest.mark.parametrize(
+        "provider_available",
+        [
+            u.Tests.param(True, id="configured-provider"),
+            u.Tests.param(False, id="unavailable-provider-never-constructed"),
+        ],
+    )
+    def test_invalid_input_exits_with_usage_code_naming_the_option(
+        self, *, provider_available: bool
+    ) -> None:
+        """Reject invalid input as a usage error before constructing a provider."""
+        app = self._app(self.Greeter if provider_available else self._unconfigured)
+
+        outcome = tm.ok(
+            cli.invoke_app(
+                app,
+                args=[
+                    "greet-all",
+                    "--name",
+                    "ana",
+                    "--times",
+                    c.ParserBooleanToken.ZERO,
+                ],
+            ),
+        )
+
+        tm.fail(u.Cli.process_succeeded(outcome.outcome))
+        tm.that(outcome.stdout, eq="")
+        tm.that(outcome.outcome.raw_return_code, eq=c.Cli.EXIT_CODE_USAGE)
+        tm.that(outcome.stderr, has=["--times", "greater than or equal to 1"])
+        tm.that(outcome.stderr, lacks="Traceback")
+
+    def test_input_less_operation_renders_json(self) -> None:
+        """An operation without a request model runs with no options."""
+        app = self._app(self.Greeter)
+
+        outcome = tm.ok(cli.invoke_app(app, args=["report"]))
+
+        tm.ok(u.Cli.process_succeeded(outcome.outcome))
+        tm.that(outcome.stdout, has='{"ready":1}')
+
+    def test_execution_uses_catalogued_function_identity(self) -> None:
+        """The provider supplies self, not a late replacement for the operation."""
+        app = self._app(self.AlternateGreeter)
+        outcome = tm.ok(cli.invoke_app(app, args=["greet-all", "--name", "ana"]))
+        tm.ok(u.Cli.process_succeeded(outcome.outcome))
+        tm.that(outcome.stdout, has="hello ana")
+        tm.ok("replacement" not in outcome.stdout)
+
+    def test_inherited_family_uses_the_shared_operation_contract(self) -> None:
+        """Family selection and CLI naming preserve the elected MRO callable."""
+        app = cli.create_app_with_common_params(name="greeter", help_text="Greeter")
+        cli.register_result_routes(
+            app,
+            cli.service_routes(
+                self.AlternateGreeter,
+                provide=self.AlternateGreeter,
+                owner=self.Greeter,
+                operation_prefix="greet_",
+            ),
+        )
+
+        outcome = tm.ok(cli.invoke_app(app, args=["all", "--name", "ana"]))
+
+        tm.ok(u.Cli.process_succeeded(outcome.outcome))
+        expected = tm.ok(
+            self.AlternateGreeter().greet_all(m.Tests.ServiceGreeting(name="ana"))
+        )
+        tm.that(outcome.stdout, has=expected)
+
+    @staticmethod
+    def test_result_route_preserves_validated_request_and_receipt_identity() -> None:
+        """Only formatted text crosses the heterogeneous route boundary."""
+        request = m.Tests.ServiceGreeting(name="ana")
+        receipt = m.Tests.ServiceStatus(ready=1)
+        requests: list[p.Tests.ServiceGreeting] = []
+        receipts: list[p.Tests.ServiceStatus] = []
+
+        def execute(value: p.Tests.ServiceGreeting) -> p.Result[p.Tests.ServiceStatus]:
+            requests.append(value)
+            return r[p.Tests.ServiceStatus].ok(receipt)
+
+        def render(value: p.Tests.ServiceStatus) -> str:
+            receipts.append(value)
+            return f"ready={value.ready}"
+
+        route = cli.result_route(
+            metadata=m.Cli.CommandMetadata(
+                name="identity",
+                help_text="Retain the typed request and receipt.",
+            ),
+            model_cls=m.Tests.ServiceGreeting,
+            handler=execute,
+            success_formatter=render,
+        )
+        result = route.handler(request)
+
+        tm.that(tm.ok(result), eq=f"ready={receipt.ready}")
+        tm.ok(requests[0] is request)
+        tm.ok(receipts[0] is receipt)
+
+    @staticmethod
+    def test_result_route_retains_original_failure_metadata() -> None:
+        """A failed typed operation reaches the public failure boundary intact."""
+        request = m.Tests.ServiceGreeting(name="ana")
+        cause = ValueError("operation rejected the input")
+        failure = r[p.Tests.ServiceStatus].fail(
+            str(cause),
+            error_code="operation-rejected",
+            error_data={"name": request.name},
+            exception=cause,
+        )
+
+        def execute(_value: p.Tests.ServiceGreeting) -> p.Result[p.Tests.ServiceStatus]:
+            return failure
+
+        def render(_value: p.Tests.ServiceStatus) -> str:
+            message = "a failed operation must not format a receipt"
+            raise AssertionError(message)
+
+        route = cli.result_route(
+            metadata=m.Cli.CommandMetadata(
+                name="rejected",
+                help_text="Preserve the operation failure.",
+            ),
+            model_cls=m.Tests.ServiceGreeting,
+            handler=execute,
+            success_formatter=render,
+        )
+        result = route.handler(request)
+
+        tm.fail(result)
+        tm.that(result.error, eq=failure.error)
+        tm.that(result.error_code, eq=failure.error_code)
+        tm.that(result.error_data, eq=failure.error_data)
+        tm.ok(result.exception is cause)
+
+    @staticmethod
+    @pytest.mark.parametrize("origin", ["handler", "formatter"])
+    def test_result_route_leaves_native_exceptions_unchanged(origin: str) -> None:
+        """Neither execution nor output formatting normalizes the first cause."""
+        cause = ValueError(f"{origin} rejected execution")
+
+        def execute(_value: p.Tests.ServiceGreeting) -> p.Result[p.Tests.ServiceStatus]:
+            if origin == "handler":
+                raise cause
+            return r[p.Tests.ServiceStatus].ok(m.Tests.ServiceStatus(ready=1))
+
+        def render(_value: p.Tests.ServiceStatus) -> str:
+            raise cause
+
+        route = cli.result_route(
+            metadata=m.Cli.CommandMetadata(
+                name="native-error",
+                help_text="Leave the first exception unchanged.",
+            ),
+            model_cls=m.Tests.ServiceGreeting,
+            handler=execute,
+            success_formatter=render,
+        )
+
+        with u.Tests.raises(
+            ValueError, match=f"^{origin} rejected execution$"
+        ) as captured:
+            route.handler(m.Tests.ServiceGreeting(name="ana"))
+
+        tm.ok(captured.value is cause)
+
+    @pytest.mark.parametrize(
+        "args",
+        [["--help"], ["greet-all", "--help"], ["report", "--help"]],
+    )
+    def test_help_builds_no_adapter(self, args: list[str]) -> None:
+        """Help renders from the class; the unconfigured provider never runs."""
+        app = self._app(self._unconfigured)
+
+        outcome = tm.ok(cli.invoke_app(app, args=args))
+
+        tm.ok(u.Cli.process_succeeded(outcome.outcome))
+        tm.that(outcome.stdout, has="Usage")
+
+    def test_execution_reaches_the_provider(self) -> None:
+        """Executing a command builds the service through the provider."""
+        app = self._app(self._unconfigured)
+
+        with u.Tests.raises(RuntimeError, match="not configured"):
+            cli.execute_app(app, prog_name="greeter", args=["report"])
+
+    @staticmethod
+    def test_required_excluded_request_field_fails_at_build() -> None:
+        """A required field that no option can supply is a build-time defect."""
+
+        class Hidden(m.BaseModel):
+            token: str = m.Field(exclude=True)
+
+        with u.Tests.raises(TypeError, match="token"):
+            cli.model_command(Hidden, lambda _params: True)

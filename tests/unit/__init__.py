@@ -1,0 +1,34 @@
+# AUTO-GENERATED FILE — Regenerate with: make gen
+"""Tests.unit package.
+
+Copyright (c) 2026 FLEXT Team. All rights reserved.
+SPDX-License-Identifier: MIT
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from flext_core.lazy import install_lazy_exports
+
+if TYPE_CHECKING:
+    from tests.unit.test_config_document_ingress import (
+        TestsFlextCliConfigDocumentIngress,
+    )
+    from tests.unit.test_runtime_argv_verbatim import TestsFlextCliRuntimeArgvVerbatim
+
+
+__all__: tuple[str, ...] = (
+    "TestsFlextCliConfigDocumentIngress",
+    "TestsFlextCliRuntimeArgvVerbatim",
+)
+
+install_lazy_exports(
+    __name__,
+    globals(),
+    {
+        "TestsFlextCliConfigDocumentIngress": ".test_config_document_ingress",
+        "TestsFlextCliRuntimeArgvVerbatim": ".test_runtime_argv_verbatim",
+    },
+    public_exports=__all__,
+)

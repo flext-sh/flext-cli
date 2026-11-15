@@ -1,0 +1,85 @@
+"""Heavy ``u.Cli`` utility namespace materialized on demand.
+
+Copyright (c) 2026 FLEXT Team. All rights reserved.
+SPDX-License-Identifier: MIT
+"""
+
+from __future__ import annotations
+
+from typing import ClassVar
+
+from flext_cli import m, t
+from flext_cli._utilities import (
+    FlextCliUtilitiesAuth,
+    FlextCliUtilitiesCmd,
+    FlextCliUtilitiesCommands,
+    FlextCliUtilitiesConfig,
+    FlextCliUtilitiesConversion,
+    FlextCliUtilitiesDag,
+    FlextCliUtilitiesDocuments,
+    FlextCliUtilitiesEnv,
+    FlextCliUtilitiesFileChanges,
+    FlextCliUtilitiesFiles,
+    FlextCliUtilitiesFileTestHelpers,
+    FlextCliUtilitiesFormatters,
+    FlextCliUtilitiesFramework,
+    FlextCliUtilitiesJson,
+    FlextCliUtilitiesMarkdown,
+    FlextCliUtilitiesMatching,
+    FlextCliUtilitiesOutput,
+    FlextCliUtilitiesParams,
+    FlextCliUtilitiesPipeline,
+    FlextCliUtilitiesProcesses,
+    FlextCliUtilitiesPrompts,
+    FlextCliUtilitiesReport,
+    FlextCliUtilitiesRuntime,
+    FlextCliUtilitiesSettings,
+    FlextCliUtilitiesTables,
+    FlextCliUtilitiesTemplate,
+    FlextCliUtilitiesToml,
+    FlextCliUtilitiesValidation,
+    FlextCliUtilitiesXlsx,
+    FlextCliUtilitiesYaml,
+)
+from flext_cli._utilities.options_fields import FlextCliUtilitiesOptionsFields
+
+
+class FlextCliUtilitiesCli(
+    FlextCliUtilitiesAuth,
+    FlextCliUtilitiesCmd,
+    FlextCliUtilitiesCommands,
+    FlextCliUtilitiesConfig,
+    FlextCliUtilitiesConversion,
+    FlextCliUtilitiesDag,
+    FlextCliUtilitiesEnv,
+    FlextCliUtilitiesTemplate,
+    FlextCliUtilitiesFileTestHelpers,
+    FlextCliUtilitiesFileChanges,
+    FlextCliUtilitiesFiles,
+    FlextCliUtilitiesFormatters,
+    FlextCliUtilitiesFramework,
+    FlextCliUtilitiesJson,
+    FlextCliUtilitiesMarkdown,
+    FlextCliUtilitiesMatching,
+    FlextCliUtilitiesOptionsFields,
+    FlextCliUtilitiesOutput,
+    FlextCliUtilitiesParams,
+    FlextCliUtilitiesPipeline,
+    FlextCliUtilitiesPrompts,
+    FlextCliUtilitiesReport,
+    FlextCliUtilitiesProcesses,
+    FlextCliUtilitiesRuntime,
+    FlextCliUtilitiesSettings,
+    FlextCliUtilitiesTables,
+    FlextCliUtilitiesToml,
+    FlextCliUtilitiesValidation,
+    FlextCliUtilitiesXlsx,
+    FlextCliUtilitiesDocuments,
+    FlextCliUtilitiesYaml,
+):
+    """Compose utilities; DOCX and PPTX owners load here, XLSX on its operation."""
+
+    model_config: ClassVar[t.ConfigDict] = m.ConfigDict(ignored_types=(type,))
+
+
+__all__: tuple[str, ...] = ("FlextCliUtilitiesCli",)
