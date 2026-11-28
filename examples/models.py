@@ -1,4 +1,4 @@
-# AUTO-GENERATED FILE — Regenerate with: make gen
+# AUTO-GENERATED FILE — Regenerate with: make check
 """Pydantic models for flext-cli examples only.
 
 All example-domain models live here; examples MUST NOT define models inline.

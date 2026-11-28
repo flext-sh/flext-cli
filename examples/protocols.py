@@ -1,4 +1,4 @@
-# AUTO-GENERATED FILE — Regenerate with: make gen
+# AUTO-GENERATED FILE — Regenerate with: make check
 """FLEXT CLI example protocols.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.

@@ -246,11 +246,11 @@ make check # Complete validation: lint + type + test
 
 # Individual checks
 make check # Ruff linting + type checking (strict)
-make fix   # Auto-fix findings
+make check   # Auto-fix findings
 make test  # Test suite with coverage
 
 # Formatting
-make fmt # Auto-format with Ruff
+make check # Auto-format with Ruff
 ```
 
 ### Development Pattern (v0.12.0-dev)
@@ -394,7 +394,7 @@ settings = FlextCliSettings(profile="development", debug=True, output_format="ta
 
 ```bash
 make check # Complete validation: lint + type + test
-make fmt   # Auto-format code
+make check   # Auto-format code
 make test  # Run comprehensive test suite
 ```
 

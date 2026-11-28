@@ -499,7 +499,7 @@ make setup
 make setup # Complete development environment setup
 make check # All quality checks (lint + type + test)
 make test  # Run test suite
-make fmt   # Auto-format code
+make check   # Auto-format code
 make clean # Clean build artifacts
 ```
 
