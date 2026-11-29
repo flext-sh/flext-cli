@@ -6,4 +6,4 @@
       - name: make tests (blocking)
         id: project-tests
         if: ${{ !cancelled() && steps.approval-setup.outcome == 'success' }}
-        run: CI=Y make tests
+        run: make tests
