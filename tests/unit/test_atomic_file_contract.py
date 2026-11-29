@@ -57,10 +57,10 @@ class TestsFlextCliAtomicFileContract:
         )
 
     @staticmethod
-    def test_binary_snapshot_accepts_atomic_same_content_replacement(
+    def test_identical_replacement_preserves_only_read_only_observation(
         tmp_path: Path,
     ) -> None:
-        """A cooperating same-bytes atomic publication is not source drift."""
+        """An identical replacement changes destination identity."""
         path = tmp_path / "snapshot.bin"
         path.write_bytes(b"same")
         state = tm.ok(u.Cli.atomic_read_binary_file_state(path, required=True))
@@ -68,7 +68,11 @@ class TestsFlextCliAtomicFileContract:
         replacement.write_bytes(b"same")
         replacement.replace(path)
 
-        tm.ok(u.Cli.atomic_verify_binary_file_states((state,)))
+        tm.ok(u.Cli.atomic_verify_binary_file_states((), read_only_states=(state,)))
+        tm.fail(
+            u.Cli.atomic_verify_binary_file_states((state,)),
+            has="atomic source changed",
+        )
 
     @staticmethod
     @pytest.mark.parametrize("suffix", [".py", ".pyi"])
