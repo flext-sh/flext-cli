@@ -23,8 +23,9 @@ physical identity. Its `read_only_states` observations retain exact bytes,
 permissions, absence, device and parent identity, while allowing an identical
 regular file to be replaced with a new leaf inode. Symlinks, replaced parents,
 content or permission changes still fail. A path that is also a destination
-retains the strict destination contract; conflicting observations fail before
-publication.
+retains the strict destination contract. Replacing a destination invalidates
+its original witness even when the bytes are identical. Conflicting observations
+fail before publication.
 
 An authenticated read can fail before its final pathname or parent validation.
 That read failure remains the primary exception with its original traceback and
