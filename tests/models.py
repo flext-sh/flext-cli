@@ -1,4 +1,4 @@
-# AUTO-GENERATED FILE — Regenerate with: make gen
+# AUTO-GENERATED FILE — Regenerate with: make check
 """Declarative consumer models for flext-cli public contract tests.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
