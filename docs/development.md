@@ -499,7 +499,7 @@ make setup
 make setup # Complete development environment setup
 make check # All quality checks (lint + type + test)
 make test  # Run test suite
-make fmt   # Auto-format code
+make check   # Auto-format code
 make clean # Clean build artifacts
 ```
 
@@ -739,7 +739,7 @@ make test PROJECT=flext-cli
 make check PROJECT=flext-cli
 
 # Dependency versions (pinned in flext-infra/config/tooling.yaml)
-# Run from workspace root: make deps
+# Run from workspace root: make upg
 ```
 
 ---
