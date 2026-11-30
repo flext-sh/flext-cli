@@ -129,11 +129,6 @@ Run each required operation explicitly from the workspace root:
 ```bash
 make setup
 make check
-make check
-make mod
-make build
-# Exercise the selected public consumer before the final tests.
-make check
 make tests
 ```
 

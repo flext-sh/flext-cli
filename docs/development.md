@@ -739,7 +739,7 @@ make test PROJECT=flext-cli
 make check PROJECT=flext-cli
 
 # Dependency versions (pinned in flext-infra/config/tooling.yaml)
-# Run from workspace root: make deps
+# Run from workspace root: make upg
 ```
 
 ---
