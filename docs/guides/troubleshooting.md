@@ -44,14 +44,7 @@ After correcting the source, use only the applicable canonical verbs:
 
 ```bash
 make check
-make mod
-make check
-make check
-make check
-make check
-make check
 make tests
-make check
 ```
 
 Test diagnosis still runs through `make tests`, with the retained Testmon cache. Direct

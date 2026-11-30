@@ -40,14 +40,7 @@ parallel command surface.
 
 ```bash
 make check
-make mod
-make check
-make check
-make check
-make check
-make check
 make tests
-make check
 ```
 
 The final generation pass proves the fixed point. Test execution remains inside

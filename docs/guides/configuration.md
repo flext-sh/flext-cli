@@ -215,10 +215,7 @@ Run configuration propagation and validation from the workspace root:
 
 ```bash
 make check
-make check
-make check
 make tests
-make check
 ```
 
 The second generation run must be a fixed point. Test validation retains the canonical

@@ -51,16 +51,8 @@ Run only from the workspace root:
 
 ```bash
 make setup
-make help
-make check
-make mod
-make check
-make check
-make check
-make check
 make check
 make tests
-make check
 ```
 
 The final generation run proves the fixed point. `make mod` owns structural
