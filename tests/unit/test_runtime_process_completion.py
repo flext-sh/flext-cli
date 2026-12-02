@@ -45,13 +45,40 @@ class TestsFlextCliRuntimeProcessCompletion:
         tm.that((tmp_path / "completion.log").read_text(), eq="complete\n")
 
     @staticmethod
+    def _cancelled_process_ids(process_info: Path) -> tuple[int, int, int]:
+        """Read the fixture PIDs and reclaim its group if cancellation left it alive.
+
+        Returns:
+            The fixture root PID, process group and descendant PID.
+
+        """
+        root_pid, group, child_pid = map(
+            int, process_info.read_text(encoding="utf-8").split()
+        )
+        tm.that(root_pid, eq=group)
+        tm.that(group, ne=os.getpgrp())
+        try:
+            os.killpg(group, 0)
+        except ProcessLookupError:
+            pass
+        else:
+            os.killpg(group, signal.SIGTERM)
+            os.waitpid(root_pid, 0)
+            pytest.fail("owned process boundary survived cancellation")
+        return root_pid, group, child_pid
+
+    @staticmethod
     @c.Tests.MARK.skipif(os.name == "nt", reason="Requires native POSIX user signals")
     @pytest.mark.parametrize("durable", [False, True])
+    @pytest.mark.parametrize("before_waiter", [False, True])
     def test_cancellation_reaps_owned_children_and_preserves_cleanup_notes(
-        tmp_path: Path, *, durable: bool
+        tmp_path: Path, *, durable: bool, before_waiter: bool
     ) -> None:
         """A real cancellation escapes unchanged after closing its owned boundary."""
         process_info = tmp_path / "cancelled-processes"
+        attachment_gate = tmp_path / "attachment-gate"
+        if before_waiter:
+            os.mkfifo(attachment_gate)
         child = "import os,signal;print(os.getpid(),flush=True);signal.pause()"
         parent = (
             "import os,pathlib,signal,subprocess,sys\n"
@@ -62,11 +89,22 @@ class TestsFlextCliRuntimeProcessCompletion:
             " pid=child.stdout.readline().decode().strip()\n"
             " pathlib.Path(sys.argv[1]).write_text("
             "f'{os.getpid()} {os.getpgrp()} {pid}')\n"
+            " if sys.argv[3]:\n"
+            "  with open(sys.argv[3],'rb',buffering=0) as gate: gate.read(1)\n"
             " os.kill(os.getppid(),signal.SIGUSR1)\n"
             " try: signal.pause()\n"
             " finally: child.wait()\n"
         )
-        command = (sys.executable, "-I", "-S", "-c", parent, str(process_info), child)
+        command = (
+            sys.executable,
+            "-I",
+            "-S",
+            "-c",
+            parent,
+            str(process_info),
+            child,
+            str(attachment_gate) if before_waiter else "",
+        )
         interrupted = pytest.fail.Exception("original process cancellation")
         interrupted.add_note("original caller note")
         cause = RuntimeError("original caller boundary")
@@ -74,13 +112,22 @@ class TestsFlextCliRuntimeProcessCompletion:
         def interrupt(_signal: int, _frame: FrameType | None) -> None:
             raise interrupted from cause
 
+        def release_child[T](frame: FrameType, event: str, _argument: T) -> None:
+            if event == "call" and frame.f_code.co_name == "_attach_process_streams":
+                with attachment_gate.open("wb", buffering=0) as gate:
+                    gate.write(b"1")
+                signal.pause()
+
         handlers = tuple(
             signal.getsignal(number)
             for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
         )
         threads = tuple(threading.enumerate())
         previous = signal.signal(signal.SIGUSR1, interrupt)
+        previous_profile = sys.getprofile()
         try:
+            if before_waiter:
+                sys.setprofile(release_child)
             with u.Tests.raises(
                 pytest.fail.Exception, match="original process"
             ) as raised:
@@ -88,7 +135,12 @@ class TestsFlextCliRuntimeProcessCompletion:
                     command
                 )
         finally:
+            sys.setprofile(previous_profile)
             signal.signal(signal.SIGUSR1, previous)
+
+        root_pid, group, child_pid = (
+            TestsFlextCliRuntimeProcessCompletion._cancelled_process_ids(process_info)
+        )
 
         tm.that(raised.value is interrupted, eq=True)
         tm.that(raised.value.__cause__ is cause, eq=True)
@@ -105,9 +157,6 @@ class TestsFlextCliRuntimeProcessCompletion:
             )
         else:
             tm.that(raised.value.__notes__, eq=["original caller note"])
-        root_pid, group, child_pid = map(int, process_info.read_text().split())
-        tm.that(root_pid, eq=group)
-        tm.that(group, ne=os.getpgrp())
         for pid in (root_pid, child_pid):
             with u.Tests.raises(ProcessLookupError):
                 os.kill(pid, 0)
@@ -122,3 +171,47 @@ class TestsFlextCliRuntimeProcessCompletion:
             eq=handlers,
         )
         gc.collect()
+
+    @staticmethod
+    @pytest.mark.parametrize(
+        "interrupted",
+        [
+            KeyboardInterrupt(),
+            SystemExit(47),
+            pytest.fail.Exception("cleanup cancelled"),
+        ],
+    )
+    def test_cleanup_interruption_escapes_after_operational_failure(
+        tmp_path: Path,
+        interrupted: BaseException,
+    ) -> None:
+        """A fresh interruption during cleanup must not become an ordinary result."""
+        handlers = tuple(
+            signal.getsignal(number) for number in u.Cli.process_forwarded_signals()
+        )
+
+        def interrupt_cleanup[T](frame: FrameType, event: str, _argument: T) -> None:
+            if (
+                event == "return"
+                and frame.f_code.co_name == "_restore_forwarding_handlers"
+            ):
+                raise interrupted
+
+        previous_profile = sys.getprofile()
+        try:
+            sys.setprofile(interrupt_cleanup)
+            with u.Tests.raises(type(interrupted)) as raised:
+                u.Cli.run_to_file(
+                    [sys.executable, "-I", "-S", "-c", "pass"],
+                    tmp_path,
+                )
+        finally:
+            sys.setprofile(previous_profile)
+
+        tm.that(raised.value is interrupted, eq=True)
+        tm.that(
+            tuple(
+                signal.getsignal(number) for number in u.Cli.process_forwarded_signals()
+            ),
+            eq=handlers,
+        )
