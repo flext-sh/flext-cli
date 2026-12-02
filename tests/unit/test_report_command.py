@@ -61,7 +61,7 @@ def test_parse_requires_the_report_fields(field: str) -> None:
     """Test parse requires the report fields."""
     data = payload()
     del data[field]
-    with pytest.raises(ValueError, match="must be"):
+    with pytest.raises(ValueError, match="Field required"):
         parse(data)
 
 
@@ -69,7 +69,7 @@ def test_parse_requires_each_item_verdict() -> None:
     """Test parse requires each item verdict."""
     data = payload()
     data["sections"] = [{"name": "runtime", "items": [{"item": "gc init"}]}]
-    with pytest.raises(ValueError, match="status must be"):
+    with pytest.raises(ValueError, match="Field required"):
         parse(data)
 
 
@@ -84,7 +84,7 @@ def test_parse_rejects_multiline_single_line_fields(field: str, value: str) -> N
     """Test parse rejects multiline single line fields."""
     data = payload()
     data[field] = value
-    with pytest.raises(ValueError, match="single line"):
+    with pytest.raises(ValueError, match="String should match pattern"):
         parse(data)
 
 
@@ -99,7 +99,7 @@ def test_parse_rejects_multiline_item_fields() -> None:
             ],
         },
     ]
-    with pytest.raises(ValueError, match="single line"):
+    with pytest.raises(ValueError, match="String should match pattern"):
         parse(data)
 
 

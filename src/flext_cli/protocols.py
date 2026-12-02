@@ -7,8 +7,6 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, TypeAlias
-
 from flext_core import FlextProtocols
 
 from flext_cli._protocols import (
@@ -29,6 +27,7 @@ from flext_cli._protocols import (
     FlextCliProtocolsPptxPresentation,
     FlextCliProtocolsProcess,
     FlextCliProtocolsProcessRuntime,
+    FlextCliProtocolsReport,
     FlextCliProtocolsRules,
     FlextCliProtocolsTableRender,
     FlextCliProtocolsTemplate,
@@ -65,24 +64,9 @@ class FlextCliProtocols(FlextProtocols):
         FlextCliProtocolsTableRender,
         FlextCliProtocolsTemplate,
         FlextCliProtocolsXlsx,
+        FlextCliProtocolsReport,
     ):
         """Unified CLI protocol namespace."""
-
-        if TYPE_CHECKING:
-            ModelCommandHandler: TypeAlias = FlextCliProtocolsDomain.ModelCommandHandler
-            DeclarativeRuleType: TypeAlias = FlextCliProtocolsDomain.DeclarativeRuleType
-            DeclarativeFileRuleType: TypeAlias = (
-                FlextCliProtocolsDomain.DeclarativeFileRuleType
-            )
-            ProcessNativeQualificationReceipt: TypeAlias = (
-                FlextCliProtocolsProcess.ProcessNativeQualificationReceipt
-            )
-            ProcessNativeQualificationReport: TypeAlias = (
-                FlextCliProtocolsProcess.ProcessNativeQualificationReport
-            )
-            LocalDefinitionsOptions: TypeAlias = (
-                FlextCliProtocolsRules.LocalDefinitionsOptions
-            )
 
 
 p = FlextCliProtocols
