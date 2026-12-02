@@ -46,8 +46,15 @@ class TestsFlextCliRuntimeProcessCompletion:
 
     @staticmethod
     def _cancelled_process_ids(process_info: Path) -> tuple[int, int, int]:
-        """Read the fixture PIDs and reclaim its group if cancellation left it alive."""
-        root_pid, group, child_pid = map(int, process_info.read_text().split())
+        """Read the fixture PIDs and reclaim its group if cancellation left it alive.
+
+        Returns:
+            The fixture root PID, process group and descendant PID.
+
+        """
+        root_pid, group, child_pid = map(
+            int, process_info.read_text(encoding="utf-8").split()
+        )
         tm.that(root_pid, eq=group)
         tm.that(group, ne=os.getpgrp())
         try:
