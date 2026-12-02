@@ -1,23 +1,9 @@
 """Unified report rendering for flext-cli.
 
-A report is the one document every FLEXT tool can emit about a run: a title, a
-verdict, the sections of measured items and the evidence behind each. This
-module renders that document as Markdown or JSON from a JSON payload, so a
-report is data a caller owns rather than prose a caller hand-writes.
-
-The payload shape is small and validated on read:
-
-    {
-      "title": "…",
-      "status": "ok" | "warn" | "fail",
-      "summary": "…",
-      "sections": [
-        {"name": "…", "items": [
-          {"item": "…", "status": "ok" | "warn" | "fail" | "info",
-           "evidence": "…"}
-        ]}
-      ]
-    }
+A report is JSON data a caller owns: title, verdict, sections of measured
+items and the evidence behind each. The payload is validated once into the
+Pydantic models (``m.Cli.Report*``), which own every field rule; the renderer
+reuses those objects and never re-checks a field.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -27,119 +13,24 @@ from __future__ import annotations
 
 import json
 import sys
-from dataclasses import dataclass
 from pathlib import Path
 
+from flext_cli import m
+
 _MARKERS = {"ok": "OK", "warn": "WARN", "fail": "FAIL", "info": "INFO"}
-_ITEM_VERDICTS = frozenset({"ok", "warn", "fail", "info"})
-_REPORT_VERDICTS = frozenset({"ok", "warn", "fail"})
 
 
-@dataclass(frozen=True, slots=True)
-class ReportItem:
-    """One measured item and the evidence behind it."""
-
-    item: str
-    status: str
-    evidence: str
-
-
-@dataclass(frozen=True, slots=True)
-class ReportSection:
-    """One named group of measured items."""
-
-    name: str
-    items: tuple[ReportItem, ...]
-
-
-@dataclass(frozen=True, slots=True)
-class Report:
-    """A validated report ready to render."""
-
-    title: str
-    status: str
-    summary: str
-    sections: tuple[ReportSection, ...]
-
-
-def _fail(message: str) -> ValueError:
-    return ValueError(f"report: {message}")
-
-
-def _object(value: object, field: str) -> dict[str, object]:
-    if not isinstance(value, dict):
-        msg = f"{field} must be a JSON object"
-        raise _fail(msg)
-    return value
-
-
-def _items(value: object, field: str) -> list[object]:
-    if not isinstance(value, list):
-        msg = f"{field} must be a list"
-        raise _fail(msg)
-    return value
-
-
-def _text(value: object, field: str, *, required: bool) -> str:
-    if value is None and not required:
-        return ""
-    if not isinstance(value, str) or (required and not value.strip()):
-        msg = f"{field} must be a non-empty string"
-        raise _fail(msg)
-    if "\n" in value or "\r" in value:
-        msg = f"{field} must be a single line"
-        raise _fail(msg)
-    return value.strip()
-
-
-def _verdict(value: object, field: str, allowed: frozenset[str]) -> str:
-    if not isinstance(value, str) or value.lower() not in allowed:
-        msg = f"{field} must be one of {sorted(allowed)}, got {value!r}"
-        raise _fail(msg)
-    return value.lower()
-
-
-def _item(value: object, field: str) -> ReportItem:
-    raw = _object(value, field)
-    return ReportItem(
-        item=_text(raw.get("item"), f"{field}.item", required=True),
-        status=_verdict(raw.get("status"), f"{field}.status", _ITEM_VERDICTS),
-        evidence=_text(raw.get("evidence"), f"{field}.evidence", required=False),
-    )
-
-
-def _section(value: object, field: str) -> ReportSection:
-    raw = _object(value, field)
-    entries = _items(raw.get("items", []), f"{field}.items")
-    return ReportSection(
-        name=_text(raw.get("name"), f"{field}.name", required=True),
-        items=tuple(
-            _item(entry, f"{field}.items[{index}]")
-            for index, entry in enumerate(entries)
-        ),
-    )
-
-
-def parse(payload: object) -> Report:
-    """Validate a report payload and return its typed form.
+def parse(payload: object) -> m.Cli.Report:
+    """Validate a report payload into its model.
 
     Returns:
-        The resulting ``Report``.
+        The resulting ``m.Cli.Report``.
 
     """
-    raw = _object(payload, "payload")
-    return Report(
-        title=_text(raw.get("title"), "title", required=True),
-        status=_verdict(raw.get("status"), "status", _REPORT_VERDICTS),
-        summary=_text(raw.get("summary"), "summary", required=False),
-        sections=tuple(
-            _section(entry, f"sections[{index}]")
-            for index, entry in enumerate(_items(raw.get("sections", []), "sections"))
-        ),
-    )
+    return m.Cli.Report.model_validate(payload)
 
 
-def render_markdown(report: Report) -> str:
+def render_markdown(report: m.Cli.Report) -> str:
     """Render a validated report as Markdown.
 
     Returns:
@@ -164,38 +55,16 @@ def render(payload: object, output_format: str) -> str:
         The resulting ``str``.
 
     Raises:
-        _fail: If unsupported format.
+        ValueError: If report.
 
     """
     report = parse(payload)
-    if output_format == "json":
-        return json.dumps(_as_payload(report), indent=2, ensure_ascii=False) + "\n"
     if output_format == "markdown":
         return render_markdown(report)
-    msg = f"unsupported format {output_format!r}; use markdown or json"
-    raise _fail(msg)
-
-
-def _as_payload(report: Report) -> dict[str, object]:
-    return {
-        "title": report.title,
-        "status": report.status,
-        "summary": report.summary,
-        "sections": [
-            {
-                "name": section.name,
-                "items": [
-                    {
-                        "item": item.item,
-                        "status": item.status,
-                        "evidence": item.evidence,
-                    }
-                    for item in section.items
-                ],
-            }
-            for section in report.sections
-        ],
-    }
+    if output_format == "json":
+        return report.model_dump_json(indent=2) + "\n"
+    msg = f"report: unsupported format {output_format!r}; use markdown or json"
+    raise ValueError(msg)
 
 
 def _load_payload(input_path: str) -> object:
