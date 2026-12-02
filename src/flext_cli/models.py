@@ -7,8 +7,6 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, TypeAlias
-
 from flext_core import FlextModels
 
 from flext_cli._models import (
@@ -25,6 +23,7 @@ from flext_cli._models import (
     FlextCliModelsPptx,
     FlextCliModelsProcess,
     FlextCliModelsProcessRuntime,
+    FlextCliModelsReport,
     FlextCliModelsRules,
     FlextCliModelsTableRender,
     FlextCliModelsTemplate,
@@ -53,19 +52,9 @@ class FlextCliModels(FlextModels):
         FlextCliModelsTableRender,
         FlextCliModelsTemplate,
         FlextCliModelsXlsx,
+        FlextCliModelsReport,
     ):
         """CLI project namespace."""
-
-        if TYPE_CHECKING:
-            ProcessNativeQualificationReceipt: TypeAlias = (
-                FlextCliModelsProcess.ProcessNativeQualificationReceipt
-            )
-            ProcessNativeQualificationReport: TypeAlias = (
-                FlextCliModelsProcess.ProcessNativeQualificationReport
-            )
-            LocalDefinitionsOptions: TypeAlias = (
-                FlextCliModelsRules.LocalDefinitionsOptions
-            )
 
 
 m = FlextCliModels
