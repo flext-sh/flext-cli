@@ -26,7 +26,7 @@
   `FlextCliModels`, `FlextCliProtocols`, `FlextCliServiceBase`, `FlextCliSettings`,
   `FlextCliTypes`, `FlextCliUtilities`, `FlextCliUtilitiesCli` (+5 more)
 - Exported module shortcuts: *none*
-- Generated module pages: `8`
+- Generated module pages: `9`
 
 ## Next Pages
 
