@@ -1,0 +1,13 @@
+{
+  "enabledPlugins": {
+    "flext@flext": true
+  },
+  "extraKnownMarketplaces": {
+    "flext": {
+      "source": {
+        "path": "..",
+        "source": "directory"
+      }
+    }
+  }
+}
