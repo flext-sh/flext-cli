@@ -45,6 +45,22 @@ class TestsFlextCliRuntimeProcessCompletion:
         tm.that((tmp_path / "completion.log").read_text(), eq="complete\n")
 
     @staticmethod
+    def _cancelled_process_ids(process_info: Path) -> tuple[int, int, int]:
+        """Read the fixture PIDs and reclaim its group if cancellation left it alive."""
+        root_pid, group, child_pid = map(int, process_info.read_text().split())
+        tm.that(root_pid, eq=group)
+        tm.that(group, ne=os.getpgrp())
+        try:
+            os.killpg(group, 0)
+        except ProcessLookupError:
+            pass
+        else:
+            os.killpg(group, signal.SIGTERM)
+            os.waitpid(root_pid, 0)
+            pytest.fail("owned process boundary survived cancellation")
+        return root_pid, group, child_pid
+
+    @staticmethod
     @c.Tests.MARK.skipif(os.name == "nt", reason="Requires native POSIX user signals")
     @pytest.mark.parametrize("durable", [False, True])
     @pytest.mark.parametrize("before_waiter", [False, True])
@@ -115,17 +131,9 @@ class TestsFlextCliRuntimeProcessCompletion:
             sys.setprofile(previous_profile)
             signal.signal(signal.SIGUSR1, previous)
 
-        root_pid, group, child_pid = map(int, process_info.read_text().split())
-        tm.that(root_pid, eq=group)
-        tm.that(group, ne=os.getpgrp())
-        try:
-            os.killpg(group, 0)
-        except ProcessLookupError:
-            pass
-        else:
-            os.killpg(group, signal.SIGTERM)
-            os.waitpid(root_pid, 0)
-            pytest.fail("owned process boundary survived cancellation")
+        root_pid, group, child_pid = (
+            TestsFlextCliRuntimeProcessCompletion._cancelled_process_ids(process_info)
+        )
 
         tm.that(raised.value is interrupted, eq=True)
         tm.that(raised.value.__cause__ is cause, eq=True)
