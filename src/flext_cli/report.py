@@ -86,6 +86,9 @@ def _text(value: object, field: str, *, required: bool) -> str:
     if not isinstance(value, str) or (required and not value.strip()):
         msg = f"{field} must be a non-empty string"
         raise _fail(msg)
+    if "\n" in value or "\r" in value:
+        msg = f"{field} must be a single line"
+        raise _fail(msg)
     return value.strip()
 
 
@@ -100,7 +103,7 @@ def _item(value: object, field: str) -> ReportItem:
     raw = _object(value, field)
     return ReportItem(
         item=_text(raw.get("item"), f"{field}.item", required=True),
-        status=_verdict(raw.get("status", "info"), f"{field}.status", _ITEM_VERDICTS),
+        status=_verdict(raw.get("status"), f"{field}.status", _ITEM_VERDICTS),
         evidence=_text(raw.get("evidence"), f"{field}.evidence", required=False),
     )
 
@@ -127,7 +130,7 @@ def parse(payload: object) -> Report:
     raw = _object(payload, "payload")
     return Report(
         title=_text(raw.get("title"), "title", required=True),
-        status=_verdict(raw.get("status", "ok"), "status", _REPORT_VERDICTS),
+        status=_verdict(raw.get("status"), "status", _REPORT_VERDICTS),
         summary=_text(raw.get("summary"), "summary", required=False),
         sections=tuple(
             _section(entry, f"sections[{index}]")
@@ -195,28 +198,42 @@ def _as_payload(report: Report) -> dict[str, object]:
     }
 
 
-def report_command(
-    input_path: str = "-",
-    output_format: str = "markdown",
-    output_path: str = "-",
-) -> bool:
-    """Render a unified report from a JSON file (``-`` reads stdin).
+def _load_payload(input_path: str) -> object:
+    if input_path == "-":
+        return json.loads(sys.stdin.read())
+    return json.loads(Path(input_path).read_text(encoding="utf-8"))
 
-    Returns:
-        The resulting ``bool``.
 
-    """
-    try:
-        if input_path == "-":
-            raw = sys.stdin.read()
-        else:
-            raw = Path(input_path).read_text(encoding="utf-8")
-        text = render(json.loads(raw), output_format)
-    except (OSError, json.JSONDecodeError, ValueError) as exc:
-        sys.stderr.write(f"{exc}\n")
-        return False
+def _emit(text: str, output_path: str) -> None:
     if output_path == "-":
         sys.stdout.write(text)
     else:
         Path(output_path).write_text(text, encoding="utf-8")
-    return True
+
+
+def report_command(
+    input_path: str = "-",
+    output_format: str = "markdown",
+    output_path: str = "-",
+) -> int:
+    """Render a unified report from a JSON file (``-`` reads stdin).
+
+    Returns:
+        0 on success, 1 on any validation, read or write failure, so a failed
+        report is a failed command rather than an empty success.
+
+    """
+    try:
+        text = render(_load_payload(input_path), output_format)
+    except json.JSONDecodeError as exc:
+        sys.stderr.write(f"report: invalid JSON: {exc}\n")
+        return 1
+    except (OSError, ValueError) as exc:
+        sys.stderr.write(f"{exc}\n")
+        return 1
+    try:
+        _emit(text, output_path)
+    except OSError as exc:
+        sys.stderr.write(f"{exc}\n")
+        return 1
+    return 0
