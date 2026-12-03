@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tests import m, p, tm, u
+from tests import FlextCliSettings, c, m, p, tm, u
 
 
 class TestsFlextCliFileChanges:
@@ -24,24 +24,30 @@ class TestsFlextCliFileChanges:
         )
 
     @staticmethod
-    def test_create_replace_skip_and_delete(tmp_path: Path) -> None:
-        """Changed files are published, unchanged ones skipped, deletes applied."""
-        lock = tmp_path / ".lock"
-        target = tmp_path / "nested" / "file.txt"
-        change = TestsFlextCliFileChanges._change
-        tm.that(
-            tm.ok(u.Cli.publish_file_changes([change(target, b"one")], lock_path=lock)),
-            eq=(target,),
-        )
-        tm.that(target.read_bytes(), eq=b"one")
-        tm.ok(u.Cli.publish_file_changes([change(target, b"two")], lock_path=lock))
-        tm.that(target.read_bytes(), eq=b"two")
-        tm.that(
-            tm.ok(u.Cli.publish_file_changes([change(target, b"two")], lock_path=lock)),
-            eq=(),
-        )
-        tm.ok(u.Cli.publish_file_changes([change(target, None)], lock_path=lock))
-        tm.that(target.exists(), eq=False)
+    @c.Tests.MARK.parametrize("durable", [True, False])
+    def test_create_replace_skip_and_delete(tmp_path: Path, *, durable: bool) -> None:
+        """Both declared durabilities publish, skip and delete the same bytes."""
+        FlextCliSettings.update_global(cli_publish_durable=durable)
+        try:
+            lock = tmp_path / ".lock"
+            target = tmp_path / "nested" / "file.txt"
+            change = TestsFlextCliFileChanges._change
+            publish = u.Cli.publish_file_changes
+            tm.that(
+                tm.ok(publish([change(target, b"one")], lock_path=lock)),
+                eq=(target,),
+            )
+            tm.that(target.read_bytes(), eq=b"one")
+            tm.ok(publish([change(target, b"two")], lock_path=lock))
+            tm.that(target.read_bytes(), eq=b"two")
+            tm.that(
+                tm.ok(publish([change(target, b"two")], lock_path=lock)),
+                eq=(),
+            )
+            tm.ok(publish([change(target, None)], lock_path=lock))
+            tm.that(target.exists(), eq=False)
+        finally:
+            FlextCliSettings.reset_for_testing()
 
     @staticmethod
     def test_stale_observation_fails_before_any_effect(tmp_path: Path) -> None:
