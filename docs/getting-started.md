@@ -129,9 +129,8 @@ pip install flext-cli
 
 ### 🚀 Your First CLI Application
 
-```text
+```python
 from flext_cli import cli
-from flext_core import r, p
 
 # Initialize CLI (singleton pattern)
 
@@ -156,9 +155,8 @@ if confirm_result.success and confirm_result.unwrap():
 
 ### 📊 Working with Tables
 
-```text
+```python
 from flext_cli import cli
-
 
 # Create data
 users = [
@@ -179,9 +177,8 @@ Use `cli.read_json_model(path, model_type)` for a known domain contract: it vali
 JSON directly with the model's declared strictness, rather than coercing through an
 intermediate dictionary. Failed reads retain the native exception in their result.
 
-```text
+```python
 from flext_cli import cli
-
 
 # JSON operations
 data = {"setting": "value", "enabled": True}
@@ -204,9 +201,10 @@ if read_result.success:
 
 Chain operations with `r[T]`:
 
-```text
+```python
+from flext_core import p, r
+
 from flext_cli import cli
-from flext_core import r, p
 
 
 def validate_settings(settings: dict) -> p.Result[dict]:
@@ -218,12 +216,13 @@ def validate_settings(settings: dict) -> p.Result[dict]:
 
 def apply_defaults(settings: dict) -> dict:
     """Apply default values."""
-    return {**{"timeout": 30}, **settings}
+    return {"timeout": 30, **settings}
 
 
 # Chain operations
 result = (
-    cli.read_json_file("settings.json")
+    cli
+    .read_json_file("settings.json")
     .flat_map(validate_settings)  # Validate
     .map(apply_defaults)  # Transform
     .map(lambda cfg: cli.print(f"Final settings: {cfg}"))
@@ -255,14 +254,14 @@ make check # Auto-format with Ruff
 
 ### Development Pattern (v0.12.0-dev)
 
-```text
+```python
+from flext_core import p, r
+
 from flext_cli import cli
-from flext_core import r, p
 
 
 def my_cli_application() -> p.Result[bool]:
     """Application using v0.12.0-dev patterns."""
-
     # Direct access to all services
     cli.print("Starting...", style="cyan")
 
@@ -283,14 +282,12 @@ def my_cli_application() -> p.Result[bool]:
 
 ### Testing Your CLI Code
 
-```text
-import pytest
+```python
 from flext_cli import cli
 
 
-def test_my_cli_operation():
+def test_my_cli_operation() -> None:
     """Test using v0.12.0-dev patterns."""
-
     # Test file operations (direct access)
     result = cli.read_json_file("test_config.json")
 
@@ -350,27 +347,9 @@ This is kept for historical reference during the migration period.
 
 ### Working Development Pattern
 
-```text
+```python
 # This development pattern demonstrates working functionality
-from Flext_cli import FlextCliService, FlextCliAuth, FlextCliSettings
-from flext_core import FlextBus
-from flext_core import FlextSettings
-from flext_core import FlextConstants
-from flext_core import FlextContainer
-from flext_core import FlextContext
-from flext_core import d
-from flext_core import FlextDispatcher
-from flext_core import e
-from flext_core import h
-from flext_core import x
-from flext_core import FlextModels
-from flext_core import FlextProcessors
-from flext_core import p
-from flext_core import r, p
-from flext_core import u
-from flext_core import s
-from flext_core import t
-from flext_core import u
+from Flext_cli import FlextCliAuth, FlextCliService, FlextCliSettings
 
 # Service initialization and operation
 service = FlextCliService()
