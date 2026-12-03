@@ -281,15 +281,17 @@ src/flext_cli/
 **Always use direct access** (no wrapper methods):
 
 ```python
+from flext_cli import cli
+
 # ✅ CORRECT - Public facade (methods are MRO-injected via FlextCli)
 cli.print("Hello", style="green")
 cli.read_json_file("settings.json")
 cli.confirm("Continue?")
-
-# ❌ WRONG - Internal utility/service chains are not public APIs.
-# cli.file_tools.read_json_file("settings.json")  # NO sub-facade
-# cli.prompts.confirm("Continue?")           # NO sub-facade
 ```
+
+Internal utility and service chains such as `cli.file_tools.read_json_file(...)`
+or `cli.prompts.confirm(...)` are not public APIs; never reach through a
+sub-facade.
 
 Process launch data is declared once by
 `_models/process.py::FlextCliModelsProcess.ProcessOptions`. Construct it through
@@ -544,12 +546,10 @@ class ProjectCliService:
 
 
 assert "flext" in ProjectCliService.render_status("flext", "ok")
-
-
-# ❌ Avoid - Direct framework imports
-# import click  # Use flext-cli abstractions instead
-# import rich   # Use the cli facade instead
 ```
+
+Avoid importing `click` or `rich` directly; use the flext-cli abstractions and
+the `cli` facade instead.
 
 ---
 
@@ -648,10 +648,9 @@ from flext_core import p, r, s
 class DataCommands(s):
     """Data management commands."""
 
-    def handle_export(self, **kwargs) -> p.Result[bool]:
+    def handle_export(self, destination: str) -> p.Result[bool]:
         """Handle data export command."""
-        # Implementation
-        return r[bool].ok(value=True)
+        return r[bool].ok(value=bool(destination))
 ```
 
 1. Register with CLI:
