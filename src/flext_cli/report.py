@@ -15,7 +15,7 @@ import json
 import sys
 from pathlib import Path
 
-from flext_cli import m
+from flext_cli import m, r, u
 
 _MARKERS = {"ok": "OK", "warn": "WARN", "fail": "FAIL", "info": "INFO"}
 
@@ -39,7 +39,9 @@ def render_markdown(report: m.Cli.Report) -> str:
     """
     lines = [f"# {report.title}", "", f"Status: {_MARKERS[report.status]}"]
     if report.summary:
-        lines += ["", report.summary]
+        # A blockquote keeps a summary that starts with '#' or '-' a paragraph,
+        # not a heading or a list item that could forge a verdict marker.
+        lines += ["", f"> {report.summary}"]
     for section in report.sections:
         lines += ["", f"## {section.name}"]
         for item in section.items:
@@ -51,11 +53,16 @@ def render_markdown(report: m.Cli.Report) -> str:
 def render(payload: object, output_format: str) -> str:
     """Render one payload as ``markdown`` or ``json``.
 
+    Args:
+        payload: JSON-shaped report data.
+        output_format: ``markdown`` or ``json``.
+
     Returns:
-        The resulting ``str``.
+        The rendered text.
 
     Raises:
-        ValueError: If report.
+        ValueError: The payload fails validation, or ``output_format`` is not
+            ``markdown`` or ``json``.
 
     """
     report = parse(payload)
@@ -80,29 +87,32 @@ def _emit(text: str, output_path: str) -> None:
         Path(output_path).write_text(text, encoding="utf-8")
 
 
+def _abort(message: str) -> None:
+    """Route one command failure through the framework's single render."""
+    u.Cli.framework_exit_result(r[bool].fail(message))
+
+
 def report_command(
     input_path: str = "-",
     output_format: str = "markdown",
     output_path: str = "-",
-) -> int:
+) -> None:
     """Render a unified report from a JSON file (``-`` reads stdin).
 
-    Returns:
-        0 on success, 1 on any validation, read or write failure, so a failed
-        report is a failed command rather than an empty success.
+    Inside the CLI the framework renders a failure once and exits non-zero; a
+    direct invocation reports the failure through the framework result instead
+    of raising.
 
     """
     try:
         text = render(_load_payload(input_path), output_format)
     except json.JSONDecodeError as exc:
-        sys.stderr.write(f"report: invalid JSON: {exc}\n")
-        return 1
+        _abort(f"report: invalid JSON: {exc}")
+        return
     except (OSError, ValueError) as exc:
-        sys.stderr.write(f"{exc}\n")
-        return 1
+        _abort(str(exc))
+        return
     try:
         _emit(text, output_path)
     except OSError as exc:
-        sys.stderr.write(f"{exc}\n")
-        return 1
-    return 0
+        _abort(str(exc))
