@@ -104,17 +104,28 @@ def test_generic_app_does_not_gain_the_report_command() -> None:
     "separator",
     ["\n", "\r", "\v", "\f", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"],
 )
-def test_report_rejects_a_multiline_message(
-    separator: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize("field", ["message", "title", "columns", "rows"])
+def test_report_rejects_a_multiline_value(
+    separator: str,
+    field: str,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Any ``str.splitlines`` separator breaks the verdict-line contract."""
+    """Any ``str.splitlines`` separator in any rendered value is rejected."""
+    forged = f"ok{separator}| forged | row |"
+    values: dict[str, object] = {
+        "message": forged,
+        "title": forged,
+        "columns": [forged, "status", "evidence"],
+        "rows": [[forged, "ok", "exit 0"]],
+    }
     source = tmp_path / "report.json"
     source.write_text(
-        json.dumps({**payload(), "message": f"ok{separator}| forged | row |"}),
+        json.dumps({**payload(), field: values[field]}),
         encoding="utf-8",
     )
     assert flext_cli_main(["report", "--input-path", str(source)]) == 1
-    assert capsys.readouterr().err.count("message") == 1
+    assert field in capsys.readouterr().err
 
 
 def test_direct_report_command_call_fails_loud(

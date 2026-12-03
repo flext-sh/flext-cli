@@ -83,19 +83,27 @@ class FlextCliModelsBasePart07:
         """Validated generic data-report payload shared by every CLI domain."""
 
         columns: Annotated[
-            Sequence[str],
-            m.Field(description="Ordered report column labels"),
+            Sequence[Annotated[str, m.Field(pattern=c.Cli.SINGLE_LINE_PATTERN)]],
+            m.Field(description="Ordered report column labels, one line each"),
         ]
         rows: Annotated[
-            Sequence[Sequence[str]],
-            m.Field(description="Ordered report row values"),
+            Sequence[
+                Sequence[Annotated[str, m.Field(pattern=c.Cli.SINGLE_LINE_PATTERN)]]
+            ],
+            m.Field(description="Ordered report row values, one line each"),
         ]
-        title: Annotated[str, m.Field(description="Optional report title")] = ""
+        title: Annotated[
+            str,
+            m.Field(
+                description="Optional report title, one line",
+                pattern=c.Cli.SINGLE_LINE_PATTERN,
+            ),
+        ] = ""
         message: Annotated[
             str,
             m.Field(
                 description="Trailing verdict line emitted after the table",
-                pattern=r"^[^\n\x0b\x0c\r\x1c-\x1e\x85\u2028\u2029]*$",
+                pattern=c.Cli.SINGLE_LINE_PATTERN,
             ),
         ] = ""
         table_format: Annotated[
