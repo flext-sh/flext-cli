@@ -42,10 +42,14 @@ def render(payload: object) -> str:
         ValueError: If ``not rendered.success``.
 
     """
-    rendered = u.Cli.report_render(parse(payload))
+    request = parse(payload)
+    rendered = u.Cli.report_render(request)
     if not rendered.success:
         raise ValueError(r.require_error(rendered))
-    return rendered.value
+    text = rendered.value
+    if request.message:
+        text = f"{text}\n\n{request.message}"
+    return text
 
 
 def _abort(message: str) -> Never:
