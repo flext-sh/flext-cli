@@ -1,0 +1,124 @@
+"""Behavior tests for the unified report command.
+
+Copyright (c) 2026 FLEXT Team. All rights reserved.
+SPDX-License-Identifier: MIT
+"""
+
+from __future__ import annotations
+
+import io
+import json
+from pathlib import Path
+
+import pytest
+
+from flext_cli import api
+from flext_cli.cli import main as flext_cli_main
+from flext_cli.report import report_command
+
+
+def payload() -> dict[str, object]:
+    """Return one valid data-report payload."""
+    return {
+        "columns": ["item", "status", "evidence"],
+        "rows": [["gc init", "ok", "exit 0"]],
+        "title": "runtime",
+        "message": "1 item checked",
+    }
+
+
+def test_report_renders_the_canonical_table_and_message(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The command renders the table owner's output and its verdict line."""
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload())))
+    assert flext_cli_main(["report"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("runtime\n")
+    assert "item" in out
+    assert "status" in out
+    assert "gc init" in out
+    assert out.endswith("\n\n1 item checked\n")
+
+
+def test_report_accepts_an_empty_report(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An empty report renders deterministically."""
+    monkeypatch.setattr(
+        "sys.stdin", io.StringIO(json.dumps({"columns": [], "rows": []}))
+    )
+    assert flext_cli_main(["report"]) == 0
+    capsys.readouterr()
+
+
+def test_report_writes_the_output_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The rendered report is written to --output-path."""
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload())))
+    target = tmp_path / "report.txt"
+    assert flext_cli_main(["report", "--output-path", str(target)]) == 0
+    assert "gc init" in target.read_text(encoding="utf-8")
+
+
+def test_report_fails_loud_on_invalid_json(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Invalid JSON is one stderr message and exit 1."""
+    source = tmp_path / "report.json"
+    source.write_text("{", encoding="utf-8")
+    assert flext_cli_main(["report", "--input-path", str(source)]) == 1
+    assert capsys.readouterr().err.count("report: invalid JSON") == 1
+
+
+def test_report_fails_loud_on_an_invalid_payload(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A payload missing the required columns fails validation once."""
+    source = tmp_path / "report.json"
+    source.write_text(json.dumps({"rows": []}), encoding="utf-8")
+    assert flext_cli_main(["report", "--input-path", str(source)]) == 1
+    assert capsys.readouterr().err.count("columns") == 1
+
+
+def test_report_fails_loud_on_an_unwritable_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An unwritable output is one stderr message and exit 1."""
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload())))
+    unwritable = str(tmp_path / "missing" / "out.txt")
+    assert flext_cli_main(["report", "--output-path", unwritable]) == 1
+    assert capsys.readouterr().err.count("missing") == 1
+
+
+def test_generic_app_does_not_gain_the_report_command() -> None:
+    """A consumer app built by the generic helper has no report command."""
+    app = api.cli.create_app_with_common_params(name="consumer", help_text="consumer")
+    result = api.cli.execute_app(app, prog_name="consumer", args=["report"])
+    assert not result.success
+    assert "No such command 'report'" in (result.error or "")
+
+
+def test_report_rejects_a_multiline_message(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A message carrying a line separator breaks the verdict-line contract."""
+    source = tmp_path / "report.json"
+    source.write_text(
+        json.dumps({**payload(), "message": "ok\n| forged | row |"}), encoding="utf-8"
+    )
+    assert flext_cli_main(["report", "--input-path", str(source)]) == 1
+    assert capsys.readouterr().err.count("message") == 1
+
+
+def test_direct_report_command_call_fails_loud(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A direct call outside the CLI renders one failure and exits non-zero."""
+    source = tmp_path / "report.json"
+    source.write_text("{", encoding="utf-8")
+    with pytest.raises(SystemExit) as raised:
+        report_command(input_path=str(source))
+    assert raised.value.code == 1
+    assert capsys.readouterr().err.count("report: invalid JSON") == 1

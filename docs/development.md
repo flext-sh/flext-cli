@@ -39,7 +39,7 @@
   - [Commit Messages](#commit-messages)
 - [Extension Development](#extension-development)
   - [Adding New Commands](#adding-new-commands)
-  - [Custom Formatters](#custom-formatters)
+  - [Table Formatting](#table-formatting)
 - [Debug and Troubleshooting](#debug-and-troubleshooting)
   - [Atomic directory publication on macOS](#atomic-directory-publication-on-macos)
   - [Common Issues](#common-issues)
@@ -125,14 +125,17 @@ clients using that old signature must migrate and are not claimed compatible.
 
 **Example - FlextCliPrompts (Stateful Service)**:
 
-```text
-from flext_cli import m, p, s
+```python
+from typing import Self
+
+from flext_cli import p, s, t
+
 
 class FlextCliPromptsSupport(s[p.Cli.RuntimeStatus]):
     """Prompt runtime state plus injected input ports."""
 
-    state: p.Cli.PromptRuntimeState                # MANAGED STATE
-    input_reader: t.Cli.PromptTextReader           # INJECTED PORT
+    state: p.Cli.PromptRuntimeState  # MANAGED STATE
+    input_reader: t.Cli.PromptTextReader  # INJECTED PORT
 
     def configure(self, state: p.Cli.PromptRuntimeState) -> Self:
         """Replace prompt runtime state - modifies internal state."""
@@ -157,33 +160,33 @@ class FlextCliPromptsSupport(s[p.Cli.RuntimeStatus]):
 - ✅ Just utility functions grouped together
 - ✅ Pure **I/O operations** (read/write files)
 
-**Example - FlextCliFileTools (Simple Utility Class)**:
+**Example - a stateless class whose static methods delegate to the `cli` facade**:
 
-```text
-from flext_core import r, p
-import json
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-class FlextCliFileTools:
-    """Stateless file operations."""
+from flext_cli import cli, p, t
 
-    @staticmethod
-    def read_json_file(path: str) -> p.Result[dict]:
-        """Read JSON file - no state needed."""
-        try:
-            with open(path) as f:
-                return r[dict].ok(json.load(f))
-        except Exception as e:
-            return r[dict].fail(str(e))
+
+class ProjectSettingsFiles:
+    """Stateless settings I/O; no state, no initialization."""
 
     @staticmethod
-    def write_json_file(path: str, data: dict) -> p.Result[bool]:
-        """Write JSON file - no state needed."""
-        try:
-            with open(path, 'w') as f:
-                json.dump(data, f, indent=2)
-            return r[bool].ok(value=True)
-        except Exception as e:
-            return r[bool].fail(str(e))
+    def save(path: Path, data: t.JsonMapping) -> p.Result[bool]:
+        """Write the settings document."""
+        return cli.write_json_file(path, data)
+
+    @staticmethod
+    def load(path: Path) -> p.Result[t.JsonValue]:
+        """Read the settings document."""
+        return cli.read_json_file(path)
+
+
+with TemporaryDirectory() as folder:
+    target = Path(folder) / "settings.json"
+    assert ProjectSettingsFiles.save(target, {"name": "flext"}).success
+    assert ProjectSettingsFiles.load(target).value == {"name": "flext"}
 ```
 
 **Benefits**:
@@ -277,7 +280,7 @@ src/flext_cli/
 
 **Always use direct access** (no wrapper methods):
 
-```text
+```python
 # ✅ CORRECT - Public facade (methods are MRO-injected via FlextCli)
 cli.print("Hello", style="green")
 cli.read_json_file("settings.json")
@@ -402,22 +405,23 @@ tests/
 
 ### Testing Simple Classes
 
-```text
-import pytest
-from flext_cli import FlextCliFileTools
+```python
+from pathlib import Path
+
+from tests import tm
+
+from flext_cli import cli
 
 
-def test_read_json_file():
-    """Test static method on simple class."""
-    # Simple classes use static methods
-    result = FlextCliFileTools.read_json_file("test.json")
+def test_read_json_file(tmp_path: Path) -> None:
+    """Read JSON through the public facade; no instance setup is needed."""
+    target = tmp_path / "test.json"
+    tm.ok(cli.write_json_file(target, {"key": "value"}))
 
-    tm.ok(result.success)
-    data = result.unwrap()
-    assert isinstance(data, dict)
+    result = cli.read_json_file(target)
 
-
-# No initialization needed - static methods
+    tm.ok(result)
+    tm.that(result.value, eq={"key": "value"})
 ```
 
 ---
@@ -525,29 +529,26 @@ Follow these patterns when extending flext-cli:
 
 ### Code Organization
 
-```text
+```python
 # ✅ Correct - Use flext-cli patterns
 from flext_cli import cli
 
 
 class ProjectCliService:
-    """Project CLI service following FLEXT patterns."""
+    """Project CLI service delegating output to the public facade."""
 
-    def __init__(self):
-        self._cli_api = cli()
+    @staticmethod
+    def render_status(project: str, status: str) -> str:
+        """Render one status row through the canonical table engine."""
+        return cli.format_table([{"project": project, "status": status}]).value
 
-    def process_data(self, data: dict):
-        """Process CLI data."""
-        if not data:
-            return "Data cannot be empty"
 
-        # Business logic
-        return {"processed": True, "data": data}
+assert "flext" in ProjectCliService.render_status("flext", "ok")
 
 
 # ❌ Avoid - Direct framework imports
 # import click  # Use flext-cli abstractions instead
-# import rich   # Use FlextCliFormatters instead
+# import rich   # Use the cli facade instead
 ```
 
 ---
@@ -566,29 +567,23 @@ tests/
 
 ### Testing Patterns
 
-```text
-import pytest
+```python
+from tests import tm
+
 from flext_cli import cli
 
 
-def test_cli_api_operation():
-    """Test CLI API operations."""
-    api = cli()
-
-    result = api.process_command("test")
-
-    tm.not_none(result)
-    assert "test" in str(result)
+def test_registered_command_runs() -> None:
+    """A registered command succeeds through the application entry point."""
+    app = cli.create_app_with_common_params(name="project", help_text="Project CLI")
+    cli.register_command(app, name="ping", help_text="Ping", command=lambda: None)
+    tm.ok(cli.execute_app(app, prog_name="project", args=["ping"]))
 
 
-def test_error_handling():
-    """Test proper error handling."""
-    api = cli()
-
-    result = api.process_command("")  # Invalid input
-
-    # Test appropriate error handling
-    assert result or "error" in str(result)
+def test_unknown_command_fails() -> None:
+    """An unknown command is a failed result, never a silent success."""
+    app = cli.create_app_with_common_params(name="project", help_text="Project CLI")
+    tm.fail(cli.execute_app(app, prog_name="project", args=["missing"]))
 ```
 
 ### Test Commands
@@ -646,9 +641,9 @@ test: add integration tests for settings module
 
 1. Create command handler:
 
-```text
-from flext_core  import config, settings, c, e, d, h, p, r, s, t, u, x
-from flext_cli import cli
+```python
+from flext_core import p, r, s
+
 
 class DataCommands(s):
     """Data management commands."""
@@ -661,40 +656,45 @@ class DataCommands(s):
 
 1. Register with CLI:
 
-```text
-from flext_cli import FlextCliCommands
+```python
+from flext_cli import cli
 
-cli = FlextCliCommands()
-cli.register_command_group(
-    name="data",
-    commands={"export": data_handler.handle_export},
-    description="Data management",
-)
+
+def export_data() -> None:
+    """Export data."""
+
+
+app = cli.create_app_with_common_params(name="project", help_text="Project CLI")
+cli.register_command(app, name="export", help_text="Export data", command=export_data)
+assert cli.execute_app(app, prog_name="project", args=["export"]).success
 ```
 
-1. Add tests:
+1. Add tests through the public command entry point:
 
-```text
-def test_data_export_command():
-    """Test data export functionality."""
-    handler = DataCommands()
-    result = handler.handle_export(format="json")
-    tm.ok(result.success)
+```python
+from tests import tm
+
+from flext_cli import cli
+
+
+def test_data_export_command() -> None:
+    """The registered command runs through the application."""
+    app = cli.create_app_with_common_params(name="project", help_text="Project CLI")
+    cli.register_command(app, name="export", help_text="Export", command=lambda: None)
+    tm.ok(cli.execute_app(app, prog_name="project", args=["export"]))
 ```
 
-### Custom Formatters
+### Table Formatting
 
-```text
-from flext_cli import FlextCliFormatters
+Projects render tabular output through the public `cli` facade rather than
+subclassing internal formatter classes:
 
+```python
+from flext_cli import cli
 
-class ProjectFormatters(FlextCliFormatters):
-    """Project-specific output formatters."""
-
-    def format_project_data(self, data: dict) -> p.Result[str]:
-        """Format project-specific data."""
-        # Custom formatting logic
-        return r[str].ok("formatted_output")
+rendered = cli.format_table([{"project": "flext", "status": "ok"}])
+assert rendered.success
+assert "flext" in rendered.value
 ```
 
 ---

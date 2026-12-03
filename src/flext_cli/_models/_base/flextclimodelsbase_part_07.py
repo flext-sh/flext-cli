@@ -93,7 +93,10 @@ class FlextCliModelsBasePart07:
         title: Annotated[str, m.Field(description="Optional report title")] = ""
         message: Annotated[
             str,
-            m.Field(description="Trailing verdict line emitted after the table"),
+            m.Field(
+                description="Trailing verdict line emitted after the table",
+                pattern=r"^[^\r\n]*$",
+            ),
         ] = ""
         table_format: Annotated[
             c.Cli.TabularFormat,
