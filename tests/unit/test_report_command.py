@@ -100,13 +100,18 @@ def test_generic_app_does_not_gain_the_report_command() -> None:
     assert "No such command 'report'" in (result.error or "")
 
 
+@pytest.mark.parametrize(
+    "separator",
+    ["\n", "\r", "\v", "\f", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"],
+)
 def test_report_rejects_a_multiline_message(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    separator: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A message carrying a line separator breaks the verdict-line contract."""
+    """Any ``str.splitlines`` separator breaks the verdict-line contract."""
     source = tmp_path / "report.json"
     source.write_text(
-        json.dumps({**payload(), "message": "ok\n| forged | row |"}), encoding="utf-8"
+        json.dumps({**payload(), "message": f"ok{separator}| forged | row |"}),
+        encoding="utf-8",
     )
     assert flext_cli_main(["report", "--input-path", str(source)]) == 1
     assert capsys.readouterr().err.count("message") == 1

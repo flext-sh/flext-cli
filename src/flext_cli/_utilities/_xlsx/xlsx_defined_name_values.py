@@ -77,9 +77,9 @@ class FlextCliUtilitiesXlsxDefinedNameValues(
             m.Cli.XlsxDefinedNameValuesResult(
                 name=request.name,
                 cells=tuple(
-                m.Cli.XlsxDefinedNameCell.model_validate(item, from_attributes=True)
-                for item in cells
-            ),
+                    m.Cli.XlsxDefinedNameCell.model_validate(item, from_attributes=True)
+                    for item in cells
+                ),
             ),
         )
 

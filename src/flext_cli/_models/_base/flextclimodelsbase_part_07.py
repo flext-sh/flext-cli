@@ -95,7 +95,7 @@ class FlextCliModelsBasePart07:
             str,
             m.Field(
                 description="Trailing verdict line emitted after the table",
-                pattern=r"^[^\r\n]*$",
+                pattern=r"^[^\n\x0b\x0c\r\x1c-\x1e\x85\u2028\u2029]*$",
             ),
         ] = ""
         table_format: Annotated[
