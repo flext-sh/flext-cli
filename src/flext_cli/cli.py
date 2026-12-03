@@ -33,8 +33,7 @@ def main(args: Sequence[str] | None = None) -> int:
     api.cli.register_command(
         application,
         name="report",
-        help_text="Render a unified FLEXT report (JSON payload in, Markdown or JSON "
-        "out).",
+        help_text="Render a unified FLEXT data report (JSON payload in, table out).",
         command=report_command,
     )
     executed = api.cli.execute_app(
