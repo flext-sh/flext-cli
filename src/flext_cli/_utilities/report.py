@@ -22,6 +22,9 @@ class FlextCliUtilitiesReport:
     def report_render(request: p.Cli.DataReportRequest) -> p.Result[str]:
         """Render one data report as a deterministic plain-text table.
 
+        The title heads the report, the table follows and the single-line
+        verdict message closes it; the output ends with one newline.
+
         Returns:
             The resulting ``p.Result[str]``.
 
@@ -32,10 +35,14 @@ class FlextCliUtilitiesReport:
             show_header=request.show_header,
             table_format=c.Cli.TabularFormat(request.table_format),
         )
-        resultado = FlextCliUtilitiesTables.tables_render(tuple(request.rows), config)
-        if not request.message:
-            return resultado
-        return resultado.map(lambda texto: f"{texto}\n\n{request.message}")
+        return FlextCliUtilitiesTables.tables_render(tuple(request.rows), config).map(
+            lambda table: (
+                "\n\n".join(
+                    part for part in (request.title, table, request.message) if part
+                )
+                + "\n"
+            )
+        )
 
 
 __all__: list[str] = ["FlextCliUtilitiesReport"]

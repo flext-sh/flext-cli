@@ -33,10 +33,11 @@ def test_report_renders_the_canonical_table_and_message(
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload())))
     assert flext_cli_main(["report"]) == 0
     out = capsys.readouterr().out
+    assert out.startswith("runtime\n")
     assert "item" in out
     assert "status" in out
     assert "gc init" in out
-    assert "1 item checked" in out
+    assert out.endswith("\n\n1 item checked\n")
 
 
 def test_report_accepts_an_empty_report(
@@ -95,3 +96,16 @@ def test_generic_app_does_not_gain_the_report_command() -> None:
     app = api.cli.create_app_with_common_params(name="consumer", help_text="consumer")
     result = api.cli.execute_app(app, prog_name="consumer", args=["report"])
     assert not result.success
+    assert "No such command 'report'" in (result.error or "")
+
+
+def test_report_rejects_a_multiline_message(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A message carrying a line separator breaks the verdict-line contract."""
+    source = tmp_path / "report.json"
+    source.write_text(
+        json.dumps({**payload(), "message": "ok\n| forged | row |"}), encoding="utf-8"
+    )
+    assert flext_cli_main(["report", "--input-path", str(source)]) == 1
+    assert capsys.readouterr().err.count("message") == 1
