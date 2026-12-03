@@ -648,9 +648,11 @@ from flext_core import p, r, s
 class DataCommands(s):
     """Data management commands."""
 
-    def handle_export(self, destination: str) -> p.Result[bool]:
-        """Handle data export command."""
-        return r[bool].ok(value=bool(destination))
+    def validate_export(self, destination: str) -> p.Result[bool]:
+        """Reject an export request without a destination."""
+        if not destination:
+            return r[bool].fail("export destination is required")
+        return r[bool].ok(value=True)
 ```
 
 1. Register with CLI:
