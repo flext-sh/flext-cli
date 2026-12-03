@@ -125,14 +125,17 @@ clients using that old signature must migrate and are not claimed compatible.
 
 **Example - FlextCliPrompts (Stateful Service)**:
 
-```text
-from flext_cli import m, p, s
+```python
+from typing import Self
+
+from flext_cli import p, s, t
+
 
 class FlextCliPromptsSupport(s[p.Cli.RuntimeStatus]):
     """Prompt runtime state plus injected input ports."""
 
-    state: p.Cli.PromptRuntimeState                # MANAGED STATE
-    input_reader: t.Cli.PromptTextReader           # INJECTED PORT
+    state: p.Cli.PromptRuntimeState  # MANAGED STATE
+    input_reader: t.Cli.PromptTextReader  # INJECTED PORT
 
     def configure(self, state: p.Cli.PromptRuntimeState) -> Self:
         """Replace prompt runtime state - modifies internal state."""
@@ -159,9 +162,12 @@ class FlextCliPromptsSupport(s[p.Cli.RuntimeStatus]):
 
 **Example - FlextCliFileTools (Simple Utility Class)**:
 
-```text
-from flext_core import r, p
+```python
 import json
+import pathlib
+
+from flext_core import p, r
+
 
 class FlextCliFileTools:
     """Stateless file operations."""
@@ -170,7 +176,7 @@ class FlextCliFileTools:
     def read_json_file(path: str) -> p.Result[dict]:
         """Read JSON file - no state needed."""
         try:
-            with open(path) as f:
+            with pathlib.Path(path).open(encoding="utf-8") as f:
                 return r[dict].ok(json.load(f))
         except Exception as e:
             return r[dict].fail(str(e))
@@ -179,7 +185,7 @@ class FlextCliFileTools:
     def write_json_file(path: str, data: dict) -> p.Result[bool]:
         """Write JSON file - no state needed."""
         try:
-            with open(path, 'w') as f:
+            with pathlib.Path(path).open("w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
             return r[bool].ok(value=True)
         except Exception as e:
@@ -277,7 +283,7 @@ src/flext_cli/
 
 **Always use direct access** (no wrapper methods):
 
-```text
+```python
 # ✅ CORRECT - Public facade (methods are MRO-injected via FlextCli)
 cli.print("Hello", style="green")
 cli.read_json_file("settings.json")
@@ -402,12 +408,11 @@ tests/
 
 ### Testing Simple Classes
 
-```text
-import pytest
+```python
 from flext_cli import FlextCliFileTools
 
 
-def test_read_json_file():
+def test_read_json_file() -> None:
     """Test static method on simple class."""
     # Simple classes use static methods
     result = FlextCliFileTools.read_json_file("test.json")
@@ -525,7 +530,7 @@ Follow these patterns when extending flext-cli:
 
 ### Code Organization
 
-```text
+```python
 # ✅ Correct - Use flext-cli patterns
 from flext_cli import cli
 
@@ -533,7 +538,7 @@ from flext_cli import cli
 class ProjectCliService:
     """Project CLI service following FLEXT patterns."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._cli_api = cli()
 
     def process_data(self, data: dict):
@@ -566,12 +571,11 @@ tests/
 
 ### Testing Patterns
 
-```text
-import pytest
+```python
 from flext_cli import cli
 
 
-def test_cli_api_operation():
+def test_cli_api_operation() -> None:
     """Test CLI API operations."""
     api = cli()
 
@@ -581,7 +585,7 @@ def test_cli_api_operation():
     assert "test" in str(result)
 
 
-def test_error_handling():
+def test_error_handling() -> None:
     """Test proper error handling."""
     api = cli()
 
@@ -646,9 +650,9 @@ test: add integration tests for settings module
 
 1. Create command handler:
 
-```text
-from flext_core  import config, settings, c, e, d, h, p, r, s, t, u, x
-from flext_cli import cli
+```python
+from flext_core import p, r, s
+
 
 class DataCommands(s):
     """Data management commands."""
@@ -661,7 +665,7 @@ class DataCommands(s):
 
 1. Register with CLI:
 
-```text
+```python
 from flext_cli import FlextCliCommands
 
 cli = FlextCliCommands()
@@ -674,8 +678,8 @@ cli.register_command_group(
 
 1. Add tests:
 
-```text
-def test_data_export_command():
+```python
+def test_data_export_command() -> None:
     """Test data export functionality."""
     handler = DataCommands()
     result = handler.handle_export(format="json")
@@ -684,7 +688,7 @@ def test_data_export_command():
 
 ### Custom Formatters
 
-```text
+```python
 from flext_cli import FlextCliFormatters
 
 

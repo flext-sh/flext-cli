@@ -43,4 +43,7 @@ class TestsFlextCliDataReport:
             )
         )
         tm.that(rendered.success, truth=True)
-        tm.that(rendered.value.rstrip().endswith("0 falhas na auditoria contábil real"), truth=True)
+        verdict = rendered.value.rstrip().endswith(
+            "0 falhas na auditoria contábil real"
+        )
+        tm.that(verdict, truth=True)
