@@ -175,11 +175,13 @@ class FlextCliUtilitiesOptionsAnnotations:
             the type's name.
 
         """
-        if isinstance(annotation, type) and issubclass(annotation, Enum):
+        if not isinstance(annotation, type):
+            return str(annotation)
+        if issubclass(annotation, Enum):
             return "|".join(str(member.value) for member in annotation)
         if annotation is Path and not listed:
             return "path"
-        return annotation.__name__ if isinstance(annotation, type) else str(annotation)
+        return annotation.__name__
 
     @staticmethod
     def string_sequence(value: t.Cli.CliDefaultSource) -> bool:
