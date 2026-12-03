@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from flext_cli._protocols.pptx_presentation import FlextCliProtocolsPptxPresentation
     from flext_cli._protocols.process import FlextCliProtocolsProcess
     from flext_cli._protocols.process_runtime import FlextCliProtocolsProcessRuntime
+    from flext_cli._protocols.report import FlextCliProtocolsReport
     from flext_cli._protocols.rules import FlextCliProtocolsRules
     from flext_cli._protocols.table_render import FlextCliProtocolsTableRender
     from flext_cli._protocols.template import FlextCliProtocolsTemplate
@@ -66,6 +67,7 @@ __all__: tuple[str, ...] = (
     "FlextCliProtocolsPptxPresentation",
     "FlextCliProtocolsProcess",
     "FlextCliProtocolsProcessRuntime",
+    "FlextCliProtocolsReport",
     "FlextCliProtocolsRules",
     "FlextCliProtocolsTableRender",
     "FlextCliProtocolsTemplate",
@@ -100,6 +102,7 @@ install_lazy_exports(
         "FlextCliProtocolsPptxPresentation": ".pptx_presentation",
         "FlextCliProtocolsProcess": ".process",
         "FlextCliProtocolsProcessRuntime": ".process_runtime",
+        "FlextCliProtocolsReport": ".report",
         "FlextCliProtocolsRules": ".rules",
         "FlextCliProtocolsTableRender": ".table_render",
         "FlextCliProtocolsTemplate": ".template",
@@ -131,6 +134,7 @@ install_lazy_exports(
         "FlextCliProtocolsPptxPresentation",
         "FlextCliProtocolsProcess",
         "FlextCliProtocolsProcessRuntime",
+        "FlextCliProtocolsReport",
         "FlextCliProtocolsRules",
         "FlextCliProtocolsTableRender",
         "FlextCliProtocolsTemplate",

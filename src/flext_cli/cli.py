@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from flext_cli import api
+from flext_cli.report import report_command
 
 
 def main(args: Sequence[str] | None = None) -> int:
@@ -28,6 +29,13 @@ def main(args: Sequence[str] | None = None) -> int:
     application = api.cli.create_app_with_common_params(
         name="flext-cli",
         help_text="FLEXT developer CLI and SSOT for CLI-adjacent domains.",
+    )
+    api.cli.register_command(
+        application,
+        name="report",
+        help_text="Render a unified FLEXT report (JSON payload in, Markdown or JSON "
+        "out).",
+        command=report_command,
     )
     executed = api.cli.execute_app(
         application,

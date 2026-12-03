@@ -40,7 +40,7 @@ class FlextCliUtilitiesRuntimeProcessIsolation(
         request: p.Cli.RuntimeProcessRequest,
         state: p.Cli.RuntimeProcessState,
         command: tuple[str, ...],
-        timing: p.Cli.RuntimeProcessTiming,
+        timing: m.Cli.RuntimeProcessTiming,
     ) -> tuple[tuple[str, ...], Mapping[str, str] | None, tuple[int, ...]] | None:
         """Prepare explicit native confinement inside the existing lifecycle.
 
