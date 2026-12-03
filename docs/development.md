@@ -39,7 +39,7 @@
   - [Commit Messages](#commit-messages)
 - [Extension Development](#extension-development)
   - [Adding New Commands](#adding-new-commands)
-  - [Custom Formatters](#custom-formatters)
+  - [Table Formatting](#table-formatting)
 - [Debug and Troubleshooting](#debug-and-troubleshooting)
   - [Atomic directory publication on macOS](#atomic-directory-publication-on-macos)
   - [Common Issues](#common-issues)
@@ -160,21 +160,33 @@ class FlextCliPromptsSupport(s[p.Cli.RuntimeStatus]):
 - ✅ Just utility functions grouped together
 - ✅ Pure **I/O operations** (read/write files)
 
-**Example - stateless file operations through the public `cli` facade**:
+**Example - a stateless class whose static methods delegate to the `cli` facade**:
 
 ```python
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from flext_cli import cli
+from flext_cli import cli, p, t
+
+
+class ProjectSettingsFiles:
+    """Stateless settings I/O; no state, no initialization."""
+
+    @staticmethod
+    def save(path: Path, data: t.JsonMapping) -> p.Result[bool]:
+        """Write the settings document."""
+        return cli.write_json_file(path, data)
+
+    @staticmethod
+    def load(path: Path) -> p.Result[t.JsonValue]:
+        """Read the settings document."""
+        return cli.read_json_file(path)
+
 
 with TemporaryDirectory() as folder:
     target = Path(folder) / "settings.json"
-    written = cli.write_json_file(target, {"name": "flext"})
-    loaded = cli.read_json_file(target)
-
-assert written.success
-assert loaded.value == {"name": "flext"}
+    assert ProjectSettingsFiles.save(target, {"name": "flext"}).success
+    assert ProjectSettingsFiles.load(target).value == {"name": "flext"}
 ```
 
 **Benefits**:
@@ -523,18 +535,15 @@ from flext_cli import cli
 
 
 class ProjectCliService:
-    """Project CLI service following FLEXT patterns."""
+    """Project CLI service delegating output to the public facade."""
 
-    def __init__(self) -> None:
-        self._cli_api = cli()
+    @staticmethod
+    def render_status(project: str, status: str) -> str:
+        """Render one status row through the canonical table engine."""
+        return cli.format_table([{"project": project, "status": status}]).value
 
-    def process_data(self, data: dict):
-        """Process CLI data."""
-        if not data:
-            return "Data cannot be empty"
 
-        # Business logic
-        return {"processed": True, "data": data}
+assert "flext" in ProjectCliService.render_status("flext", "ok")
 
 
 # ❌ Avoid - Direct framework imports
@@ -559,27 +568,22 @@ tests/
 ### Testing Patterns
 
 ```python
+from tests import tm
+
 from flext_cli import cli
 
 
-def test_cli_api_operation() -> None:
-    """Test CLI API operations."""
-    api = cli()
-
-    result = api.process_command("test")
-
-    tm.not_none(result)
-    assert "test" in str(result)
+def test_registered_command_runs() -> None:
+    """A registered command succeeds through the application entry point."""
+    app = cli.create_app_with_common_params(name="project", help_text="Project CLI")
+    cli.register_command(app, name="ping", help_text="Ping", command=lambda: None)
+    tm.ok(cli.execute_app(app, prog_name="project", args=["ping"]))
 
 
-def test_error_handling() -> None:
-    """Test proper error handling."""
-    api = cli()
-
-    result = api.process_command("")  # Invalid input
-
-    # Test appropriate error handling
-    assert result or "error" in str(result)
+def test_unknown_command_fails() -> None:
+    """An unknown command is a failed result, never a silent success."""
+    app = cli.create_app_with_common_params(name="project", help_text="Project CLI")
+    tm.fail(cli.execute_app(app, prog_name="project", args=["missing"]))
 ```
 
 ### Test Commands
@@ -680,10 +684,10 @@ def test_data_export_command() -> None:
     tm.ok(cli.execute_app(app, prog_name="project", args=["export"]))
 ```
 
-### Custom Formatters
+### Table Formatting
 
-Projects format output through the public `cli` facade rather than subclassing
-internal formatter classes:
+Projects render tabular output through the public `cli` facade rather than
+subclassing internal formatter classes:
 
 ```python
 from flext_cli import cli

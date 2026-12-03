@@ -14,6 +14,7 @@ import pytest
 
 from flext_cli import api
 from flext_cli.cli import main as flext_cli_main
+from flext_cli.report import report_command
 
 
 def payload() -> dict[str, object]:
@@ -109,3 +110,15 @@ def test_report_rejects_a_multiline_message(
     )
     assert flext_cli_main(["report", "--input-path", str(source)]) == 1
     assert capsys.readouterr().err.count("message") == 1
+
+
+def test_direct_report_command_call_fails_loud(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A direct call outside the CLI renders one failure and exits non-zero."""
+    source = tmp_path / "report.json"
+    source.write_text("{", encoding="utf-8")
+    with pytest.raises(SystemExit) as raised:
+        report_command(input_path=str(source))
+    assert raised.value.code == 1
+    assert capsys.readouterr().err.count("report: invalid JSON") == 1
