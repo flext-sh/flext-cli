@@ -78,9 +78,16 @@ class FlextCliUtilitiesRuntimeProcessExecution(
             try:
                 cls._finalize_lifecycle(state, interrupted=interrupted)
             except BaseException as cleanup_exception:
-                if interrupted is None:
+                if interrupted is not None:
+                    primary_error = interrupted
+                elif (
+                    isinstance(cleanup_exception, Exception)
+                    and state.primary_error is not None
+                ):
+                    primary_error = state.primary_error
+                else:
                     raise
-                interrupted.add_note(
+                primary_error.add_note(
                     f"process cleanup failed: {cleanup_exception}; "
                     f"execution errors={state.failures}; "
                     f"cleanup errors={state.cleanup_errors}"
@@ -244,30 +251,35 @@ class FlextCliUtilitiesRuntimeProcessExecution(
         *,
         interrupted: BaseException | None = None,
     ) -> None:
-        if (
-            state.process is not None
-            and state.waiter is not None
-            and not state.cleanup_complete
-        ):
-            state.return_code = cls._reap_and_drain(
-                state.process,
-                state.waiter,
-                state,
+        try:
+            if state.process is not None and not state.cleanup_complete:
+                if state.waiter is None:
+                    for stream in (state.process.stdout, state.process.stderr):
+                        if stream is not None:
+                            state.stack.callback(stream.close)
+                    state.waiter = cls._start_root_waiter(state.process, state)
+                state.return_code = cls._reap_and_drain(
+                    state.process,
+                    state.waiter,
+                    state,
+                )
+        finally:
+            for stream in (state.durable_log, state.durable_stderr):
+                if stream is not None:
+                    state.cleanup_errors.extend(cls._flush_durable_log(stream))
+            close_error = cls._windows_job_close(state.job_handle)
+            if close_error is not None:
+                state.cleanup_errors.append(close_error)
+            state.cleanup_errors.extend(cls._close_process_resources(state.stack))
+            state.cleanup_errors.extend(
+                cls._restore_forwarding_handlers(state.restore_handlers),
             )
-        for stream in (state.durable_log, state.durable_stderr):
-            if stream is not None:
-                state.cleanup_errors.extend(cls._flush_durable_log(stream))
-        close_error = cls._windows_job_close(state.job_handle)
-        if close_error is not None:
-            state.cleanup_errors.append(close_error)
-        state.cleanup_errors.extend(cls._close_process_resources(state.stack))
-        state.cleanup_errors.extend(
-            cls._restore_forwarding_handlers(state.restore_handlers),
-        )
-        primary_error = interrupted if interrupted is not None else state.primary_error
-        if primary_error is not None:
-            for diagnostic in (*state.failures, *state.cleanup_errors):
-                primary_error.add_note(diagnostic)
+            primary_error = (
+                interrupted if interrupted is not None else state.primary_error
+            )
+            if primary_error is not None:
+                for diagnostic in (*state.failures, *state.cleanup_errors):
+                    primary_error.add_note(diagnostic)
 
 
 __all__: list[str] = ["FlextCliUtilitiesRuntimeProcessExecution"]

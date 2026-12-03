@@ -31,3 +31,20 @@ class TestsFlextCliDataReport:
         """An empty report renders deterministically without failing."""
         rendered = u.Cli.report_render(m.Cli.DataReportRequest(columns=(), rows=()))
         tm.that(rendered.success, truth=True)
+
+    @staticmethod
+    def test_report_render_appends_the_message_after_the_table() -> None:
+        """The declared message is the trailing verdict line of the report."""
+        rendered = u.Cli.report_render(
+            m.Cli.DataReportRequest(
+                columns=("item",),
+                rows=[["auditar-contabil"]],
+                message="0 falhas na auditoria contábil real",
+            )
+        )
+        tm.that(rendered.success, truth=True)
+        tm.that("auditar-contabil" in rendered.value, truth=True)
+        tm.that(
+            rendered.value.rstrip().endswith("0 falhas na auditoria contábil real"),
+            truth=True,
+        )

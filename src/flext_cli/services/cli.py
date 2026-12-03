@@ -12,6 +12,7 @@ from inspect import Signature
 from flext_core import FlextContainer
 
 from flext_cli import c, m, p, r, s, t, u
+from flext_cli.report import report_command
 from flext_cli.services import FlextCliCommonParams
 from flext_cli.services._cli import FlextCliCliPart06
 
@@ -86,6 +87,13 @@ class FlextCliCli(s[p.Cli.RuntimeStatus], FlextCliCliPart06):
             signature=Signature(parameters, return_annotation=bool),
         )
         u.Cli.framework_register_callback(app, global_callback)
+        u.Cli.framework_register_command(
+            app,
+            name="report",
+            help_text="Render a unified FLEXT report (JSON payload in, Markdown or "
+            "JSON out).",
+            command=report_command,
+        )
         return app
 
 
