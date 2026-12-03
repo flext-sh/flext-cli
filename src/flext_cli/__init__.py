@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from flext_cli.constants import FlextCliConstants, c
     from flext_cli.models import FlextCliModels, m
     from flext_cli.protocols import FlextCliProtocols, p
+    from flext_cli.report import parse, render, render_markdown, report_command
     from flext_cli.typings import FlextCliTypes, t
     from flext_cli.utilities import FlextCliUtilities, FlextCliUtilitiesCli, u
 
@@ -66,7 +67,11 @@ __all__: tuple[str, ...] = (
     "m",
     "main",
     "p",
+    "parse",
     "r",
+    "render",
+    "render_markdown",
+    "report_command",
     "s",
     "settings",
     "t",
@@ -105,7 +110,11 @@ install_lazy_exports(
         "m": ".models",
         "main": ".cli",
         "p": ".protocols",
+        "parse": ".report",
         "r": "flext_core",
+        "render": ".report",
+        "render_markdown": ".report",
+        "report_command": ".report",
         "s": ".base",
         "settings": "._settings",
         "t": ".typings",

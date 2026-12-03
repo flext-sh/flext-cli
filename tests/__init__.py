@@ -12,7 +12,16 @@ from typing import TYPE_CHECKING
 from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
-    from examples import cli, config, main, settings
+    from examples import (
+        cli,
+        config,
+        main,
+        parse,
+        render,
+        render_markdown,
+        report_command,
+        settings,
+    )
     from flext_core import d, e, h, r, x
     from flext_tests import td, tf, tk, tm
 
@@ -131,8 +140,12 @@ __all__: tuple[str, ...] = (
     "m",
     "main",
     "p",
+    "parse",
     "qn",
     "r",
+    "render",
+    "render_markdown",
+    "report_command",
     "s",
     "settings",
     "t",
@@ -205,8 +218,12 @@ install_lazy_exports(
         "m": ".models",
         "main": "examples",
         "p": ".protocols",
+        "parse": "examples",
         "qn": "flext_cli.vendor.docx",
         "r": "flext_core",
+        "render": "examples",
+        "render_markdown": "examples",
+        "report_command": "examples",
         "s": ".base",
         "settings": "examples",
         "t": ".typings",

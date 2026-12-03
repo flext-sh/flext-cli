@@ -24,7 +24,7 @@
 - Alias exports: `c`, `d`, `e`, `h`, `m`, `p`, `r`, `s`, `t`, `u`, `x`
 - Public symbol exports: `FlextCli`, `FlextCliConfig`, `FlextCliConstants`,
   `FlextCliModels`, `FlextCliProtocols`, `FlextCliServiceBase`, `FlextCliSettings`,
-  `FlextCliTypes`, `FlextCliUtilities`, `FlextCliUtilitiesCli` (+5 more)
+  `FlextCliTypes`, `FlextCliUtilities`, `FlextCliUtilitiesCli` (+9 more)
 - Exported module shortcuts: *none*
 - Generated module pages: `9`
 

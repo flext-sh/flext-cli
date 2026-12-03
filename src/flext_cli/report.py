@@ -15,7 +15,7 @@ import json
 import sys
 from pathlib import Path
 
-from flext_cli import m
+from flext_cli import m, p, r
 
 _MARKERS = {"ok": "OK", "warn": "WARN", "fail": "FAIL", "info": "INFO"}
 
@@ -55,7 +55,7 @@ def render(payload: object, output_format: str) -> str:
         The resulting ``str``.
 
     Raises:
-        ValueError: If report.
+        ValueError: If the payload is invalid or the format is unsupported.
 
     """
     report = parse(payload)
@@ -80,29 +80,28 @@ def _emit(text: str, output_path: str) -> None:
         Path(output_path).write_text(text, encoding="utf-8")
 
 
-def report_command(
-    input_path: str = "-",
-    output_format: str = "markdown",
-    output_path: str = "-",
-) -> int:
-    """Render a unified report from a JSON file (``-`` reads stdin).
+def report_command(request: m.Cli.ReportRequest) -> p.Result[str]:
+    """Render a unified report from a JSON payload.
 
     Returns:
-        0 on success, 1 on any validation, read or write failure, so a failed
-        report is a failed command rather than an empty success.
+        Success with no extra text (the report went to the requested output),
+        or the domain failure the CLI boundary renders once.
 
     """
     try:
-        text = render(_load_payload(input_path), output_format)
+        payload = _load_payload(request.input_path)
+        text = render(payload, request.output_format)
+        _emit(text, request.output_path)
     except json.JSONDecodeError as exc:
-        sys.stderr.write(f"report: invalid JSON: {exc}\n")
-        return 1
+        return r[str].fail(f"report: invalid JSON: {exc}", exception=exc)
     except (OSError, ValueError) as exc:
-        sys.stderr.write(f"{exc}\n")
-        return 1
-    try:
-        _emit(text, output_path)
-    except OSError as exc:
-        sys.stderr.write(f"{exc}\n")
-        return 1
-    return 0
+        return r[str].fail(str(exc), exception=exc)
+    return r[str].ok("")
+
+
+__all__: tuple[str, ...] = (
+    "parse",
+    "render",
+    "render_markdown",
+    "report_command",
+)
