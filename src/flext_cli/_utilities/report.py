@@ -32,7 +32,10 @@ class FlextCliUtilitiesReport:
             show_header=request.show_header,
             table_format=c.Cli.TabularFormat(request.table_format),
         )
-        return FlextCliUtilitiesTables.tables_render(tuple(request.rows), config)
+        resultado = FlextCliUtilitiesTables.tables_render(tuple(request.rows), config)
+        if not request.message:
+            return resultado
+        return resultado.map(lambda texto: f"{texto}\n\n{request.message}")
 
 
 __all__: list[str] = ["FlextCliUtilitiesReport"]
