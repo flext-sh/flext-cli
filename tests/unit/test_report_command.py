@@ -78,18 +78,42 @@ def test_parse_recovers_the_previous_input_normalization() -> None:
     """Veredito em maiúsculas desce; texto opcional nulo vira vazio."""
     report = parse(
         payload(
+            title=" run ",
             status=" WARN ",
             summary=None,
             name="  runtime  ",
+            item=" gc init ",
             item_status=" OK ",
             evidence=None,
         )
     )
+    assert report.title == "run"
     assert report.status == "warn"
     assert not report.summary
     assert report.sections[0].name == "runtime"
+    assert report.sections[0].items[0].item == "gc init"
     assert report.sections[0].items[0].status == "ok"
     assert not report.sections[0].items[0].evidence
+
+
+@pytest.mark.parametrize(
+    "separador",
+    ["\u2028", "\u2029", "\x85", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e"],
+)
+@pytest.mark.parametrize("field", ["title", "summary", "item", "name", "evidence"])
+def test_parse_rejects_every_unicode_separator(field: str, separador: str) -> None:
+    """Nenhum separador que ``splitlines`` reconhece pode dividir o documento."""
+    with pytest.raises(ValueError, match="String should match pattern"):
+        parse(payload(**{field: f"a{separador}b"}))
+
+
+@pytest.mark.parametrize("resumo", ["```", "~~~", "---", "***"])
+def test_parse_rejects_fenced_code_and_thematic_break_summary(
+    resumo: str,
+) -> None:
+    """Cerca de código e quebra temática também abrem bloco Markdown."""
+    with pytest.raises(ValueError, match="Markdown block marker"):
+        parse(payload(summary=resumo))
 
 
 @pytest.mark.parametrize("field", ["title", "status"])

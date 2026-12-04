@@ -15,13 +15,14 @@ import re
 from typing import Annotated, Literal
 
 from flext_core import m
-from pydantic import field_validator
 
 # separadores que ``str.splitlines`` reconhece e que quebrariam a tabela/lista
 _SEPARADORES = "\r\n\u2028\u2029\x85\x0b\x0c\x1c-\x1e"
 _UM_LINHA = rf"^[^{_SEPARADORES}]+$"
 _UM_LINHA_OPCIONAL = rf"^[^{_SEPARADORES}]*$"
-_BLOCO_MARKDOWN = re.compile(r"^\s*(#{1,6}\s|[-*+]\s|>\s|\d+[.)]\s)")
+_BLOCO_MARKDOWN = re.compile(
+    r"^\s*(#{1,6}\s|[-*+]\s|>\s|\d+[.)]\s|```|~~~|[-*_]{3,}\s*$)"
+)
 
 
 class FlextCliModelsReport:
@@ -40,7 +41,7 @@ class FlextCliModelsReport:
             m.Field(pattern=_UM_LINHA_OPCIONAL, description="Evidence, one line."),
         ] = ""
 
-        @field_validator("status", mode="before")
+        @m.field_validator("status", mode="before")
         @classmethod
         def _status_minusculo(cls, valor: object) -> object:
             """Aceita o veredito em maiúsculas, como o parser anterior.
@@ -51,7 +52,7 @@ class FlextCliModelsReport:
             """
             return valor.strip().lower() if isinstance(valor, str) else valor
 
-        @field_validator("item", mode="before")
+        @m.field_validator("item", mode="before")
         @classmethod
         def _item_nao_vazio(cls, valor: object) -> object:
             """Texto obrigatório não pode ser só espaço.
@@ -63,12 +64,15 @@ class FlextCliModelsReport:
                 ValueError: If item must not be blank.
 
             """
-            if isinstance(valor, str) and not valor.strip():
-                msg = "item must not be blank"
-                raise ValueError(msg)
+            if isinstance(valor, str):
+                limpo = valor.strip()
+                if not limpo:
+                    msg = "item must not be blank"
+                    raise ValueError(msg)
+                return limpo
             return valor
 
-        @field_validator("evidence", mode="before")
+        @m.field_validator("evidence", mode="before")
         @classmethod
         def _evidence_nula_vira_vazio(cls, valor: object) -> object:
             """``null`` opcional vira string vazia, como antes.
@@ -92,7 +96,7 @@ class FlextCliModelsReport:
             description="Measured items.",
         )
 
-        @field_validator("name", mode="before")
+        @m.field_validator("name", mode="before")
         @classmethod
         def _name_nao_vazio(cls, valor: object) -> object:
             """Nome obrigatório não pode ser só espaço.
@@ -104,9 +108,12 @@ class FlextCliModelsReport:
                 ValueError: If name must not be blank.
 
             """
-            if isinstance(valor, str) and not valor.strip():
-                msg = "name must not be blank"
-                raise ValueError(msg)
+            if isinstance(valor, str):
+                limpo = valor.strip()
+                if not limpo:
+                    msg = "name must not be blank"
+                    raise ValueError(msg)
+                return limpo
             return valor
 
     class ReportRequest(m.FrozenModel):
@@ -142,7 +149,7 @@ class FlextCliModelsReport:
             description="Measured sections.",
         )
 
-        @field_validator("status", mode="before")
+        @m.field_validator("status", mode="before")
         @classmethod
         def _status_minusculo(cls, valor: object) -> object:
             """Aceita o veredito em maiúsculas, como o parser anterior.
@@ -153,7 +160,7 @@ class FlextCliModelsReport:
             """
             return valor.strip().lower() if isinstance(valor, str) else valor
 
-        @field_validator("title", mode="before")
+        @m.field_validator("title", mode="before")
         @classmethod
         def _title_nao_vazio(cls, valor: object) -> object:
             """Título obrigatório não pode ser só espaço.
@@ -165,12 +172,15 @@ class FlextCliModelsReport:
                 ValueError: If title must not be blank.
 
             """
-            if isinstance(valor, str) and not valor.strip():
-                msg = "title must not be blank"
-                raise ValueError(msg)
+            if isinstance(valor, str):
+                limpo = valor.strip()
+                if not limpo:
+                    msg = "title must not be blank"
+                    raise ValueError(msg)
+                return limpo
             return valor
 
-        @field_validator("summary", mode="before")
+        @m.field_validator("summary", mode="before")
         @classmethod
         def _summary_nulo_vira_vazio(cls, valor: object) -> object:
             """``null`` opcional vira string vazia, como antes.
@@ -181,7 +191,7 @@ class FlextCliModelsReport:
             """
             return "" if valor is None else valor
 
-        @field_validator("summary")
+        @m.field_validator("summary")
         @classmethod
         def _summary_sem_bloco_markdown(cls, valor: str) -> str:
             """Resumo é texto de uma linha; não pode abrir bloco Markdown.

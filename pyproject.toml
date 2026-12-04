@@ -27,7 +27,6 @@ dependencies = [
   "markdown-it-py>=3.0.0",
   "networkx>=3.5",
   "openpyxl>=3.1.5",
-  "pydantic",
   "python-docx>=1.2.0",
   "python-pptx>=1.0.2",
   "ruamel.yaml>=0.19.1",
