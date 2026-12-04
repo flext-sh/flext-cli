@@ -46,10 +46,7 @@ def render(payload: object) -> str:
     rendered = u.Cli.report_render(request)
     if not rendered.success:
         raise ValueError(r.require_error(rendered))
-    text = rendered.value
-    if request.message:
-        text = f"{text}\n\n{request.message}"
-    return text
+    return rendered.value
 
 
 def _abort(message: str) -> Never:
