@@ -11,8 +11,6 @@ import threading
 from collections.abc import MutableSequence
 from typing import IO, BinaryIO, ClassVar
 
-from flext_core import r
-
 from flext_cli import p
 
 
@@ -44,18 +42,12 @@ class FlextCliUtilitiesRuntimeProcessStream:
             # failure; wake immediately instead of waiting for `finally`.
             wake.set()
         except (OSError, ValueError) as exc:
-            failures.append(
-                r[str].fail(f"stdin write error: {exc}", exception=exc).error
-                or str(exc),
-            )
+            failures.append(f"stdin write error: {exc}")
         finally:
             try:
                 sink.close()
             except (OSError, ValueError) as exc:
-                failures.append(
-                    r[str].fail(f"stdin close error: {exc}", exception=exc).error
-                    or str(exc),
-                )
+                failures.append(f"stdin close error: {exc}")
             wake.set()
 
     @classmethod
@@ -98,10 +90,7 @@ class FlextCliUtilitiesRuntimeProcessStream:
         try:
             chunk = source.read(cls._STREAM_CHUNK_BYTES)
         except (OSError, ValueError) as exc:
-            failures.append(
-                r[str].fail(f"output read error: {exc}", exception=exc).error
-                or str(exc),
-            )
+            failures.append(f"output read error: {exc}")
             return None
         return chunk or None
 
@@ -119,10 +108,7 @@ class FlextCliUtilitiesRuntimeProcessStream:
                 remaining = remaining[written:]
             durable_log.flush()
         except (OSError, ValueError) as exc:
-            return r[str].fail(
-                f"durable log write error: {exc}",
-                exception=exc,
-            ).error or str(exc)
+            return f"durable log write error: {exc}"
         return None
 
     @classmethod
@@ -141,10 +127,7 @@ class FlextCliUtilitiesRuntimeProcessStream:
                 stop.wait(cls._STREAM_POLL_SECONDS)
                 continue
             except (OSError, ValueError) as exc:
-                diagnostics.append(
-                    r[str].fail(f"live output unavailable: {exc}", exception=exc).error
-                    or str(exc),
-                )
+                diagnostics.append(f"live output unavailable: {exc}")
                 return False
             if written <= 0:
                 diagnostics.append("live output write made no progress")
