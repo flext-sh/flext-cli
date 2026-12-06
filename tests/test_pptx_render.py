@@ -88,13 +88,9 @@ class TestsFlextCliPptxRender:
     def test_pptx_read_rejects_invalid_bytes() -> None:
         """Reading invalid bytes returns a failure result."""
         result = u.Cli.read_presentation(b"not a pptx")
-        tm.fail(result.success)
-        tm.that(result.error, has=str(c.Cli.PptxError.PRESENTATION_LOAD_FAILED))
-        exception = tm.instance(result.exception, BadZipFile)
-        tm.that(exception.__traceback__, none=False)
-        with u.Tests.raises(BadZipFile) as raised:
-            _ = result.value
-        tm.ok(raised.value is exception)
+        u.Tests.assert_document_failure(
+            result, BadZipFile, error_code=str(c.Cli.PptxError.PRESENTATION_LOAD_FAILED)
+        )
 
     @staticmethod
     def test_pptx_snapshot_failure_preserves_native_cause() -> None:
@@ -122,12 +118,9 @@ class TestsFlextCliPptxRender:
 
         result = u.Cli.read_presentation(malformed.getvalue())
 
-        tm.that(tm.fail(result), has=str(c.Cli.PptxError.RENDER_FAILED))
-        exception = tm.instance(result.exception, ValueError)
-        tm.that(exception.__traceback__, none=False)
-        with u.Tests.raises(ValueError) as raised:
-            _ = result.value
-        tm.ok(raised.value is exception)
+        u.Tests.assert_document_failure(
+            result, ValueError, error_code=str(c.Cli.PptxError.RENDER_FAILED)
+        )
 
     @staticmethod
     def test_pptx_invalid_revision_preserves_native_cause() -> None:
@@ -136,12 +129,9 @@ class TestsFlextCliPptxRender:
 
         result = u.Cli.render_presentation(m.Cli.PptxRenderRequest(plan=plan))
 
-        tm.that(tm.fail(result), has=str(c.Cli.PptxError.RENDER_FAILED))
-        exception = tm.instance(result.exception, ValueError)
-        tm.that(exception.__traceback__, none=False)
-        with u.Tests.raises(ValueError) as raised:
-            _ = result.value
-        tm.ok(raised.value is exception)
+        u.Tests.assert_document_failure(
+            result, ValueError, error_code=str(c.Cli.PptxError.RENDER_FAILED)
+        )
 
 
 __all__: list[str] = ["TestsFlextCliPptxRender"]

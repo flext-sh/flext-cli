@@ -7,6 +7,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import datetime as dt
+import gc
 from io import BytesIO
 from zipfile import ZipFile
 
@@ -177,14 +178,12 @@ class TestsFlextCliXlsxRender:
             ),
         )
 
-        result = u.Cli.xlsx_render(m.Cli.XlsxRenderRequest(plan=plan))
-
-        tm.that(tm.fail(result), has=str(c.Cli.XlsxError.SERIALIZE_FAILED))
-        exception = tm.instance(result.exception, ValueError)
-        tm.that(exception.__traceback__, none=False)
-        with u.Tests.raises(ValueError) as raised:
-            _ = result.value
-        tm.ok(raised.value is exception)
+        u.Tests.assert_document_failure(
+            u.Cli.xlsx_render(m.Cli.XlsxRenderRequest(plan=plan)),
+            ValueError,
+            error_code=str(c.Cli.XlsxError.SERIALIZE_FAILED),
+        )
+        gc.collect()
 
 
 def _styled_template() -> p.Cli.XlsxStyleTemplateResult:
