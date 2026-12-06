@@ -50,8 +50,8 @@ class FlextCliUtilitiesTomlPart02:
         return isinstance(value, Table)
 
     @staticmethod
-    def _toml_consolidate_proxy(proxy: OutOfOrderTableProxy) -> Table:
-        """Materialize a fragmented out-of-order table as one explicit table.
+    def _toml_consolidate_proxy(proxy: OutOfOrderTableProxy | Table) -> Table:
+        """Materialize a fragmented or implicit table as one explicit table.
 
         A ``[section]`` split across the document by an intervening top-level
         table is valid TOML; tomlkit exposes it as an ``OutOfOrderTableProxy``.
@@ -64,7 +64,7 @@ class FlextCliUtilitiesTomlPart02:
         """
         table = tomlkit.table()
         proxy_view = cast("Mapping[str, object]", proxy)
-        for entry_key in list(proxy_view):
+        for entry_key in proxy_view:
             table[entry_key] = proxy_view[entry_key]
         return table
 
@@ -187,7 +187,7 @@ class FlextCliUtilitiesTomlPart02:
             # mutation targets a single contiguous section instead of silently
             # overwriting them with an empty table.
             return FlextCliUtilitiesTomlPart02._consolidated_table(
-                parent, key, cast("Mapping[str, object]", existing)
+                parent, key, existing
             )
         table = tomlkit.table()
         parent[key] = table
@@ -197,7 +197,7 @@ class FlextCliUtilitiesTomlPart02:
     def _consolidated_table(
         parent: TOMLDocument | Table,
         key: str,
-        entries: Mapping[str, object],
+        entries: OutOfOrderTableProxy | Table,
     ) -> Table:
         """Replace one implicit or fragmented child with one explicit table.
 
@@ -205,9 +205,7 @@ class FlextCliUtilitiesTomlPart02:
             The explicit table now holding every original entry under ``key``.
 
         """
-        table = tomlkit.table()
-        for entry_key in list(entries):
-            table[entry_key] = entries[entry_key]
+        table = FlextCliUtilitiesTomlPart02._toml_consolidate_proxy(entries)
         del parent[key]
         parent[key] = table
         return table
