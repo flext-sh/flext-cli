@@ -109,6 +109,14 @@ class TestsFlextCliFilesCov:
         tm.ok(raised.value is exception)
 
     @staticmethod
+    @c.Tests.MARK.parametrize("line_break", ["\n", "\r\n"], ids=["lf", "crlf"])
+    def test_csv_round_trip_preserves_multiline_cells(line_break: str) -> None:
+        """Preserve embedded line endings through the public CSV contract."""
+        rows = [["name", "value"], ["item", f"first{line_break}second"]]
+
+        tm.ok(u.Cli.csv_loads(u.Cli.csv_dumps(rows)), eq=rows)
+
+    @staticmethod
     def test_copy_file_duplicates_content_to_destination(tmp_path: Path) -> None:
         """Verify that copy file duplicates content to destination."""
         src = tmp_path / "src.txt"
