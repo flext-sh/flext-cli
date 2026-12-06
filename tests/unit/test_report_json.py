@@ -18,11 +18,11 @@ class TestsFlextCliReportJson:
 
     @staticmethod
     @pytest.mark.parametrize("table_format", tuple(c.Cli.TabularFormat))
-    def test_explicit_format_reaches_the_canonical_renderer(
+    def test_explicit_format_survives_json_and_matches_renderer(
         table_format: c.Cli.TabularFormat,
         tmp_path: Path,
     ) -> None:
-        """Every declared format survives the real JSON-to-CLI boundary."""
+        """Each format survives model JSON decoding and matches the CLI output."""
         request = m.Cli.DataReportRequest(
             columns=("item",),
             rows=(("sample",),),
@@ -31,6 +31,10 @@ class TestsFlextCliReportJson:
         source = tmp_path / "input.json"
         target = tmp_path / "report.txt"
         source.write_text(request.model_dump_json(), encoding="utf-8")
+        decoded = m.Cli.DataReportRequest.model_validate_json(
+            source.read_text(encoding="utf-8")
+        )
+        tm.that(decoded.table_format is table_format, eq=True)
 
         status = main([
             "report",
