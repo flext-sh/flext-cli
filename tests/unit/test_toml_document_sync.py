@@ -9,9 +9,9 @@ from __future__ import annotations
 from copy import deepcopy
 
 import pytest
-from tomlkit.items import Array, Float, Integer
+from tomlkit.items import Array, Float, InlineTable, Integer, Table
 
-from tests import t, tm, u
+from tests import m, t, tm, u
 
 
 class TestsFlextCliTomlDocumentSync:
@@ -162,6 +162,63 @@ class TestsFlextCliTomlDocumentSync:
             )
 
         tm.that(u.Cli.toml_dumps(document), eq=source)
+
+    @staticmethod
+    @pytest.mark.parametrize("prune", [False, True])
+    def test_non_json_payload_fails_before_mutating_source(*, prune: bool) -> None:
+        """A native TOML timestamp cannot pass the public JSON payload boundary."""
+        source = 'name = "old" # name\nretained = true\n'
+        document = tm.not_none(u.Cli.toml_parse_text(source))
+        payload_source = 'name = "new"\nstamp = 2026-01-01T00:00:00\n'
+        payload = tm.not_none(u.Cli.toml_parse_text(payload_source))
+
+        with u.Tests.raises(m.ValidationError) as error:
+            u.Cli.toml_sync_document_values(document, payload, prune=prune)
+
+        tm.that(error.value.errors()[0]["loc"], eq=("stamp",))
+        tm.that(error.value.errors()[0]["type"], eq="invalid-json-value")
+        tm.that(u.Cli.toml_dumps(document), eq=source)
+        tm.that(u.Cli.toml_dumps(payload), eq=payload_source)
+
+    @staticmethod
+    @pytest.mark.parametrize("prune", [False, True])
+    @pytest.mark.parametrize(
+        "source",
+        [
+            (
+                'outside = "keep" # outside\n'
+                "[settings] # selected\n"
+                'value = "old"\nobsolete = true\n'
+            ),
+            (
+                'outside = "keep" # outside\n'
+                'settings = { value = "old", obsolete = true } # selected\n'
+            ),
+        ],
+        ids=("table", "inline-table"),
+    )
+    def test_sync_table_roots_mutates_the_containing_document(
+        source: str, *, prune: bool
+    ) -> None:
+        """Stable Table and InlineTable roots update the real parent document."""
+        document = tm.not_none(u.Cli.toml_parse_text(source))
+        root = tm.not_none(u.Cli.toml_item_child(document, "settings"))
+        assert isinstance(root, Table | InlineTable)
+        expected: t.JsonMapping = {
+            "outside": "keep",
+            "settings": (
+                {"value": "new"} if prune else {"value": "new", "obsolete": True}
+            ),
+        }
+
+        u.Cli.toml_sync_document_values(root, {"value": "new"}, prune=prune)
+        rendered = u.Cli.toml_dumps(document)
+
+        tm.that(tm.ok(u.Cli.toml_mapping_from_text_result(rendered)), eq=expected)
+        tm.that(rendered, has="# outside")
+        tm.that(rendered, has="# selected")
+        u.Cli.toml_sync_document_values(root, {"value": "new"}, prune=prune)
+        tm.that(u.Cli.toml_dumps(document), eq=rendered)
 
     @staticmethod
     @pytest.mark.parametrize(

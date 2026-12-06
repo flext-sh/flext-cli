@@ -34,19 +34,23 @@ class FlextCliUtilitiesTomlPart04:
     ) -> None:
         """Synchronize native TOML values while preserving unchanged source items.
 
-        Validate the complete payload before mutation. By default, absent keys
-        remain untouched; prune=True removes them recursively. The root must be
-        a stable document or table. Fragmented child views are read again from
-        that root before every mutation; a proxy is not a valid root.
+        Validate the complete JSON payload and TOML conversion before mutation.
+        Absent keys remain untouched; prune=True removes them recursively. The
+        root must be a stable document or table. Fragmented child views are read
+        again from that root before every mutation; a proxy is not a valid root.
         Native conversion and validation errors propagate unchanged.
         """
-        FlextCliUtilitiesTomlPart01.toml_document_from_mapping(payload)
+        validated = FlextCliUtilitiesConversion.JSON_MAPPING_ADAPTER.validate_python(
+            payload,
+            strict=True,
+        )
+        FlextCliUtilitiesTomlPart01.toml_document_from_mapping(validated)
         current = FlextCliUtilitiesConversion.JSON_MAPPING_ADAPTER.validate_python(
             document.unwrap(),
             strict=True,
         )
         FlextCliUtilitiesTomlPart04._sync_document_values(
-            document, (), payload, current, prune=prune
+            document, (), validated, current, prune=prune
         )
 
     @staticmethod
