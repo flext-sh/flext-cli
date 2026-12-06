@@ -12,7 +12,6 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 from typing import Never
@@ -57,9 +56,12 @@ def _abort(message: str) -> Never:
 
 
 def _load_payload(input_path: str) -> object:
-    if input_path == "-":
-        return json.loads(sys.stdin.read())
-    return json.loads(Path(input_path).read_text(encoding="utf-8"))
+    raw = (
+        sys.stdin.read()
+        if input_path == "-"
+        else Path(input_path).read_text(encoding="utf-8")
+    )
+    return m.Cli.DataReportRequest.model_validate_json(raw)
 
 
 def _emit(text: str, output_path: str) -> None:
@@ -78,8 +80,10 @@ def report_command(input_path: str = "-", output_path: str = "-") -> None:
     """
     try:
         text = render(_load_payload(input_path))
-    except json.JSONDecodeError as exc:
-        _abort(f"report: invalid JSON: {exc}")
+    except c.ValidationError as exc:
+        if exc.errors()[0]["type"] == "json_invalid":
+            _abort(f"report: invalid JSON: {exc}")
+        _abort(str(exc))
     except (OSError, ValueError) as exc:
         _abort(str(exc))
     try:
