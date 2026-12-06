@@ -6,7 +6,9 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from inspect import getfile
 from io import BytesIO
+from traceback import extract_tb
 from typing import cast
 from zipfile import ZipFile
 
@@ -34,6 +36,7 @@ class TestsFlextCliDocxRender:
         tm.that(tm.fail(result), has=str(c.Cli.DocxError.DOCUMENT_LOAD_FAILED))
         exception = tm.instance(result.exception, KeyError)
         tm.that(exception.__traceback__, none=False)
+        tm.that(extract_tb(exception.__traceback__)[-1].filename, eq=getfile(ZipFile))
         with u.Tests.raises(KeyError) as raised:
             _ = result.value
         tm.ok(raised.value is exception)
