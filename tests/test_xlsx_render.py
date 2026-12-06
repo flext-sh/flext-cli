@@ -161,6 +161,35 @@ class TestsFlextCliXlsxRender:
         )
 
     @staticmethod
+    def test_xlsx_recalc_parity_spawn_failure_preserves_native_cause(
+        tmp_path: Path,
+    ) -> None:
+        """Parity retains the native spawn failure after a valid source snapshot."""
+        source = _defined_name_workbook()
+        snapshot = u.Cli.xlsx_snapshot(
+            m.Cli.XlsxSnapshotRequest(source=source, data_only=False),
+        )
+        tm.ok(snapshot)
+        with tm.scope(env={"PATH": str(tmp_path)}):
+            result = u.Cli.xlsx_recalc_parity(
+                m.Cli.XlsxRecalcParityRequest(source=source),
+            )
+
+        error_prefix = (
+            f"{c.Cli.XlsxError.PARITY_FAILED}: "
+            f"{c.Cli.XlsxError.RECALC_FAILED}: "
+        )
+        tm.that(
+            result.error,
+            has=f"{error_prefix}execution error: {c.Cli.XLSX_RECALC_COMMAND[0]} ",
+        )
+        u.Tests.assert_document_failure(
+            result,
+            FileNotFoundError,
+            error_code=error_prefix,
+        )
+
+    @staticmethod
     def test_xlsx_defined_name_values_resolves_cached_scalar() -> None:
         """Test xlsx defined name values resolves cached scalar."""
         source = _defined_name_workbook()
