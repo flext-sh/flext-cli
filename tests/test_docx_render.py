@@ -10,7 +10,7 @@ from inspect import getfile
 from io import BytesIO
 from traceback import extract_tb
 from typing import cast
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
 import pytest
 from docx import Document
@@ -289,6 +289,67 @@ class TestsFlextCliDocxRender:
         result = u.Cli.docx_read(b"not a docx")
         tm.fail(result.success)
         tm.that(result.error, has=str(c.Cli.DocxError.DOCUMENT_LOAD_FAILED))
+        exception = tm.instance(result.exception, BadZipFile)
+        tm.that(exception.__traceback__, none=False)
+        with u.Tests.raises(BadZipFile) as raised:
+            _ = result.value
+        tm.ok(raised.value is exception)
+
+    @staticmethod
+    def test_docx_snapshot_failure_preserves_native_cause() -> None:
+        """A loaded document retains a native error found while reading its runs."""
+        plan = m.Cli.DocxDocumentPlan(
+            paragraphs=(
+                m.Cli.DocxParagraphPlan(
+                    runs=(
+                        m.Cli.DocxRunPlan(
+                            text="Bad font",
+                            style=m.Cli.DocxRunStyleSpec(
+                                font=m.Cli.DocxFontSpec(size=12.0),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        document = tm.ok(u.Cli.docx_render(m.Cli.DocxRenderRequest(plan=plan)))
+        malformed = BytesIO()
+        with (
+            ZipFile(BytesIO(document.content)) as original,
+            ZipFile(malformed, "w") as archive,
+        ):
+            for member in original.infolist():
+                content = original.read(member)
+                if member.filename == "word/document.xml":
+                    marker = b'<w:sz w:val="24"/>'
+                    tm.that(content.count(marker), eq=1)
+                    content = content.replace(marker, b'<w:sz w:val="bad"/>')
+                archive.writestr(member, content)
+
+        result = u.Cli.docx_read(malformed.getvalue())
+
+        tm.that(tm.fail(result), has=str(c.Cli.DocxError.RENDER_FAILED))
+        exception = tm.instance(result.exception, ValueError)
+        tm.that(exception.__traceback__, none=False)
+        with u.Tests.raises(ValueError) as raised:
+            _ = result.value
+        tm.ok(raised.value is exception)
+
+    @staticmethod
+    def test_docx_missing_style_preserves_native_cause() -> None:
+        """A typed plan retains the native lookup failure for a missing style."""
+        plan = m.Cli.DocxDocumentPlan(
+            paragraphs=(m.Cli.DocxParagraphPlan(style="Missing paragraph style"),),
+        )
+
+        result = u.Cli.docx_render(m.Cli.DocxRenderRequest(plan=plan))
+
+        tm.that(tm.fail(result), has=str(c.Cli.DocxError.RENDER_FAILED))
+        exception = tm.instance(result.exception, KeyError)
+        tm.that(exception.__traceback__, none=False)
+        with u.Tests.raises(KeyError) as raised:
+            _ = result.value
+        tm.ok(raised.value is exception)
 
 
 def assert_pagination_flags_match(

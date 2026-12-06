@@ -119,6 +119,30 @@ class TestsFlextCliXlsxRender:
             result.value.content, style_name, data.protection.password
         )
 
+    @staticmethod
+    def test_xlsx_serialization_failure_preserves_native_cause() -> None:
+        """The shared byte serializer retains the real workbook saver failure."""
+        plan = m.Cli.XlsxWorkbookPlan(
+            sheets=(
+                m.Cli.XlsxSheetPlan(
+                    name="Hidden",
+                    layout=m.Cli.XlsxSheetLayoutPlan(
+                        view=m.Cli.XlsxViewPlan(visibility="hidden"),
+                    ),
+                    rules=m.Cli.XlsxSheetRulesPlan(),
+                ),
+            ),
+        )
+
+        result = u.Cli.xlsx_render(m.Cli.XlsxRenderRequest(plan=plan))
+
+        tm.that(tm.fail(result), has=str(c.Cli.XlsxError.SERIALIZE_FAILED))
+        exception = tm.instance(result.exception, ValueError)
+        tm.that(exception.__traceback__, none=False)
+        with u.Tests.raises(ValueError) as raised:
+            _ = result.value
+        tm.ok(raised.value is exception)
+
 
 def _styled_template() -> p.Cli.XlsxStyleTemplateResult:
     """Build a workbook with a styled cell and extract its style template.
