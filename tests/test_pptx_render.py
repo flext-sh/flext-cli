@@ -6,11 +6,33 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests import m, tm, u
+from io import BytesIO
+from zipfile import ZipFile
+
+from tests import c, m, tm, u
 
 
 class TestsFlextCliPptxRender:
     """Behavioral contract validated by this module."""
+
+    @staticmethod
+    def test_pptx_template_failure_preserves_native_cause() -> None:
+        """Invalid template packages retain their native failure and traceback."""
+        template = BytesIO()
+        with ZipFile(template, "w") as archive:
+            archive.writestr("presentation.txt", "Template without OPC metadata")
+        result = u.Cli.render_presentation(
+            m.Cli.PptxRenderRequest(
+                plan=m.Cli.PptxPresentationPlan(),
+                template=template.getvalue(),
+            ),
+        )
+        tm.that(tm.fail(result), has=str(c.Cli.PptxError.PRESENTATION_LOAD_FAILED))
+        exception = tm.instance(result.exception, KeyError)
+        tm.that(exception.__traceback__, none=False)
+        with u.Tests.raises(KeyError) as raised:
+            _ = result.value
+        tm.ok(raised.value is exception)
 
     @staticmethod
     def test_pptx_render_empty_presentation() -> None:
