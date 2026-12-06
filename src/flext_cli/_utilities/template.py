@@ -4,6 +4,9 @@ flext-cli owns the universal template engine (ADR-005). Any FLEXT project or the
 ``~/.ai-hub`` control plane renders ``templates/*.j2`` through here instead of
 importing Jinja2 directly or inlining template bodies in Python strings.
 
+The ``toyaml`` filter uses the existing YAML writer. Serialize complete mappings
+before applying Jinja's ``indent`` filter to nest them in a YAML document.
+
 Copyright (c) 2025 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
 """
@@ -22,7 +25,7 @@ from jinja2.sandbox import SandboxedEnvironment
 from jinja2.utils import select_autoescape
 
 from flext_cli import c, m, p, r, t
-from flext_cli._utilities import FlextCliUtilitiesMarkdown
+from flext_cli._utilities import FlextCliUtilitiesMarkdown, FlextCliUtilitiesYaml
 from flext_cli._utilities._files import FlextCliUtilitiesFilesPart03
 
 
@@ -173,6 +176,9 @@ class FlextCliUtilitiesTemplate:
         environment.filters[c.Cli.TEMPLATE_FILTER_MARKDOWN_WRAP] = (
             FlextCliUtilitiesMarkdown.markdown_wrap
         )
+        environment.filters[c.Cli.TEMPLATE_FILTER_YAML] = (
+            FlextCliUtilitiesYaml.yaml_dump_str
+        )
         cls._environments[key] = environment
         return environment
 
@@ -258,6 +264,9 @@ class FlextCliUtilitiesTemplate:
         )
         environment.filters[c.Cli.TEMPLATE_FILTER_MARKDOWN_WRAP] = (
             FlextCliUtilitiesMarkdown.markdown_wrap
+        )
+        environment.filters[c.Cli.TEMPLATE_FILTER_YAML] = (
+            FlextCliUtilitiesYaml.yaml_dump_str
         )
         rendered = u.try_(
             lambda: cast(
