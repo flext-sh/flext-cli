@@ -112,8 +112,10 @@ class FlextCliUtilitiesXlsxRecalc(
             m.Cli.XlsxSnapshotRequest(source=request.source, data_only=False),
         )
         if formula_snapshot.failure:
-            return r[p.Cli.XlsxRecalcParityReport].fail(
-                f"{c.Cli.XlsxError.PARITY_FAILED}: {formula_snapshot.error}",
+            return r[p.Cli.XlsxRecalcParityReport].from_failure(
+                formula_snapshot,
+            ).map_error(
+                lambda error: f"{c.Cli.XlsxError.PARITY_FAILED}: {error}",
             )
         recalculated = cls.recalculate_workbook(
             m.Cli.XlsxRecalcRequest(source=request.source),
