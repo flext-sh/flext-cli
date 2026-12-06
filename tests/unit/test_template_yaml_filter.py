@@ -28,6 +28,9 @@ class TestsFlextCliTemplateYamlFilter:
             "emoji-\U0001f600",
             "delete-\x7f",
             "controls-\x80\x85\x9f",
+            "line\x85break",
+            "line\u2028break",
+            "line\u2029break",
         ],
         ids=[
             "apostrophe-backslash",
@@ -37,6 +40,9 @@ class TestsFlextCliTemplateYamlFilter:
             "astral-unicode",
             "delete-control",
             "c1-controls",
+            "next-line",
+            "line-separator",
+            "paragraph-separator",
         ],
     )
     def test_yaml_filter_preserves_nested_values(
