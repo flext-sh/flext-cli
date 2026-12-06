@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime as dt
 from io import BytesIO
+from zipfile import ZipFile
 
 import pytest
 from openpyxl import Workbook, load_workbook
@@ -34,6 +35,48 @@ def _defined_name_workbook() -> bytes:
 
 class TestsFlextCliXlsxRender:
     """Behavioral contract validated by this module."""
+
+    @staticmethod
+    def test_xlsx_template_failure_preserves_native_cause() -> None:
+        """A missing OPC member retains the native load failure and traceback."""
+        original = BytesIO()
+        Workbook().save(original)
+        template = BytesIO()
+        missing_member = "[Content_Types].xml"
+        with ZipFile(original) as source, ZipFile(template, "w") as destination:
+            tm.ok(missing_member in source.namelist())
+            for member in source.infolist():
+                if member.filename != missing_member:
+                    destination.writestr(member, source.read(member))
+        content = template.getvalue()
+        inspection = tm.ok(
+            u.Cli.xlsx_inspect(
+                m.Cli.XlsxArchiveInspectionRequest(
+                    source=content,
+                    policy=m.Cli.XlsxArchivePolicy(),
+                ),
+            ),
+        )
+        tm.ok(inspection.clean)
+        plan = m.Cli.XlsxWorkbookPlan(
+            sheets=(
+                m.Cli.XlsxSheetPlan(
+                    name="Evidence",
+                    layout=m.Cli.XlsxSheetLayoutPlan(),
+                    rules=m.Cli.XlsxSheetRulesPlan(),
+                ),
+            ),
+        )
+        result = u.Cli.xlsx_render(
+            m.Cli.XlsxRenderRequest(plan=plan, template=content),
+        )
+        tm.that(tm.fail(result), has=str(c.Cli.XlsxError.WORKBOOK_LOAD_FAILED))
+        exception = tm.instance(result.exception, KeyError)
+        tm.that(str(exception), has=missing_member)
+        tm.that(exception.__traceback__, none=False)
+        with u.Tests.raises(KeyError) as raised:
+            _ = result.value
+        tm.ok(raised.value is exception)
 
     @staticmethod
     def test_xlsx_defined_name_values_resolves_cached_scalar() -> None:
