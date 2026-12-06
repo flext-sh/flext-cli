@@ -107,6 +107,39 @@ class TestsFlextCliXlsxRender:
         tm.that(str(result.exception), has=missing_member)
 
     @staticmethod
+    def test_xlsx_snapshot_load_failure_preserves_native_cause() -> None:
+        """A snapshot retains the native failure from loading its workbook."""
+        missing_member = "[Content_Types].xml"
+        content = _workbook_without_member(missing_member)
+        result = u.Cli.xlsx_snapshot(
+            m.Cli.XlsxSnapshotRequest(source=content),
+        )
+        u.Tests.assert_document_failure(
+            result,
+            KeyError,
+            error_code=str(c.Cli.XlsxError.WORKBOOK_LOAD_FAILED),
+        )
+        tm.that(result.error, has="Workbook snapshot failed")
+        tm.that(str(result.exception), has=missing_member)
+
+    @staticmethod
+    def test_xlsx_recalc_parity_load_failure_preserves_native_cause() -> None:
+        """Parity retains a native snapshot failure before starting recalculation."""
+        missing_member = "[Content_Types].xml"
+        content = _workbook_without_member(missing_member)
+        result = u.Cli.xlsx_recalc_parity(
+            m.Cli.XlsxRecalcParityRequest(source=content),
+        )
+        u.Tests.assert_document_failure(
+            result,
+            KeyError,
+            error_code=str(c.Cli.XlsxError.PARITY_FAILED),
+        )
+        tm.that(result.error, has="Workbook snapshot failed")
+        tm.that(result.error, has=str(c.Cli.XlsxError.WORKBOOK_LOAD_FAILED))
+        tm.that(str(result.exception), has=missing_member)
+
+    @staticmethod
     def test_xlsx_defined_name_values_resolves_cached_scalar() -> None:
         """Test xlsx defined name values resolves cached scalar."""
         source = _defined_name_workbook()
