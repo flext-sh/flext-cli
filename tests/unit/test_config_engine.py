@@ -164,6 +164,52 @@ class TestsFlextCliConfigEngine:
         tm.that(rendered.value.rendered, eq="- one two three\n  four five six\n")
 
     @staticmethod
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "owner's/module.py",
+            r"^src\\nested\\.*\.py$",
+            "line\nbreak",
+            "line\rbreak",
+            "emoji-\U0001f600/module.py",
+            "line\u0085break",
+            "line\u2028break",
+            "line\u2029break",
+            "true",
+            "",
+        ],
+        ids=[
+            "apostrophe",
+            "backslashes",
+            "line-feed",
+            "carriage-return",
+            "astral-unicode",
+            "next-line",
+            "line-separator",
+            "paragraph-separator",
+            "boolean-like-string",
+            "empty-string",
+        ],
+    )
+    def test_template_yaml_filter_preserves_values(tmp_path: Path, value: str) -> None:
+        """Both render paths serialize mappings without changing scalar values."""
+        template = tmp_path / "document.yaml.j2"
+        template.write_text("{{ data | toyaml }}", encoding="utf-8")
+        context = m.ConfigDocument(
+            data={"files": value, "enabled": True, "nested": [value, None, 3]}
+        )
+
+        rendered = u.Cli.template_render(template, context)
+        authenticated = u.Cli.template_render_authenticated(template, context)
+
+        tm.ok(rendered)
+        tm.ok(authenticated)
+        for content in (rendered.value, authenticated.value.rendered):
+            parsed = u.Cli.yaml_parse(content)
+            tm.ok(parsed)
+            tm.that(parsed.value, eq=context.data)
+
+    @staticmethod
     def test_captured_template_render_rejects_missing_dependency(
         tmp_path: Path,
     ) -> None:
