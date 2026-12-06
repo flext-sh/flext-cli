@@ -75,8 +75,10 @@ class FlextCliUtilitiesXlsxRecalc(
                 cwd=workdir,
             )
             if started.failure:
-                return r[p.Cli.XlsxRecalcResult].fail(
-                    f"{c.Cli.XlsxError.RECALC_FAILED}: {started.error}",
+                return r[p.Cli.XlsxRecalcResult].from_failure(
+                    started,
+                ).map_error(
+                    lambda error: f"{c.Cli.XlsxError.RECALC_FAILED}: {error}",
                 )
             process = started.value
             completed = process.wait(timeout=c.Cli.XLSX_RECALC_TIMEOUT_SECONDS)
