@@ -278,11 +278,16 @@ class FlextCliUtilitiesMarkdownLinks(FlextCliUtilitiesMarkdownParsing):
         if any(len(row) != len(delimiter) for row in cells):
             return rows
         widths = [
-            max(
-                c.Cli.MARKDOWN_TABLE_DELIMITER_MIN_WIDTH,
-                *(len(row[column]) for index, row in enumerate(cells) if index != 1),
-            )
-            for column in range(len(delimiter))
+            max(c.Cli.MARKDOWN_TABLE_DELIMITER_MIN_WIDTH, *map(len, column))
+            for column in zip(cells[0], *cells[2:], strict=True)
+        ]
+        padding = [
+            str.ljust
+            if not mark.endswith(":")
+            else str.center
+            if mark.startswith(":")
+            else str.rjust
+            for mark in delimiter
         ]
         indent = rows[0][: len(rows[0]) - len(rows[0].lstrip())]
         rendered: MutableSequence[str] = []
@@ -295,17 +300,9 @@ class FlextCliUtilitiesMarkdownLinks(FlextCliUtilitiesMarkdownParsing):
                     + (":" if mark.endswith(":") else "-")
                 )
                 if index == 1
-                else (
-                    cell.rjust(width)
-                    if delimiter[column].endswith(":")
-                    and not delimiter[column].startswith(":")
-                    else cell.center(width)
-                    if delimiter[column].startswith(":")
-                    and delimiter[column].endswith(":")
-                    else cell.ljust(width)
-                )
-                for column, (cell, mark, width) in enumerate(
-                    zip(row, delimiter, widths, strict=True)
+                else pad(cell, width)
+                for cell, mark, width, pad in zip(
+                    row, delimiter, widths, padding, strict=True
                 )
             )
             rendered.append(f"{indent}| {' | '.join(parts)} |{ending}")
