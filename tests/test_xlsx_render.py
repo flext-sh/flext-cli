@@ -164,6 +164,25 @@ class TestsFlextCliXlsxRender:
         )
 
     @staticmethod
+    def test_xlsx_plan_failure_preserves_native_cause() -> None:
+        """Invalid worksheet names retain the native preparation failure."""
+        plan = m.Cli.XlsxWorkbookPlan(
+            sheets=(
+                m.Cli.XlsxSheetPlan(
+                    name="Invalid/Name",
+                    layout=m.Cli.XlsxSheetLayoutPlan(),
+                    rules=m.Cli.XlsxSheetRulesPlan(),
+                ),
+            ),
+        )
+
+        result = u.Cli.xlsx_render(m.Cli.XlsxRenderRequest(plan=plan))
+
+        u.Tests.assert_document_failure(
+            result, ValueError, error_code=str(c.Cli.XlsxError.RENDER_FAILED)
+        )
+
+    @staticmethod
     def test_xlsx_serialization_failure_preserves_native_cause() -> None:
         """The shared byte serializer retains the real workbook saver failure."""
         plan = m.Cli.XlsxWorkbookPlan(
