@@ -97,6 +97,7 @@ class FlextCliUtilitiesTables:
         except c.ValidationError as exc:
             return r[Sequence[t.Cli.TableRow]].fail(
                 c.Cli.OUTPUT_TABLE_DATA_INVALID_FMT.format(error=exc),
+                exception=exc,
             )
 
         if isinstance(validated_data, Mapping):

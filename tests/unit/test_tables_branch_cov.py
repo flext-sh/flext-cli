@@ -75,6 +75,10 @@ class TestsFlextCliTablesBranchCov:
 
         tm.fail(result)
         tm.that((result.error or ""), has=c.Cli.OUTPUT_TABLE_DATA_INVALID)
+        tm.that(result.exception, is_=c.ValidationError)
+        with u.Tests.raises(c.ValidationError) as raised:
+            _ = result.unwrap()
+        tm.that(raised.value is result.exception, truth=True)
 
     @staticmethod
     def test_render_returns_string_containing_cell_values(
