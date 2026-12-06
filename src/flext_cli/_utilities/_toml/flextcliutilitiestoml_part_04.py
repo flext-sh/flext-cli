@@ -6,30 +6,118 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import TYPE_CHECKING
+from collections.abc import Mapping, Sequence
 
 from flext_core import u
-from tomlkit.items import Array
+from tomlkit.container import OutOfOrderTableProxy
+from tomlkit.items import Array, InlineTable, Table
+from tomlkit.toml_document import TOMLDocument
 
 from flext_cli import t
+from flext_cli._utilities import FlextCliUtilitiesConversion
 from flext_cli._utilities._toml import (
     FlextCliUtilitiesTomlPart01,
     FlextCliUtilitiesTomlPart02,
     FlextCliUtilitiesTomlPart03,
 )
 
-if TYPE_CHECKING:
-    from tomlkit.items import Table
-    from tomlkit.toml_document import TOMLDocument
-
-
 class FlextCliUtilitiesTomlPart04:
     """Implementation part for FlextCliUtilitiesTomlPart04."""
 
     @staticmethod
+    def toml_sync_document_values(
+        document: TOMLDocument | Table | InlineTable,
+        payload: t.JsonMapping,
+        *,
+        prune: bool = False,
+    ) -> None:
+        """Synchronize native TOML values while preserving unchanged source items.
+
+        Validate the complete payload before mutation. By default, absent keys
+        remain untouched; prune=True removes them recursively. The root must be
+        a stable document or table. Fragmented child views are read again from
+        that root before every mutation; a proxy is not a valid root.
+        Native conversion and validation errors propagate unchanged.
+        """
+        FlextCliUtilitiesTomlPart01.toml_document_from_mapping(payload)
+        current = FlextCliUtilitiesConversion.JSON_MAPPING_ADAPTER.validate_python(
+            document.unwrap(),
+            strict=True,
+        )
+        FlextCliUtilitiesTomlPart04._sync_document_values(
+            document, (), payload, current, prune=prune
+        )
+
+    @staticmethod
+    def _toml_parent_at(
+        document: TOMLDocument | Table | InlineTable,
+        path: Sequence[str],
+    ) -> t.Cli.TomlParent:
+        """Resolve a fresh native view from the stable document root.
+
+        Returns:
+            The original table or its current out-of-order view.
+
+        Raises:
+            TypeError: If a path component no longer identifies a native table.
+
+        """
+        parent: t.Cli.TomlParent = document
+        for key in path:
+            child: object = parent[key]
+            if not isinstance(child, Table | InlineTable | OutOfOrderTableProxy):
+                msg = f"TOML sync path is not a table: {key}"
+                raise TypeError(msg)
+            parent = child
+        return parent
+
+    @staticmethod
+    def _sync_document_values(
+        document: TOMLDocument | Table | InlineTable,
+        path: tuple[str, ...],
+        payload: t.JsonMapping,
+        current: t.JsonMapping,
+        *,
+        prune: bool,
+    ) -> None:
+        """Apply validated values without retaining invalidated native views."""
+        if prune:
+            for key in current:
+                if key not in payload:
+                    del FlextCliUtilitiesTomlPart04._toml_parent_at(document, path)[
+                        key
+                    ]
+        for key, value in payload.items():
+            current_value = current.get(key)
+            if current_value == value:
+                continue
+            parent = FlextCliUtilitiesTomlPart04._toml_parent_at(document, path)
+            child: object = parent.get(key)
+            if (
+                isinstance(child, Table | InlineTable | OutOfOrderTableProxy)
+                and isinstance(value, Mapping)
+                and isinstance(current_value, Mapping)
+            ):
+                FlextCliUtilitiesTomlPart04._sync_document_values(
+                    document, (*path, key), value, current_value, prune=prune
+                )
+            elif (
+                isinstance(child, Array)
+                and isinstance(value, list)
+                and all(isinstance(item, str) for item in child)
+                and all(isinstance(item, str) for item in value)
+            ):
+                FlextCliUtilitiesTomlPart04.toml_sync_string_list(
+                    parent,
+                    key,
+                    tuple(item for item in value if isinstance(item, str)),
+                )
+            else:
+                parent[key] = value
+
+    @staticmethod
     def toml_sync_value(
-        container: TOMLDocument | Table,
+        container: t.Cli.TomlParent,
         key: str,
         expected: t.JsonValue,
     ) -> bool:
@@ -47,7 +135,7 @@ class FlextCliUtilitiesTomlPart04:
 
     @staticmethod
     def toml_sync_string_list(
-        container: TOMLDocument | Table,
+        container: t.Cli.TomlParent,
         key: str,
         expected: Sequence[str],
         *,
