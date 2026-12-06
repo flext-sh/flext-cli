@@ -89,7 +89,7 @@ class TestsFlextCliTomlDocumentSync:
 
     @staticmethod
     @pytest.mark.parametrize("prune", [False, True])
-    def test_sync_prunes_only_when_requested(prune: bool) -> None:
+    def test_sync_prunes_only_when_requested(*, prune: bool) -> None:
         """Remove absent root, fragmented and inline keys only for exact sync."""
         source = (
             "obsolete = true\n"
@@ -149,7 +149,7 @@ class TestsFlextCliTomlDocumentSync:
 
     @staticmethod
     @pytest.mark.parametrize("prune", [False, True])
-    def test_invalid_payload_fails_before_mutating_source(prune: bool) -> None:
+    def test_invalid_payload_fails_before_mutating_source(*, prune: bool) -> None:
         """Native null rejection precedes both updates and removal of absent keys."""
         source = 'name = "old" # name\nretained = true\n'
         document = tm.not_none(u.Cli.toml_parse_text(source))
