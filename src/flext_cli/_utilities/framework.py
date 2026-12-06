@@ -13,7 +13,7 @@ from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from contextvars import ContextVar
 from inspect import Parameter
 from types import EllipsisType, FrameType, GenericAlias
-from typing import TYPE_CHECKING, ClassVar, Never, override
+from typing import ClassVar, Never, override
 
 import click
 import typer
@@ -21,9 +21,6 @@ from flext_core import e, r, u
 from typer.core import TyperCommand
 from typer.models import OptionInfo
 from typer.testing import CliRunner
-
-if TYPE_CHECKING:
-    pass
 
 from flext_cli import c, m, p, t
 from flext_cli._utilities import FlextCliUtilitiesConversion
@@ -634,8 +631,8 @@ class FlextCliUtilitiesFramework:
             The resulting ``p.Result[bool]``.
 
         Raises:
-            SystemExit: If a ``SystemExit`` is caught.
-            Abort: If a ``click.Abort`` is caught.
+            SystemExit: If the command raises ``SystemExit``.
+            Abort: If the command raises ``click.Abort``.
 
         """
         try:
@@ -648,10 +645,6 @@ class FlextCliUtilitiesFramework:
             )
         except click.ClickException as exc:
             return e.fail_validation(error=exc, result_type=r[bool])
-        except click.Abort:
-            raise
-        except SystemExit:
-            raise
         return cls._exit_code_result(exit_result)
 
     @classmethod
