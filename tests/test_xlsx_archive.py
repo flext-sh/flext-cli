@@ -7,12 +7,13 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from io import BytesIO
+from zipfile import BadZipFile, ZipFile
 
 from openpyxl import Workbook
 from openpyxl.styles import Protection
 from openpyxl.workbook.defined_name import DefinedName
 
-from tests import m, tm, u
+from tests import c, m, tm, u
 
 
 class TestsFlextCliXlsxArchive:
@@ -59,8 +60,28 @@ class TestsFlextCliXlsxArchive:
             ),
         )
 
-        tm.ok(result.failure)
-        tm.ok("xlsx_archive_invalid" in (result.error or ""))
+        u.Tests.assert_document_failure(
+            result, BadZipFile, error_code=str(c.Cli.XlsxError.ARCHIVE_INVALID)
+        )
+
+    @staticmethod
+    def test_xlsx_inspect_preserves_native_xml_failure() -> None:
+        """Malformed member XML retains its native parser failure."""
+        source = BytesIO()
+        member = c.Cli.XLSX_WORKBOOK_MEMBER
+        with ZipFile(source, "w") as archive:
+            archive.writestr(member, b"<")
+
+        result = u.Cli.xlsx_inspect(
+            m.Cli.XlsxArchiveInspectionRequest(
+                source=source.getvalue(),
+                policy=m.Cli.XlsxArchivePolicy(),
+            ),
+        )
+
+        u.Tests.assert_document_failure(
+            result, SyntaxError, error_code=f"Invalid OOXML member {member}:"
+        )
 
 
 __all__: list[str] = ["TestsFlextCliXlsxArchive"]
