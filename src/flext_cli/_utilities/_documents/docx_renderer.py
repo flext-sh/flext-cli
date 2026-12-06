@@ -49,6 +49,7 @@ class FlextCliUtilitiesDocxRenderer(FlextCliUtilitiesDocxLayout):
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.DocxRenderResult].fail(
                 f"{c.Cli.DocxError.RENDER_FAILED}: {detail}",
+                exception=exc,
             )
         content = cls._serialize_document(
             document,
