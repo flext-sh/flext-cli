@@ -54,9 +54,14 @@ class FlextCliUtilitiesXlsxDefinedNameValues(
         cls,
         request: p.Cli.XlsxDefinedNameValuesRequest,
     ) -> p.Result[p.Cli.XlsxDefinedNameValuesResult]:
-        workbook = cls._require_success(
-            cls._load_workbook(request.source, data_only=True),
-        )
+        loaded = cls._load_workbook(request.source, data_only=True)
+        if loaded.failure:
+            return r[p.Cli.XlsxDefinedNameValuesResult].from_failure(loaded).map_error(
+                lambda error: (
+                    f"{c.Cli.XlsxError.DEFINED_NAME_INVALID}: {error.strip()}"
+                ),
+            )
+        workbook = loaded.value
         defined_name = workbook.defined_names.get(request.name)
         if not isinstance(defined_name, DefinedName):
             return r[p.Cli.XlsxDefinedNameValuesResult].fail(
