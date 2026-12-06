@@ -45,7 +45,7 @@ class FlextCliUtilitiesFilesPart02:
             save(target)
         except catch as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[bytes].fail(f"{error}: {detail}")
+            return r[bytes].fail(f"{error}: {detail}", exception=exc)
         content = target.getvalue()
         return r[bytes].ok(content) if content else r[bytes].fail(error)
 

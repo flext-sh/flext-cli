@@ -7,6 +7,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import datetime as dt
+import gc
 from io import BytesIO
 from zipfile import ZipFile
 
@@ -161,6 +162,28 @@ class TestsFlextCliXlsxRender:
         _assert_xlsx_snapshot(
             result.value.content, style_name, data.protection.password
         )
+
+    @staticmethod
+    def test_xlsx_serialization_failure_preserves_native_cause() -> None:
+        """The shared byte serializer retains the real workbook saver failure."""
+        plan = m.Cli.XlsxWorkbookPlan(
+            sheets=(
+                m.Cli.XlsxSheetPlan(
+                    name="Hidden",
+                    layout=m.Cli.XlsxSheetLayoutPlan(
+                        view=m.Cli.XlsxViewPlan(visibility="hidden"),
+                    ),
+                    rules=m.Cli.XlsxSheetRulesPlan(),
+                ),
+            ),
+        )
+
+        u.Tests.assert_document_failure(
+            u.Cli.xlsx_render(m.Cli.XlsxRenderRequest(plan=plan)),
+            ValueError,
+            error_code=str(c.Cli.XlsxError.SERIALIZE_FAILED),
+        )
+        gc.collect()
 
 
 def _styled_template() -> p.Cli.XlsxStyleTemplateResult:
