@@ -56,7 +56,10 @@ class FlextCliUtilitiesXlsxWorkbookIo(FlextCliUtilitiesXlsxArchive):
             )
         except (BadZipFile, InvalidFileException, KeyError, OSError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[Workbook].fail(f"{c.Cli.XlsxError.WORKBOOK_LOAD_FAILED}: {detail}")
+            return r[Workbook].fail(
+                f"{c.Cli.XlsxError.WORKBOOK_LOAD_FAILED}: {detail}",
+                exception=exc,
+            )
         return r[Workbook].ok(workbook)
 
     @staticmethod
