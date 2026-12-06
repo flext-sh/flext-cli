@@ -169,6 +169,7 @@ class FlextCliUtilitiesXlsxArchive(FlextCliUtilitiesXlsxArchiveChecks):
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.XlsxArchiveInspection].fail(
                 f"{c.Cli.XlsxError.ARCHIVE_INVALID}: {detail}",
+                exception=exc,
             )
 
 
