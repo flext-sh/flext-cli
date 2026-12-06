@@ -140,7 +140,7 @@ class FlextCliUtilitiesRuntimeProcessStream:
             except BlockingIOError:
                 stop.wait(cls._STREAM_POLL_SECONDS)
                 continue
-            except (BrokenPipeError, OSError, ValueError) as exc:
+            except (OSError, ValueError) as exc:
                 diagnostics.append(
                     r[str].fail(f"live output unavailable: {exc}", exception=exc).error
                     or str(exc),
