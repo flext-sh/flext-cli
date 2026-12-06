@@ -21,6 +21,7 @@ from flext_cli._utilities._toml import (
     FlextCliUtilitiesTomlPart03,
 )
 
+
 class FlextCliUtilitiesTomlPart04:
     """Implementation part for FlextCliUtilitiesTomlPart04."""
 
@@ -89,31 +90,52 @@ class FlextCliUtilitiesTomlPart04:
                     ]
         for key, value in payload.items():
             current_value = current.get(key)
-            if current_value == value:
-                continue
-            parent = FlextCliUtilitiesTomlPart04._toml_parent_at(document, path)
-            child: object = parent.get(key)
-            if (
-                isinstance(child, Table | InlineTable | OutOfOrderTableProxy)
-                and isinstance(value, Mapping)
-                and isinstance(current_value, Mapping)
-            ):
+            if isinstance(value, Mapping) and isinstance(current_value, Mapping):
                 FlextCliUtilitiesTomlPart04._sync_document_values(
                     document, (*path, key), value, current_value, prune=prune
                 )
-            elif (
-                isinstance(child, Array)
-                and isinstance(value, list)
-                and all(isinstance(item, str) for item in child)
-                and all(isinstance(item, str) for item in value)
+            elif not FlextCliUtilitiesTomlPart04._toml_values_equal(
+                current_value, value
             ):
-                FlextCliUtilitiesTomlPart04.toml_sync_string_list(
-                    parent,
-                    key,
-                    tuple(item for item in value if isinstance(item, str)),
+                parent = FlextCliUtilitiesTomlPart04._toml_parent_at(document, path)
+                child: object = parent.get(key)
+                if (
+                    isinstance(child, Array)
+                    and isinstance(value, list)
+                    and all(isinstance(item, str) for item in child)
+                    and all(isinstance(item, str) for item in value)
+                ):
+                    FlextCliUtilitiesTomlPart04.toml_sync_string_list(
+                        parent,
+                        key,
+                        tuple(item for item in value if isinstance(item, str)),
+                    )
+                else:
+                    parent[key] = value
+
+    @staticmethod
+    def _toml_values_equal(current: t.JsonValue, expected: t.JsonValue) -> bool:
+        """Compare TOML scalar kinds through nested array and table values.
+
+        Returns:
+            Whether the values and every nested native kind are identical.
+
+        """
+        if not u.same_type(current, expected):
+            return False
+        if isinstance(current, dict) and isinstance(expected, dict):
+            return current.keys() == expected.keys() and all(
+                FlextCliUtilitiesTomlPart04._toml_values_equal(
+                    current[key], expected[key]
                 )
-            else:
-                parent[key] = value
+                for key in current
+            )
+        if isinstance(current, list) and isinstance(expected, list):
+            return len(current) == len(expected) and all(
+                FlextCliUtilitiesTomlPart04._toml_values_equal(left, right)
+                for left, right in zip(current, expected, strict=True)
+            )
+        return current == expected
 
     @staticmethod
     def toml_sync_value(
