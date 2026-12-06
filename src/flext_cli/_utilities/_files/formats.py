@@ -128,7 +128,7 @@ class FlextCliUtilitiesFilesPart04:
 
         """
         try:
-            rows = list(csv.reader(text.splitlines(), delimiter=delimiter))
+            rows = list(csv.reader(io.StringIO(text, newline=""), delimiter=delimiter))
         except csv.Error as exc:
             return r[list[list[str]]].fail(f"csv_loads: {exc}", exception=exc)
         return r[list[list[str]]].ok(rows)
