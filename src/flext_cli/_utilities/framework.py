@@ -35,7 +35,7 @@ class FlextCliUtilitiesFramework:
 
     # Typer's public BadParameter exposes its vendored ClickException ancestor.
     # Keep both framework exception hierarchies in one typed handler tuple.
-    _CLICK_EXCEPTIONS: ClassVar[tuple[type[Exception], ...]] = (
+    _CLICK_EXCEPTIONS: tuple[type[Exception], ...] = (
         click.ClickException,
         next(
             base
@@ -589,9 +589,6 @@ class FlextCliUtilitiesFramework:
         """
         cli_args = list(args) if args is not None else sys.argv[1:]
         private_application = cls._unwrap(application)
-        click_exceptions: tuple[type[Exception], ...] = (
-            FlextCliUtilitiesFramework._CLICK_EXCEPTIONS
-        )
         command = typer.main.get_command(private_application.backend)
         original_argv = sys.argv.copy()
         token = cls._active_execution.set(True)
@@ -608,7 +605,7 @@ class FlextCliUtilitiesFramework:
         # command is typer._click.exceptions.UsageError -- a DIFFERENT class from
         # the click.ClickException imported here. Catching only the latter let an
         # unknown command escape every handler and propagate out of the facade.
-        except click_exceptions as exc:
+        except FlextCliUtilitiesFramework._CLICK_EXCEPTIONS as exc:
             return e.fail_validation(error=exc, result_type=r[bool])
         except typer.Abort:
             raise
