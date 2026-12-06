@@ -33,15 +33,11 @@ from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessCleanup
 class FlextCliUtilitiesFramework:
     """Single adapter owning all Click/Typer runtime interaction."""
 
-    # Typer's public BadParameter exposes its vendored ClickException ancestor.
+    # Typer exposes a public base for its vendored Click failures.
     # Keep both framework exception hierarchies in one typed handler tuple.
     _CLICK_EXCEPTIONS: tuple[type[Exception], ...] = (
         click.ClickException,
-        next(
-            base
-            for base in typer.BadParameter.__mro__
-            if base.__name__ == "ClickException"
-        ),
+        typer.TyperException,
     )
     # Typer injects its vendored click context, the base of typer.Context, so an
     # isinstance check against typer.Context rejects every injected context. The
