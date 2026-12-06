@@ -34,31 +34,42 @@ def _defined_name_workbook() -> bytes:
     return target.getvalue()
 
 
+def _workbook_without_member(missing_member: str) -> bytes:
+    """Build an inspected workbook with one native ZIP member removed.
+
+    Returns:
+        Workbook bytes accepted by the public archive inspector.
+
+    """
+    original = BytesIO()
+    Workbook().save(original)
+    template = BytesIO()
+    with ZipFile(original) as source, ZipFile(template, "w") as destination:
+        tm.ok(missing_member in source.namelist())
+        for member in source.infolist():
+            if member.filename != missing_member:
+                destination.writestr(member, source.read(member))
+    content = template.getvalue()
+    inspection = tm.ok(
+        u.Cli.xlsx_inspect(
+            m.Cli.XlsxArchiveInspectionRequest(
+                source=content,
+                policy=m.Cli.XlsxArchivePolicy(),
+            ),
+        ),
+    )
+    tm.ok(inspection.clean)
+    return content
+
+
 class TestsFlextCliXlsxRender:
     """Behavioral contract validated by this module."""
 
     @staticmethod
     def test_xlsx_template_failure_preserves_native_cause() -> None:
         """A missing OPC member retains the native load failure and traceback."""
-        original = BytesIO()
-        Workbook().save(original)
-        template = BytesIO()
         missing_member = "[Content_Types].xml"
-        with ZipFile(original) as source, ZipFile(template, "w") as destination:
-            tm.ok(missing_member in source.namelist())
-            for member in source.infolist():
-                if member.filename != missing_member:
-                    destination.writestr(member, source.read(member))
-        content = template.getvalue()
-        inspection = tm.ok(
-            u.Cli.xlsx_inspect(
-                m.Cli.XlsxArchiveInspectionRequest(
-                    source=content,
-                    policy=m.Cli.XlsxArchivePolicy(),
-                ),
-            ),
-        )
-        tm.ok(inspection.clean)
+        content = _workbook_without_member(missing_member)
         plan = m.Cli.XlsxWorkbookPlan(
             sheets=(
                 m.Cli.XlsxSheetPlan(
@@ -78,6 +89,22 @@ class TestsFlextCliXlsxRender:
         with u.Tests.raises(KeyError) as raised:
             _ = result.value
         tm.ok(raised.value is exception)
+
+    @staticmethod
+    def test_xlsx_defined_name_load_failure_preserves_native_cause() -> None:
+        """A load failure precedes name lookup and retains the native cause."""
+        missing_member = "[Content_Types].xml"
+        content = _workbook_without_member(missing_member)
+        result = u.Cli.xlsx_defined_name_values(
+            m.Cli.XlsxDefinedNameValuesRequest(source=content, name="MissingValue"),
+        )
+        error_prefix = (
+            f"{c.Cli.XlsxError.DEFINED_NAME_INVALID}: "
+            f"{c.Cli.XlsxError.WORKBOOK_LOAD_FAILED}: "
+        )
+        u.Tests.assert_document_failure(result, KeyError, error_code=error_prefix)
+        tm.that(result.error, eq=f"{error_prefix}{result.exception}")
+        tm.that(str(result.exception), has=missing_member)
 
     @staticmethod
     def test_xlsx_defined_name_values_resolves_cached_scalar() -> None:
