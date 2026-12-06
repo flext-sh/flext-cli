@@ -55,6 +55,8 @@ class FlextCliUtilitiesTomlPart04:
     ) -> bool:
         """Synchronize a TOML string-array value; return True if mutated.
 
+        Existing arrays retain native comments by position when values change.
+
         Returns:
             The resulting ``bool``.
 
@@ -69,14 +71,14 @@ class FlextCliUtilitiesTomlPart04:
         if normalized_expected is None:
             return False
         original = FlextCliUtilitiesTomlPart02.toml_item_child(container, key)
-        if (
-            not sort_values
-            and isinstance(original, Array)
-            and len(original) == len(normalized_expected)
-        ):
-            for index, value in enumerate(normalized_expected):
+        if isinstance(original, Array):
+            for index, value in enumerate(normalized_expected[: len(original)]):
                 if original[index] != value:
                     original[index] = value
+            if len(original) > len(normalized_expected):
+                del original[len(normalized_expected) :]
+            elif len(original) < len(normalized_expected):
+                original.add_line(*normalized_expected[len(original) :])
             return True
         container[key] = FlextCliUtilitiesTomlPart01.toml_array(normalized_expected)
         return True
