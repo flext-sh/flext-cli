@@ -264,11 +264,8 @@ class TestsFlextCliConfigEngine:
         """Verify that config load yaml expands env."""
         source = tmp_path / "app.yaml"
         source.write_text("path: ${CFG_ENGINE_HOME}/data\n", encoding="utf-8")
-        os.environ["CFG_ENGINE_HOME"] = "/eng"
-        try:
+        with u.Tests.env_vars_context({"CFG_ENGINE_HOME": "/eng"}):
             result = u.Cli.config_load(source)
-        finally:
-            os.environ.pop("CFG_ENGINE_HOME", None)
         tm.ok(result)
         doc = result.unwrap()
         tm.that(doc, is_=m.ConfigDocument)
