@@ -627,12 +627,10 @@ class FlextCliUtilitiesFramework:
     ) -> p.Result[bool]:
         """Execute a foreign Click-compatible command inside the boundary.
 
+        ``SystemExit`` and ``click.Abort`` raised by the command propagate.
+
         Returns:
             The resulting ``p.Result[bool]``.
-
-        Raises:
-            SystemExit: If the command raises ``SystemExit``.
-            Abort: If the command raises ``click.Abort``.
 
         """
         try:
