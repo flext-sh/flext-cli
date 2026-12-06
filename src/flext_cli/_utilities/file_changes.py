@@ -10,7 +10,7 @@ import os
 from collections.abc import MutableSequence, Sequence
 from pathlib import Path
 
-from filelock import FileLock
+from filelock import BaseFileLock, FileLock
 
 from flext_cli import c, p, r, settings
 from flext_cli._utilities import FlextCliUtilitiesOutput
@@ -25,7 +25,7 @@ class FlextCliUtilitiesFileChanges:
     """Apply ``m.Cli.FileChange`` batches under one exclusive lock."""
 
     @staticmethod
-    def file_changes_lock(lock_path: Path) -> FileLock:
+    def file_changes_lock(lock_path: Path) -> BaseFileLock:
         """Return the reentrant exclusive lock shared by every writer of one scope.
 
         Returns:
