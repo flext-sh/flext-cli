@@ -7,6 +7,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from itertools import starmap
 
 from flext_core import u
 from tomlkit.container import OutOfOrderTableProxy
@@ -136,8 +137,10 @@ class FlextCliUtilitiesTomlPart04:
             )
         if isinstance(current, list) and isinstance(expected, list):
             return len(current) == len(expected) and all(
-                FlextCliUtilitiesTomlPart04._toml_values_equal(left, right)
-                for left, right in zip(current, expected, strict=True)
+                starmap(
+                    FlextCliUtilitiesTomlPart04._toml_values_equal,
+                    zip(current, expected, strict=True),
+                )
             )
         return current == expected
 

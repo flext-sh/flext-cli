@@ -225,17 +225,21 @@ class TestsFlextCliTomlDocumentSync:
         ("source", "payload"),
         [
             (
-                "[section.first]\nobsolete = true\n"
-                "[unrelated]\nkeep = 'value'\n"
-                '[section]\nvalue = "old" # retained\n',
+                (
+                    "[section.first]\nobsolete = true\n"
+                    "[unrelated]\nkeep = 'value'\n"
+                    '[section]\nvalue = "old" # retained\n'
+                ),
                 {"section": {"value": "new"}, "unrelated": {"keep": "value"}},
             ),
             (
-                "[tool.uv.first]\nobsolete = true\n"
-                "[project]\nname = 'demo'\n"
-                "[tool.uv.second]\nobsolete = true\n"
-                "[unrelated]\nkeep = 'value'\n"
-                '[tool.uv]\nvalue = "old" # retained\n',
+                (
+                    "[tool.uv.first]\nobsolete = true\n"
+                    "[project]\nname = 'demo'\n"
+                    "[tool.uv.second]\nobsolete = true\n"
+                    "[unrelated]\nkeep = 'value'\n"
+                    '[tool.uv]\nvalue = "old" # retained\n'
+                ),
                 {
                     "project": {"name": "demo"},
                     "unrelated": {"keep": "value"},
