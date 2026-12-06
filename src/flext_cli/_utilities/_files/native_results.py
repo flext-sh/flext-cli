@@ -55,7 +55,7 @@ class FlextCliUtilitiesFilesNativeResults:
                 value = operation(*args, **kwargs)
             except exceptions as exc:
                 detail = str(exc).strip() or exc.__class__.__name__
-                return r[T].fail(f"{code}: {detail}")
+                return r[T].fail(f"{code}: {detail}", exception=exc)
             return r[T].ok(value)
 
         return run
