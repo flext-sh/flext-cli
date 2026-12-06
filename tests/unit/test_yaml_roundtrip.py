@@ -19,6 +19,8 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
+from ruamel.yaml.error import YAMLError
+from ruamel.yaml.representer import RepresenterError
 
 from tests import c, t, tm, u
 
@@ -94,6 +96,26 @@ class TestsFlextCliYamlRoundtripLoad:
 
         tm.fail(result)
         tm.that(result.error, none=False)
+
+    @staticmethod
+    def test_load_map_text_preserves_native_parse_failure() -> None:
+        """Malformed mapping input keeps its native cause through unwrap."""
+        result = u.Cli.yaml_roundtrip_load_map_text("a: [unclosed\n")
+
+        tm.fail(result, has="YAML parse error")
+        with pytest.raises(YAMLError) as caught:
+            result.unwrap()
+        tm.that(caught.value is result.exception, eq=True)
+
+    @staticmethod
+    def test_dump_text_preserves_native_representer_failure() -> None:
+        """An unsupported mapping value keeps its native serialization cause."""
+        result = u.Cli.yaml_roundtrip_dump_text(CommentedMap({"unsupported": object()}))
+
+        tm.fail(result, has="YAML dump error")
+        with pytest.raises(RepresenterError) as caught:
+            result.unwrap()
+        tm.that(caught.value is result.exception, eq=True)
 
     @staticmethod
     def test_load_text_empty_document_fails_without_exception() -> None:
