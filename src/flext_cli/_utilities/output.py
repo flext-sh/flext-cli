@@ -80,6 +80,19 @@ class FlextCliUtilitiesOutput(FlextCliUtilitiesOutputPayloads):
         cls.emit_raw(f"{c.Cli.OUTPUT_LOG_LEVEL_WARNING}: {msg}\n")
 
     @classmethod
+    def fatal(cls, msg: str, detail: str | None = None) -> None:
+        """Emit one canonical FATAL line for a process that is aborting (Law 8).
+
+        Args:
+            msg: Message text rendered after the fatal level label.
+            detail: Optional indented line rendered below the message.
+
+        """
+        cls.emit_raw(f"{c.Cli.OUTPUT_LOG_LEVEL_FATAL}: {msg}\n", error=True)
+        if detail:
+            cls.emit_raw(f"  {detail}\n", error=True)
+
+    @classmethod
     def debug(cls, msg: str) -> None:
         """Emit one canonical debug line.
 
