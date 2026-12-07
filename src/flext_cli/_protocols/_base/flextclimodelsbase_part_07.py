@@ -80,12 +80,17 @@ class FlextCliProtocolsBaseFlextclimodelsbasePart07:
 
         @property
         def title(self) -> str:
-            """Optional report title."""
+            """Optional one-line report title."""
             ...
 
         @property
         def message(self) -> str:
-            """Trailing verdict line emitted after the table."""
+            """Trailing one-line verdict emitted after the table."""
+            ...
+
+        @property
+        def output_format(self) -> c.Cli.ReportFormat:
+            """Report output format: table, markdown or json."""
             ...
 
         @property

@@ -11,7 +11,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_cli import c, m, p
+from flext_cli import c, m, p, r
 from flext_cli._utilities import FlextCliUtilitiesTables
 
 
@@ -20,17 +20,24 @@ class FlextCliUtilitiesReport:
 
     @staticmethod
     def report_render(request: p.Cli.DataReportRequest) -> p.Result[str]:
-        """Render one data report as a deterministic plain-text table.
+        """Render one data report as a table, a Markdown table or JSON.
 
         Returns:
             The resulting ``p.Result[str]``.
 
         """
+        if request.output_format == c.Cli.ReportFormat.JSON:
+            return r[str].ok(request.model_dump_json(indent=2))
+        table_format = (
+            c.Cli.TabularFormat.PIPE
+            if request.output_format == c.Cli.ReportFormat.MARKDOWN
+            else c.Cli.TabularFormat(request.table_format)
+        )
         config = m.Cli.TableConfig(
             headers=tuple(request.columns),
             title=request.title or None,
             show_header=request.show_header,
-            table_format=c.Cli.TabularFormat(request.table_format),
+            table_format=table_format,
         )
         resultado = FlextCliUtilitiesTables.tables_render(tuple(request.rows), config)
         if not request.message:

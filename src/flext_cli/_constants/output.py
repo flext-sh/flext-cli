@@ -18,6 +18,9 @@ from flext_cli._constants import FlextCliConstantsEnums
 class FlextCliConstantsOutput:
     """Flat output/message constants authority."""
 
+    REPORT_LINE_PATTERN: ClassVar[str] = (
+        r"^[^\r\n\x{2028}\x{2029}\x85\x0b\x0c\x1c-\x1e]*$"
+    )
     EMOJI_INFO: ClassVar[str] = "i"
     EMOJI_SUCCESS: ClassVar[str] = "\u2705"
     EMOJI_ERROR: ClassVar[str] = "\u274c"

@@ -30,7 +30,6 @@ if TYPE_CHECKING:
     from flext_cli._models.pptx_presentation import FlextCliModelsPptxPresentation
     from flext_cli._models.process import FlextCliModelsProcess
     from flext_cli._models.process_runtime import FlextCliModelsProcessRuntime
-    from flext_cli._models.report import FlextCliModelsReport
     from flext_cli._models.rules import FlextCliModelsRules
     from flext_cli._models.table_render import FlextCliModelsTableRender
     from flext_cli._models.template import FlextCliModelsTemplate
@@ -56,7 +55,6 @@ __all__: tuple[str, ...] = (
     "FlextCliModelsPptxPresentation",
     "FlextCliModelsProcess",
     "FlextCliModelsProcessRuntime",
-    "FlextCliModelsReport",
     "FlextCliModelsRules",
     "FlextCliModelsTableRender",
     "FlextCliModelsTemplate",
@@ -85,7 +83,6 @@ install_lazy_exports(
         "FlextCliModelsPptxPresentation": ".pptx_presentation",
         "FlextCliModelsProcess": ".process",
         "FlextCliModelsProcessRuntime": ".process_runtime",
-        "FlextCliModelsReport": ".report",
         "FlextCliModelsRules": ".rules",
         "FlextCliModelsTableRender": ".table_render",
         "FlextCliModelsTemplate": ".template",
@@ -111,7 +108,6 @@ install_lazy_exports(
         "FlextCliModelsPptxPresentation",
         "FlextCliModelsProcess",
         "FlextCliModelsProcessRuntime",
-        "FlextCliModelsReport",
         "FlextCliModelsRules",
         "FlextCliModelsTableRender",
         "FlextCliModelsTemplate",

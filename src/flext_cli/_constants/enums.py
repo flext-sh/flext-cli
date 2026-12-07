@@ -78,6 +78,14 @@ class FlextCliConstantsEnums:
         OPERATIONAL = "operational"
 
     @unique
+    class ReportFormat(StrEnum):
+        """Output formats of the one data-report renderer."""
+
+        TABLE = "table"
+        MARKDOWN = "markdown"
+        JSON = "json"
+
+    @unique
     class TabularFormat(StrEnum):
         """Tabular format string authority — for table rendering."""
 

@@ -90,11 +90,24 @@ class FlextCliModelsBasePart07:
             Sequence[Sequence[str]],
             m.Field(description="Ordered report row values"),
         ]
-        title: Annotated[str, m.Field(description="Optional report title")] = ""
+        title: Annotated[
+            str,
+            m.Field(
+                pattern=c.Cli.REPORT_LINE_PATTERN,
+                description="Optional one-line report title",
+            ),
+        ] = ""
         message: Annotated[
             str,
-            m.Field(description="Trailing verdict line emitted after the table"),
+            m.Field(
+                pattern=c.Cli.REPORT_LINE_PATTERN,
+                description="Trailing one-line verdict emitted after the table",
+            ),
         ] = ""
+        output_format: Annotated[
+            c.Cli.ReportFormat,
+            m.Field(description="Report output format: table, markdown or json"),
+        ] = c.Cli.ReportFormat.TABLE
         table_format: Annotated[
             c.Cli.TabularFormat,
             m.Field(description="Table rendering format for the data report"),

@@ -1,9 +1,9 @@
-"""Unified report rendering for flext-cli.
+"""Unified report command for flext-cli.
 
-A report is JSON data a caller owns: title, verdict, sections of measured
-items and the evidence behind each. The payload is validated once into the
-Pydantic models (``m.Cli.Report*``), which own every field rule; the renderer
-reuses those objects and never re-checks a field.
+The payload is the one data-report schema, ``m.Cli.DataReportRequest``
+(columns, rows, optional title and trailing verdict line), validated once at
+this boundary. ``u.Cli.report_render`` is the one renderer and owns the table,
+Markdown and JSON formats.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -15,76 +15,7 @@ import json
 import sys
 from pathlib import Path
 
-from flext_cli import m, r, u
-
-_MARKERS = {"ok": "OK", "warn": "WARN", "fail": "FAIL", "info": "INFO"}
-
-
-def parse(payload: object) -> m.Cli.Report:
-    """Validate a report payload into its model.
-
-    Returns:
-        The resulting ``m.Cli.Report``.
-
-    """
-    return m.Cli.Report.model_validate(payload)
-
-
-def render_markdown(report: m.Cli.Report) -> str:
-    """Render a validated report as Markdown.
-
-    Returns:
-        The resulting ``str``.
-
-    """
-    lines = [f"# {report.title}", "", f"Status: {_MARKERS[report.status]}"]
-    if report.summary:
-        # A blockquote keeps a summary that starts with '#' or '-' a paragraph,
-        # not a heading or a list item that could forge a verdict marker.
-        lines += ["", f"> {report.summary}"]
-    for section in report.sections:
-        lines += ["", f"## {section.name}"]
-        for item in section.items:
-            evidence = f" — {item.evidence}" if item.evidence else ""
-            lines.append(f"- [{_MARKERS[item.status]}] {item.item}{evidence}")
-    return "\n".join(lines) + "\n"
-
-
-def render(payload: object, output_format: str) -> str:
-    """Render one payload as ``markdown`` or ``json``.
-
-    Args:
-        payload: JSON-shaped report data.
-        output_format: ``markdown`` or ``json``.
-
-    Returns:
-        The rendered text.
-
-    Raises:
-        ValueError: The payload fails validation, or ``output_format`` is not
-            ``markdown`` or ``json``.
-
-    """
-    report = parse(payload)
-    if output_format == "markdown":
-        return render_markdown(report)
-    if output_format == "json":
-        return report.model_dump_json(indent=2) + "\n"
-    msg = f"report: unsupported format {output_format!r}; use markdown or json"
-    raise ValueError(msg)
-
-
-def _load_payload(input_path: str) -> object:
-    if input_path == "-":
-        return json.loads(sys.stdin.read())
-    return json.loads(Path(input_path).read_text(encoding="utf-8"))
-
-
-def _emit(text: str, output_path: str) -> None:
-    if output_path == "-":
-        sys.stdout.write(text)
-    else:
-        Path(output_path).write_text(text, encoding="utf-8")
+from flext_cli import c, m, r, u
 
 
 def _abort(message: str) -> None:
@@ -94,25 +25,39 @@ def _abort(message: str) -> None:
 
 def report_command(
     input_path: str = "-",
-    output_format: str = "markdown",
+    output_format: str = c.Cli.ReportFormat.TABLE,
     output_path: str = "-",
 ) -> None:
-    """Render a unified report from a JSON file (``-`` reads stdin).
+    """Render a unified data report from a JSON file (``-`` reads stdin).
 
-    Inside the CLI the framework renders a failure once and exits non-zero; a
-    direct invocation reports the failure through the framework result instead
-    of raising.
+    Inside the CLI the framework renders a failure once and exits non-zero.
 
     """
     try:
-        text = render(_load_payload(input_path), output_format)
+        raw = (
+            sys.stdin.read()
+            if input_path == "-"
+            else Path(input_path).read_text(encoding="utf-8")
+        )
+        request = m.Cli.DataReportRequest.model_validate(json.loads(raw))
+        rendered = u.Cli.report_render(
+            request.model_copy(
+                update={"output_format": c.Cli.ReportFormat(output_format)}
+            )
+        )
     except json.JSONDecodeError as exc:
         _abort(f"report: invalid JSON: {exc}")
         return
     except (OSError, ValueError) as exc:
-        _abort(str(exc))
+        _abort(f"report: {exc}")
+        return
+    if not rendered.success:
+        _abort(f"report: {r.require_error(rendered)}")
         return
     try:
-        _emit(text, output_path)
+        if output_path == "-":
+            sys.stdout.write(rendered.value + "\n")
+        else:
+            Path(output_path).write_text(rendered.value + "\n", encoding="utf-8")
     except OSError as exc:
-        _abort(str(exc))
+        _abort(f"report: {exc}")
