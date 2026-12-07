@@ -7,6 +7,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from copy import deepcopy
 from itertools import starmap
 
 from flext_core import u
@@ -145,19 +146,78 @@ class FlextCliUtilitiesTomlPart04:
             elif not FlextCliUtilitiesTomlPart04._toml_values_equal(
                 current_value, value
             ):
-                if (
-                    isinstance(child, Array)
-                    and isinstance(value, list)
-                    and all(isinstance(item, str) for item in child)
-                    and all(isinstance(item, str) for item in value)
-                ):
-                    FlextCliUtilitiesTomlPart04.toml_sync_string_list(
-                        parent,
-                        native_key,
-                        tuple(item for item in value if isinstance(item, str)),
-                    )
-                else:
-                    parent[native_key] = value
+                FlextCliUtilitiesTomlPart04._sync_leaf(
+                    document, path, key, value, (parent, native_key, child)
+                )
+
+    @staticmethod
+    def _sync_leaf(
+        document: TOMLDocument | Table | InlineTable,
+        path: tuple[str, ...],
+        key: str,
+        value: t.JsonValue,
+        slot: tuple[t.Cli.TomlParent, str, object],
+    ) -> None:
+        """Apply one non-equal leaf value in its native container."""
+        parent, native_key, child = slot
+        if (
+            isinstance(child, Array)
+            and isinstance(value, list)
+            and all(isinstance(item, str) for item in child)
+            and all(isinstance(item, str) for item in value)
+        ):
+            FlextCliUtilitiesTomlPart04.toml_sync_string_list(
+                parent,
+                native_key,
+                tuple(item for item in value if isinstance(item, str)),
+            )
+        elif isinstance(parent, OutOfOrderTableProxy) and isinstance(
+            child, Table | InlineTable | OutOfOrderTableProxy
+        ):
+            FlextCliUtilitiesTomlPart04._replace_fragment_child(
+                document, path, key, value
+            )
+        else:
+            parent[native_key] = value
+
+    @staticmethod
+    def _replace_fragment_child(
+        document: TOMLDocument | Table | InlineTable,
+        path: tuple[str, ...],
+        key: str,
+        value: t.JsonValue,
+    ) -> None:
+        """Replace a child of a fragmented table without collapsing siblings.
+
+        A fresh assignment through an ``OutOfOrderTableProxy`` rewrites the
+        whole fragment set, dropping sibling tables. Rebuild only the owning
+        table from its unwrapped mapping, preserving every other key.
+
+        Raises:
+            TypeError: If the path no longer identifies a fragmented table.
+
+        """
+        container: TOMLDocument | Table | InlineTable = document
+        for index, part in enumerate(path):
+            child: object = container[part]
+            if isinstance(child, OutOfOrderTableProxy):
+                mapping: dict[str, t.JsonValue] = deepcopy(child.unwrap())
+                node: dict[str, t.JsonValue] = mapping
+                for nested in path[index + 1 :]:
+                    nested_value = node[nested]
+                    if not isinstance(nested_value, dict):
+                        msg = f"TOML sync path is not a table: {nested}"
+                        raise TypeError(msg)
+                    node = nested_value
+                node[key] = value
+                container[part] = mapping
+                return
+            if not isinstance(child, Table | InlineTable):
+                msg = f"TOML sync path is not a table: {part}"
+                raise TypeError(msg)
+            container = child
+        msg = f"TOML sync path is not fragmented: {key}"
+        raise TypeError(msg)
 
     @staticmethod
     def _merged_mapping(
