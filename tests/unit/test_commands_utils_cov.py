@@ -178,9 +178,15 @@ class TestsFlextCliCommands:
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
         # Act
-        """Verify that error message surfaces code without traceback in normal mode."""
+        """Verify that error message surfaces code without traceback in normal mode.
+
+        Raises:
+            FileNotFoundError: Raised and captured to retain its real traceback.
+
+        """
         with u.Tests.raises(FileNotFoundError) as caught:
-            raise FileNotFoundError("nope")
+            msg = "nope"
+            raise FileNotFoundError(msg)
         result = r[str].fail(
             "proposal config ausente: /x.yaml",
             error_code="missing_config",
@@ -211,6 +217,7 @@ class TestsFlextCliCommands:
         capsys: t.Tests.CaptureFixture[str],
         exception_type: type[BaseException],
         message: str,
+        *,
         trace: bool,
     ) -> None:
         """Presentation keeps the causal chain and notes without logging an event."""
