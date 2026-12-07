@@ -165,7 +165,7 @@ class FlextCliUtilitiesTomlPart04:
         payload: t.JsonMapping,
         *,
         prune: bool,
-    ) -> t.JsonMapping:
+    ) -> dict[str, t.JsonValue]:
         """Merge one payload subtree over a mapping, honoring prune semantics.
 
         Returns:
