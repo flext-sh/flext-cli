@@ -1,6 +1,6 @@
 # CLI Architecture
 
-<!-- Revision 2026-12-07.1; Marlon Costa
+<!-- Revision 2026-12-07.2; Marlon Costa
 <marlon.costa@datacosmos.com.br>; Datacosmos. -->
 
 <!-- TOC START -->
@@ -124,12 +124,12 @@ directly. It uses the elected logging settings, handlers, observers and redactio
 preserving the caller's origin, typed context and original exception. Its
 `p.LogResult` acknowledges logging; it never changes a business Result.
 
-The service owns explicit recovery and the CLI owns process termination. WARNING
+The service or CLI owns explicit recovery and any process termination. WARNING
 reports a condition without impact on the result; ERROR records failure recovered
-by a declared rule; FATAL records a failure that aborts the process. The native
-`FATAL` spelling is Python's alias for `CRITICAL` (50), rendered canonically as
-`critical`. Logging at either spelling returns normally after emission and does
-not choose an exit status. With no level, Core emits INFO.
+by a declared rule; FATAL records the owner's explicit decision to abort the
+process. The native `FATAL` spelling is Python's alias for `CRITICAL` (50), rendered
+canonically as `critical`. Logging at either spelling returns normally after
+emission and does not choose an exit status. With no level, Core emits INFO.
 
 Pass the original cause as `exception=cause`; Core preserves its identity and
 saved traceback. Formatting, observer and sink errors retain Core's native
