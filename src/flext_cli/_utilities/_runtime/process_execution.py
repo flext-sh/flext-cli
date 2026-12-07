@@ -107,7 +107,7 @@ class FlextCliUtilitiesRuntimeProcessExecution(
         cls,
         request: p.Cli.RuntimeProcessRequest,
         state: m.Cli.RuntimeProcessState,
-        timing: p.Cli.RuntimeProcessTiming,
+        timing: m.Cli.RuntimeProcessTiming,
     ) -> None:
         if threading.current_thread() is threading.main_thread():
             state.restore_handlers.extend(

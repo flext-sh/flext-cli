@@ -45,7 +45,7 @@ class FlextCliUtilitiesXlsxSnapshot(
     def _snapshot_workbook(
         cls,
         request: p.Cli.XlsxSnapshotRequest,
-    ) -> p.Cli.XlsxWorkbookSnapshot:
+    ) -> m.Cli.XlsxWorkbookSnapshot:
         formula_workbook = cls._require_success(
             cls._load_workbook(request.source, data_only=False),
         )
@@ -57,7 +57,7 @@ class FlextCliUtilitiesXlsxSnapshot(
         if len(formula_workbook.worksheets) != len(value_workbook.worksheets):
             msg = "Formula and value workbook views have different sheet counts"
             raise ValueError(msg)
-        sheets: tuple[p.Cli.XlsxSheetSnapshot, ...] = ()
+        sheets: tuple[m.Cli.XlsxSheetSnapshot, ...] = ()
         for position, (formula_sheet, value_sheet) in enumerate(
             zip(formula_workbook.worksheets, value_workbook.worksheets, strict=True),
             start=1,

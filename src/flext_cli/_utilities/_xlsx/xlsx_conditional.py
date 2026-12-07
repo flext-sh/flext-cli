@@ -39,18 +39,18 @@ class FlextCliUtilitiesXlsxConditional(
         cls,
         worksheet: Worksheet,
         name: str,
-    ) -> p.Result[p.Cli.XlsxNamedStyleSpec]:
+    ) -> p.Result[m.Cli.XlsxNamedStyleSpec]:
         try:
             probe = Cell(worksheet, row=1, column=1)
             probe.style = name
         except (KeyError, ValueError):
-            return r[p.Cli.XlsxNamedStyleSpec].fail(
+            return r[m.Cli.XlsxNamedStyleSpec].fail(
                 f"{c.Cli.XlsxError.NAMED_STYLE_MISSING}: {name}",
             )
         visual = cls._visual_from_styleable(probe)
         if visual.failure:
-            return r[p.Cli.XlsxNamedStyleSpec].from_failure(visual)
-        return r[p.Cli.XlsxNamedStyleSpec].ok(
+            return r[m.Cli.XlsxNamedStyleSpec].from_failure(visual)
+        return r[m.Cli.XlsxNamedStyleSpec].ok(
             m.Cli.XlsxNamedStyleSpec.model_validate({
                 "name": name,
                 "visual": visual.value,
@@ -58,7 +58,7 @@ class FlextCliUtilitiesXlsxConditional(
         )
 
     @classmethod
-    def _differential_style(cls, spec: p.Cli.XlsxNamedStyleSpec) -> DifferentialStyle:
+    def _differential_style(cls, spec: m.Cli.XlsxNamedStyleSpec) -> DifferentialStyle:
         visual = spec.visual
         number_format_id = builtin_format_id(visual.number_format) or 0
         return DifferentialStyle(
@@ -76,7 +76,7 @@ class FlextCliUtilitiesXlsxConditional(
     def _rule(
         cls,
         plan: p.Cli.XlsxConditionalFormatPlan,
-        style: p.Cli.XlsxNamedStyleSpec,
+        style: m.Cli.XlsxNamedStyleSpec,
     ) -> Rule:
         differential = cls._differential_style(style)
         if plan.kind == "contains_text":

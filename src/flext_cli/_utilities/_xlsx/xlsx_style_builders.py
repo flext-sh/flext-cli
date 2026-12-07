@@ -10,7 +10,7 @@ from openpyxl.styles import Alignment, Border, Color, Font, GradientFill, NamedS
 from openpyxl.styles.borders import Side
 from openpyxl.styles.fills import PatternFill, Stop
 
-from flext_cli import p
+from flext_cli import m, p
 
 
 class FlextCliUtilitiesXlsxStyleBuilders:
@@ -112,7 +112,7 @@ class FlextCliUtilitiesXlsxStyleBuilders:
         )
 
     @classmethod
-    def _named_style(cls, spec: p.Cli.XlsxNamedStyleSpec) -> NamedStyle:
+    def _named_style(cls, spec: m.Cli.XlsxNamedStyleSpec) -> NamedStyle:
         visual = spec.visual
         return NamedStyle(
             name=spec.name,

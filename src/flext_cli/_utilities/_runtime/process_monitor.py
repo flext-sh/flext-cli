@@ -25,8 +25,8 @@ class FlextCliUtilitiesRuntimeProcessMonitor(
         cls,
         process: p.Cli.ProcessHandle,
         state: p.Cli.RuntimeProcessState,
-        timing: p.Cli.RuntimeProcessTiming,
-        heartbeat: p.Cli.RuntimeHeartbeat,
+        timing: m.Cli.RuntimeProcessTiming,
+        heartbeat: m.Cli.RuntimeHeartbeat,
     ) -> tuple[bool, float | None]:
         """Forward signals and advance TERM/KILL phases without polling.
 
@@ -52,9 +52,9 @@ class FlextCliUtilitiesRuntimeProcessMonitor(
     @classmethod
     def _initial_monitor_phase(
         cls,
-        timing: p.Cli.RuntimeProcessTiming,
-        heartbeat: p.Cli.RuntimeHeartbeat,
-    ) -> p.Cli.RuntimeMonitorPhase:
+        timing: m.Cli.RuntimeProcessTiming,
+        heartbeat: m.Cli.RuntimeHeartbeat,
+    ) -> m.Cli.RuntimeMonitorPhase:
         """Schedule the timeout phases inside the declared grace reserve.
 
         Returns:

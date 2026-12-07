@@ -104,11 +104,11 @@ class FlextCliUtilitiesXlsxStyleCatalog(
     def extract_style_catalog(
         cls,
         request: p.Cli.XlsxStyleCatalogRequest,
-    ) -> p.Result[p.Cli.XlsxStyleCatalog]:
+    ) -> p.Result[m.Cli.XlsxStyleCatalog]:
         """Extract all cell-used visual styles and deduplicate them.
 
         Returns:
-            The resulting ``p.Result[p.Cli.XlsxStyleCatalog]``.
+            The resulting ``p.Result[m.Cli.XlsxStyleCatalog]``.
 
         """
         return cls._style_catalog(request)
@@ -117,12 +117,12 @@ class FlextCliUtilitiesXlsxStyleCatalog(
     def _style_catalog(
         cls,
         request: p.Cli.XlsxStyleCatalogRequest,
-    ) -> p.Result[p.Cli.XlsxStyleCatalog]:
+    ) -> p.Result[m.Cli.XlsxStyleCatalog]:
         source_result = cls._source_visuals(request.source)
         if source_result.failure:
-            return r[p.Cli.XlsxStyleCatalog].from_failure(source_result)
-        styles: tuple[p.Cli.XlsxNamedStyleSpec, ...] = ()
-        style_map: tuple[p.Cli.XlsxStyleMapEntry, ...] = ()
+            return r[m.Cli.XlsxStyleCatalog].from_failure(source_result)
+        styles: tuple[m.Cli.XlsxNamedStyleSpec, ...] = ()
+        style_map: tuple[m.Cli.XlsxStyleMapEntry, ...] = ()
         for source in source_result.value:
             existing = next(
                 (style for style in styles if style.visual == source.visual),
@@ -134,7 +134,7 @@ class FlextCliUtilitiesXlsxStyleCatalog(
                     visual=m.Cli.XlsxVisualStyleSpec.model_validate(source.visual),
                 )
                 if any(style.name == existing.name for style in styles):
-                    return r[p.Cli.XlsxStyleCatalog].fail(
+                    return r[m.Cli.XlsxStyleCatalog].fail(
                         f"Deterministic style-name collision: {existing.name}",
                     )
                 styles = (*styles, existing)
@@ -145,7 +145,7 @@ class FlextCliUtilitiesXlsxStyleCatalog(
                     style_name=existing.name,
                 ),
             )
-        return r[p.Cli.XlsxStyleCatalog].ok(
+        return r[m.Cli.XlsxStyleCatalog].ok(
             m.Cli.XlsxStyleCatalog(style_map=style_map, styles=styles),
         )
 
@@ -153,11 +153,11 @@ class FlextCliUtilitiesXlsxStyleCatalog(
     def build_style_template(
         cls,
         request: p.Cli.XlsxStyleTemplateRequest,
-    ) -> p.Result[p.Cli.XlsxStyleTemplateResult]:
+    ) -> p.Result[m.Cli.XlsxStyleTemplateResult]:
         """Emit a blank workbook containing only deduplicated visual styles.
 
         Returns:
-            The resulting ``p.Result[p.Cli.XlsxStyleTemplateResult]``.
+            The resulting ``p.Result[m.Cli.XlsxStyleTemplateResult]``.
 
         """
         catalog_result = cls._style_catalog(
@@ -167,15 +167,15 @@ class FlextCliUtilitiesXlsxStyleCatalog(
             ),
         )
         if catalog_result.failure:
-            return r[p.Cli.XlsxStyleTemplateResult].from_failure(catalog_result)
+            return r[m.Cli.XlsxStyleTemplateResult].from_failure(catalog_result)
         catalog = catalog_result.value
         workbook = cls._new_workbook()
         for spec in catalog.styles:
             workbook.add_named_style(cls._named_style(spec))
         content_result = cls._serialize_workbook(workbook)
         if content_result.failure:
-            return r[p.Cli.XlsxStyleTemplateResult].from_failure(content_result)
-        return r[p.Cli.XlsxStyleTemplateResult].ok(
+            return r[m.Cli.XlsxStyleTemplateResult].from_failure(content_result)
+        return r[m.Cli.XlsxStyleTemplateResult].ok(
             m.Cli.XlsxStyleTemplateResult(
                 content=content_result.value,
                 style_map=catalog.style_map,
