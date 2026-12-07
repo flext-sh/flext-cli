@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from tomlkit.exceptions import ParseError, TOMLKitError
+from tomlkit.exceptions import KeyAlreadyPresent, ParseError
 
 from tests import c, m, t, tm, u
 
@@ -156,7 +156,7 @@ class TestsFlextCliUtilitiesToml:
 
         u.Tests.assert_document_failure(
             result,
-            TOMLKitError,
+            KeyAlreadyPresent,
             error_code="TOML parse failed",
         )
         tm.that(result.error, has=str(path))
