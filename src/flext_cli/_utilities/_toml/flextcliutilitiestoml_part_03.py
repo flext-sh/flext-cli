@@ -53,7 +53,7 @@ class FlextCliUtilitiesTomlPart03:
         return FlextCliUtilitiesTomlPart02.toml_ensure_table(doc, "tool")
 
     @staticmethod
-    def toml_value(container: TOMLDocument | Table, key: str) -> t.JsonValue | None:
+    def toml_value(container: t.Cli.TomlParent, key: str) -> t.JsonValue | None:
         """Return a normalized TOML value from a container.
 
         Returns:

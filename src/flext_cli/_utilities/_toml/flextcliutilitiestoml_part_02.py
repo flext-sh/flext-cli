@@ -108,7 +108,7 @@ class FlextCliUtilitiesTomlPart02:
         return value if isinstance(value, Table) else None
 
     @staticmethod
-    def toml_item_child(container: TOMLDocument | Table, key: str) -> Item | None:
+    def toml_item_child(container: t.Cli.TomlParent, key: str) -> Item | None:
         """Return a raw TOML item from a container.
 
         Returns:
