@@ -36,19 +36,25 @@ class TestsFlextCliServiceSettingsContract:
 
     @staticmethod
     def _elected_native_composition(
-        streams: tuple[StringIO, StringIO],
         records: MutableSequence[p.LoggingRecord],
         stages: MutableSequence[str],
         exception: BaseException,
         initial_context: p.Context | None = None,
-    ) -> tuple[p.StructlogOptions, FlextCli, p.Cli.Application]:
+        level: str | None = c.LogLevel.ERROR,
+    ) -> tuple[
+        tuple[StringIO, StringIO],
+        p.StructlogOptions,
+        FlextCli,
+        p.Cli.Application,
+    ]:
         """Build a real service electing two native sinks sharing one stage.
 
         Returns:
-            The elected options, the service, and its registered Typer app.
+            The native streams, elected options, service, and registered Typer app.
 
         """
-        native_json, native_console = streams
+        native_json = StringIO()
+        native_console = StringIO()
 
         def enrich(
             logger: p.OutputLogger,
@@ -91,8 +97,10 @@ class TestsFlextCliServiceSettingsContract:
         )
 
         def emit() -> bool:
-            u.debug("cli-native-debug")
-            u.failure("cli-native-event", exception=exception)
+            tm.ok(u.Cli.logging("cli-native-debug", level=c.LogLevel.DEBUG))
+            tm.ok(
+                u.Cli.logging("cli-native-event", level=level, exception=exception),
+            )
             u.Cli.commands_emit_success_message(
                 '{"actual":"result"}',
                 c.Cli.MessageTypes.SUCCESS,
@@ -100,17 +108,19 @@ class TestsFlextCliServiceSettingsContract:
             return True
 
         service.register_command(app, name="emit", help_text="Emit", command=emit)
-        return options, service, app
+        return (native_json, native_console), options, service, app
 
     def test_cli_severity_updates_flow_through_selected_native_sinks(self) -> None:
         """Severity updates keep both native sinks fed by one shared stage."""
-        native_json = StringIO()
-        native_console = StringIO()
         records: MutableSequence[p.LoggingRecord] = []
         stages: MutableSequence[str] = []
         original_exception = ValueError("selected cause")
-        _options, service, app = self._elected_native_composition(
+        (
             (native_json, native_console),
+            _options,
+            service,
+            app,
+        ) = self._elected_native_composition(
             records,
             stages,
             exception=original_exception,
@@ -152,17 +162,70 @@ class TestsFlextCliServiceSettingsContract:
         )
         tm.that(native_console.getvalue().count("cli-native-event"), eq=len(emitted))
 
+    @pytest.mark.parametrize(
+        ("level", "expected_level"),
+        [
+            (None, c.LogLevel.INFO),
+            (c.LogLevel.DEBUG, c.LogLevel.DEBUG),
+            (c.LogLevel.WARNING, c.LogLevel.WARNING),
+            (c.LogLevel.ERROR, c.LogLevel.ERROR),
+            (c.LogLevel.CRITICAL, c.LogLevel.CRITICAL),
+            ("FATAL", c.LogLevel.CRITICAL),
+        ],
+    )
+    def test_logging_levels_preserve_native_caller_without_exiting(
+        self,
+        level: str | None,
+        expected_level: t.LogLevel,
+    ) -> None:
+        """Native emission preserves the caller and leaves termination to its owner."""
+        records: MutableSequence[p.LoggingRecord] = []
+        stages: MutableSequence[str] = []
+        original_exception = ValueError("native diagnostic cause")
+        with u.Tests.raises(ValueError, match="native diagnostic cause") as caught:
+            raise original_exception
+        original_traceback = caught.value.__traceback__
+        (
+            (native_json, native_console),
+            _options,
+            service,
+            app,
+        ) = self._elected_native_composition(
+            records,
+            stages,
+            exception=caught.value,
+            level=level,
+        )
+        with bound_contextvars(correlation_id="native-caller"):
+            invocation = tm.ok(service.invoke_app(app, args=["--debug", "emit"]))
+
+        tm.ok(u.Cli.process_succeeded(invocation.outcome))
+        tm.that(
+            m.ConfigMap.model_validate_json(invocation.stdout).root,
+            eq={"actual": "result"},
+        )
+        emitted = [record for record in records if record.message == "cli-native-event"]
+        tm.that(len(emitted), eq=1)
+        record = emitted[0]
+        tm.that(record.level, eq=expected_level.lower())
+        tm.that(record.context[c.ContextKey.LOGGER_NAME], eq=__name__)
+        tm.that(record.context["func_name"], eq="emit")
+        tm.that(record.context[c.ContextKey.CORRELATION_ID], eq="native-caller")
+        tm.that(record.context["application_stage"], eq="selected")
+        tm.ok(record.exception is caught.value)
+        tm.ok(caught.value.__traceback__ is original_traceback)
+        tm.that(stages, eq=["processed"])
+        tm.that(native_json.getvalue().count("cli-native-event"), eq=1)
+        tm.that(native_console.getvalue().count("cli-native-event"), eq=1)
+
     def test_cli_severity_updates_preserve_selected_composition_and_di(self) -> None:
         """Executed invocations keep the elected composition and DI bindings."""
         singleton_before = settings.model_dump()
-        native_json = StringIO()
-        native_console = StringIO()
         records: MutableSequence[p.LoggingRecord] = []
         stages: MutableSequence[str] = []
         original_exception = ValueError("selected cause")
         original_context = FlextContext.create()
-        options, service, app = self._elected_native_composition(
-            (native_json, native_console),
+        _streams, options, service, app = self._elected_native_composition(
             records,
             stages,
             exception=original_exception,
@@ -264,7 +327,9 @@ class TestsFlextCliServiceSettingsContract:
         )
 
         def fail(params: p.Tests.SampleInput) -> p.Result[t.JsonPayload]:
-            u.debug("cli-debug-event", input_name=params.name)
+            u.Cli.logging(
+                "cli-debug-event", level=c.LogLevel.DEBUG, input_name=params.name
+            )
             return failed
 
         app = service.create_app_with_common_params(name="policy", help_text="Policy")
@@ -375,7 +440,7 @@ class TestsFlextCliServiceSettingsContract:
         app = service.create_app_with_common_params(name="result", help_text="Result")
 
         def render() -> bool:
-            u.warning("cli-only-diagnostic")
+            u.Cli.logging("cli-only-diagnostic", level=c.LogLevel.WARNING)
             if service.settings.cli_output_format == c.Cli.OutputFormats.JSON:
                 u.Cli.commands_emit_success_message(
                     '{"actual":"result"}',

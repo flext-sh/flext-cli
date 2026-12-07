@@ -1,6 +1,6 @@
 # CLI Architecture
 
-<!-- Revision 2026-12-07.2; Marlon Costa
+<!-- Revision 2026-12-07.3; Marlon Costa
 <marlon.costa@datacosmos.com.br>; Datacosmos. -->
 
 <!-- TOC START -->
@@ -136,6 +136,18 @@ saved traceback. Formatting, observer and sink errors retain Core's native
 propagation, without a warning fallback. Console/JSON presentation and trace
 detail remain elected by the application's existing logging composition.
 Text-only helpers such as `u.Cli.warning` retain their separate output contract.
+
+The public signature accepts a string message, `p.LogValue` arguments and context,
+and a `str | None` level; its result remains `p.LogResult`. TRACE remains Core's
+opt-in `u.trace` operation at DEBUG, not a separate severity accepted by
+`u.Cli.logging(level=...)`. Trace detail does not lower the elected threshold.
+
+Services and CLI handlers apply
+[ADR-001](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/001-railway-oriented-programming.md#decision).
+They retain the failed outcome and verify declared recovery. The Result finalizer
+presents that result without a second log event; its generic contract does not
+distinguish a completed nonzero verdict from a severe abort. That status alone
+cannot choose operational severity or establish recovery.
 
 ## Minimal example
 
