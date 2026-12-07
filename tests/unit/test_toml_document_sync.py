@@ -329,7 +329,7 @@ class TestsFlextCliTomlDocumentSync:
     )
     def test_sync_distinguishes_types_in_dotted_inline_tables(
         source_value: str,
-        value: int | float,
+        value: float,
         *,
         prune: bool,
     ) -> None:
