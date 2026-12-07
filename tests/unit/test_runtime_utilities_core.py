@@ -267,7 +267,7 @@ class TestsFlextCliUtilitiesRuntimeCore:
             timeout=1,
         )
         tm.fail(result, has="timed_out=True")
-        tm.that(result.error_code, is_=None)
+        tm.that(result.error_code, none=True)
         tm.that(
             tm.not_none(result.error_data)[c.Cli.PROCESS_TIMED_OUT_KEY],
             eq=True,

@@ -166,8 +166,8 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         result = u.Cli.run_checked(command) if checked else u.Cli.run(command)
 
         tm.fail(result, has=error)
-        tm.that(result.error_code, is_=None)
-        tm.that(result.error_data, is_=None)
+        tm.that(result.error_code, none=True)
+        tm.that(result.error_data, none=True)
         cause = tm.instance(result.exception, exception_type)
         tm.that(cause.__traceback__, ne=None)
 
@@ -187,7 +187,7 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         tm.fail(completed)
         tm.fail(failed_flush, has="durable log flush error")
         tm.that(completed.error_code, eq=c.Cli.ERROR_CODE_PROCESS_EXIT)
-        tm.that(failed_flush.error_code, is_=None)
+        tm.that(failed_flush.error_code, none=True)
         outcome = {
             c.Cli.PROCESS_EXIT_CODE_KEY: -signal.SIGTERM,
             c.Cli.PROCESS_TIMED_OUT_KEY: False,
