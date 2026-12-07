@@ -69,8 +69,14 @@ class FlextCliUtilitiesXlsxSnapshot(
         defined_names = cls._require_success(cls._snapshot_names(formula_workbook))
         return m.Cli.XlsxWorkbookSnapshot(
             data_only=request.data_only,
-            sheets=sheets,
-            defined_names=defined_names,
+            sheets=tuple(
+                m.Cli.XlsxSheetSnapshot.model_validate(item, from_attributes=True)
+                for item in sheets
+            ),
+            defined_names=tuple(
+                m.Cli.XlsxDefinedNameSnapshot.model_validate(item, from_attributes=True)
+                for item in defined_names
+            ),
             named_styles=tuple(formula_workbook.named_styles),
             formula_count=sum(item.formula_count for item in sheets),
             literal_count=sum(item.literal_count for item in sheets),

@@ -110,7 +110,10 @@ class TestsFlextCliRuntimeProcessIsolation:
         tmp_path: Path,
     ) -> None:
         """A different filter ABI never starts the supplied command."""
-        isolation = TestsFlextCliRuntimeProcessIsolation._request(tmp_path)
+        isolation = m.Cli.ProcessReadOnlyIsolation.model_validate(
+            TestsFlextCliRuntimeProcessIsolation._request(tmp_path),
+            from_attributes=True,
+        )
         isolation = isolation.model_copy(
             update={
                 "architecture": f"{isolation.architecture}-different",
@@ -131,7 +134,10 @@ class TestsFlextCliRuntimeProcessIsolation:
         tmp_path: Path,
     ) -> None:
         """A caller capability cannot be carried into the isolated import."""
-        isolation = TestsFlextCliRuntimeProcessIsolation._request(tmp_path)
+        isolation = m.Cli.ProcessReadOnlyIsolation.model_validate(
+            TestsFlextCliRuntimeProcessIsolation._request(tmp_path),
+            from_attributes=True,
+        )
         result = u.Cli.run_bytes(
             [sys.executable, "-c", "raise SystemExit(71)"],
             cwd=tmp_path,
@@ -179,7 +185,10 @@ class TestsFlextCliRuntimeProcessIsolation:
         tmp_path: Path,
     ) -> None:
         """File identity cannot replace the original bootstrap qualification."""
-        isolation = TestsFlextCliRuntimeProcessIsolation._request(tmp_path)
+        isolation = m.Cli.ProcessReadOnlyIsolation.model_validate(
+            TestsFlextCliRuntimeProcessIsolation._request(tmp_path),
+            from_attributes=True,
+        )
         output = tmp_path / "output" / "raw.log"
         result = u.Cli.run_to_file(
             [
@@ -211,8 +220,12 @@ class TestsFlextCliRuntimeProcessIsolation:
         output.mkdir(exist_ok=True)
         existing = output / "original.txt"
         existing.write_text("original", encoding="utf-8")
-        isolation = TestsFlextCliRuntimeProcessIsolation._request(
-            tmp_path, fixture_output=output
+        isolation = m.Cli.ProcessReadOnlyIsolation.model_validate(
+            TestsFlextCliRuntimeProcessIsolation._request(
+                tmp_path,
+                fixture_output=output,
+            ),
+            from_attributes=True,
         )
         result = u.Cli.run_raw(
             (
@@ -261,8 +274,13 @@ class TestsFlextCliRuntimeProcessIsolation:
         if layout == "symlink":
             (database / "alias").symlink_to(data)
         persistent = output if layout == "overlap" else database
-        isolation = TestsFlextCliRuntimeProcessIsolation._request(
-            working, fixture_output=output, persistent_directory=persistent
+        isolation = m.Cli.ProcessReadOnlyIsolation.model_validate(
+            TestsFlextCliRuntimeProcessIsolation._request(
+                working,
+                fixture_output=output,
+                persistent_directory=persistent,
+            ),
+            from_attributes=True,
         )
         result = u.Cli.run_raw(
             (str(isolation.policy_compiler.abi_reference.path), "--version"),
@@ -295,8 +313,12 @@ class TestsFlextCliRuntimeProcessIsolation:
         output = tmp_path / "output"
         for directory in (original, working, output):
             directory.mkdir(mode=0o700)
-        isolation = TestsFlextCliRuntimeProcessIsolation._request(
-            original, fixture_output=output
+        isolation = m.Cli.ProcessReadOnlyIsolation.model_validate(
+            TestsFlextCliRuntimeProcessIsolation._request(
+                original,
+                fixture_output=output,
+            ),
+            from_attributes=True,
         )
         database = working / ".testmondata"
         source = original / "source.py"
@@ -385,8 +407,12 @@ class TestsFlextCliRuntimeProcessIsolation:
             if layout == "changed-explicit":
                 roots = ()
                 payload.write_bytes(b"changed")
-        isolation = TestsFlextCliRuntimeProcessIsolation._request(
-            tmp_path, fixture_output=output
+        isolation = m.Cli.ProcessReadOnlyIsolation.model_validate(
+            TestsFlextCliRuntimeProcessIsolation._request(
+                tmp_path,
+                fixture_output=output,
+            ),
+            from_attributes=True,
         )
         result = u.Cli.run_to_file(
             (str(isolation.policy_compiler.abi_reference.path), "--version"),
@@ -430,8 +456,12 @@ class TestsFlextCliRuntimeProcessIsolation:
             directory.mkdir(mode=0o700)
         receipt.parent.mkdir(mode=0o700, exist_ok=True)
         receipt.write_bytes(b"receipt")
-        isolation = TestsFlextCliRuntimeProcessIsolation._request(
-            original, fixture_output=output
+        isolation = m.Cli.ProcessReadOnlyIsolation.model_validate(
+            TestsFlextCliRuntimeProcessIsolation._request(
+                original,
+                fixture_output=output,
+            ),
+            from_attributes=True,
         )
         checkout = m.Cli.ProcessFixtureCheckout.model_validate({
             "backing": tm.ok(u.Cli.atomic_inventory_physical_tree(working)),
@@ -530,7 +560,10 @@ class TestsFlextCliRuntimeProcessIsolation:
     @staticmethod
     def test_raw_filter_is_not_a_qualification_input(tmp_path: Path) -> None:
         """An arbitrary allow-all BPF field has no admission route."""
-        isolation = TestsFlextCliRuntimeProcessIsolation._request(tmp_path)
+        isolation = m.Cli.ProcessReadOnlyIsolation.model_validate(
+            TestsFlextCliRuntimeProcessIsolation._request(tmp_path),
+            from_attributes=True,
+        )
         payload: dict[str, object] = dict(isolation.model_dump())
         payload["seccomp_filter"] = isolation.sources[0]
 
