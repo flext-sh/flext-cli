@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime as dt
 import gc
 from io import BytesIO
+from typing import TYPE_CHECKING
 from zipfile import ZipFile
 
 import pytest
@@ -18,6 +19,9 @@ from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.worksheet.worksheet import Worksheet
 
 from tests import c, m, p, tm, u
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _defined_name_workbook() -> bytes:
@@ -138,6 +142,52 @@ class TestsFlextCliXlsxRender:
         tm.that(result.error, has="Workbook snapshot failed")
         tm.that(result.error, has=str(c.Cli.XlsxError.WORKBOOK_LOAD_FAILED))
         tm.that(str(result.exception), has=missing_member)
+
+    @staticmethod
+    def test_xlsx_recalc_spawn_failure_preserves_native_cause(tmp_path: Path) -> None:
+        """Recalculation retains the native error when its engine cannot start."""
+        source = _defined_name_workbook()
+        with tm.scope(env={"PATH": str(tmp_path)}):
+            result = u.Cli.xlsx_recalc(m.Cli.XlsxRecalcRequest(source=source))
+
+        u.Tests.assert_document_failure(
+            result,
+            FileNotFoundError,
+            error_code=str(c.Cli.XlsxError.RECALC_FAILED),
+        )
+        tm.that(
+            result.error,
+            has=f"execution error: {c.Cli.XLSX_RECALC_COMMAND[0]} ",
+        )
+
+    @staticmethod
+    def test_xlsx_recalc_parity_spawn_failure_preserves_native_cause(
+        tmp_path: Path,
+    ) -> None:
+        """Parity retains the native spawn failure after a valid source snapshot."""
+        source = _defined_name_workbook()
+        snapshot = u.Cli.xlsx_snapshot(
+            m.Cli.XlsxSnapshotRequest(source=source, data_only=False),
+        )
+        tm.ok(snapshot)
+        with tm.scope(env={"PATH": str(tmp_path)}):
+            result = u.Cli.xlsx_recalc_parity(
+                m.Cli.XlsxRecalcParityRequest(source=source),
+            )
+
+        error_prefix = (
+            f"{c.Cli.XlsxError.PARITY_FAILED}: "
+            f"{c.Cli.XlsxError.RECALC_FAILED}: "
+        )
+        tm.that(
+            result.error,
+            has=f"{error_prefix}execution error: {c.Cli.XLSX_RECALC_COMMAND[0]} ",
+        )
+        u.Tests.assert_document_failure(
+            result,
+            FileNotFoundError,
+            error_code=error_prefix,
+        )
 
     @staticmethod
     def test_xlsx_defined_name_values_resolves_cached_scalar() -> None:
