@@ -20,14 +20,14 @@ from flext_cli._utilities import FlextCliUtilitiesOutputPayloads
 class FlextCliUtilitiesOutput(FlextCliUtilitiesOutputPayloads):
     """Canonical CLI output rendering helpers exposed through ``u.Cli``."""
 
-    logging = u.log
-
     # stdout is one process-wide mutable resource. Pipeline stages that carry no
     # dependency between them run concurrently, so two stages can emit a
     # multi-line block at the same time; unguarded `write` interleaves them and
     # the check report becomes unreadable. Serializing only the write keeps the
     # emitted block atomic without constraining the callers.
     _EMIT_LOCK: ClassVar[threading.Lock] = threading.Lock()
+
+    logging = u.log
 
     @staticmethod
     def emit_raw(text: str, *, error: bool = False) -> None:
