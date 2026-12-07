@@ -286,11 +286,13 @@ class TestsFlextCliCommands:
         emitted = u.Cli.logging(
             "optional detail unavailable",
             level=c.LogLevel.WARNING,
+            message="caller message",
         )
         tm.that(tm.ok(emitted), eq=True)
         captured = capsys.readouterr()
         tm.that(captured.out, eq="")
         tm.that(captured.err.count("optional detail unavailable"), eq=1)
+        tm.that(captured.err, has="caller message")
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -301,9 +303,11 @@ class TestsFlextCliCommands:
             u.Tests.param("FATAL", "critical", id="native-fatal-alias"),
         ],
     )
+    @pytest.mark.parametrize("with_cause", [False, True])
     def test_logging_preserves_one_causal_failure_event(
         level: str,
         expected_level: str,
+        with_cause: bool,
     ) -> None:
         """Native logging retains every failure field without aborting or recovery."""
         cause = OSError("source unavailable")
@@ -333,10 +337,24 @@ class TestsFlextCliCommands:
             "source read failed",
             error_code="source_unavailable",
             error_data={"exit_code": 7, "timed_out": False, "signal": None},
-            exception=original,
+            exception=original if with_cause else None,
         )
+        extra_exception = OSError("caller traceback")
         tm.that(
-            tm.ok(u.Cli.logging(failure, level=level, operation="source_read")),
+            tm.ok(
+                u.Cli.logging(
+                    failure,
+                    level=level,
+                    operation="source_read",
+                    exception=RuntimeError("caller exception"),
+                    error_code="caller_code",
+                    error_data={"caller": 7},
+                    exception_notes=("caller note",),
+                    exc_info=(OSError, extra_exception, None),
+                    message="caller message",
+                    caller_context={"custom": "caller value"},
+                ),
+            ),
             eq=True,
         )
         tm.that(len(records), eq=1)
@@ -346,10 +364,22 @@ class TestsFlextCliCommands:
         tm.that(record.context["operation"], eq="source_read")
         tm.that(record.context["error_code"], eq=failure.error_code)
         tm.that(record.context["error_data"], eq=failure.error_data)
-        tm.that(record.context["exception_notes"], eq=list(notes))
-        tm.ok(record.exception is original)
+        tm.that(record.context["exception_notes"], eq=list(notes) if with_cause else [])
+        tm.that(
+            record.context["caller_context"],
+            eq={
+                "exception": "caller exception",
+                "error_code": "caller_code",
+                "error_data": {"caller": 7},
+                "exception_notes": ["caller note"],
+                "exc_info": "OSError: caller traceback\n",
+                "message": "caller message",
+                "caller_context": {"custom": "caller value"},
+            },
+        )
+        tm.ok(failure.exception is (original if with_cause else None))
+        tm.ok(record.exception is failure.exception)
         tm.ok(original.__cause__ is cause)
         tm.ok(original.__traceback__ is saved_traceback)
-        tm.ok(failure.exception is original)
         tm.ok(failure.failure)
         tm.that(len(native_stream.getvalue().splitlines()), eq=1)

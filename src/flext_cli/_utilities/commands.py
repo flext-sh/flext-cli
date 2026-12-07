@@ -6,6 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import sys
 import traceback
 from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
@@ -147,6 +148,8 @@ class FlextCliUtilitiesCommands:
         A failed Result retains its cause, code, data and all exception notes.
         The caller owns recovery and termination; native FATAL maps to CRITICAL
         without terminating the process. Presentation remains independent.
+        Context fields that collide with the event message or failed Result
+        metadata are retained under ``caller_context`` in the emitted event.
 
         Args:
             event: Message or failed Result to emit without changing its state.
@@ -157,18 +160,39 @@ class FlextCliUtilitiesCommands:
             Core's native logging result.
 
         """
+        reserved = ("message", "caller_context")
+        failure_fields: dict[str, p.LogValue] = {}
         if isinstance(event, str):
-            return u.log(event, level=level, **context)
-        notes: tuple[str, ...] = tuple(getattr(event.exception, "__notes__", ()))
-        return u.log(
-            r.require_error(event),
-            level=level,
-            exception=event.exception,
-            error_code=event.error_code,
-            error_data=event.error_data,
-            exception_notes=notes,
-            **context,
-        )
+            message = event
+        else:
+            message = r.require_error(event)
+            notes: tuple[str, ...] = tuple(getattr(event.exception, "__notes__", ()))
+            failure_fields = {
+                "exception": event.exception,
+                "error_code": event.error_code,
+                "error_data": event.error_data,
+                "exception_notes": notes,
+            }
+            reserved += ("exc_info", *failure_fields)
+        collisions = {key: context.pop(key) for key in reserved if key in context}
+        exc_info = collisions.get("exc_info")
+        if (
+            isinstance(exc_info, tuple)
+            and len(exc_info) == len(sys.exc_info())
+            and isinstance(exc_info[1], BaseException)
+        ):
+            saved = u.resolve_logging_exception_info(exc_info)
+            if saved is not None:
+                collisions["exc_info"] = "".join(
+                    traceback.format_exception(
+                        *saved,
+                        limit=None if u.logging_settings().trace else 0,
+                    ),
+                )
+        if collisions:
+            context["caller_context"] = u.to_container_context(collisions)
+        context.update(failure_fields)
+        return u.log(message, level=level, **context)
 
 
 __all__: MutableSequence[str] = ["FlextCliUtilitiesCommands"]
