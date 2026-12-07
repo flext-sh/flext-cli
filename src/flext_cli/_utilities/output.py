@@ -11,12 +11,16 @@ import threading
 from pathlib import Path
 from typing import ClassVar
 
+from flext_core import u
+
 from flext_cli import c, p
 from flext_cli._utilities import FlextCliUtilitiesOutputPayloads
 
 
 class FlextCliUtilitiesOutput(FlextCliUtilitiesOutputPayloads):
     """Canonical CLI output rendering helpers exposed through ``u.Cli``."""
+
+    logging = u.log
 
     # stdout is one process-wide mutable resource. Pipeline stages that carry no
     # dependency between them run concurrently, so two stages can emit a
