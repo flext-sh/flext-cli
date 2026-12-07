@@ -102,9 +102,9 @@ class FlextCliUtilitiesCommands:
         """Render one failed Result once on stderr as the CLI failure message.
 
         The styled message is the CLI's failure output (the exit-code
-        contract's "failure message"); the cause's traceback, notes and code
-        follow it. The border emits no log event as well: a second rendering
-        of the same failure would reach the same stderr.
+        contract's "failure message"); causal messages, notes and code follow.
+        Core's elected trace setting controls stack frames. This boundary emits
+        no log event; the service or CLI owning recovery or termination selects one.
 
         Args:
             result: Failed result whose error is rendered.
@@ -122,22 +122,53 @@ class FlextCliUtilitiesCommands:
             ),
             error=True,
         )
-        # A exceção carregada pelo Result mantém seu traceback original: sem
-        # ele aqui, a mensagem nua esconde o sítio da violação que as notas
-        # tentam preservar.
         if result.exception is not None:
             FlextCliUtilitiesOutput.emit_raw(
-                "".join(traceback.format_exception(result.exception)),
+                "".join(
+                    traceback.format_exception(
+                        result.exception,
+                        limit=None if u.logging_settings().trace else 0,
+                    ),
+                ),
                 error=True,
             )
-        # Native exception notes carry the causal annotations (owner, index,
-        # inferred kind) that producers attach; dropping them hides the
-        # violation site and turns a precise diagnosis into a bare message.
-        notes = getattr(result.exception, "__notes__", ())
-        for note in tuple(notes)[-4:]:
-            FlextCliUtilitiesOutput.emit_raw(f"   note: {note}\n", error=True)
         if result.error_code:
             FlextCliUtilitiesOutput.emit_raw(f"   [{result.error_code}]\n", error=True)
+
+    @staticmethod
+    def logging(
+        event: str | p.FailureLike,
+        *,
+        level: str = c.LogLevel.INFO,
+        **context: p.LogValue,
+    ) -> p.LogResult:
+        """Emit one CLI diagnostic through Core's elected logging composition.
+
+        A failed Result retains its cause, code, data and all exception notes.
+        The caller owns recovery and termination; native FATAL maps to CRITICAL
+        without terminating the process. Presentation remains independent.
+
+        Args:
+            event: Message or failed Result to emit without changing its state.
+            level: Native severity selected by the service or CLI owner.
+            **context: Additional structured event context.
+
+        Returns:
+            Core's native logging result.
+
+        """
+        if isinstance(event, str):
+            return u.log(event, level=level, **context)
+        notes: tuple[str, ...] = tuple(getattr(event.exception, "__notes__", ()))
+        return u.log(
+            r.require_error(event),
+            level=level,
+            exception=event.exception,
+            error_code=event.error_code,
+            error_data=event.error_data,
+            exception_notes=notes,
+            **context,
+        )
 
 
 __all__: MutableSequence[str] = ["FlextCliUtilitiesCommands"]
