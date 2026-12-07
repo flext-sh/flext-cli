@@ -36,20 +36,25 @@ class TestsFlextCliServiceSettingsContract:
 
     @staticmethod
     def _elected_native_composition(
-        streams: tuple[StringIO, StringIO],
         records: MutableSequence[p.LoggingRecord],
         stages: MutableSequence[str],
         exception: BaseException,
         initial_context: p.Context | None = None,
         level: str | None = c.LogLevel.ERROR,
-    ) -> tuple[p.StructlogOptions, FlextCli, p.Cli.Application]:
+    ) -> tuple[
+        tuple[StringIO, StringIO],
+        p.StructlogOptions,
+        FlextCli,
+        p.Cli.Application,
+    ]:
         """Build a real service electing two native sinks sharing one stage.
 
         Returns:
-            The elected options, the service, and its registered Typer app.
+            The native streams, elected options, service, and registered Typer app.
 
         """
-        native_json, native_console = streams
+        native_json = StringIO()
+        native_console = StringIO()
 
         def enrich(
             logger: p.OutputLogger,
@@ -103,17 +108,19 @@ class TestsFlextCliServiceSettingsContract:
             return True
 
         service.register_command(app, name="emit", help_text="Emit", command=emit)
-        return options, service, app
+        return (native_json, native_console), options, service, app
 
     def test_cli_severity_updates_flow_through_selected_native_sinks(self) -> None:
         """Severity updates keep both native sinks fed by one shared stage."""
-        native_json = StringIO()
-        native_console = StringIO()
         records: MutableSequence[p.LoggingRecord] = []
         stages: MutableSequence[str] = []
         original_exception = ValueError("selected cause")
-        _options, service, app = self._elected_native_composition(
+        (
             (native_json, native_console),
+            _options,
+            service,
+            app,
+        ) = self._elected_native_composition(
             records,
             stages,
             exception=original_exception,
@@ -172,16 +179,18 @@ class TestsFlextCliServiceSettingsContract:
         expected_level: t.LogLevel,
     ) -> None:
         """Native emission preserves the caller and leaves termination to its owner."""
-        native_json = StringIO()
-        native_console = StringIO()
         records: MutableSequence[p.LoggingRecord] = []
         stages: MutableSequence[str] = []
         original_exception = ValueError("native diagnostic cause")
         with u.Tests.raises(ValueError, match="native diagnostic cause") as caught:
             raise original_exception
         original_traceback = caught.value.__traceback__
-        _options, service, app = self._elected_native_composition(
+        (
             (native_json, native_console),
+            _options,
+            service,
+            app,
+        ) = self._elected_native_composition(
             records,
             stages,
             exception=caught.value,
@@ -212,14 +221,16 @@ class TestsFlextCliServiceSettingsContract:
     def test_cli_severity_updates_preserve_selected_composition_and_di(self) -> None:
         """Executed invocations keep the elected composition and DI bindings."""
         singleton_before = settings.model_dump()
-        native_json = StringIO()
-        native_console = StringIO()
         records: MutableSequence[p.LoggingRecord] = []
         stages: MutableSequence[str] = []
         original_exception = ValueError("selected cause")
         original_context = FlextContext.create()
-        options, service, app = self._elected_native_composition(
+        (
             (native_json, native_console),
+            options,
+            service,
+            app,
+        ) = self._elected_native_composition(
             records,
             stages,
             exception=original_exception,
