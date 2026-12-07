@@ -53,6 +53,16 @@ class FlextCliSettings(FlextSettings):
         int,
         m.Field(ge=1, description="Maximum concurrent stages in one pipeline wave"),
     ] = 4
+    cli_publish_durable: Annotated[
+        bool,
+        m.Field(
+            description=(
+                "Whether file-change publication syncs each staged inode and"
+                " changed directory (WriteDurability.DURABLE); false declares"
+                " SCRATCH trees no reader recovers after a crash."
+            ),
+        ),
+    ] = True
     cli_config_file: Annotated[
         str | None,
         m.Field(description="Path to settings file"),

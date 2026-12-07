@@ -25,6 +25,7 @@ class TestsFlextCliDataReport:
         tm.that("bead" in rendered.value, truth=True)
         tm.that("aihub-1" in rendered.value, truth=True)
         tm.that("clean" in rendered.value, truth=True)
+        tm.that(rendered.value.splitlines()[0], eq="wip next")
 
     @staticmethod
     def test_report_render_accepts_an_empty_report() -> None:
@@ -43,8 +44,7 @@ class TestsFlextCliDataReport:
             )
         )
         tm.that(rendered.success, truth=True)
-        tm.that("auditar-contabil" in rendered.value, truth=True)
-        tm.that(
-            rendered.value.rstrip().endswith("0 falhas na auditoria contábil real"),
-            truth=True,
-        )
+        lines = rendered.value.splitlines()
+        tm.that(lines[-1], eq="0 falhas na auditoria contábil real")
+        tm.that(any("auditar-contabil" in line for line in lines[:-1]), truth=True)
+        tm.that(rendered.value.endswith("\n"), truth=True)

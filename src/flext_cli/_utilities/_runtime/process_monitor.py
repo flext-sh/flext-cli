@@ -64,8 +64,12 @@ class FlextCliUtilitiesRuntimeProcessMonitor(
         grace = timing.grace_seconds
         soft_at = cls._soft_boundary(timing.absolute_deadline, grace)
         return m.Cli.RuntimeMonitorPhase(
-            timing=timing,
-            heartbeat=heartbeat,
+            timing=m.Cli.RuntimeProcessTiming.model_validate(
+                timing, from_attributes=True
+            ),
+            heartbeat=m.Cli.RuntimeHeartbeat.model_validate(
+                heartbeat, from_attributes=True
+            ),
             lifecycle_deadline=timing.absolute_deadline,
             soft_at=soft_at,
             term_at=cls._phase_boundary(soft_at, grace, numerator=1),

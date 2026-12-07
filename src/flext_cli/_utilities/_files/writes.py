@@ -161,13 +161,15 @@ class FlextCliUtilitiesFilesPart02:
         *,
         permission_mode: int | None,
         published_paths: MutableSequence[Path] | None = None,
+        durability: c.Cli.WriteDurability = c.Cli.WriteDurability.DURABLE,
     ) -> p.Result[bool]:
         """Publish bytes and mode from one complete physical-state precondition.
 
         Cooperative writers must hold the same lock through planning and this
         call. This is not CAS against an actor that ignores that lock. The
-        immediate real parent must exist and is never created here. Publication
-        syncs the staged inode and containing directory before success.
+        immediate real parent must exist and is never created here. A durable
+        publication syncs the staged inode and containing directory before
+        success; ``SCRATCH`` keeps the guarded rename and skips every fsync.
 
         Returns:
             The resulting ``p.Result[bool]``.
@@ -182,6 +184,7 @@ class FlextCliUtilitiesFilesPart02:
             m.Cli.AtomicWriteOptions(
                 expected_state=m.Cli.AtomicFileState.model_validate(before),
                 permission_mode=permission_mode,
+                durability=durability,
             ),
             published_paths=published_paths,
         ).map(lambda _published: True)
