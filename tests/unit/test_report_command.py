@@ -39,17 +39,12 @@ def payload(**values: object) -> dict[str, object]:
 
 
 def request(**values: object) -> m.Cli.ReportRequest:
-    """Build a report command request over the defaults.
-
-    Returns:
-        The resulting ``m.Cli.ReportRequest``.
-
-    """
+    """Build a report command request over the defaults."""
     return m.Cli.ReportRequest.model_validate(values)
 
 
 def test_render_markdown_carries_heading_verdicts_and_evidence() -> None:
-    """Test render markdown carries heading verdicts and evidence."""
+    """Render markdown carries heading, verdicts and evidence."""
     text = render(payload(), "markdown")
     assert text.startswith("# run\n")
     assert "Status: WARN" in text
@@ -58,7 +53,7 @@ def test_render_markdown_carries_heading_verdicts_and_evidence() -> None:
 
 
 def test_render_json_returns_the_normalized_payload() -> None:
-    """Test render json returns the normalized payload."""
+    """Render json returns the normalized payload."""
     rendered = json.loads(render(payload(), "json"))
     assert rendered["status"] == "warn"
     assert rendered["sections"][0]["items"][0] == {
@@ -69,7 +64,7 @@ def test_render_json_returns_the_normalized_payload() -> None:
 
 
 def test_render_rejects_an_unknown_format() -> None:
-    """Test render rejects an unknown format."""
+    """Render rejects an unknown format."""
     with pytest.raises(ValueError, match="unsupported format"):
         render(payload(), "yaml")
 
@@ -96,29 +91,9 @@ def test_parse_recovers_the_previous_input_normalization() -> None:
     assert not report.sections[0].items[0].evidence
 
 
-@pytest.mark.parametrize(
-    "separador",
-    ["\u2028", "\u2029", "\x85", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e"],
-)
-@pytest.mark.parametrize("field", ["title", "summary", "item", "name", "evidence"])
-def test_parse_rejects_every_unicode_separator(field: str, separador: str) -> None:
-    """Nenhum separador que ``splitlines`` reconhece pode dividir o documento."""
-    with pytest.raises(ValueError, match="String should match pattern"):
-        parse(payload(**{field: f"a{separador}b"}))
-
-
-@pytest.mark.parametrize("resumo", ["```", "~~~", "---", "***"])
-def test_parse_rejects_fenced_code_and_thematic_break_summary(
-    resumo: str,
-) -> None:
-    """Cerca de código e quebra temática também abrem bloco Markdown."""
-    with pytest.raises(ValueError, match="Markdown block marker"):
-        parse(payload(summary=resumo))
-
-
 @pytest.mark.parametrize("field", ["title", "status"])
 def test_parse_requires_the_report_fields(field: str) -> None:
-    """Test parse requires the report fields."""
+    """Parse requires the report fields."""
     data = payload()
     del data[field]
     with pytest.raises(ValueError, match="Field required"):
@@ -126,7 +101,7 @@ def test_parse_requires_the_report_fields(field: str) -> None:
 
 
 def test_parse_requires_each_item_verdict() -> None:
-    """Test parse requires each item verdict."""
+    """Parse requires each item verdict."""
     data = payload()
     data["sections"] = [{"name": "runtime", "items": [{"item": "gc init"}]}]
     with pytest.raises(ValueError, match="Field required"):
@@ -150,7 +125,7 @@ def test_parse_rejects_an_invalid_verdict() -> None:
     ],
 )
 def test_parse_rejects_multiline_single_line_fields(field: str, value: str) -> None:
-    """Test parse rejects multiline single line fields."""
+    """Parse rejects multiline single line fields."""
     data = payload()
     data[field] = value
     with pytest.raises(ValueError, match="String should match pattern"):
@@ -171,10 +146,8 @@ def test_parse_rejects_multiline_item_and_section_fields(field: str) -> None:
 
 def test_parse_rejects_a_summary_that_opens_a_markdown_block() -> None:
     """Um resumo de uma linha não pode mudar a estrutura do documento."""
-    data = payload()
-    data["summary"] = "## Overall"
     with pytest.raises(ValueError, match="Markdown block marker"):
-        parse(data)
+        parse(payload(summary="## Overall"))
 
 
 @pytest.mark.parametrize("field", ["title", "item", "name"])
@@ -191,12 +164,32 @@ def test_parse_rejects_blank_required_text(field: str) -> None:
         parse(data)
 
 
+@pytest.mark.parametrize(
+    "separador",
+    ["\n", "\r", "\v", "\f", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"],
+)
+@pytest.mark.parametrize("field", ["title", "summary", "item", "name", "evidence"])
+def test_parse_rejects_every_unicode_separator(field: str, separador: str) -> None:
+    """Nenhum separador que splitlines reconhece pode dividir o documento."""
+    with pytest.raises(ValueError, match="String should match pattern"):
+        parse(payload(**{field: f"a{separador}b"}))
+
+
+@pytest.mark.parametrize("resumo", ["```", "~~~", "---", "***"])
+def test_parse_rejects_fenced_code_and_thematic_break_summary(resumo: str) -> None:
+    """Cerca de código e quebra temática também abrem bloco Markdown."""
+    with pytest.raises(ValueError, match="Markdown block marker"):
+        parse(payload(summary=resumo))
+
+
 def test_report_command_renders_a_file_and_writes_the_output(tmp_path: Path) -> None:
     """Test report command renders a file and writes the output."""
     source = tmp_path / "report.json"
     source.write_text(json.dumps(payload()), encoding="utf-8")
     target = tmp_path / "report.md"
-    result = report_command(request(input_path=str(source), output_path=str(target)))
+    result = report_command(
+        request(input_path=str(source), output_path=str(target))
+    )
     assert result.success
     assert target.read_text(encoding="utf-8").startswith("# run\n")
 
@@ -248,7 +241,9 @@ def test_cli_rejects_an_unknown_format_as_usage_error(
     """Formato fora do Literal é erro de uso, impresso uma vez."""
     source = tmp_path / "report.json"
     source.write_text(json.dumps(payload()), encoding="utf-8")
-    code = main(["report", "--input-path", str(source), "--output-format", "yaml"])
+    code = main(
+        ["report", "--input-path", str(source), "--output-format", "yaml"]
+    )
     captured = capsys.readouterr()
     assert code != 0
     assert not captured.out
@@ -262,7 +257,9 @@ def test_cli_prints_the_write_failure_once(
     source = tmp_path / "report.json"
     source.write_text(json.dumps(payload()), encoding="utf-8")
     unwritable = str(tmp_path / "missing" / "out.md")
-    code = main(["report", "--input-path", str(source), "--output-path", unwritable])
+    code = main(
+        ["report", "--input-path", str(source), "--output-path", unwritable]
+    )
     captured = capsys.readouterr()
     assert code != 0
     assert not captured.out
@@ -279,5 +276,5 @@ def test_root_exposes_report_and_consumer_apps_do_not(
         name="consumer",
         help_text="consumer application",
     )
-    api.cli.execute_app(consumer, prog_name="consumer", args=["--help"])
-    assert "report" not in capsys.readouterr().out
+    api.cli.execute_app(consumer, prog_name="consumer", args=["report"])
+    assert "No such command 'report'" in capsys.readouterr().err

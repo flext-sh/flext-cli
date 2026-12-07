@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from flext_cli import api, m
+from flext_cli import api
 from flext_cli.report import report_command
 
 
@@ -30,18 +30,11 @@ def main(args: Sequence[str] | None = None) -> int:
         name="flext-cli",
         help_text="FLEXT developer CLI and SSOT for CLI-adjacent domains.",
     )
-    api.cli.register_result_command(
+    api.cli.register_command(
         application,
-        route=api.cli.result_route(
-            metadata=m.Cli.CommandMetadata(
-                name="report",
-                help_text="Render a unified FLEXT report (JSON payload in, Markdown"
-                " or JSON out).",
-            ),
-            model_cls=m.Cli.ReportRequest,
-            handler=report_command,
-            success_formatter=lambda _value: "",
-        ),
+        name="report",
+        help_text="Render a unified FLEXT data report (JSON payload in, table out).",
+        command=report_command,
     )
     executed = api.cli.execute_app(
         application,

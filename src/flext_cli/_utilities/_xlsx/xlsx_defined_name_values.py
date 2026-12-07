@@ -74,7 +74,13 @@ class FlextCliUtilitiesXlsxDefinedNameValues(
                 f"{request.name} resolves to no worksheet cells",
             )
         return r[p.Cli.XlsxDefinedNameValuesResult].ok(
-            m.Cli.XlsxDefinedNameValuesResult(name=request.name, cells=cells),
+            m.Cli.XlsxDefinedNameValuesResult(
+                name=request.name,
+                cells=tuple(
+                    m.Cli.XlsxDefinedNameCell.model_validate(item, from_attributes=True)
+                    for item in cells
+                ),
+            ),
         )
 
     @classmethod
