@@ -10,6 +10,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import sys
 from typing import TYPE_CHECKING
 
 import pytest
@@ -81,6 +82,45 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         tm.fail(result)
         tm.that(result.error, is_=str)
         tm.that(tm.not_none(result.error).lower(), has="failed")
+
+    @staticmethod
+    @c.Tests.MARK.parametrize(
+        ("stdout", "stderr", "expected"),
+        [
+            (
+                "captured stdout\n",
+                "captured stderr\n",
+                "captured stderr\ncaptured stdout",
+            ),
+            ("captured stdout\n", "", "captured stdout"),
+            ("", "captured stderr\n", "captured stderr"),
+            ("captured stdout\n", " \t\n", "captured stdout"),
+        ],
+        ids=("both", "stdout", "stderr", "blank-stderr"),
+    )
+    def test_run_failure_preserves_captured_diagnostics(
+        tmp_path: Path,
+        stdout: str,
+        stderr: str,
+        expected: str,
+    ) -> None:
+        """A failing child retains both streams in order and its typed outcome."""
+        script = tmp_path / "child.py"
+        script.write_text(
+            "import sys\n"
+            f"sys.stdout.write({stdout!r})\n"
+            f"sys.stderr.write({stderr!r})\n"
+            "sys.exit(7)\n",
+            encoding=c.DEFAULT_ENCODING,
+        )
+        result = u.Cli.run([sys.executable, str(script)])
+
+        tm.fail(result)
+        tm.that(tm.not_none(result.error).endswith(f": {expected}"), truth=True)
+        outcome = tm.not_none(result.error_data)
+        tm.that(outcome[c.Cli.PROCESS_EXIT_CODE_KEY], eq=7)
+        tm.that(outcome[c.Cli.PROCESS_TIMED_OUT_KEY], eq=False)
+        tm.that(outcome[c.Cli.PROCESS_FORWARDED_SIGNAL_KEY], eq=None)
 
     @staticmethod
     def test_run_to_file_writes_stdout_and_returns_zero(tmp_path: Path) -> None:
