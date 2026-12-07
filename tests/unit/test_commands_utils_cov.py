@@ -240,3 +240,89 @@ class TestsFlextCliCommands:
         tm.that(len(records), eq=0)
         tm.that(native_stream.getvalue(), eq="")
         tm.ok(result.exception is original_exception)
+
+    @staticmethod
+    @pytest.mark.parametrize(
+        ("level", "expected_level"),
+        [
+            u.Tests.param(c.LogLevel.WARNING, c.LogLevel.WARNING, id="warning"),
+            u.Tests.param(c.LogLevel.ERROR, c.LogLevel.ERROR, id="error"),
+            u.Tests.param(c.LogLevel.CRITICAL, c.LogLevel.CRITICAL, id="critical"),
+            u.Tests.param("FATAL", c.LogLevel.CRITICAL, id="fatal"),
+        ],
+    )
+    def test_logging_preserves_native_event_and_caller(
+        level: str,
+        expected_level: str,
+        capsys: t.Tests.CaptureFixture[str],
+    ) -> None:
+        """The public CLI facade preserves the native diagnostic and its origin."""
+        native_stream = StringIO()
+        records: list[p.LoggingRecord] = []
+
+        u.configure_structlog(
+            settings=m.StructlogOptions(
+                handlers=(u.create_logging_handler(stream=native_stream),),
+                observers=(records.append,),
+            ),
+            runtime_settings=u.logging_settings().clone(
+                log_level=c.LogLevel.WARNING,
+                debug=False,
+                trace=False,
+                async_logging=False,
+            ),
+        )
+        with u.Tests.raises(ValueError) as caught:
+            _ = int("invalid log input")
+        original_exception = caught.value
+        original_traceback = original_exception.__traceback__
+
+        result = u.Cli.logging(
+            "diagnostic %s",
+            "event",
+            level=level,
+            operation="native-cli",
+            exception=original_exception,
+        )
+
+        tm.ok(result)
+        tm.that(result.value, eq=True)
+        tm.that(len(records), eq=1)
+        record = records[0]
+        tm.that(record.level, eq=expected_level.lower())
+        tm.that(record.message, eq="diagnostic event")
+        tm.that(record.context["operation"], eq="native-cli")
+        tm.that(record.context[c.ContextKey.LOGGER_NAME], eq=__name__)
+        tm.that(record.context["pathname"], eq=__file__)
+        tm.that(
+            record.context["func_name"],
+            eq="test_logging_preserves_native_event_and_caller",
+        )
+        tm.ok(record.exception is original_exception)
+        tm.ok(original_exception.__traceback__ is original_traceback)
+        tm.that(native_stream.getvalue().count("diagnostic event"), eq=1)
+        captured = capsys.readouterr()
+        tm.that(captured.out, eq="")
+        tm.that(captured.err, eq="")
+
+    @staticmethod
+    def test_logging_propagates_native_stream_failure() -> None:
+        """A real closed stream remains a native failure through the CLI facade."""
+        native_stream = StringIO()
+        u.configure_structlog(
+            settings=m.StructlogOptions(
+                handlers=(u.create_logging_handler(stream=native_stream),),
+            ),
+            runtime_settings=u.logging_settings().clone(
+                log_level=c.LogLevel.ERROR,
+                debug=False,
+                trace=False,
+                async_logging=False,
+            ),
+        )
+        native_stream.close()
+
+        with u.Tests.raises(ValueError, match="closed file") as caught:
+            _ = u.Cli.logging("native stream failed", level=c.LogLevel.ERROR)
+
+        tm.ok(caught.value.__traceback__ is not None)

@@ -1,5 +1,8 @@
 # CLI Architecture
 
+<!-- Revision 2026-12-07.1; Marlon Costa
+<marlon.costa@datacosmos.com.br>; Datacosmos. -->
+
 <!-- TOC START -->
 
 - [Principles](#principles)
@@ -115,6 +118,24 @@ src/flext_cli/
   services inherit from `s` via MRO.
 - `c/t/p/m/u`: constants, typings, protocols, models and utilities — reached through
   MRO as `c.Cli.*`, `t.Cli.*`, `p.Cli.*`, `m.Cli.*`, `u.Cli.*`.
+
+`u.Cli.logging(message, *args, level=None, **context)` binds Core's `u.log`
+directly. It uses the elected logging settings, handlers, observers and redaction,
+preserving the caller's origin, typed context and original exception. Its
+`p.LogResult` acknowledges logging; it never changes a business Result.
+
+The service owns explicit recovery and the CLI owns process termination. WARNING
+reports a condition without impact on the result; ERROR records failure recovered
+by a declared rule; FATAL records a failure that aborts the process. The native
+`FATAL` spelling is Python's alias for `CRITICAL` (50), rendered canonically as
+`critical`. Logging at either spelling returns normally after emission and does
+not choose an exit status. With no level, Core emits INFO.
+
+Pass the original cause as `exception=cause`; Core preserves its identity and
+saved traceback. Formatting, observer and sink errors retain Core's native
+propagation, without a warning fallback. Console/JSON presentation and trace
+detail remain elected by the application's existing logging composition.
+Text-only helpers such as `u.Cli.warning` retain their separate output contract.
 
 ## Minimal example
 
