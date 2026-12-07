@@ -1,5 +1,7 @@
 # CLI Architecture
 
+<!-- Revision 2026-12-07.1; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
+
 <!-- TOC START -->
 
 - [Principles](#principles)
@@ -115,6 +117,33 @@ src/flext_cli/
   services inherit from `s` via MRO.
 - `c/t/p/m/u`: constants, typings, protocols, models and utilities — reached through
   MRO as `c.Cli.*`, `t.Cli.*`, `p.Cli.*`, `m.Cli.*`, `u.Cli.*`.
+
+The canonical diagnostic boundary is `u.Cli.logging`, published by the existing
+`FlextCliUtilitiesOutput` owner. Its public signature is:
+
+```text
+logging(message: str, *args: p.LogValue, level: str | None = None,
+        **context: p.LogValue) -> p.LogResult
+```
+
+The publication retains Core's bound `u.log` callable. The native caller, original
+exception supplied as `exception=cause`, lexical context, elected threshold,
+sanitization, observers and sinks remain owned by Core. `level=None` uses Core's
+INFO default. FATAL is accepted as the native alias of CRITICAL; emission returns
+the native `p.LogResult` and does not terminate the process.
+
+TRACE remains Core's opt-in `u.trace` operation at DEBUG. It is not a separate
+severity accepted by `u.Cli.logging(level=...)`; the existing trace setting governs
+diagnostic detail without lowering the elected threshold.
+
+Services and CLI handlers classify the actual outcome under
+[ADR-001](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/001-railway-oriented-programming.md#decision).
+They retain a failed outcome and verify any declared recovery before reporting it
+as recovered. Emission alone supplies neither recovery nor a process disposition.
+The current Result finalizer still owns its declared failure rendering; its Result
+contract does not distinguish a completed nonzero verdict from a severe abort.
+Publishing this logging boundary does not establish migration of that finalizer
+or its consumers. Provider and consumer runtime qualification remain required.
 
 ## Minimal example
 
