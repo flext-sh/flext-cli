@@ -134,7 +134,9 @@ class FlextCliUtilitiesTomlPart04:
                 merged = FlextCliUtilitiesTomlPart04._merged_mapping(
                     current_value, value, prune=prune
                 )
-                if merged != current_value:
+                if not FlextCliUtilitiesTomlPart04._toml_values_equal(
+                    current_value, merged
+                ):
                     del parent[native_key]
                     parent[native_key] = merged
                 continue
