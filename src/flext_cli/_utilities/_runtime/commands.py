@@ -50,6 +50,9 @@ class FlextCliUtilitiesRuntimeCommands(
         outcome in ``error_data`` (``c.Cli.PROCESS_EXIT_CODE_KEY``,
         ``PROCESS_TIMED_OUT_KEY``, ``PROCESS_FORWARDED_SIGNAL_KEY``), so the
         caller propagates the child's exit without parsing the message.
+        A completed non-zero child without a timeout has
+        ``c.Cli.ERROR_CODE_PROCESS_EXIT``. Native lifecycle and decoding
+        failures retain their original failure.
 
         Returns:
             The resulting ``p.Result[p.Cli.CommandOutput]``.
@@ -68,6 +71,12 @@ class FlextCliUtilitiesRuntimeCommands(
                     f"{shlex.join(list(cmd))}: "
                     f"timed_out={output.outcome.timed_out}, "
                     f"forwarded_signal={output.outcome.forwarded_signal}: {detail}",
+                    error_code=(
+                        c.Cli.ERROR_CODE_PROCESS_EXIT
+                        if output.outcome.raw_return_code != c.Cli.EXIT_CODE_SUCCESS
+                        and not output.outcome.timed_out
+                        else None
+                    ),
                     error_data={
                         c.Cli.PROCESS_EXIT_CODE_KEY: output.outcome.raw_return_code,
                         c.Cli.PROCESS_TIMED_OUT_KEY: output.outcome.timed_out,

@@ -10,6 +10,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import os
+import signal
 import sys
 from typing import TYPE_CHECKING
 
@@ -82,6 +84,15 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         tm.fail(result)
         tm.that(result.error, is_=str)
         tm.that(tm.not_none(result.error).lower(), has="failed")
+        tm.that(result.error_code, eq=c.Cli.ERROR_CODE_PROCESS_EXIT)
+        tm.that(
+            result.error_data,
+            eq={
+                c.Cli.PROCESS_EXIT_CODE_KEY: exit_code,
+                c.Cli.PROCESS_TIMED_OUT_KEY: False,
+                c.Cli.PROCESS_FORWARDED_SIGNAL_KEY: None,
+            },
+        )
 
     @staticmethod
     @c.Tests.MARK.parametrize(
@@ -117,10 +128,73 @@ class TestsFlextCliUtilitiesRuntimeExtra:
 
         tm.fail(result)
         tm.that(tm.not_none(result.error).endswith(f": {expected}"), truth=True)
+        tm.that(result.error_code, eq=c.Cli.ERROR_CODE_PROCESS_EXIT)
         outcome = tm.not_none(result.error_data)
         tm.that(outcome[c.Cli.PROCESS_EXIT_CODE_KEY], eq=7)
         tm.that(outcome[c.Cli.PROCESS_TIMED_OUT_KEY], eq=False)
         tm.that(outcome[c.Cli.PROCESS_FORWARDED_SIGNAL_KEY], eq=None)
+
+    @staticmethod
+    @c.Tests.MARK.slow
+    @pytest.mark.parametrize("checked", [False, True])
+    @pytest.mark.parametrize(
+        ("script", "exception_type", "error"),
+        [
+            (
+                "import os; os.write(1, b'\\xff'); raise SystemExit(7)",
+                UnicodeDecodeError,
+                "non-UTF-8",
+            ),
+            (None, FileNotFoundError, "execution error"),
+        ],
+        ids=("decode", "spawn"),
+    )
+    def test_run_preserves_native_failure(
+        tmp_path: Path,
+        script: str | None,
+        exception_type: type[Exception],
+        error: str,
+        *,
+        checked: bool,
+    ) -> None:
+        """Native failures keep their cause and never become terminal-exit codes."""
+        command = (
+            (sys.executable, "-c", script)
+            if script is not None
+            else (str(tmp_path / "missing-executable"),)
+        )
+        result = u.Cli.run_checked(command) if checked else u.Cli.run(command)
+
+        tm.fail(result, has=error)
+        tm.that(result.error_code, none=True)
+        tm.that(result.error_data, none=True)
+        cause = tm.instance(result.exception, exception_type)
+        tm.that(cause.__traceback__, ne=None)
+
+    @staticmethod
+    @c.Tests.MARK.slow
+    @c.Tests.MARK.skipif(os.name == "nt", reason="Requires native POSIX signals")
+    def test_completed_signal_differs_from_failed_flush() -> None:
+        """Identical SIGTERM facts distinguish child completion from failed cleanup."""
+        command = (
+            sys.executable,
+            "-c",
+            "import os, signal; os.kill(os.getpid(), signal.SIGTERM)",
+        )
+        completed = u.Cli.run(command)
+        failed_flush = u.Cli.run_to_file(command, os.devnull)
+
+        tm.fail(completed)
+        tm.fail(failed_flush, has="durable log flush error")
+        tm.that(completed.error_code, eq=c.Cli.ERROR_CODE_PROCESS_EXIT)
+        tm.that(failed_flush.error_code, none=True)
+        outcome = {
+            c.Cli.PROCESS_EXIT_CODE_KEY: -signal.SIGTERM,
+            c.Cli.PROCESS_TIMED_OUT_KEY: False,
+            c.Cli.PROCESS_FORWARDED_SIGNAL_KEY: None,
+        }
+        tm.that(completed.error_data, eq=outcome)
+        tm.that(failed_flush.error_data, eq=outcome)
 
     @staticmethod
     def test_run_to_file_writes_stdout_and_returns_zero(tmp_path: Path) -> None:
