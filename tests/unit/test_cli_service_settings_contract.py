@@ -225,12 +225,7 @@ class TestsFlextCliServiceSettingsContract:
         stages: MutableSequence[str] = []
         original_exception = ValueError("selected cause")
         original_context = FlextContext.create()
-        (
-            (native_json, native_console),
-            options,
-            service,
-            app,
-        ) = self._elected_native_composition(
+        _streams, options, service, app = self._elected_native_composition(
             records,
             stages,
             exception=original_exception,

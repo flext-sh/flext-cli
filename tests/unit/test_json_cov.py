@@ -159,7 +159,15 @@ class TestsFlextCliJsonCov:
         tm.that(record.context["error"], eq=result.error)
         tm.that(record.context["func_name"], eq="json_write")
         tm.that(record.exception, none=True)
-        tm.that(stream.getvalue().count("json_write failed"), eq=1)
+        tm.that(
+            len([
+                line
+                for line in stream.getvalue().splitlines()
+                if m.ConfigMap.model_validate_json(line).root[c.HandlerType.EVENT]
+                == "json_write failed"
+            ]),
+            eq=1,
+        )
         tm.that(tuple(sorted(tmp_path.rglob("*"))), eq=entries)
         tm.that(tmp_path.stat().st_mtime_ns, eq=parent_before.st_mtime_ns)
         tm.that(foreign.stat().st_mtime_ns, eq=foreign_before.st_mtime_ns)
