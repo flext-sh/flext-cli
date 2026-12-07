@@ -55,27 +55,55 @@ class FlextCliUtilitiesTomlPart04:
         )
 
     @staticmethod
-    def _toml_parent_at(
+    def _toml_slot(
         document: TOMLDocument | Table | InlineTable,
         path: Sequence[str],
-    ) -> t.Cli.TomlParent:
-        """Resolve a fresh native view from the stable document root.
+        key: str,
+    ) -> tuple[t.Cli.TomlParent, str]:
+        """Resolve the mutable container and native key for one path entry.
+
+        Inline tables keep dotted keys as flat native keys, so a nested path
+        inside one is folded back to its dotted form instead of walking an
+        immutable namespace view.
 
         Returns:
-            The original table or its current out-of-order view.
+            The container holding the key and the native key to act on.
 
         Raises:
             TypeError: If a path component no longer identifies a native table.
 
         """
         parent: t.Cli.TomlParent = document
-        for key in path:
-            child: object = parent[key]
+        for index, part in enumerate(path):
+            if isinstance(parent, InlineTable):
+                own = parent.get(part)
+                if isinstance(own, OutOfOrderTableProxy):
+                    if index + 1 < len(path):
+                        return parent, ".".join((*path[index:], key))
+                    return parent, part
+            child: object = parent[part]
             if not isinstance(child, Table | InlineTable | OutOfOrderTableProxy):
-                msg = f"TOML sync path is not a table: {key}"
+                msg = f"TOML sync path is not a table: {part}"
                 raise TypeError(msg)
             parent = child
-        return parent
+        return parent, key
+
+    @staticmethod
+    def _delete_toml_key(
+        document: TOMLDocument | Table | InlineTable,
+        path: tuple[str, ...],
+        key: str,
+    ) -> None:
+        """Delete one key, expanding a dotted-prefix key in an inline table."""
+        container, native_key = FlextCliUtilitiesTomlPart04._toml_slot(
+            document, path, key
+        )
+        if native_key in container:
+            del container[native_key]
+            return
+        for name in tuple(container):
+            if name == native_key or name.startswith(f"{native_key}."):
+                del container[name]
 
     @staticmethod
     def _sync_document_values(
@@ -90,11 +118,26 @@ class FlextCliUtilitiesTomlPart04:
         if prune:
             for key in current:
                 if key not in payload:
-                    del FlextCliUtilitiesTomlPart04._toml_parent_at(document, path)[
-                        key
-                    ]
+                    FlextCliUtilitiesTomlPart04._delete_toml_key(document, path, key)
         for key, value in payload.items():
             current_value = current.get(key)
+            parent, native_key = FlextCliUtilitiesTomlPart04._toml_slot(
+                document, path, key
+            )
+            child: object = parent.get(native_key)
+            if (
+                isinstance(parent, InlineTable)
+                and isinstance(child, OutOfOrderTableProxy)
+                and isinstance(value, Mapping)
+                and isinstance(current_value, Mapping)
+            ):
+                merged = FlextCliUtilitiesTomlPart04._merged_mapping(
+                    current_value, value, prune=prune
+                )
+                if merged != current_value:
+                    del parent[native_key]
+                    parent[native_key] = merged
+                continue
             if isinstance(value, Mapping) and isinstance(current_value, Mapping):
                 FlextCliUtilitiesTomlPart04._sync_document_values(
                     document, (*path, key), value, current_value, prune=prune
@@ -102,8 +145,6 @@ class FlextCliUtilitiesTomlPart04:
             elif not FlextCliUtilitiesTomlPart04._toml_values_equal(
                 current_value, value
             ):
-                parent = FlextCliUtilitiesTomlPart04._toml_parent_at(document, path)
-                child: object = parent.get(key)
                 if (
                     isinstance(child, Array)
                     and isinstance(value, list)
@@ -112,11 +153,37 @@ class FlextCliUtilitiesTomlPart04:
                 ):
                     FlextCliUtilitiesTomlPart04.toml_sync_string_list(
                         parent,
-                        key,
+                        native_key,
                         tuple(item for item in value if isinstance(item, str)),
                     )
                 else:
-                    parent[key] = value
+                    parent[native_key] = value
+
+    @staticmethod
+    def _merged_mapping(
+        current: t.JsonMapping,
+        payload: t.JsonMapping,
+        *,
+        prune: bool,
+    ) -> t.JsonMapping:
+        """Merge one payload subtree over a mapping, honoring prune semantics.
+
+        Returns:
+            The merged mapping with the same nesting rules as the document sync.
+
+        """
+        merged: dict[str, t.JsonValue] = {
+            key: value for key, value in current.items() if not prune
+        }
+        for key, value in payload.items():
+            current_value = current.get(key)
+            if isinstance(value, Mapping) and isinstance(current_value, Mapping):
+                merged[key] = FlextCliUtilitiesTomlPart04._merged_mapping(
+                    current_value, value, prune=prune
+                )
+            else:
+                merged[key] = value
+        return merged
 
     @staticmethod
     def _toml_values_equal(current: t.JsonValue, expected: t.JsonValue) -> bool:
