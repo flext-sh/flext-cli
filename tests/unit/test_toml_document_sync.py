@@ -321,6 +321,40 @@ class TestsFlextCliTomlDocumentSync:
         tm.that(u.Cli.toml_dumps(document), eq=rendered)
 
     @staticmethod
+    @pytest.mark.parametrize("prune", [False, True])
+    @pytest.mark.parametrize(
+        ("source_value", "value"),
+        [("true", 1), ("1", 1.0)],
+        ids=("boolean-to-integer", "integer-to-float"),
+    )
+    def test_sync_distinguishes_types_in_dotted_inline_tables(
+        source_value: str,
+        value: int | float,
+        *,
+        prune: bool,
+    ) -> None:
+        """Dotted inline views cannot hide numerically equal kind changes."""
+        document = tm.not_none(
+            u.Cli.toml_parse_text(f"x = {{a.b.c = {source_value}, a.b.d = 2}}\n")
+        )
+        payload: t.JsonMapping = {"x": {"a": {"b": {"c": value, "d": 2}}}}
+
+        u.Cli.toml_sync_document_values(document, payload, prune=prune)
+        rendered = u.Cli.toml_dumps(document)
+        parsed = tm.ok(u.Cli.toml_mapping_from_text_result(rendered))
+
+        tm.that(parsed, eq=payload)
+        inline = parsed["x"]
+        assert isinstance(inline, dict)
+        namespace = inline["a"]
+        assert isinstance(namespace, dict)
+        nested = namespace["b"]
+        assert isinstance(nested, dict)
+        tm.that(type(nested["c"]), eq=type(value))
+        u.Cli.toml_sync_document_values(document, payload, prune=prune)
+        tm.that(u.Cli.toml_dumps(document), eq=rendered)
+
+    @staticmethod
     def test_prune_nested_dotted_inline_key_preserves_valid_toml() -> None:
         """Deleting one dotted child preserves its real sibling in the document."""
         document = tm.not_none(
