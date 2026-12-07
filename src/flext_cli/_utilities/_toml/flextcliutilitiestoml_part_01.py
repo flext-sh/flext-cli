@@ -12,6 +12,7 @@ from typing import ClassVar
 
 import tomlkit
 from flext_core import r, u
+from tomlkit.exceptions import KeyAlreadyPresent
 from tomlkit.items import AoT, Array, Item, Table
 from tomlkit.toml_document import TOMLDocument
 
@@ -148,7 +149,7 @@ class FlextCliUtilitiesTomlPart01:
         parsed: TOMLDocument | None
         try:
             parsed = tomlkit.parse(text)
-        except c.EXC_TYPE_VALIDATION:
+        except (KeyAlreadyPresent, *c.EXC_TYPE_VALIDATION):
             parsed = None
         return parsed
 
