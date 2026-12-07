@@ -90,4 +90,19 @@ class FlextCliUtilities(FlextUtilities):
 
 
 u = FlextCliUtilities
+FlextCliUtilities.Cli.logging = FlextCliUtilities.Cli
+# Law 8: TRACE is DEBUG with the call stack (trace stack).
+import traceback as _fleet_traceback
+
+
+def _fleet_cli_trace(cls, msg, detail=None):
+    """Emit a TRACE line (DEBUG) followed by the current call stack."""
+    cls.emit_raw(f"TRACE: {msg}\n")
+    if detail:
+        cls.emit_raw(f"  {detail}\n")
+    cls.emit_raw("".join(_fleet_traceback.format_stack()[-6:-1]))
+
+
+FlextCliUtilities.Cli.trace = classmethod(_fleet_cli_trace)
+
 __all__: list[str] = ["FlextCliUtilities", "FlextCliUtilitiesCli", "u"]
