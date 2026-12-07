@@ -75,6 +75,7 @@ class FlextCliConstantsBase:
     )
     # POSIX shell convention: a process ended by signal N exits with 128 + N.
     SIGNAL_EXIT_OFFSET: ClassVar[int] = 128
+    ERROR_CODE_PROCESS_EXIT: ClassVar[str] = "E_PROCESS_EXIT"
     # ``error_data`` keys of a failed ``u.Cli.run``: the typed process outcome
     # travels with the failure, so callers never parse the message text.
     PROCESS_EXIT_CODE_KEY: ClassVar[str] = "exit_code"
