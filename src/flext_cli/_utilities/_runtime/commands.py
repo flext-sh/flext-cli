@@ -60,7 +60,9 @@ class FlextCliUtilitiesRuntimeCommands(
             output: p.Cli.CommandOutput,
         ) -> p.Result[p.Cli.CommandOutput]:
             if not cls.process_succeeded(output.outcome):
-                detail = (output.stderr or output.stdout).strip()
+                detail = "\n".join(
+                    filter(None, (output.stderr.strip(), output.stdout.strip())),
+                )
                 return r[p.Cli.CommandOutput].fail(
                     f"failed ({output.outcome.raw_return_code}): "
                     f"{shlex.join(list(cmd))}: "
