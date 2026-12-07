@@ -6,12 +6,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import MutableSequence, Sequence
+from io import StringIO
 from typing import TYPE_CHECKING
 
 import pytest
 
-from tests import c, m, t, tm, u
+from tests import c, m, p, t, tm, u
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -99,12 +100,29 @@ class TestsFlextCliJsonCov:
         tm.that(read_result.value, eq=expected)
 
     @staticmethod
+    @pytest.mark.usefixtures("preserve_logging")
     @pytest.mark.parametrize("path_kind", ["symlink-ancestor", "lexical-traversal"])
     def test_json_write_rejects_path_before_creating_directories(
         tmp_path: Path,
         path_kind: str,
     ) -> None:
         """Reject unsafe destinations without mutating their parent or foreign tree."""
+        records: MutableSequence[p.LoggingRecord] = []
+        stream = StringIO()
+
+        def observe(event: p.LoggingRecord) -> None:
+            records.append(event)
+
+        u.configure_structlog(
+            settings=m.StructlogOptions(
+                async_logging=False,
+                handlers=(u.create_logging_handler(stream=stream),),
+                observers=(observe,),
+            ),
+            runtime_settings=u.resolve_logging_settings(
+                log_level=c.LogLevel.DEBUG, debug=False, trace=False
+            ),
+        )
         foreign = tmp_path / "foreign"
         foreign.mkdir()
         sentinel = foreign / "owned.bin"
@@ -129,6 +147,19 @@ class TestsFlextCliJsonCov:
         )
 
         tm.fail(result, has="json_write")
+        tm.ok(
+            result.exception is not None and result.exception.__traceback__ is not None,
+        )
+        emitted = [
+            record for record in records if record.message == "json_write failed"
+        ]
+        tm.that(len(emitted), eq=1)
+        record = emitted[0]
+        tm.that(record.level, eq=c.LogLevel.DEBUG.lower())
+        tm.that(record.context["error"], eq=result.error)
+        tm.that(record.context["func_name"], eq="json_write")
+        tm.that(record.exception, none=True)
+        tm.that(stream.getvalue().count("json_write failed"), eq=1)
         tm.that(tuple(sorted(tmp_path.rglob("*"))), eq=entries)
         tm.that(tmp_path.stat().st_mtime_ns, eq=parent_before.st_mtime_ns)
         tm.that(foreign.stat().st_mtime_ns, eq=foreign_before.st_mtime_ns)
