@@ -282,7 +282,7 @@ class FlextCliUtilitiesFramework:
             result_type=r[bool],
         )
         return r.fail(
-            failure.error,
+            r.require_error(failure),
             error_code=failure.error_code,
             error_data={
                 **(failure.error_data if failure.error_data is not None else {}),
