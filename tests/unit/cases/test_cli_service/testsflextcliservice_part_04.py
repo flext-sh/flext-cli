@@ -16,6 +16,7 @@ class TestsFlextCliServicePart04:
     """Implementation part for TestsFlextCliServicePart04."""
 
     @staticmethod
+    @c.Tests.MARK.usefixtures("preserve_logging")
     def test_execute_app_handles_nonzero_int_result() -> None:
         """Convert a nonzero integer command result into a failed Result."""
         app = cli.create_app_with_common_params(name="int-app", help_text="Int app")
@@ -52,6 +53,7 @@ class TestsFlextCliServicePart04:
         tm.ok(result)
 
     @staticmethod
+    @c.Tests.MARK.usefixtures("preserve_logging")
     @c.Tests.MARK.parametrize("exit_code", [1, 17])
     def test_execute_app_handles_typer_exit_nonzero_branch_real(exit_code: int) -> None:
         """Keep native status and metadata quiet until one terminal FATAL."""
