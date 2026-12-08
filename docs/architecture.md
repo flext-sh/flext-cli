@@ -1,6 +1,6 @@
 # CLI Architecture
 
-<!-- Revision 2026-12-08.1; Marlon Costa
+<!-- Revision 2026-12-08.2; Marlon Costa
 <marlon.costa@datacosmos.com.br>; Datacosmos. -->
 
 <!-- TOC START -->
@@ -134,12 +134,17 @@ owner or supervisor terminates. The native FATAL level is Python's alias for
 CRITICAL (50), rendered canonically as `critical`.
 
 `execute_app` propagates an unrendered Result with its error, code, data and
-original exception. `finalize_result` selects the final exit and delegates its
+original exception. A nonzero integer framework exit also retains its exact status
+in `error_data[c.Cli.PROCESS_EXIT_CODE_KEY]`, alongside the existing operation
+error code and metadata. `finalize_result` selects the final exit and delegates its
 single FATAL event to `u.fatal` through the existing result-error emitter.
 Direct result-command and report-command invocations use that same emitter only
 when no adapter execution has captured the Result. Successful finalization emits
 no failure event. A usage failure retains the framework's native help and usage
-exit code alongside the single terminal event.
+exit code alongside the single terminal event. Otherwise an explicit
+`failure_exit_code` takes precedence; when omitted, a non-boolean, nonzero integer
+status in the Result is preserved. A failure without that status exits with the
+existing default failure code. The original Result remains unchanged.
 
 Pass the original cause as `exception=cause`; Core retains its identity, causal
 chain, notes and traceback. Normal diagnostics retain causes and notes without
