@@ -268,3 +268,25 @@ class TestsFlextCliTomlConstruction:
         rendered = tm.not_none(u.Cli.toml_parse_text(u.Cli.toml_dumps(doc)))
         preserved = tm.not_none(u.Cli.toml_table_child(rendered, "project"))
         tm.that(u.Cli.toml_value(preserved, "name"), eq="demo")
+        first = u.Cli.toml_dumps(doc)
+        tm.that(first.splitlines()[0], eq="[project]")
+        u.Cli.toml_ensure_table(rendered, "project")
+        tm.that(u.Cli.toml_dumps(rendered), eq=first)
+
+        implicit = (
+            "[tool.uv.sources.fixture-retirement-member] # authored source\n"
+            'path = "member" # editable location\n'
+            "editable = true\n\n"
+            "[tool.uv.workspace] # authored sibling\n"
+            "members = []\n"
+            'exclude = ["member"]\n'
+        )
+        source_doc = tm.not_none(u.Cli.toml_parse_text(implicit))
+        uv = tm.not_none(u.Cli.toml_table_path(source_doc, ("tool", "uv")))
+        u.Cli.toml_ensure_table(uv, "sources")
+        source_first = u.Cli.toml_dumps(source_doc)
+        tm.that(source_first, eq=implicit)
+        source_second = tm.not_none(u.Cli.toml_parse_text(source_first))
+        uv = tm.not_none(u.Cli.toml_table_path(source_second, ("tool", "uv")))
+        u.Cli.toml_ensure_table(uv, "sources")
+        tm.that(u.Cli.toml_dumps(source_second), eq=source_first)
