@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from flext_core import p, t
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.tokens import CommentToken
-from tomlkit.container import Container
+from tomlkit.container import Container, OutOfOrderTableProxy
 from tomlkit.items import AoT, Array, Item, Table
 from tomlkit.toml_document import TOMLDocument
 
@@ -98,7 +98,12 @@ class FlextCliTypesDomain:
     ]
     type ServiceMessageFormatter = Callable[[str, ResultValue], str]
     type TomlMappingSource = (
-        t.JsonPayload | t.JsonMapping | Mapping[str, t.Scalar] | Item | TOMLDocument
+        t.JsonPayload
+        | t.JsonMapping
+        | Mapping[str, t.Scalar]
+        | Item
+        | TOMLDocument
+        | OutOfOrderTableProxy
     )
     type TomlUnwrappedSource = t.JsonPayload | t.JsonMapping | Item
     type TomlStringListSource = (
@@ -111,6 +116,7 @@ class FlextCliTypesDomain:
         | Array
         | AoT
         | Container
+        | OutOfOrderTableProxy
         | t.JsonMapping
         | t.JsonPayload
     )

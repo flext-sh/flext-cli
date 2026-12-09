@@ -62,6 +62,7 @@ class FlextCliConstantsOutput:
     OUTPUT_PLAIN_MESSAGE_THRESHOLD: ClassVar[int] = 10000
     OUTPUT_LOG_LEVEL_DEBUG: ClassVar[str] = "DEBUG"
     OUTPUT_LOG_LEVEL_ERROR: ClassVar[str] = "ERROR"
+    OUTPUT_LOG_LEVEL_FATAL: ClassVar[str] = "FATAL"
     OUTPUT_LOG_LEVEL_INFO: ClassVar[str] = "INFO"
     OUTPUT_LOG_LEVEL_WARNING: ClassVar[str] = "WARN"
     OUTPUT_REPORTS_DIR_NAME: ClassVar[str] = ".reports"

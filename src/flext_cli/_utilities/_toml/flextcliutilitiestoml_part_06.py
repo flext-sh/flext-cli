@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 import tomlkit
 from flext_core import u
-from tomlkit.exceptions import ParseError
+from tomlkit.exceptions import KeyAlreadyPresent, ParseError
 from tomlkit.toml_document import TOMLDocument
 
 from flext_cli import c, e, p, r, t
@@ -49,8 +49,8 @@ class FlextCliUtilitiesTomlPart06:
         Otherwise ``toml_read`` owns reading and parsing. This boundary carries its
         outcomes as typed failures that retain the native exception: a missing
         file fails as not found, an ``OSError`` as a failed read operation, and
-        a ``tomlkit`` ``ParseError`` as a validation failure. Any other
-        exception propagates unchanged.
+        a ``tomlkit`` ``ParseError`` or ``KeyAlreadyPresent`` as a validation
+        failure. Any other exception propagates unchanged.
 
         Returns:
             The parsed document, or the typed failure carrying the native cause.
@@ -64,7 +64,7 @@ class FlextCliUtilitiesTomlPart06:
             )
         except OSError as exc:
             return e.fail_operation("read TOML", exc, result_type=r[TOMLDocument])
-        except ParseError as exc:
+        except (ParseError, KeyAlreadyPresent) as exc:
             return e.fail_validation(
                 f"TOML parse failed for: {path}",
                 error=exc,

@@ -53,6 +53,7 @@ class FlextCliUtilitiesDocxReader:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.DocxDocumentPlan].fail(
                 f"{c.Cli.DocxError.DOCUMENT_LOAD_FAILED}: {detail}",
+                exception=exc,
             )
         try:
             plan = cls._snapshot_document(document)
@@ -60,6 +61,7 @@ class FlextCliUtilitiesDocxReader:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.DocxDocumentPlan].fail(
                 f"{c.Cli.DocxError.RENDER_FAILED}: {detail}",
+                exception=exc,
             )
         return r[p.Cli.DocxDocumentPlan].ok(plan)
 

@@ -6,12 +6,14 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from io import BytesIO
-from zipfile import BadZipFile
+from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
 
 from flext_core import r
 from openpyxl import Workbook, load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
+from openpyxl.writer.excel import ExcelWriter
 
 from flext_cli import c, m, p
 from flext_cli._utilities import FlextCliUtilitiesFiles
@@ -56,7 +58,10 @@ class FlextCliUtilitiesXlsxWorkbookIo(FlextCliUtilitiesXlsxArchive):
             )
         except (BadZipFile, InvalidFileException, KeyError, OSError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[Workbook].fail(f"{c.Cli.XlsxError.WORKBOOK_LOAD_FAILED}: {detail}")
+            return r[Workbook].fail(
+                f"{c.Cli.XlsxError.WORKBOOK_LOAD_FAILED}: {detail}",
+                exception=exc,
+            )
         return r[Workbook].ok(workbook)
 
     @staticmethod
@@ -77,8 +82,14 @@ class FlextCliUtilitiesXlsxWorkbookIo(FlextCliUtilitiesXlsxArchive):
             The resulting ``p.Result[bytes]``.
 
         """
+
+        def save(target: BytesIO) -> None:
+            with ZipFile(target, "w", ZIP_DEFLATED, allowZip64=True) as archive:
+                workbook.properties.modified = datetime.now(tz=UTC).replace(tzinfo=None)
+                ExcelWriter(workbook, archive).save()
+
         return FlextCliUtilitiesFiles.files_save_bytes(
-            workbook.save,
+            save,
             str(c.Cli.XlsxError.SERIALIZE_FAILED),
             catch=(KeyError, OSError, TypeError, ValueError),
         )

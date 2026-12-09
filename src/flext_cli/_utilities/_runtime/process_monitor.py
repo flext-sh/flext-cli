@@ -262,13 +262,9 @@ class FlextCliUtilitiesRuntimeProcessMonitor(
         while phase.forwarded_count < len(state.received_signals):
             signal_number = state.received_signals[phase.forwarded_count]
             force = phase.forwarded_count >= force_after_signals
-            forwarded_signal = (
-                signal_number
-                if phase.forwarded_count == 0
-                else signal.SIGKILL
-                if force
-                else signal.SIGTERM
-            )
+            forwarded_signal = signal_number
+            if phase.forwarded_count != 0:
+                forwarded_signal = signal.SIGKILL if force else signal.SIGTERM
             cls._deliver_tree_signal(
                 process,
                 state,

@@ -6,6 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from io import StringIO
+
 from flext_cli import cli
 
 # NOTE (multi-agent, mro-wkii.19.4): app creation owns the settings singleton.
@@ -16,6 +18,7 @@ class TestsFlextCliServicePart05:
     """Implementation part for TestsFlextCliServicePart05."""
 
     @staticmethod
+    @c.Tests.MARK.usefixtures("preserve_logging")
     def test_register_result_command_renders_success_and_failure() -> None:
         """Verify that register result command renders success and failure."""
         app = cli.create_app_with_common_params(
@@ -55,6 +58,15 @@ class TestsFlextCliServicePart05:
         cli.register_result_route(app, route=build_ok_route())
         cli.register_result_route(group, route=build_fail_route())
         cli.add_group(app, name="group", group=group)
+        native_stream = StringIO()
+        records: list[p.LoggingRecord] = []
+        u.configure_structlog(
+            settings=m.StructlogOptions(
+                async_logging=False,
+                handlers=(u.create_logging_handler(stream=native_stream),),
+                observers=(records.append,),
+            ),
+        )
         ok_invocation = cli.invoke_app(app, args=["ok", "--name", "alice"])
         fail_invocation = cli.invoke_app(app, args=["group", "fail", "--name", "alice"])
         tm.ok(ok_invocation)
@@ -65,7 +77,13 @@ class TestsFlextCliServicePart05:
         tm.that(ok_result.exit_code, eq=0)
         tm.that(ok_result.stdout, has="processed alice")
         tm.that(fail_result.exit_code, eq=1)
-        tm.that(fail_result.stderr, has="Username cannot be empty")
+        tm.that(fail_result.stderr, eq="")
+        tm.that(native_stream.getvalue(), has="Username cannot be empty")
+        terminal = [
+            record for record in records if record.level == c.LogLevel.CRITICAL.lower()
+        ]
+        tm.that(len(terminal), eq=1)
+        tm.that(terminal[0].message, has="Username cannot be empty")
         tm.that(fail_result.stdout, eq="")
 
     @staticmethod

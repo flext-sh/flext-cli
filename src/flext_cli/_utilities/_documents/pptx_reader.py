@@ -38,6 +38,7 @@ class FlextCliUtilitiesPptxReader:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.PptxPresentationPlan].fail(
                 f"{c.Cli.PptxError.PRESENTATION_LOAD_FAILED}: {detail}",
+                exception=exc,
             )
         try:
             plan = cls._snapshot_presentation(presentation)
@@ -45,6 +46,7 @@ class FlextCliUtilitiesPptxReader:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.PptxPresentationPlan].fail(
                 f"{c.Cli.PptxError.RENDER_FAILED}: {detail}",
+                exception=exc,
             )
         return r[p.Cli.PptxPresentationPlan].ok(plan)
 

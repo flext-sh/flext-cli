@@ -12,6 +12,8 @@ from typing import ClassVar
 
 import tomlkit
 from flext_core import r, u
+from tomlkit.container import OutOfOrderTableProxy
+from tomlkit.exceptions import KeyAlreadyPresent
 from tomlkit.items import AoT, Array, Item, Table
 from tomlkit.toml_document import TOMLDocument
 
@@ -52,7 +54,9 @@ class FlextCliUtilitiesTomlPart01:
 
         """
         return FlextCliUtilitiesConversion.JSON_VALUE_ADAPTER.validate_python(
-            value.unwrap() if isinstance(value, TOMLDocument | Item) else value,
+            value.unwrap()
+            if isinstance(value, TOMLDocument | Item | OutOfOrderTableProxy)
+            else value,
             strict=True,
         )
 
@@ -148,7 +152,7 @@ class FlextCliUtilitiesTomlPart01:
         parsed: TOMLDocument | None
         try:
             parsed = tomlkit.parse(text)
-        except c.EXC_TYPE_VALIDATION:
+        except (KeyAlreadyPresent, *c.EXC_TYPE_VALIDATION):
             parsed = None
         return parsed
 
