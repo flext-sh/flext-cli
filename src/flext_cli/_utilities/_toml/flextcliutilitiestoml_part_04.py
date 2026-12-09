@@ -194,8 +194,8 @@ class FlextCliUtilitiesTomlPart04:
         from the stable root. Inserting through that fresh view preserves the
         untouched siblings' comments, formatting and order.
 
-        Raises:
-            TypeError: If the path no longer identifies a native table.
+        A path that no longer identifies a native table propagates ``TypeError``
+        from the native slot resolver.
 
         """
         parent, native_key = FlextCliUtilitiesTomlPart04._toml_slot(
