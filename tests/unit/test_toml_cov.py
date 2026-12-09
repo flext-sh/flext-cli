@@ -268,3 +268,31 @@ class TestsFlextCliTomlConstruction:
         rendered = tm.not_none(u.Cli.toml_parse_text(u.Cli.toml_dumps(doc)))
         preserved = tm.not_none(u.Cli.toml_table_child(rendered, "project"))
         tm.that(u.Cli.toml_value(preserved, "name"), eq="demo")
+
+        u.Cli.toml_sync_value(table, "name", "updated")
+        updated = tm.not_none(u.Cli.toml_parse_text(u.Cli.toml_dumps(doc)))
+        project = tm.not_none(u.Cli.toml_table_child(updated, "project"))
+        tm.that(u.Cli.toml_value(project, "name"), eq="updated")
+        extras = tm.not_none(u.Cli.toml_table_child(project, "optional-dependencies"))
+        tm.that(u.Cli.toml_value(extras, "extra"), eq=["pkg"])
+        build = tm.not_none(u.Cli.toml_table_child(updated, "build-system"))
+        tm.that(u.Cli.toml_value(build, "requires"), eq=["hatchling"])
+
+    @staticmethod
+    def test_ensure_path_preserves_implicit_table_position() -> None:
+        """Keep native section order, comments and literals when ensuring a path."""
+        source = (
+            "[settings]\nmode = 'fixture' # mode\n\n"
+            "[settings.sources.member]\npath = 'member' # source\n\n"
+            "[settings.workspace]\nmembers = []\n"
+        )
+        path = ("settings", "sources")
+        document = tm.not_none(u.Cli.toml_parse_text(source))
+
+        u.Cli.toml_ensure_path(document, path)
+        first = u.Cli.toml_dumps(document)
+
+        tm.that(first, eq=source)
+        repeated = tm.not_none(u.Cli.toml_parse_text(first))
+        u.Cli.toml_ensure_path(repeated, path)
+        tm.that(u.Cli.toml_dumps(repeated), eq=first)
