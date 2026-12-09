@@ -198,13 +198,9 @@ class FlextCliUtilitiesTomlPart04:
         from the native slot resolver.
 
         """
-        parent, native_key = FlextCliUtilitiesTomlPart04._toml_slot(
-            document, path, key
-        )
+        parent, native_key = FlextCliUtilitiesTomlPart04._toml_slot(document, path, key)
         del parent[native_key]
-        parent, native_key = FlextCliUtilitiesTomlPart04._toml_slot(
-            document, path, key
-        )
+        parent, native_key = FlextCliUtilitiesTomlPart04._toml_slot(document, path, key)
         parent[native_key] = value
 
     @staticmethod
