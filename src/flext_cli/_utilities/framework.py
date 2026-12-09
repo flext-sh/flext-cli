@@ -263,6 +263,7 @@ class FlextCliUtilitiesFramework:
         """Normalize one framework return value through the exception facade.
 
         Only a non-boolean integer other than success is an exit failure.
+        Its status accompanies the native operation-error metadata.
 
         Returns:
             The resulting ``p.Result[bool]``.
@@ -275,10 +276,19 @@ class FlextCliUtilitiesFramework:
         )
         if exit_code == c.Cli.EXIT_CODE_SUCCESS:
             return r[bool].ok(value=True)
-        return e.fail_operation(
+        failure = e.fail_operation(
             c.Cli.OP_EXECUTE_APPLICATION,
             c.Cli.ERR_EXIT_WITH_CODE.format(exit_code=exit_code),
             result_type=r[bool],
+        )
+        return r.fail(
+            r.require_error(failure),
+            error_code=failure.error_code,
+            error_data={
+                **(failure.error_data if failure.error_data is not None else {}),
+                c.Cli.PROCESS_EXIT_CODE_KEY: exit_code,
+            },
+            exception=failure.exception,
         )
 
     @classmethod

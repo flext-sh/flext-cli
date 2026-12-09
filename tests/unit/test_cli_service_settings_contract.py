@@ -327,9 +327,7 @@ class TestsFlextCliServiceSettingsContract:
         )
 
         def fail(params: p.Tests.SampleInput) -> p.Result[t.JsonPayload]:
-            u.Cli.logging(
-                "cli-debug-event", level=c.LogLevel.DEBUG, input_name=params.name
-            )
+            u.debug("cli-debug-event", input_name=params.name)
             return failed
 
         app = service.create_app_with_common_params(name="policy", help_text="Policy")
@@ -367,6 +365,14 @@ class TestsFlextCliServiceSettingsContract:
         )
         tm.that(capsys.readouterr().err, lacks="cli-original-failure")
         tm.that(service.finalize_result(outcome), eq=c.Cli.EXIT_CODE_FAILURE)
+        terminal = [
+            record for record in records if record.message == "cli-original-failure"
+        ]
+        tm.that(len(terminal), eq=1)
+        tm.that(terminal[0].level, eq=c.LogLevel.CRITICAL.lower())
+        tm.ok(terminal[0].exception is caught.value)
+        tm.that(terminal[0].context["error_code"], eq=failed.error_code)
+        tm.that(terminal[0].context["error_data"], eq=failed.error_data)
         captured = capsys.readouterr()
         tm.that(captured.out, eq="")
         tm.that(captured.err.count("cli-original-failure"), eq=1)
