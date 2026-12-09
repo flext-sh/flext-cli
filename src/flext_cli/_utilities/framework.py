@@ -30,12 +30,6 @@ from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessCleanup
 class FlextCliUtilitiesFramework:
     """Single adapter owning all Click/Typer runtime interaction."""
 
-    # Typer exposes a public base for its vendored Click failures.
-    # Keep both framework exception hierarchies in one typed handler tuple.
-    _CLICK_EXCEPTIONS: ClassVar[tuple[type[Exception], ...]] = (
-        click.ClickException,
-        typer.TyperException,
-    )
     # Typer injects its vendored click context, the base of typer.Context, so an
     # isinstance check against typer.Context rejects every injected context. The
     # issubclass filter proves at import time that this exact class satisfies the
@@ -608,7 +602,7 @@ class FlextCliUtilitiesFramework:
         # command is typer._click.exceptions.UsageError -- a DIFFERENT class from
         # the click.ClickException imported here. Catching only the latter let an
         # unknown command escape every handler and propagate out of the facade.
-        except FlextCliUtilitiesFramework._CLICK_EXCEPTIONS as exc:
+        except (click.ClickException, typer.TyperException) as exc:
             return e.fail_validation(error=exc, result_type=r[bool])
         except typer.Abort:
             raise
