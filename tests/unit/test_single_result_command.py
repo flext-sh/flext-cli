@@ -145,7 +145,8 @@ class TestsFlextCliSingleResultCommand:
             record for record in records if record.level == c.LogLevel.CRITICAL.lower()
         ]
         tm.that(terminal, len=1)
-        tm.that(str(tm.not_none(terminal[0].exception)), has=fragment)
+        original = tm.not_none(terminal[0].exception)
+        tm.that(stderr, has=str(original))
 
     def test_help_defaults_to_the_model_docstring(
         self,
