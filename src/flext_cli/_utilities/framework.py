@@ -32,7 +32,7 @@ class FlextCliUtilitiesFramework:
 
     # Typer exposes a public base for its vendored Click failures.
     # Keep both framework exception hierarchies in one typed handler tuple.
-    _CLICK_EXCEPTIONS: tuple[type[Exception], ...] = (
+    _CLICK_EXCEPTIONS: ClassVar[tuple[type[Exception], ...]] = (
         click.ClickException,
         typer.TyperException,
     )

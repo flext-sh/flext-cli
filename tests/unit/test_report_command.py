@@ -120,9 +120,13 @@ def test_report_fails_loud_on_an_unwritable_output(
     source.write_text(json.dumps(payload()), encoding="utf-8")
     unwritable = str(tmp_path / "missing" / "out.txt")
     assert (
-        flext_cli_main(
-            ["report", "--input-path", str(source), "--output-path", unwritable]
-        )
+        flext_cli_main([
+            "report",
+            "--input-path",
+            str(source),
+            "--output-path",
+            unwritable,
+        ])
         == 1
     )
     tm.that(capsys.readouterr().err, has="missing")

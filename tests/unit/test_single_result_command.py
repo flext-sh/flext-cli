@@ -137,9 +137,7 @@ class TestsFlextCliSingleResultCommand:
         tm.that(self._run(args), eq=c.Cli.EXIT_CODE_USAGE)
         stderr = capsys.readouterr().err
         tm.that(stderr, has=fragment)
-        tm.that(
-            sum(line.startswith("Error:") for line in stderr.splitlines()), eq=1
-        )
+        tm.that(sum(line.startswith("Error:") for line in stderr.splitlines()), eq=1)
         tm.that(stderr, lacks="Traceback")
         terminal = [
             record for record in records if record.level == c.LogLevel.CRITICAL.lower()
