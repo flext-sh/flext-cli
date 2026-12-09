@@ -374,27 +374,35 @@ class TestsFlextCliTomlDocumentSync:
         ("source", "expected"),
         [
             (
-                "[y.y.b]\nc = 1\n"
-                "[y]\nd = +1 # signed sibling\n"
-                "inline = { first = +1, second = 0x2 } # inline sibling\n"
-                "[y.b] # table sibling\ne = 0x2 # hex sibling\n"
-                "[y.y]\n",
-                "[y]\nd = +1 # signed sibling\n"
-                "inline = { first = +1, second = 0x2 } # inline sibling\n"
-                "y = 1\n\n"
-                "[y.b] # table sibling\ne = 0x2 # hex sibling\n",
+                (
+                    "[y.y.b]\nc = 1\n"
+                    "[y]\nd = +1 # signed sibling\n"
+                    "inline = { first = +1, second = 0x2 } # inline sibling\n"
+                    "[y.b] # table sibling\ne = 0x2 # hex sibling\n"
+                    "[y.y]\n"
+                ),
+                (
+                    "[y]\nd = +1 # signed sibling\n"
+                    "inline = { first = +1, second = 0x2 } # inline sibling\n"
+                    "y = 1\n\n"
+                    "[y.b] # table sibling\ne = 0x2 # hex sibling\n"
+                ),
             ),
             (
-                "[y]\ny = { retired = 1 }\n"
-                "d = +1 # signed sibling\n"
-                "inline = { first = +1, second = 0x2 } # inline sibling\n"
-                "[other]\nkeep = true # other table\n"
-                "[y.b] # table sibling\ne = 0x2 # hex sibling\n",
-                "[y]\nd = +1 # signed sibling\n"
-                "inline = { first = +1, second = 0x2 } # inline sibling\n"
-                "y = 1\n"
-                "[other]\nkeep = true # other table\n"
-                "[y.b] # table sibling\ne = 0x2 # hex sibling\n",
+                (
+                    "[y]\ny = { retired = 1 }\n"
+                    "d = +1 # signed sibling\n"
+                    "inline = { first = +1, second = 0x2 } # inline sibling\n"
+                    "[other]\nkeep = true # other table\n"
+                    "[y.b] # table sibling\ne = 0x2 # hex sibling\n"
+                ),
+                (
+                    "[y]\nd = +1 # signed sibling\n"
+                    "inline = { first = +1, second = 0x2 } # inline sibling\n"
+                    "y = 1\n"
+                    "[other]\nkeep = true # other table\n"
+                    "[y.b] # table sibling\ne = 0x2 # hex sibling\n"
+                ),
             ),
         ],
         ids=("table-child", "inline-child"),
