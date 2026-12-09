@@ -206,7 +206,6 @@ class FlextCliUtilitiesTomlPart02:
 
         """
         table = FlextCliUtilitiesTomlPart02._toml_consolidate_proxy(entries)
-        del parent[key]
         parent[key] = table
         return table
 

@@ -37,10 +37,10 @@ endif
 
 # === SECTION: host admission (managed) ===
 # Source: config:make.admission (ADR-032 host admission and run limits)
-# On the shared host (never on a CI runner) every recipe and $(shell) runs in
-# a cgroup scope of the user's systemd manager at idle CPU and IO weight,
-# bounded by MemoryMax and CPUQuota; children and nested Make inherit the
-# scope, and PYTHON_CPU_COUNT sizes Python worker pools to the same CPUs. A
+# On the shared host (never on a CI runner) PYTHON_CPU_COUNT sizes Python
+# worker pools to max_processes CPUs. Operator order 2026-12-08: no verb,
+# recipe or $(shell) is ever wrapped in `systemd-run --user`; wrapping one is
+# a grave offense, so this section owns no SHELL or .SHELLFLAGS override. A
 # gated heavy form refuses to start while the 5-minute load average exceeds
 # its limit and every other verb always starts; a mod without RULES or LAWS is the full form,
 # named mod-full; check-full and a check without CHECK_PHASE=primary use the
@@ -56,7 +56,6 @@ override ADMISSION_VERBS := $(foreach verb,$(ADMISSION_VERBS),$(if $(filter chec
 override ADMISSION_VERBS := $(foreach verb,$(ADMISSION_VERBS),$(if $(and $(filter check-full,$(verb)),$(filter C,$(CI))),check,$(verb)))
 override ADMISSION_VERB := $(if $(word 2,$(ADMISSION_VERBS)),,$(ADMISSION_VERBS))
 override ADMISSION_MAX_LOAD5 := 20.0
-override ADMISSION_MEMORY_LIMIT_BYTES := 5368709120
 override ADMISSION_MAX_PROCESSES := 2
 ifneq ($(filter $(ADMISSION_VERBS),check-full tests-full mod-full),)
 override ADMISSION_LOAD5 := $(shell awk -v limit=$(ADMISSION_MAX_LOAD5) '$$2 > limit { print $$2 }' /proc/loadavg)
@@ -64,7 +63,7 @@ ifneq ($(.SHELLSTATUS),0)
 $(error Cannot read the 5-minute load average from /proc/loadavg)
 endif
 ifneq ($(ADMISSION_LOAD5),)
-$(info Do not wait for the load to drop; run the lighter form now, it runs at idle priority.)
+$(info Do not wait for the load to drop; run the lighter form now.)
 $(info Prefer make tests (incremental Testmon) over make tests-full; run tests-full only occasionally.)
 $(info Prefer a narrow make mod RULES=<rule ids> over a full make mod, and make check over the on-demand make check-full.)
 $(info Use at most 2 workers and never run heavy verbs in parallel across lanes.)
@@ -72,13 +71,7 @@ $(info A verb exception is a declared make.admission.overrides entry in the conf
 $(error Refused: 5-minute load average $(ADMISSION_LOAD5) exceeds the admission limit $(ADMISSION_MAX_LOAD5) of '$(or $(ADMISSION_VERB),$(MAKECMDGOALS))'; run its lighter form now, or declare make.admission.overrides.<verb>.max_load5 in config/codegen.yaml (flext-infra for canonical verbs, the project for its own extra_verbs))
 endif
 endif
-override ADMISSION_SYSTEMD_RUN := $(shell command -v systemd-run)
-ifeq ($(ADMISSION_SYSTEMD_RUN),)
-$(error The run limits require systemd-run and a cgroup v2 user manager)
-endif
 export PYTHON_CPU_COUNT := $(ADMISSION_MAX_PROCESSES)
-override SHELL := $(ADMISSION_SYSTEMD_RUN)
-override .SHELLFLAGS := --user --scope --quiet --collect --expand-environment=no -p CPUWeight=idle -p IOWeight=1 -p MemoryMax=$(ADMISSION_MEMORY_LIMIT_BYTES) -p CPUQuota=$(ADMISSION_MAX_PROCESSES)00% -- /bin/sh -c
 endif
 # End SECTION: host admission
 ifneq ($(strip $(MAKEFILES)),)
@@ -242,9 +235,10 @@ $(error Cannot resolve selected Makefile directory: $(SELF_MAKEFILE))
 endif
 override export PROJECT_ROOT := $(MAKEFILE_ROOT)
 # Make-run Mise reads exactly this checkout's .mise.toml as trusted, never a
-# whole tree. Only the locked reader's reader-trust step writes the shared trust
-# store, recording this checkout for .envrc: a newer PATH Mise rewrites entries
-# the locked reader needs (flext-s2ugf.2.5). Set before any parse-time Mise read.
+# whole tree. The shared trust store is written only by the selected readers'
+# `mise trust` of this .mise.toml: setup's lock-pinned reader (reader-trust) and
+# upg's declared reader; a newer PATH Mise rewrites entries the lock-pinned
+# reader needs (flext-s2ugf.2.5). Set before any parse-time Mise read.
 override MISE_PATH_LIST_SEPARATOR := $(if $(filter Windows_NT,$(OS)),;,:)
 override export MISE_TRUSTED_CONFIG_PATHS := $(PROJECT_ROOT)/.mise.toml
 # The common tests verb always runs the complete configured target. Its suite
@@ -447,57 +441,8 @@ endif
 override export MISE_TRUSTED_CONFIG_PATHS := $(PROJECT_ROOT)/.mise.toml$(MISE_PATH_LIST_SEPARATOR)$(RUNTIME_ROOT)/.mise.toml
 
 
-# Resolve the approved invocation's GitHub credential before network effects.
-# Outside CI, an absent caller token selects the configured command when
-# installed. A failing command is surfaced by _builtin_require_github_credential.
-# Bare setup trusts the checkout before its provisioning rerun selects a token.
-# Public entries ignore inherited selection state; internal dispatch retains it.
-# Use the acquisition Mise in host scope to avoid runtime-scoped config and shims.
 override HOST_MISE_SCOPE := env -u MISE_CONFIG_DIR -u MISE_OVERRIDE_CONFIG_FILENAMES -u MISE_GLOBAL_CONFIG_FILE -u MISE_SYSTEM_CONFIG_DIR -u MISE_CEILING_PATHS -u MISE_AUTO_INSTALL
-ifneq ($(filter $(PUBLIC_VERBS),$(or $(MAKECMDGOALS),$(.DEFAULT_GOAL))),)
-override GITHUB_CREDENTIAL_SOURCE :=
-override GITHUB_CREDENTIAL_STATUS :=
-endif
-override GITHUB_CREDENTIAL_INPUT := $(firstword $(foreach alias,GITHUB_TOKEN GH_TOKEN MISE_GITHUB_TOKEN,$(if $($(alias)),$(alias))))
-override GITHUB_TOKEN := $(firstword $($(GITHUB_CREDENTIAL_INPUT)))
-ifeq ($(GITHUB_CREDENTIAL_SOURCE),)
-override GITHUB_CREDENTIAL_SOURCE := $(or $(GITHUB_CREDENTIAL_INPUT),anonymous)
-override GITHUB_CREDENTIAL_STATUS :=
-ifeq ($(GITHUB_TOKEN),)
-ifneq ($(strip $(CI)),Y)
-ifneq ($(MAKECMDGOALS),setup)
-override GITHUB_CREDENTIAL_EXECUTABLE := $(shell command -v gh)
-ifneq ($(PROJECT_ROOT),$(RUNTIME_ROOT))
-ifeq ($(MAKECMDGOALS),upg)
-override GITHUB_CREDENTIAL_EXECUTABLE :=
-endif
-endif
-ifneq ($(GITHUB_CREDENTIAL_EXECUTABLE),)
-override GITHUB_CREDENTIAL_SOURCE := command
-override GITHUB_TOKEN := $(shell $(HOST_MISE_SCOPE) MISE_AUTO_INSTALL=0 "$(BOOTSTRAP_MISE)" -C "$$HOME" exec -- gh auth token)
-override GITHUB_CREDENTIAL_STATUS := $(.SHELLSTATUS)
-endif
-endif
-endif
-endif
-endif
-ifeq ($(MAKECMDGOALS),setup)
-override GITHUB_CREDENTIAL_SOURCE :=
-endif
-ifneq ($(GITHUB_TOKEN),)
-override GH_TOKEN := $(GITHUB_TOKEN)
-override MISE_GITHUB_TOKEN := $(GITHUB_TOKEN)
-export GITHUB_TOKEN GH_TOKEN MISE_GITHUB_TOKEN
-else
-unexport GITHUB_TOKEN GH_TOKEN MISE_GITHUB_TOKEN
-endif
 unexport GITHUB_API_TOKEN
-override GITHUB_AUTH_SOURCE := $(or $(GITHUB_CREDENTIAL_SOURCE),$(GITHUB_CREDENTIAL_INPUT),anonymous)
-override GITHUB_AUTH_DIAGNOSTIC := github-auth source=$(subst command,gh,$(subst anonymous,none,$(GITHUB_AUTH_SOURCE))) \
-	extraction-exit=$(if $(filter command,$(GITHUB_AUTH_SOURCE)),$(or $(GITHUB_CREDENTIAL_STATUS),not-selected),not-selected) \
-	present=$(if $(GITHUB_TOKEN),yes,no) \
-	ci=$(if $(filter Y,$(CI)),ci,$(if $(filter N,$(CI)),local,unset))
-
 
 # Git and Mise discovery share the runtime boundary: an attached member's
 # verbs read workspace paths through the workspace runtime.
@@ -628,13 +573,6 @@ _bootstrap_setup_tools:
 			*) printf 'ERROR: bootstrap candidate has an invalid object ID length\n' >&2; exit 2 ;; \
 		esac; \
 	else bootstrap_git_status=$$?; fi; \
-	if [ "$(GITHUB_CREDENTIAL_SOURCE)" = command ] && { [ "$(GITHUB_CREDENTIAL_STATUS)" != 0 ] || [ -z "$${GITHUB_TOKEN:-}" ]; }; then \
-		bootstrap_stage=network-auth; \
-		printf '%s\n' '$(GITHUB_AUTH_DIAGNOSTIC)' >&2; \
-		printf 'ERROR: the declared GitHub credential command %s exited %s without a token; refusing anonymous network access\n' 'gh auth token' '$(GITHUB_CREDENTIAL_STATUS)' >&2; \
-		[ "$(GITHUB_CREDENTIAL_STATUS)" = 0 ] || exit "$(GITHUB_CREDENTIAL_STATUS)"; \
-		exit 2; \
-	fi; \
 	bootstrap_stage=network-auth; \
 	if git config --global --get-regexp '^url\.https?://[^ /]+:[^ /]+@.*\.insteadof$$' >/dev/null; then \
 		printf 'ERROR: Global Git URL rewrite configuration embeds credentials and shadows the fleet SSH route; correct that configuration at its owner\n' >&2; \
@@ -674,8 +612,9 @@ _bootstrap_setup_tools:
 	"$$mise_reader" trust "$(PROJECT_ROOT)/.mise.toml"; \
 	export MISE_LOCKED=1; \
 	bootstrap_stage=tool-install; \
-	mkdir -p "$(dir $(MISE_SHIMS_DIR))"; \
-	printf 'Signature: 8a477f597d28d172789f06886806bc55\n# Mise shims regenerated by make setup.\n' > "$(dir $(MISE_SHIMS_DIR))CACHEDIR.TAG"; \
+	mise_shims_parent="$$(dirname "$(MISE_SHIMS_DIR)")"; \
+	mkdir -p "$${mise_shims_parent}"; \
+	printf 'Signature: 8a477f597d28d172789f06886806bc55\n# Mise shims regenerated by make setup.\n' > "$${mise_shims_parent}/CACHEDIR.TAG"; \
 	"$$mise_reader" -C "$(PROJECT_ROOT)" install --yes "python" "github:jdx/mise" "uv" "github:direnv/direnv" "taplo" "aqua:ast-grep/ast-grep" "gitleaks" "aqua:boyter/scc" "github:qltysh/qlty" "github:kucherenko/jscpd" "github:microsoft/waza" "aqua:j178/prek" "gh" "github:marlon-costa-dc/beads"; \
 	mise_active="$$(MISE_LOCKED=1 "$${mise_reader}" -C "$(PROJECT_ROOT)" tool "github:jdx/mise" --active)"; \
 	mise_binary="$${mise_reader}"; \
@@ -724,8 +663,8 @@ INSTALL_RUNTIME_RECIPE = set -eu; \
 	env -u MISE_PYTHON_UV_VENV_AUTO -u UV_PROJECT -u UV_WORKING_DIR -u UV_CONFIG_FILE -u UV_PROJECT_ENVIRONMENT -u UV_PYTHON -u UV_PYTHON_DOWNLOADS -u UV_NO_CONFIG -u UV_NO_SOURCES -u UV_FROZEN -u UV_LOCKED -u VIRTUAL_ENV -u PYTHONHOME -u PYTHONPATH -u PYTHONDONTWRITEBYTECODE UV_PROJECT_ENVIRONMENT="$$install_environment" timeout --signal=TERM --kill-after=5s 118s $(UV) sync --frozen --project "$(RUNTIME_ROOT)" --python "$$desired_python" --no-python-downloads $(SETUP_SYNC_ARGS); \
 	if [ -n "$(strip $(FLEXT))" ]; then \
 		if [ "$(CI)" = "Y" ]; then printf 'ERROR[setup] local editable sources are forbidden in CI\n' >&2; exit 2; fi; \
-		(cd "$(FLEXT)"; $(UV) pip install --no-config --python "$$install_python" --no-deps --requirement "requirements-infra.txt"); \
-		$(UV) pip install --python "$$install_python" --no-deps --editable "$(RUNTIME_ROOT)"; \
+		(cd "$(FLEXT)"; $(UV) pip install --no-config --python "$$install_python" --no-deps --link-mode copy --requirement "requirements-infra.txt"); \
+		$(UV) pip install --python "$$install_python" --no-deps --link-mode copy --editable "$(RUNTIME_ROOT)"; \
 	fi; \
 	PATH="$$(dirname "$$mise_bin"):$$PATH" env -u MISE_PYTHON_UV_VENV_AUTO -u UV_PROJECT -u UV_WORKING_DIR -u UV_CONFIG_FILE -u UV_PROJECT_ENVIRONMENT -u UV_PYTHON -u UV_PYTHON_DOWNLOADS -u UV_NO_CONFIG -u UV_NO_SOURCES -u UV_FROZEN -u UV_LOCKED -u VIRTUAL_ENV -u PYTHONHOME -u PYTHONPATH -u PYTHONDONTWRITEBYTECODE $(INSTALL_FLEXT_INFRA) workspace flext-editable --repository-root "$(RUNTIME_ROOT)" --candidate-environment "$$install_environment"$(if $(strip $(FLEXT)), --flext-root "$(FLEXT)"); \
 	$(VERIFY_ENVIRONMENT); \
@@ -852,12 +791,10 @@ INSTALL_GIT_HOOKS_RECIPE = set -eu; \
 # Members may use their containing workspace, never an unrelated checkout.
 REQUIRE_WORKSPACE_ENVIRONMENT = case "$(PROJECT_ROOT)/" in \
 	"$(RUNTIME_ROOT)/"*) ;; \
-	*) printf '%s\n' '$(GITHUB_AUTH_DIAGNOSTIC)' >&2; \
-		printf 'ERROR: runtime workspace does not contain this project: %s\n' "$(RUNTIME_ROOT)" >&2; exit 2 ;; \
+	*) printf 'ERROR: runtime workspace does not contain this project: %s\n' "$(RUNTIME_ROOT)" >&2; exit 2 ;; \
 	esac; \
 	for environment_path in "$$(dirname "$(RUNTIME_VENV)")" "$(RUNTIME_VENV)" "$(RUNTIME_BIN)" "$(PROJECT_ROOT)/.venv" "$(PROJECT_ROOT)/.venv/bin" "$(PROJECT_ROOT)/.venv/Scripts" "$$(dirname "$(FLEXT_INFRA_EXECUTOR_VENV)")" "$(FLEXT_INFRA_EXECUTOR_VENV)"; do \
 		if [ -L "$$environment_path" ]; then \
-			printf '%s\n' '$(GITHUB_AUTH_DIAGNOSTIC)' >&2; \
 			printf 'ERROR: workspace environment must be physical, not a symlink: %s\n' "$$environment_path" >&2; exit 2; \
 		fi; \
 	done
@@ -891,7 +828,7 @@ SYNC_UPGRADE_EXECUTOR_RECIPE = $(call SYNC_UPGRADE_EXECUTOR_WITH,--frozen)
 override UV_UPGRADE_ARGS = $(if $(strip $(UPG_PACKAGES)),$(foreach package,$(UPG_PACKAGES),--upgrade-package $(package)),--upgrade)
 SYNC_UPGRADE_EXECUTOR_PRE_RESOLUTION_RECIPE = $(call SYNC_UPGRADE_EXECUTOR_WITH,--no-frozen $(UV_UPGRADE_ARGS))
 SYNC_UPGRADE_EXECUTOR_WITH = $(call TARGET_ENVIRONMENT,$(FLEXT_INFRA_EXECUTOR_VENV)); \
-	env -u MISE_PYTHON_UV_VENV_AUTO -u UV_PROJECT -u UV_WORKING_DIR -u UV_CONFIG_FILE -u UV_PROJECT_ENVIRONMENT -u UV_PYTHON -u UV_PYTHON_DOWNLOADS -u UV_NO_CONFIG -u UV_NO_SOURCES -u UV_FROZEN -u UV_LOCKED -u VIRTUAL_ENV -u PYTHONHOME -u PYTHONPATH -u PYTHONDONTWRITEBYTECODE UV_PROJECT_ENVIRONMENT="$$install_environment" timeout --signal=TERM --kill-after=5s 118s $(UV) sync $(1) --project "$(RUNTIME_ROOT)" --python "$$desired_python" --no-python-downloads --no-default-groups --group "dev" --no-editable --link-mode clone; \
+	env -u MISE_PYTHON_UV_VENV_AUTO -u UV_PROJECT -u UV_WORKING_DIR -u UV_CONFIG_FILE -u UV_PROJECT_ENVIRONMENT -u UV_PYTHON -u UV_PYTHON_DOWNLOADS -u UV_NO_CONFIG -u UV_NO_SOURCES -u UV_FROZEN -u UV_LOCKED -u VIRTUAL_ENV -u PYTHONHOME -u PYTHONPATH -u PYTHONDONTWRITEBYTECODE UV_PROJECT_ENVIRONMENT="$$install_environment" timeout --signal=TERM --kill-after=5s 118s $(UV) sync $(1) --project "$(RUNTIME_ROOT)" --python "$$desired_python" --no-python-downloads --no-default-groups --group "dev" --no-editable --link-mode copy; \
 	$(INSTALL_FLEXT_INFRA) --help >/dev/null; \
 	$(VERIFY_ENVIRONMENT)
 
@@ -901,10 +838,10 @@ SYNC_UPGRADE_EXECUTOR_WITH = $(call TARGET_ENVIRONMENT,$(FLEXT_INFRA_EXECUTOR_VE
 # the compilation inside a test's time limit.
 
 
-override SETUP_SYNC_ARGS := --all-extras --all-groups --compile-bytecode --link-mode clone
+override SETUP_SYNC_ARGS := --all-extras --all-groups --compile-bytecode --link-mode copy
 
 ifeq ($(CI),Y)
-override SETUP_SYNC_ARGS := --all-extras --all-groups --compile-bytecode --link-mode clone --no-editable
+override SETUP_SYNC_ARGS := --all-extras --all-groups --compile-bytecode --link-mode copy --no-editable
 endif
 
 # Custom hooks are declared in CI too; load their selected physical Makefile.
@@ -914,7 +851,7 @@ override CI := Y
 export CI
 override TOOL_BOOTSTRAP_LIFECYCLE := _setup_native_prepare
 endif
-override SELF_MAKE := "$(SELF_MAKE_EXECUTABLE)" --no-print-directory -f "$(SELF_MAKEFILE)" "GITHUB_CREDENTIAL_SOURCE=$(GITHUB_CREDENTIAL_SOURCE)" "GITHUB_CREDENTIAL_STATUS=$(GITHUB_CREDENTIAL_STATUS)"
+override SELF_MAKE := "$(SELF_MAKE_EXECUTABLE)" --no-print-directory -f "$(SELF_MAKEFILE)"
 
 define RUN_PUBLIC_POST
 	$(if $(filter post-$(1),$(CUSTOM_DECLARED_TARGETS)),+@$(SELF_MAKE) post-$(1))
@@ -1015,9 +952,7 @@ endif
 # `setup` keeps its own recipe (it must not require the environment it is about
 # to build), but it still runs the pre-/post-setup lifecycle hooks so a project
 # declaring them in the custom handler surface is actually honoured.
-# A fresh checkout is trusted first; the provisioning half then reruns Make so
-# the credential command resolves inside the trusted checkout, in the host
-# Mise scope (the rerun re-exports the runtime-scoped Mise variables itself).
+# A fresh checkout is trusted before provisioning uses its Mise configuration.
 ifeq ($(PROJECT_ROOT),$(RUNTIME_ROOT))
 
 .PHONY: _setup_trust _setup_provision
@@ -1038,11 +973,11 @@ _setup_trust: _builtin_require_workspace
 	trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM; \
 	bootstrap_stage=acquisition; \
 	mise_acquired=; \
-	if [ -x "$(BOOTSTRAP_MISE)" ]; then mise_acquired="$$("$(BOOTSTRAP_MISE)" --version)" || mise_acquired=; mise_acquired="$${mise_acquired%% *}"; fi; \
+	if [ -x "$(BOOTSTRAP_MISE)" ]; then mise_acquired="$$("$(BOOTSTRAP_MISE)" --version)"; mise_acquired="$${mise_acquired%% *}"; fi; \
 	if [ -z "$${mise_acquired}" ] || [ "$$(printf '%s\n%s\n' "2026.12.1" "$${mise_acquired}" | sort -V | head -n 1)" != "2026.12.1" ]; then \
 	export MISE_VERSION="2026.12.1"; \
 	export MISE_INSTALL_FROM_GITHUB=1 MISE_INSTALL_HELP=0; \
-	mise_dir="$$(dirname -- "$(BOOTSTRAP_MISE)")"; \
+	mise_dir="$$(dirname "$(BOOTSTRAP_MISE)")"; \
 	case "$${OS:-}" in \
 		(Windows_NT) \
 			mkdir -p "$${mise_dir}"; \
@@ -1069,7 +1004,7 @@ endif
 # operation to their physical workspace owner before resolving anything.
 ifeq ($(PROJECT_ROOT),$(RUNTIME_ROOT))
 
-upg: _builtin_require_workspace _builtin_require_github_credential _upg_toolchain
+upg: _builtin_require_workspace _upg_toolchain
 	+@$(SELF_MAKE) _upg_lifecycle
 
 else
@@ -1214,67 +1149,16 @@ _builtin_setup_submodules:
 	IFS=' '; \
 	if [ -z "$${absent}" ]; then exit 0; fi; \
 	set -- $${absent}; \
-	clone_waves=$$(( ($$# + 8 - 1) / 8 )); \
+	clone_waves=$$(( ($$# + 2 - 1) / 2 )); \
 	credential_helper='!f() { if [ "$$1" = get ]; then printf "username=x-access-token\npassword=%s\n" "$${GITHUB_TOKEN}"; fi; }; f'; \
 	GIT_TERMINAL_PROMPT=0 timeout --signal=TERM --kill-after=5s "$$(( clone_waves * 120 ))s" \
 		git -C "$${root}" -c credential.helper= \
 		-c "credential.https://$${GH_HOST:-github.com}.helper=$${credential_helper}" \
-		submodule update --init --checkout --depth 1 --jobs "8" -- "$$@"
+		submodule update --init --checkout --depth 1 --jobs "2" -- "$$@"
 _builtin_setup_submodules: _builtin_require_workspace
 
-# A provisioned local setup needs no GitHub credential. Mise and Git receive
-# only the explicit process credential above; an operation that actually needs
+# Native tools inherit the caller's credentials. An operation that needs
 # network access reports its own failure without a preflight or fallback.
-
-# The network verbs refuse a selected credential command that failed or printed
-# nothing; the caller's token and anonymous access need no further check.
-.PHONY: _builtin_require_github_credential
-_builtin_require_github_credential:
-	@set -eu; \
-	if [ "$(GITHUB_CREDENTIAL_SOURCE)" = command ] && { [ "$(GITHUB_CREDENTIAL_STATUS)" != 0 ] || [ -z "$${GITHUB_TOKEN:-}" ]; }; then \
-		bootstrap_stage=source-identity; bootstrap_completed=false; bootstrap_sha=null; bootstrap_git_status=null; mise_stage=; \
-	bootstrap_report="$(PROJECT_ROOT)/.reports/setup-operations/tool-bootstrap.json"; \
-	bootstrap_publish_report() { \
-		mkdir -p "$$(dirname "$${bootstrap_report}")" || return $$?; \
-		if printf '%s\n' '{"root":".","operation":"tool-bootstrap","scope":["."],"receipts":[{"native_tool_qualifications":[],"runtime_context":null,"root":".","executed":true,"outcome":null,"native_exit_code":@@EXIT@@,"stage":"@@STAGE@@","completed":@@COMPLETE@@,"applicability":"","files":[],"issues":[]}],"candidate_read_exit_code":@@GIT_EXIT@@,"candidate_sha":@@SHA@@}' | sed \
-			-e "s/@@SHA@@/$${bootstrap_sha}/" \
-			-e "s/@@GIT_EXIT@@/$${bootstrap_git_status}/" \
-			-e "s/@@EXIT@@/$${bootstrap_status}/" \
-			-e "s/@@STAGE@@/$${bootstrap_stage}/" \
-			-e "s/@@COMPLETE@@/$${bootstrap_completed}/" > "$${bootstrap_report}.pending"; then :; else return $$?; fi; \
-		mv "$${bootstrap_report}.pending" "$${bootstrap_report}"; \
-	}; \
-	trap 'bootstrap_status=$$?; trap - EXIT; \
-		if [ -n "$${mise_stage}" ]; then \
-			if rm -rf "$${mise_stage}"; then :; else \
-				mise_cleanup_status=$$?; \
-				printf "ERROR: bootstrap staging cleanup failed (exit %s); original exit %s\n" "$${mise_cleanup_status}" "$${bootstrap_status}" >&2; \
-				if [ "$${bootstrap_status}" -eq 0 ]; then bootstrap_status=$${mise_cleanup_status}; fi; \
-			fi; \
-		fi; \
-		if bootstrap_publish_report; then :; else \
-			bootstrap_report_status=$$?; \
-			printf "ERROR: bootstrap evidence publication failed (exit %s); original exit %s\n" "$${bootstrap_report_status}" "$${bootstrap_status}" >&2; \
-			if [ "$${bootstrap_status}" -eq 0 ]; then bootstrap_status=$${bootstrap_report_status}; fi; \
-		fi; \
-		exit "$${bootstrap_status}"' EXIT; \
-	trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM; \
-	if bootstrap_candidate="$$(git -C "$(PROJECT_ROOT)" rev-parse --verify HEAD)"; then \
-		bootstrap_git_status=0; \
-		case "$${bootstrap_candidate}" in \
-			*[!0-9a-f]*) printf 'ERROR: bootstrap candidate is not a Git object ID\n' >&2; exit 2 ;; \
-		esac; \
-		case "$${#bootstrap_candidate}" in \
-			40|64) bootstrap_sha="\"$${bootstrap_candidate}\"" ;; \
-			*) printf 'ERROR: bootstrap candidate has an invalid object ID length\n' >&2; exit 2 ;; \
-		esac; \
-	else bootstrap_git_status=$$?; fi; \
-		bootstrap_stage=network-auth; \
-		printf '%s\n' '$(GITHUB_AUTH_DIAGNOSTIC)' >&2; \
-		printf 'ERROR: the declared GitHub credential command %s exited %s without a token; refusing anonymous network access\n' 'gh auth token' '$(GITHUB_CREDENTIAL_STATUS)' >&2; \
-		[ "$(GITHUB_CREDENTIAL_STATUS)" = 0 ] || exit "$(GITHUB_CREDENTIAL_STATUS)"; \
-		exit 2; \
-	fi;
 
 # Native Mise, not a shell parser, resolves the declared locked self entry.
 .PHONY: _builtin_require_mise
@@ -1349,7 +1233,7 @@ _builtin_require_environment: _builtin_require_interpreter
 # project whose source no longer imports still has every lock written. It
 # generates no projection.
 .PHONY: _upg_toolchain _upg_lifecycle
-_upg_toolchain: _builtin_require_workspace _builtin_require_github_credential
+_upg_toolchain: _builtin_require_workspace
 	+@set -eu; \
 	mise_stage=; bootstrap_status=0; \
 	trap 'bootstrap_status=$$?; trap - EXIT; \
@@ -1378,11 +1262,11 @@ _upg_toolchain: _builtin_require_workspace _builtin_require_github_credential
 	esac; \
 	bootstrap_stage=acquisition; \
 	mise_acquired=; \
-	if [ -x "$(BOOTSTRAP_MISE)" ]; then mise_acquired="$$("$(BOOTSTRAP_MISE)" --version)" || mise_acquired=; mise_acquired="$${mise_acquired%% *}"; fi; \
+	if [ -x "$(BOOTSTRAP_MISE)" ]; then mise_acquired="$$("$(BOOTSTRAP_MISE)" --version)"; mise_acquired="$${mise_acquired%% *}"; fi; \
 	if [ -z "$${mise_acquired}" ] || [ "$$(printf '%s\n%s\n' "2026.12.1" "$${mise_acquired}" | sort -V | head -n 1)" != "2026.12.1" ]; then \
 	export MISE_VERSION="2026.12.1"; \
 	export MISE_INSTALL_FROM_GITHUB=1 MISE_INSTALL_HELP=0; \
-	mise_dir="$$(dirname -- "$(BOOTSTRAP_MISE)")"; \
+	mise_dir="$$(dirname "$(BOOTSTRAP_MISE)")"; \
 	case "$${OS:-}" in \
 		(Windows_NT) \
 			mkdir -p "$${mise_dir}"; \
@@ -1469,8 +1353,9 @@ _upg_toolchain: _builtin_require_workspace _builtin_require_github_credential
 	set +f; \
 	export MISE_LOCKED=1; \
 	bootstrap_stage=tool-install; \
-	mkdir -p "$(dir $(MISE_SHIMS_DIR))"; \
-	printf 'Signature: 8a477f597d28d172789f06886806bc55\n# Mise shims regenerated by make setup.\n' > "$(dir $(MISE_SHIMS_DIR))CACHEDIR.TAG"; \
+	mise_shims_parent="$$(dirname "$(MISE_SHIMS_DIR)")"; \
+	mkdir -p "$${mise_shims_parent}"; \
+	printf 'Signature: 8a477f597d28d172789f06886806bc55\n# Mise shims regenerated by make setup.\n' > "$${mise_shims_parent}/CACHEDIR.TAG"; \
 	"$$mise_reader" -C "$(PROJECT_ROOT)" install --yes "python" "github:jdx/mise" "uv" "github:direnv/direnv" "taplo" "aqua:ast-grep/ast-grep" "gitleaks" "aqua:boyter/scc" "github:qltysh/qlty" "github:kucherenko/jscpd" "github:microsoft/waza" "aqua:j178/prek" "gh" "github:marlon-costa-dc/beads"; \
 	printf 'upg: locks classified, Mise locks current, locked toolchain provisioned\n'
 
@@ -1579,15 +1464,15 @@ _builtin_build_artifacts:
 # make.check_gates_ci, CI=C (the commit hook) runs
 # make.pre_commit_check_gates, CI=N runs
 # make.check_gates_local, and an absent CI token runs every active gate.
-# Outside CI and the commit hook, every phase first converges generation,
-# repair and formatting: passes repeat until Git trees for the root and declared
-# members stop changing; a workspace still moving after
+# Outside CI and the commit hook, the admitted check route first converges
+# generation, repair and formatting inside its own queue ticket: passes repeat
+# until Git trees for the root and declared members stop changing; a workspace
+# still moving after
 # CHECK_CONVERGE_MAX_PASSES passes fails. CI=Y converges
 # nothing, so its read-only gates fail when any byte would change.
 override CHECK_CONVERGE_MAX_PASSES := 5
 _builtin_check_all: _builtin_require_environment
-	@$(if $(filter Y C,$(CI)),,$(SELF_MAKE) _builtin_converge_all)
-	@$(if $(CHECK_PROFILE),FLEXT_INFRA_PROFILE=$(CHECK_PROFILE) ,)FLEXT_INFRA_PROFILE_OUTPUT="$(PROJECT_ROOT)/.reports/check/route.pstats" $(PROJECT_FLEXT_INFRA) workspace check --repository-root "$(PROJECT_ROOT)"$(if $(CHECK_PHASE), --phase "$$CHECK_PHASE")
+	@$(if $(CHECK_PROFILE),FLEXT_INFRA_PROFILE=$(CHECK_PROFILE) ,)$(if $(filter C,$(CI)),CI=C )FLEXT_INFRA_PROFILE_OUTPUT="$(PROJECT_ROOT)/.reports/check/route.pstats" $(PROJECT_FLEXT_INFRA) workspace check --repository-root "$(PROJECT_ROOT)"$(if $(CHECK_PHASE), --phase "$$CHECK_PHASE")
 
 _builtin_converge_all: _builtin_require_environment
 	@snapshot() ( \

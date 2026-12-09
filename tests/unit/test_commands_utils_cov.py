@@ -7,8 +7,8 @@ Public contract under test (``flext_cli._utilities.commands`` via ``u.Cli``):
   key > provided fallback.
 - ``commands_emit_success_message`` writes JSON/array payloads verbatim and
   styles plain text with a success glyph, always terminated by a newline.
-- ``commands_emit_result_error`` renders the complete failed Result state once
-  on stderr, with a trailing newline and no log event.
+- ``commands_emit_result_error`` emits one terminal FATAL through the elected
+  native logging composition, preserving the failed Result and original cause.
 
 Assertions target returned values, stdout results, and stderr diagnostics.
 
@@ -220,7 +220,7 @@ class TestsFlextCliCommands:
         *,
         trace: bool,
     ) -> None:
-        """Presentation keeps the causal chain and notes without logging an event."""
+        """One native terminal event retains the causal chain, notes and metadata."""
         cause = ValueError("source locator failed")
         cause.add_note("inner causal note")
         original_exception = exception_type(message)
@@ -262,20 +262,31 @@ class TestsFlextCliCommands:
 
         captured = capsys.readouterr()
         tm.that(captured.out, eq="")
-        tm.that(captured.err.count("source read failed"), eq=1)
-        tm.that(captured.err, has="missing_config")
-        tm.that(captured.err, has=f"{exception_type.__name__}: {message}")
-        tm.that(captured.err, has="ValueError: source locator failed")
-        tm.that(captured.err.count("inner causal note"), eq=1)
+        tm.that(captured.err, eq="")
+        tm.that(len(records), eq=1)
+        record = records[0]
+        tm.that(record.level, eq=c.LogLevel.CRITICAL.lower())
+        tm.that(record.message, eq=result.error)
+        tm.that(record.context["error_code"], eq=result.error_code)
+        tm.that(record.context["error_data"], eq=result.error_data)
+        tm.that(record.context["exception_type"], eq=exception_type.__name__)
+        tm.that(record.context["exception_message"], eq=message)
+        tm.ok(record.exception is original_exception)
+        tm.that("stack_trace" in record.context, eq=trace)
+        diagnostic = native_stream.getvalue()
+        tm.that(diagnostic.count("source read failed"), eq=1)
+        tm.that(diagnostic, has="missing_config")
+        tm.that(diagnostic, has=exception_type.__name__)
+        tm.that(diagnostic, has=message)
+        tm.that(diagnostic, has="ValueError")
+        tm.that(diagnostic, has="source locator failed")
+        tm.that(diagnostic.count("inner causal note"), eq=1)
         for note in notes:
-            tm.that(captured.err.count(note), eq=1)
-        tm.that("Traceback" in captured.err, eq=trace)
+            tm.that(diagnostic.count(note), eq=1)
         tm.that(
-            "test_error_message_is_the_single_failure_emission" in captured.err,
+            "test_error_message_is_the_single_failure_emission" in diagnostic,
             eq=trace,
         )
-        tm.that(len(records), eq=0)
-        tm.that(native_stream.getvalue(), eq="")
         tm.ok(result.exception is original_exception)
         tm.ok(original_exception.__cause__ is cause)
         tm.ok(original_exception.__traceback__ is saved_traceback)
@@ -366,3 +377,42 @@ class TestsFlextCliCommands:
             _ = u.Cli.logging("native stream failed", level=c.LogLevel.ERROR)
 
         tm.ok(caught.value.__traceback__ is not None)
+
+    @staticmethod
+    def test_terminal_failure_preserves_cause_when_native_sink_fails() -> None:
+        """A failed terminal sink keeps the original business failure and its data."""
+        native_stream = StringIO()
+        u.configure_structlog(
+            settings=m.StructlogOptions(
+                async_logging=False,
+                handlers=(u.create_logging_handler(stream=native_stream),),
+            ),
+            runtime_settings=u.logging_settings().clone(
+                log_level=c.LogLevel.ERROR,
+                debug=False,
+                trace=False,
+                async_logging=False,
+            ),
+        )
+        with u.Tests.raises(ValueError, match="invalid literal") as caught:
+            _ = int("invalid business input")
+        original_exception = caught.value
+        result = r[str].fail(
+            "business operation failed",
+            error_code="selected_failure",
+            error_data={"source": "terminal"},
+            exception=original_exception,
+        )
+        native_stream.close()
+
+        with u.Tests.raises(ValueError) as raised:
+            u.Cli.commands_emit_result_error(result)
+
+        tm.ok(raised.value is original_exception)
+        tm.ok(result.exception is original_exception)
+        tm.that(
+            original_exception.__notes__,
+            has="Logging also failed: ValueError",
+        )
+        tm.that(result.error_code, eq="selected_failure")
+        tm.that(result.error_data, eq={"source": "terminal"})

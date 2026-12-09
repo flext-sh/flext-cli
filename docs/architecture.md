@@ -1,6 +1,6 @@
 # CLI Architecture
 
-<!-- Revision 2026-12-07.3; Marlon Costa
+<!-- Revision 2026-12-08.2; Marlon Costa
 <marlon.costa@datacosmos.com.br>; Datacosmos. -->
 
 <!-- TOC START -->
@@ -119,35 +119,45 @@ src/flext_cli/
 - `c/t/p/m/u`: constants, typings, protocols, models and utilities — reached through
   MRO as `c.Cli.*`, `t.Cli.*`, `p.Cli.*`, `m.Cli.*`, `u.Cli.*`.
 
-`u.Cli.logging(message, *args, level=None, **context)` binds Core's `u.log`
-directly. It uses the elected logging settings, handlers, observers and redaction,
-preserving the caller's origin, typed context and original exception. Its
-`p.LogResult` acknowledges logging; it never changes a business Result.
-
-The service or CLI owns explicit recovery and any process termination. WARNING
-reports a condition without impact on the result; ERROR records failure recovered
-by a declared rule; FATAL records the owner's explicit decision to abort the
-process. The native `FATAL` spelling is Python's alias for `CRITICAL` (50), rendered
-canonically as `critical`. Logging at either spelling returns normally after
-emission and does not choose an exit status. With no level, Core emits INFO.
-
-Pass the original cause as `exception=cause`; Core preserves its identity and
-saved traceback. Formatting, observer and sink errors retain Core's native
-propagation, without a warning fallback. Console/JSON presentation and trace
-detail remain elected by the application's existing logging composition.
-Text-only helpers such as `u.Cli.warning` retain their separate output contract.
-
-The public signature accepts a string message, `p.LogValue` arguments and context,
-and a `str | None` level; its result remains `p.LogResult`. TRACE remains Core's
-opt-in `u.trace` operation at DEBUG, not a separate severity accepted by
-`u.Cli.logging(level=...)`. Trace detail does not lower the elected threshold.
+Core owns `u.trace`, `u.debug`, `u.info`, `u.warning`, `u.error` and `u.fatal`.
+They use the elected logging settings, handlers, observers and redaction,
+preserving typed context and the original exception. Their `p.LogResult`
+acknowledges logging; it never changes a business Result.
 
 Services and CLI handlers apply
 [ADR-001](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/001-railway-oriented-programming.md#decision).
-They retain the failed outcome and verify declared recovery. The Result finalizer
-presents that result without a second log event; its generic contract does not
-distinguish a completed nonzero verdict from a severe abort. That status alone
-cannot choose operational severity or establish recovery.
+WARNING reports an anomaly without functional impact. ERROR records a failure
+recovered by a declared rule or a daemon failure whose rule permits continuation.
+A CLI emits one FATAL for its final failed exit, including a controlled nonzero
+exit. A daemon emits FATAL on grave unrecoverable termination. Only the process
+owner or supervisor terminates. The native FATAL level is Python's alias for
+CRITICAL (50), rendered canonically as `critical`.
+
+`execute_app` propagates an unrendered Result with its error, code, data and
+original exception. A nonzero integer framework exit also retains its exact status
+in `error_data[c.Cli.PROCESS_EXIT_CODE_KEY]`, alongside the existing operation
+error code and metadata. `finalize_result` selects the final exit and delegates its
+single FATAL event to `u.fatal` through the existing result-error emitter.
+Direct result-command and report-command invocations use that same emitter only
+when no adapter execution has captured the Result. Successful finalization emits
+no failure event. A usage failure retains the framework's native help and usage
+exit code alongside the single terminal event. Otherwise an explicit
+`failure_exit_code` takes precedence; when omitted, a non-boolean, nonzero integer
+status in the Result is preserved. A failure without that status exits with the
+existing default failure code. The original Result remains unchanged.
+
+Pass the original cause as `exception=cause`; Core retains its identity, causal
+chain, notes and traceback. Normal diagnostics retain causes and notes without
+stack frames; the elected trace setting adds frames. Formatter, observer and sink
+failures preserve Core's native propagation. Logging delivery failure never
+replaces the original business cause or becomes successful finalization.
+The report command attaches each caught exception to its failed Result.
+
+Console/JSON presentation and output destinations remain elected by the
+application's existing logging composition. Result payloads remain on stdout;
+text-only presentation helpers keep their separate output contract. INFO is the
+default severity. TRACE is Core's opt-in `u.trace` operation at DEBUG; trace detail
+does not lower the elected threshold.
 
 ## Minimal example
 
