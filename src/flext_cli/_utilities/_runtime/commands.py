@@ -70,6 +70,7 @@ class FlextCliUtilitiesRuntimeCommands(
                     f"failed ({output.outcome.raw_return_code}): "
                     f"{shlex.join(list(cmd))}: "
                     f"timed_out={output.outcome.timed_out}, "
+                    f"elapsed={output.duration:.3f}s, "
                     f"forwarded_signal={output.outcome.forwarded_signal}: {detail}",
                     error_code=(
                         c.Cli.ERROR_CODE_PROCESS_EXIT

@@ -130,6 +130,25 @@ class TestsFlextCliRuntimeProcessIsolation:
         tm.ok(isinstance(result.exception, ValueError))
 
     @staticmethod
+    def test_bare_executable_is_not_host_resolved_under_isolation(
+        tmp_path: Path,
+    ) -> None:
+        """A bare program name never reaches an isolated launch."""
+        marker = tmp_path / "must-not-exist"
+        result = u.Cli.run_raw(
+            ["touch", str(marker)],
+            cwd=tmp_path,
+            options=m.Cli.ProcessOptions(
+                isolation=TestsFlextCliRuntimeProcessIsolation._request(tmp_path),
+            ),
+        )
+
+        tm.fail(result)
+        tm.that(result.error or "", has="absolute declared executable")
+        tm.ok(isinstance(result.exception, ValueError))
+        tm.that(marker.exists(), eq=False)
+
+    @staticmethod
     def test_isolation_refuses_inherited_caller_descriptors(
         tmp_path: Path,
     ) -> None:
