@@ -28,6 +28,7 @@ from flext_cli._utilities import (
     FlextCliUtilitiesAtomicFilePath,
     FlextCliUtilitiesAtomicParentDescriptor,
     FlextCliUtilitiesConversion,
+    FlextCliUtilitiesOutput,
 )
 
 
@@ -36,8 +37,6 @@ class FlextCliUtilitiesJsonCore:
 
     _EMPTY_JSON_MAPPING: ClassVar[t.JsonMapping] = MappingProxyType({})
     _EMPTY_JSON_SEQUENCE: ClassVar[Sequence[t.JsonValue]] = ()
-
-    _module_logger: ClassVar[p.Logger] = u.fetch_logger(__name__)
 
     @staticmethod
     def json_dumps(
@@ -272,8 +271,9 @@ class FlextCliUtilitiesJsonCore:
 
         written = u.try_(_write, catch=c.EXC_OS_VALIDATION, op_name="json_write")
         if written.failure:
-            FlextCliUtilitiesJsonCore._module_logger.debug(
+            FlextCliUtilitiesOutput.logging(
                 "json_write failed",
+                level=c.LogLevel.DEBUG,
                 error=written.error,
                 exc_info=False,
             )

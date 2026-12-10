@@ -138,8 +138,12 @@ class FlextCliUtilitiesYaml(
         *,
         sort_keys: bool = False,
         indent: int = 2,
+        allow_unicode: bool = True,
     ) -> str:
         """Serialize validated data through the canonical YAML owner.
+
+        Set ``allow_unicode=False`` to preserve Unicode line separators when a
+        consumer indents the document with line-oriented text operations.
 
         Returns:
             The serialized YAML document.
@@ -149,7 +153,7 @@ class FlextCliUtilitiesYaml(
             FlextCliUtilitiesJson.normalize_json_value(data),
             default_flow_style=False,
             sort_keys=sort_keys,
-            allow_unicode=True,
+            allow_unicode=allow_unicode,
             indent=indent,
         )
 

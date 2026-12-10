@@ -1,0 +1,5 @@
+{# Copyright (c) 2026 FLEXT Team. All rights reserved.
+SPDX-License-Identifier: MIT
+#}
+payload:
+{{ {"value": value} | toyaml(allow_unicode=false) | indent(2, true) }}

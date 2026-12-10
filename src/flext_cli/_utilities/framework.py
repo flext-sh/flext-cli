@@ -13,7 +13,7 @@ from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from contextvars import ContextVar
 from inspect import Parameter
 from types import EllipsisType, FrameType, GenericAlias
-from typing import TYPE_CHECKING, ClassVar, Never, override
+from typing import ClassVar, Never, override
 
 import click
 import typer
@@ -21,9 +21,6 @@ from flext_core import e, r, u
 from typer.core import TyperCommand
 from typer.models import OptionInfo
 from typer.testing import CliRunner
-
-if TYPE_CHECKING:
-    pass
 
 from flext_cli import c, m, p, t
 from flext_cli._utilities import FlextCliUtilitiesConversion
@@ -33,11 +30,6 @@ from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessCleanup
 class FlextCliUtilitiesFramework:
     """Single adapter owning all Click/Typer runtime interaction."""
 
-    # from that vendored module, so walking to its ClickException ancestor names
-    # the base class through typer's PUBLIC surface -- no private module access.
-    _TYPER_CLICK_EXCEPTION: ClassVar[type[Exception]] = next(
-        base for base in typer.BadParameter.__mro__ if base.__name__ == "ClickException"
-    )
     # Typer injects its vendored click context, the base of typer.Context, so an
     # isinstance check against typer.Context rejects every injected context. The
     # issubclass filter proves at import time that this exact class satisfies the
@@ -265,6 +257,7 @@ class FlextCliUtilitiesFramework:
         """Normalize one framework return value through the exception facade.
 
         Only a non-boolean integer other than success is an exit failure.
+        Its status accompanies the native operation-error metadata.
 
         Returns:
             The resulting ``p.Result[bool]``.
@@ -277,10 +270,19 @@ class FlextCliUtilitiesFramework:
         )
         if exit_code == c.Cli.EXIT_CODE_SUCCESS:
             return r[bool].ok(value=True)
-        return e.fail_operation(
+        failure = e.fail_operation(
             c.Cli.OP_EXECUTE_APPLICATION,
             c.Cli.ERR_EXIT_WITH_CODE.format(exit_code=exit_code),
             result_type=r[bool],
+        )
+        return r.fail(
+            r.require_error(failure),
+            error_code=failure.error_code,
+            error_data={
+                **(failure.error_data if failure.error_data is not None else {}),
+                c.Cli.PROCESS_EXIT_CODE_KEY: exit_code,
+            },
+            exception=failure.exception,
         )
 
     @classmethod
@@ -600,10 +602,7 @@ class FlextCliUtilitiesFramework:
         # command is typer._click.exceptions.UsageError -- a DIFFERENT class from
         # the click.ClickException imported here. Catching only the latter let an
         # unknown command escape every handler and propagate out of the facade.
-        except (
-            click.ClickException,
-            FlextCliUtilitiesFramework._TYPER_CLICK_EXCEPTION,
-        ) as exc:
+        except (click.ClickException, typer.TyperException) as exc:
             return e.fail_validation(error=exc, result_type=r[bool])
         except typer.Abort:
             raise
@@ -632,12 +631,10 @@ class FlextCliUtilitiesFramework:
     ) -> p.Result[bool]:
         """Execute a foreign Click-compatible command inside the boundary.
 
+        ``SystemExit`` and ``click.Abort`` raised by the command propagate.
+
         Returns:
             The resulting ``p.Result[bool]``.
-
-        Raises:
-            SystemExit: If a ``SystemExit`` is caught.
-            Abort: If a ``click.Abort`` is caught.
 
         """
         try:
@@ -650,10 +647,6 @@ class FlextCliUtilitiesFramework:
             )
         except click.ClickException as exc:
             return e.fail_validation(error=exc, result_type=r[bool])
-        except click.Abort:
-            raise
-        except SystemExit:
-            raise
         return cls._exit_code_result(exit_result)
 
     @classmethod

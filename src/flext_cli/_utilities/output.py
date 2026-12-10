@@ -11,6 +11,8 @@ import threading
 from pathlib import Path
 from typing import ClassVar
 
+from flext_core import u
+
 from flext_cli import c, p
 from flext_cli._utilities import FlextCliUtilitiesOutputPayloads
 
@@ -24,6 +26,8 @@ class FlextCliUtilitiesOutput(FlextCliUtilitiesOutputPayloads):
     # the check report becomes unreadable. Serializing only the write keeps the
     # emitted block atomic without constraining the callers.
     _EMIT_LOCK: ClassVar[threading.Lock] = threading.Lock()
+
+    logging = u.log
 
     @staticmethod
     def emit_raw(text: str, *, error: bool = False) -> None:
@@ -74,6 +78,19 @@ class FlextCliUtilitiesOutput(FlextCliUtilitiesOutputPayloads):
 
         """
         cls.emit_raw(f"{c.Cli.OUTPUT_LOG_LEVEL_WARNING}: {msg}\n")
+
+    @classmethod
+    def fatal(cls, msg: str, detail: str | None = None) -> None:
+        """Emit one canonical FATAL line for a process that is aborting (Law 8).
+
+        Args:
+            msg: Message text rendered after the fatal level label.
+            detail: Optional indented line rendered below the message.
+
+        """
+        cls.emit_raw(f"{c.Cli.OUTPUT_LOG_LEVEL_FATAL}: {msg}\n", error=True)
+        if detail:
+            cls.emit_raw(f"  {detail}\n", error=True)
 
     @classmethod
     def debug(cls, msg: str) -> None:

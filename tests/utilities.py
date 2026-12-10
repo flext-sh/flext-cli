@@ -49,6 +49,21 @@ class TestsFlextCliUtilities(
         """flext-cli-specific test utilities."""
 
         @staticmethod
+        def assert_document_failure[T](
+            result: p.Result[T],
+            exception_type: type[Exception],
+            *,
+            error_code: str,
+        ) -> None:
+            """Assert a document failure keeps its native cause and traceback."""
+            tm.that(tm.fail(result), has=error_code)
+            exception = tm.instance(result.exception, exception_type)
+            tm.that(exception.__traceback__, none=False)
+            with u.Tests.raises(exception_type) as raised:
+                _ = result.value
+            tm.ok(raised.value is exception)
+
+        @staticmethod
         def create_test_settings() -> p.Result[p.Cli.Settings]:
             """Create test settings via Railway pattern.
 
