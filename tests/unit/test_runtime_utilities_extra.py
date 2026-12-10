@@ -67,7 +67,7 @@ class TestsFlextCliUtilitiesRuntimeExtra:
     def test_run_checked_returns_true_on_zero_exit() -> None:
         # Arrange / Act
         """Verify that run checked returns true on zero exit."""
-        result = u.Cli().run_checked(["echo", "test"])
+        result = u.Cli().run(["echo", "test"], returns="ok")
 
         # Assert
         tm.ok(result)
@@ -78,7 +78,7 @@ class TestsFlextCliUtilitiesRuntimeExtra:
     def test_run_checked_fails_with_error_naming_failure(exit_code: int) -> None:
         # Arrange / Act
         """Verify that run checked fails with error naming failure."""
-        result = u.Cli().run_checked(["sh", "-c", f"exit {exit_code}"])
+        result = u.Cli().run(["sh", "-c", f"exit {exit_code}"], returns="ok")
 
         # Assert — failure surfaces as typed error mentioning the failure
         tm.fail(result)
@@ -163,7 +163,7 @@ class TestsFlextCliUtilitiesRuntimeExtra:
             if script is not None
             else (str(tmp_path / "missing-executable"),)
         )
-        result = u.Cli.run_checked(command) if checked else u.Cli.run(command)
+        result = u.Cli.run(command, returns="ok") if checked else u.Cli.run(command)
 
         tm.fail(result, has=error)
         tm.that(result.error_code, none=True)
@@ -182,7 +182,7 @@ class TestsFlextCliUtilitiesRuntimeExtra:
             "import os, signal; os.kill(os.getpid(), signal.SIGTERM)",
         )
         completed = u.Cli.run(command)
-        failed_flush = u.Cli.run_to_file(command, os.devnull)
+        failed_flush = u.Cli.run(command, output_file=os.devnull, check=False)
 
         tm.fail(completed)
         tm.fail(failed_flush, has="durable log flush error")
@@ -203,7 +203,7 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         output_file = tmp_path / "output.txt"
 
         # Act
-        result = u.Cli().run_to_file(["echo", "hello"], output_file)
+        result = u.Cli().run(["echo", "hello"], output_file=output_file, check=False)
 
         # Assert — return value is the return code; file holds the output
         tm.ok(result)
@@ -220,7 +220,9 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         output_file = tmp_path / "output.txt"
 
         # Act — a nonzero exit is a completed run, not an error channel
-        result = u.Cli().run_to_file(["sh", "-c", "exit 7"], output_file)
+        result = u.Cli().run(
+            ["sh", "-c", "exit 7"], output_file=output_file, check=False
+        )
 
         # Assert
         tm.ok(result)
@@ -236,7 +238,7 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         output_file = tmp_path / "nested" / c.MergeStrategy.DEEP / "output.txt"
 
         # Act
-        result = u.Cli().run_to_file(["echo", "nested"], output_file)
+        result = u.Cli().run(["echo", "nested"], output_file=output_file, check=False)
 
         # Assert
         tm.ok(result)
@@ -252,7 +254,9 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         output_file = tmp_path / "output.txt"
 
         # Act
-        result = u.Cli().run_to_file(["sleep", "10"], output_file, timeout=1)
+        result = u.Cli().run(
+            ["sleep", "10"], timeout=1, output_file=output_file, check=False
+        )
 
         # Assert
         tm.ok(result)
@@ -270,7 +274,7 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         output_file = readonly_dir / "output.txt"
         try:
             # Act
-            result = u.Cli().run_to_file(["echo", "test"], output_file)
+            result = u.Cli().run(["echo", "test"], output_file=output_file, check=False)
 
             # Assert
             tm.fail(result)
@@ -288,10 +292,11 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         output_file = tmp_path / "output.txt"
 
         # Act
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             ["echo", "test"],
-            output_file,
             options=m.Cli.ProcessOptions(env={"BAD": "x\0y"}),
+            output_file=output_file,
+            check=False,
         )
 
         # Assert

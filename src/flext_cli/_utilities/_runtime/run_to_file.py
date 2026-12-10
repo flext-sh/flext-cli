@@ -66,6 +66,49 @@ class FlextCliUtilitiesRuntimeRunToFile(
         }
 
     @classmethod
+    def _run_to_file(
+        cls,
+        cmd: Sequence[str],
+        output_file: t.Cli.TextPath,
+        cwd: t.Cli.TextPath | None,
+        timeout: int | None,
+        options: p.Cli.ProcessOptions | None,
+    ) -> p.Result[p.Cli.CommandBytesOutput]:
+        """Stream exact bytes to combined or separate durable destinations.
+
+        Containment owns the inherited POSIX process group or Windows Job
+        Object. Trusted project tools remain inside that boundary; deliberate
+        POSIX ``setsid()`` escape is outside this contract. The deadline covers
+        child execution, termination, reaping, stream drain, and durable flush.
+        An outer caller wall remains responsible for an OS syscall that becomes
+        uninterruptible. Separate stderr durability rides on ``options``.
+
+        Returns:
+            The spooled run's envelope; its streams live in ``output_file``.
+
+        """
+        launch = (
+            m.Cli.ProcessOptions.model_validate(options, from_attributes=True)
+            if options is not None
+            else m.Cli.ProcessOptions()
+        )
+        return cls._execute_streamed_process(
+            m.Cli.RuntimeProcessRequest.model_validate({
+                **cls._runtime_request_fields(cmd, cwd, timeout, launch),
+                "output_path": Path(output_file),
+                "stderr_path": (
+                    Path(launch.stderr_file) if launch.stderr_file is not None else None
+                ),
+                "capture_output": False,
+                "heartbeat_seconds": (
+                    settings.cli_process_heartbeat_seconds
+                    if launch.live and launch.heartbeat_seconds is None
+                    else launch.heartbeat_seconds
+                ),
+            }),
+        )
+
+    @classmethod
     def run_to_file(
         cls,
         cmd: Sequence[str],
@@ -76,13 +119,6 @@ class FlextCliUtilitiesRuntimeRunToFile(
         options: p.Cli.ProcessOptions | None = None,
     ) -> p.Result[p.Cli.ProcessOutcome]:
         """Stream exact bytes to combined or separate durable destinations.
-
-        Containment owns the inherited POSIX process group or Windows Job
-        Object. Trusted project tools remain inside that boundary; deliberate
-        POSIX ``setsid()`` escape is outside this contract. The deadline covers
-        child execution, termination, reaping, stream drain, and durable flush.
-        An outer caller wall remains responsible for an OS syscall that becomes
-        uninterruptible. Separate stderr durability rides on ``options``.
 
         Returns:
             The resulting ``p.Result[p.Cli.ProcessOutcome]``.

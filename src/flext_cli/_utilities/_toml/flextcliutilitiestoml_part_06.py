@@ -132,7 +132,7 @@ class FlextCliUtilitiesTomlPart06:
         command.append(str(path))
         return (
             FlextCliUtilitiesRuntime
-            .run_raw(command, cwd=path.parent)
+            .run(command, cwd=path.parent, check=False)
             .map_error(lambda err: err or f"taplo format failed: {path}")
             .flat_map(
                 lambda output: (

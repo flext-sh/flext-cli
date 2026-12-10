@@ -61,7 +61,7 @@ def _start_session_descendant(
         The started process and its recorded positive descendant pid.
 
     """
-    result = runner.process_start(
+    result = runner.run(
         [
             sys.executable,
             fixtures_path("process_session_descendant.py"),
@@ -70,6 +70,7 @@ def _start_session_descendant(
             str(pid_file),
         ],
         start_new_session=True,
+        returns="process",
     )
     process = tm.ok(result)
     tm.ok(process.wait(timeout=10))
@@ -97,12 +98,13 @@ class TestsFlextCliUtilitiesRuntimeCore:
         runner: FlextCliUtilitiesCli,
     ) -> None:
         """Verify that run raw remove env keys strips inherited values."""
-        result = runner.run_raw(
+        result = runner.run(
             ["sh", "-c", 'printf %s "${TEST_RUNTIME_INHERITED:-missing}"'],
             options=m.Cli.ProcessOptions(
                 env={"TEST_RUNTIME_INHERITED": "should-not-leak"},
                 remove_env_keys=("TEST_RUNTIME_INHERITED",),
             ),
+            check=False,
         )
 
         output = m.Cli.CommandOutput.model_validate(tm.ok(result))
@@ -137,11 +139,12 @@ class TestsFlextCliUtilitiesRuntimeCore:
     ) -> None:
         """Verify that run raw cases."""
         cwd = tmp_path if case.use_tmp_path else None
-        result = runner.run_raw(
+        result = runner.run(
             case.command,
             cwd=cwd,
             timeout=case.timeout,
             options=m.Cli.ProcessOptions(env=case.env, input_data=case.input_data),
+            check=False,
         )
         if case.expect_success:
             output = TestsFlextCliUtilitiesRuntimeCore._case_output(result, case)
@@ -194,11 +197,12 @@ class TestsFlextCliUtilitiesRuntimeCore:
     ) -> None:
         """Verify that capture cases."""
         cwd = tmp_path if case.use_tmp_path else None
-        result = runner.capture(
+        result = runner.run(
             case.command,
             cwd=cwd,
             timeout=case.timeout,
             options=m.Cli.ProcessOptions(env=case.env, input_data=case.input_data),
+            returns="stdout",
         )
         if case.expect_success:
             output = u.type_adapter(str).validate_python(tm.ok(result))
@@ -216,18 +220,22 @@ class TestsFlextCliUtilitiesRuntimeCore:
         """Verify run_bytes accepts str or bytes stdin and echoes byte-exact."""
         text_out = m.Cli.CommandBytesOutput.model_validate(
             tm.ok(
-                runner.run_bytes(
+                runner.run(
                     ("cat",),
                     options=m.Cli.ProcessOptions(input_data="text-payload"),
+                    check=False,
+                    returns="bytes",
                 ),
             ),
         )
         tm.that(text_out.stdout, eq=b"text-payload")
         binary_out = m.Cli.CommandBytesOutput.model_validate(
             tm.ok(
-                runner.run_bytes(
+                runner.run(
                     ("cat",),
                     options=m.Cli.ProcessOptions(input_data=b"\x00\xff\x01"),
+                    check=False,
+                    returns="bytes",
                 ),
             ),
         )
@@ -248,13 +256,15 @@ class TestsFlextCliUtilitiesRuntimeCore:
                 "print('default-error', file=sys.stderr)"
             ),
         )
-        implicit_text = tm.ok(runner.run_raw(command))
-        explicit_text = tm.ok(runner.run_raw(command, options=defaults))
+        implicit_text = tm.ok(runner.run(command, check=False))
+        explicit_text = tm.ok(runner.run(command, options=defaults, check=False))
         tm.that(explicit_text.stdout, eq=implicit_text.stdout)
         tm.that(explicit_text.stderr, eq=implicit_text.stderr)
         tm.that(explicit_text.outcome, eq=implicit_text.outcome)
-        implicit_bytes = tm.ok(runner.run_bytes(command))
-        explicit_bytes = tm.ok(runner.run_bytes(command, options=defaults))
+        implicit_bytes = tm.ok(runner.run(command, check=False, returns="bytes"))
+        explicit_bytes = tm.ok(
+            runner.run(command, options=defaults, check=False, returns="bytes")
+        )
         tm.that(explicit_bytes.stdout, eq=implicit_bytes.stdout)
         tm.that(explicit_bytes.stderr, eq=implicit_bytes.stderr)
         tm.that(explicit_bytes.outcome, eq=implicit_bytes.outcome)
@@ -262,9 +272,10 @@ class TestsFlextCliUtilitiesRuntimeCore:
     @staticmethod
     def test_run_checked_rejects_a_real_timeout(runner: FlextCliUtilitiesCli) -> None:
         """A terminated child cannot become a successful boolean receipt."""
-        result = runner.run_checked(
+        result = runner.run(
             [sys.executable, "-c", "import time; time.sleep(10)"],
             timeout=1,
+            returns="ok",
         )
         tm.fail(result, has="timed_out=True")
         tm.that(result.error_code, none=True)
@@ -298,11 +309,11 @@ class TestsFlextCliUtilitiesRuntimeCore:
         runner: FlextCliUtilitiesCli,
     ) -> None:
         """Verify run_live streams output and fails closed on failure."""
-        ok_result = runner.run_live(("sh", "-c", "echo live-ok"))
+        ok_result = runner.run(("sh", "-c", "echo live-ok"), capture=False)
         ok_output = m.Cli.CommandOutput.model_validate(tm.ok(ok_result))
         tm.that(ok_output.stdout, eq="")
         tm.ok(FlextCliUtilitiesCli.process_succeeded(ok_output.outcome))
-        tm.fail(runner.run_live(("sh", "-c", "exit 7")), has="failed")
+        tm.fail(runner.run(("sh", "-c", "exit 7"), capture=False), has="failed")
 
 
 class TestsFlextCliManagedProcesses:
@@ -311,7 +322,9 @@ class TestsFlextCliManagedProcesses:
     @staticmethod
     def test_process_start_wait_captures_stdout(runner: FlextCliUtilitiesCli) -> None:
         """Verify that process start wait captures stdout."""
-        result = runner.process_start([sys.executable, "-c", "print('managed-ok')"])
+        result = runner.run(
+            [sys.executable, "-c", "print('managed-ok')"], returns="process"
+        )
         tm.ok(result)
         process = result.value
 
@@ -328,18 +341,19 @@ class TestsFlextCliManagedProcesses:
         """A supervised child consumes inherited input and forwards both outputs."""
         script = (
             "import sys; from flext_cli import u; "
-            "child = u.Cli.process_start("
+            "child = u.Cli.run("
             "[sys.executable, '-c', "
             '"import sys; print(sys.stdin.readline().strip()); '
             "print('inherited-error', file=sys.stderr)\"], "
-            "capture=False, start_new_session=True).unwrap(); "
+            "capture=False, start_new_session=True, returns='process').unwrap(); "
             "status = child.wait(timeout=5).unwrap(); "
             "print(repr(child.stdout), repr(child.stderr)); sys.exit(status)"
         )
         output = tm.ok(
-            runner.run_raw(
+            runner.run(
                 [sys.executable, "-c", script],
                 options=m.Cli.ProcessOptions(input_data="inherited-input\n"),
+                check=False,
             ),
         )
         tm.ok(FlextCliUtilitiesCli.process_succeeded(output.outcome))
@@ -354,20 +368,21 @@ class TestsFlextCliManagedProcesses:
         """A real managed child receives only the elected environment sources."""
         script = (
             "import sys; from flext_cli import m, u; "
-            "child = u.Cli.process_start("
+            "child = u.Cli.run("
             "[sys.executable, '-c', "
             "\"import os; print(os.environ.get('FLEXT_PARENT_ONLY', 'absent')); "
             "print(os.environ['FLEXT_CHILD_ONLY'])\"], "
             "options=m.Cli.ProcessOptions("
             "inherit_environment=sys.argv[1] == 'True', "
-            "env={'FLEXT_CHILD_ONLY': 'child'})).unwrap(); "
+            "env={'FLEXT_CHILD_ONLY': 'child'}), returns='process').unwrap(); "
             "status = child.wait(timeout=5).unwrap(); "
             "print(child.stdout, end=''); sys.exit(status)"
         )
         output = tm.ok(
-            u.Cli.run_raw(
+            u.Cli.run(
                 [sys.executable, "-c", script, str(inherit_environment)],
                 options=m.Cli.ProcessOptions(env={"FLEXT_PARENT_ONLY": "parent"}),
+                check=False,
             ),
         )
         tm.ok(FlextCliUtilitiesCli.process_succeeded(output.outcome))
@@ -385,9 +400,10 @@ class TestsFlextCliManagedProcesses:
     ) -> None:
         """The public child boundary either retains or owns its POSIX session."""
         child = tm.ok(
-            runner.process_start(
+            runner.run(
                 [sys.executable, "-c", "import os; print(os.getsid(0), os.getpgrp())"],
                 start_new_session=start_new_session,
+                returns="process",
             ),
         )
         tm.that(tm.ok(child.wait(timeout=5)), eq=0)
@@ -407,9 +423,10 @@ class TestsFlextCliManagedProcesses:
                 "conn = socket.socket(fileno=int(sys.argv[1])); "
                 "conn.sendall(b'ready'); conn.close()"
             )
-            result = runner.process_start(
+            result = runner.run(
                 [sys.executable, "-c", script, str(child_end.fileno())],
                 options=m.Cli.ProcessOptions(pass_fds=(child_end.fileno(),)),
+                returns="process",
             )
             tm.ok(result)
             process = result.value
@@ -433,10 +450,11 @@ class TestsFlextCliManagedProcesses:
             "print(os.environ['FLEXT_CLI_PROCESS_TEST']); "
             "print('err-marker', file=sys.stderr)"
         )
-        result = runner.process_start(
+        result = runner.run(
             [sys.executable, "-c", script],
             cwd=tmp_path,
             options=m.Cli.ProcessOptions(env={"FLEXT_CLI_PROCESS_TEST": "env-ok"}),
+            returns="process",
         )
         tm.ok(result)
         process = result.value
@@ -460,9 +478,10 @@ class TestsFlextCliManagedProcesses:
         read_fd, write_fd = os.pipe()
         try:
             script = "import os, sys; os.write(int(sys.argv[1]), b'fd-forwarded')"
-            result = runner.process_start(
+            result = runner.run(
                 [sys.executable, "-c", script, str(write_fd)],
                 options=m.Cli.ProcessOptions(pass_fds=(write_fd,)),
+                returns="process",
             )
             os.close(write_fd)
             write_fd = -1
@@ -477,11 +496,14 @@ class TestsFlextCliManagedProcesses:
     @staticmethod
     def test_process_start_timeout_then_terminate(runner: FlextCliUtilitiesCli) -> None:
         """Verify that process start timeout then terminate."""
-        result = runner.process_start([
-            sys.executable,
-            "-c",
-            "import time; time.sleep(10)",
-        ])
+        result = runner.run(
+            [
+                sys.executable,
+                "-c",
+                "import time; time.sleep(10)",
+            ],
+            returns="process",
+        )
         tm.ok(result)
         process = result.value
 
@@ -496,11 +518,14 @@ class TestsFlextCliManagedProcesses:
     @staticmethod
     def test_process_start_kill_lifecycle(runner: FlextCliUtilitiesCli) -> None:
         """Verify that process start kill lifecycle."""
-        result = runner.process_start([
-            sys.executable,
-            "-c",
-            "import time; time.sleep(10)",
-        ])
+        result = runner.run(
+            [
+                sys.executable,
+                "-c",
+                "import time; time.sleep(10)",
+            ],
+            returns="process",
+        )
         tm.ok(result)
         process = result.value
 
@@ -567,13 +592,16 @@ class TestsFlextCliManagedProcesses:
         """Verify a non-session terminate targets only the exited leader."""
         sentinel = tmp_path / "terminated"
         pid_file = tmp_path / "descendant.pid"
-        result = runner.process_start([
-            sys.executable,
-            fixtures_path("process_session_descendant.py"),
-            str(sentinel),
-            "terminate",
-            str(pid_file),
-        ])
+        result = runner.run(
+            [
+                sys.executable,
+                fixtures_path("process_session_descendant.py"),
+                str(sentinel),
+                "terminate",
+                str(pid_file),
+            ],
+            returns="process",
+        )
         tm.ok(result)
         process = result.value
 

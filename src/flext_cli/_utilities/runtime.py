@@ -21,12 +21,14 @@ from flext_cli._utilities import (
 )
 from flext_cli._utilities._runtime import (
     FlextCliUtilitiesRuntimeCommands,
+    FlextCliUtilitiesRuntimeProcessCap,
     FlextCliUtilitiesRuntimeRunToFile,
 )
 
 
 class FlextCliUtilitiesRuntime(
     FlextCliUtilitiesRuntimeCommands,
+    FlextCliUtilitiesRuntimeProcessCap,
     FlextCliUtilitiesRuntimeRunToFile,
 ):
     """Connect typed process components to the native subprocess owner."""
@@ -136,6 +138,131 @@ class FlextCliUtilitiesRuntime(
 
     @classmethod
     @override
+    def _run_text(
+        cls,
+        cmd: Sequence[str],
+        cwd: t.Cli.TextPath | None,
+        timeout: int | None,
+        options: p.Cli.ProcessOptions | None,
+        *,
+        capture: bool,
+    ) -> p.Result[p.Cli.CommandOutput]:
+        """Execute a command, decode its streams and keep its actual outcome.
+
+        Returns:
+            The resulting ``p.Result[p.Cli.CommandOutput]``.
+
+        """
+
+        def decode_output(
+            output: p.Cli.CommandBytesOutput,
+        ) -> p.Result[p.Cli.CommandOutput]:
+            try:
+                stdout = output.stdout.decode("utf-8")
+                stderr = output.stderr.decode("utf-8")
+            except UnicodeDecodeError as exc:
+                return r[p.Cli.CommandOutput].fail(
+                    f"non-UTF-8 output from {shlex.join(list(cmd))}: {exc}",
+                    exception=exc,
+                )
+            return r[p.Cli.CommandOutput].ok(
+                m.Cli.CommandOutput.model_validate({
+                    "stdout": stdout,
+                    "stderr": stderr,
+                    "outcome": output.outcome,
+                    "duration": output.duration,
+                }),
+            )
+
+        launch = (
+            m.Cli.ProcessOptions.model_validate(options, from_attributes=True)
+            if options is not None
+            else m.Cli.ProcessOptions()
+        )
+        return cls._execute_streamed_process(
+            m.Cli.RuntimeProcessRequest.model_validate({
+                **cls._runtime_request_fields(cmd, cwd, timeout, launch),
+                "capture_output": capture,
+            }),
+        ).flat_map(decode_output)
+
+    @classmethod
+    @override
+    def _run_bytes(
+        cls,
+        cmd: Sequence[str],
+        cwd: t.Cli.TextPath | None,
+        timeout: int | None,
+        options: p.Cli.ProcessOptions | None,
+    ) -> p.Result[p.Cli.CommandBytesOutput]:
+        """Execute a command while preserving byte-exact output.
+
+        Returns:
+            The resulting ``p.Result[p.Cli.CommandBytesOutput]``.
+
+        """
+        launch = (
+            m.Cli.ProcessOptions.model_validate(options, from_attributes=True)
+            if options is not None
+            else m.Cli.ProcessOptions()
+        )
+        return cls._execute_streamed_process(
+            m.Cli.RuntimeProcessRequest.model_validate(
+                cls._runtime_request_fields(cmd, cwd, timeout, launch),
+            ),
+        )
+
+    @classmethod
+    def run_bytes(
+        cls,
+        cmd: Sequence[str],
+        cwd: t.Cli.TextPath | None = None,
+        timeout: int | None = None,
+        *,
+        options: p.Cli.ProcessOptions | None = None,
+    ) -> p.Result[p.Cli.CommandBytesOutput]:
+        """Execute a command while preserving byte-exact output.
+
+        Returns:
+            The resulting ``p.Result[p.Cli.CommandBytesOutput]``.
+
+        """
+        launch = (
+            m.Cli.ProcessOptions.model_validate(options, from_attributes=True)
+            if options is not None
+            else m.Cli.ProcessOptions()
+        )
+        return cls._execute_streamed_process(
+            m.Cli.RuntimeProcessRequest.model_validate(
+                cls._runtime_request_fields(cmd, cwd, timeout, launch),
+            ),
+        )
+
+    @classmethod
+    @override
+    def capture(
+        cls,
+        cmd: Sequence[str],
+        cwd: t.Cli.TextPath | None = None,
+        timeout: int | None = None,
+        *,
+        options: p.Cli.ProcessOptions | None = None,
+    ) -> p.Result[str]:
+        """Run a command and return stripped stdout.
+
+        Returns:
+            The resulting ``p.Result[str]``.
+
+        """
+        return cls.run(
+            cmd,
+            cwd=cwd,
+            timeout=timeout,
+            options=options,
+        ).map(lambda output: output.stdout.strip())
+
+    @classmethod
+    @override
     def run_raw(
         cls,
         cmd: Sequence[str],
@@ -206,29 +333,26 @@ class FlextCliUtilitiesRuntime(
         ).flat_map(decode_output)
 
     @classmethod
-    def run_bytes(
+    def run_live(
         cls,
         cmd: Sequence[str],
         cwd: t.Cli.TextPath | None = None,
         timeout: int | None = None,
         *,
         options: p.Cli.ProcessOptions | None = None,
-    ) -> p.Result[p.Cli.CommandBytesOutput]:
-        """Execute a command while preserving byte-exact output.
+    ) -> p.Result[p.Cli.CommandOutput]:
+        """Run a command with inherited live stdout and stderr.
 
         Returns:
-            The resulting ``p.Result[p.Cli.CommandBytesOutput]``.
+            The resulting ``p.Result[p.Cli.CommandOutput]``.
 
         """
-        launch = (
-            m.Cli.ProcessOptions.model_validate(options, from_attributes=True)
-            if options is not None
-            else m.Cli.ProcessOptions()
-        )
-        return cls._execute_streamed_process(
-            m.Cli.RuntimeProcessRequest.model_validate(
-                cls._runtime_request_fields(cmd, cwd, timeout, launch),
-            ),
+        return cls.run(
+            cmd,
+            cwd=cwd,
+            timeout=timeout,
+            options=options,
+            capture=False,
         )
 
 

@@ -32,7 +32,7 @@ class TestsFlextCliAtomicFileGuarded:
         """
         project = Path(__file__).resolve().parents[2]
         outcome = tm.ok(
-            u.Cli.run_raw(
+            u.Cli.run(
                 (
                     sys.executable,
                     "-E",
@@ -42,6 +42,7 @@ class TestsFlextCliAtomicFileGuarded:
                     scenario,
                 ),
                 cwd=project,
+                check=False,
             ),
         )
         tm.that(u.Cli.process_succeeded(outcome.outcome), eq=True, msg=outcome.stderr)

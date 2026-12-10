@@ -176,8 +176,7 @@ class TestsFlextCliXlsxRender:
             )
 
         error_prefix = (
-            f"{c.Cli.XlsxError.PARITY_FAILED}: "
-            f"{c.Cli.XlsxError.RECALC_FAILED}: "
+            f"{c.Cli.XlsxError.PARITY_FAILED}: {c.Cli.XlsxError.RECALC_FAILED}: "
         )
         tm.that(
             result.error,

@@ -37,9 +37,10 @@ def _loaded_heavy_modules(import_statement: str) -> frozenset[str]:
         "print(','.join(sorted(n for n in heavy if n in sys.modules)))\n"
     )
     reported = tm.ok(
-        u.Cli.capture(
+        u.Cli.run(
             [sys.executable, "-c", code],
             timeout=int(settings.cli_process_heartbeat_seconds),
+            returns="stdout",
         ),
     )
     return frozenset(reported.split(",")) if reported else frozenset()

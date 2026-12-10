@@ -20,7 +20,7 @@ from collections.abc import Mapping, Sequence
 from math import isfinite
 from pathlib import Path
 from types import MappingProxyType
-from typing import IO
+from typing import IO, override
 
 from flext_core import r
 
@@ -323,14 +323,15 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
             return r[bytes].ok(content)
 
     @classmethod
-    def process_start(
+    @override
+    def _process_start(
         cls,
         cmd: Sequence[str],
-        cwd: t.Cli.TextPath | None = None,
+        cwd: t.Cli.TextPath | None,
+        options: p.Cli.ProcessOptions | None,
         *,
-        options: p.Cli.ProcessOptions | None = None,
-        capture: bool = True,
-        start_new_session: bool = False,
+        capture: bool,
+        start_new_session: bool,
     ) -> p.Result[p.Cli.ManagedProcess]:
         """Start a managed child with captured or inherited standard streams.
 

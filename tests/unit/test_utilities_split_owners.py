@@ -26,7 +26,7 @@ class TestsFlextCliUtilitiesSplitOwners:
     @staticmethod
     def test_run_raw_feeds_stdin_and_keeps_streams_and_exit_apart() -> None:
         """A non-zero child keeps its exit code, stdout, and stderr distinct."""
-        result = u.Cli.run_raw(
+        result = u.Cli.run(
             [
                 sys.executable,
                 "-c",
@@ -36,6 +36,7 @@ class TestsFlextCliUtilitiesSplitOwners:
                 ),
             ],
             options=m.Cli.ProcessOptions(input_data="payload"),
+            check=False,
         )
         output = tm.ok(result)
         tm.that(output.stdout, eq="PAYLOAD")
@@ -56,7 +57,7 @@ class TestsFlextCliUtilitiesSplitOwners:
     def test_timeout_terminates_the_child_and_reports_it() -> None:
         """A child past its deadline is reaped and reported as timed out."""
         sleeper = [sys.executable, "-c", "import time; time.sleep(30)"]
-        raw = tm.ok(u.Cli.run_raw(sleeper, timeout=1))
+        raw = tm.ok(u.Cli.run(sleeper, timeout=1, check=False))
         tm.that(raw.outcome.timed_out, eq=True)
         tm.that(raw.outcome.raw_return_code, ne=0)
         checked = u.Cli.run(sleeper, timeout=1)
@@ -69,11 +70,15 @@ class TestsFlextCliUtilitiesSplitOwners:
     @staticmethod
     def test_run_bytes_preserves_undecodable_output() -> None:
         """Byte-exact capture keeps bytes that are not valid UTF-8."""
-        result = u.Cli.run_bytes([
-            sys.executable,
-            "-c",
-            "import sys; sys.stdout.buffer.write(bytes([0, 255]))",
-        ])
+        result = u.Cli.run(
+            [
+                sys.executable,
+                "-c",
+                "import sys; sys.stdout.buffer.write(bytes([0, 255]))",
+            ],
+            check=False,
+            returns="bytes",
+        )
         tm.that(tm.ok(result).stdout, eq=bytes([0, 255]))
 
     @staticmethod
@@ -85,17 +90,21 @@ class TestsFlextCliUtilitiesSplitOwners:
             "import sys; print('out', flush=True); print('err', file=sys.stderr)",
         ]
         combined = tmp_path / "combined.txt"
-        tm.that(tm.ok(u.Cli.run_to_file(script, combined)).raw_return_code, eq=0)
+        tm.that(
+            tm.ok(u.Cli.run(script, output_file=combined, check=False)).raw_return_code,
+            eq=0,
+        )
         tm.that(combined.read_text(encoding=c.DEFAULT_ENCODING), has="out")
         tm.that(combined.read_text(encoding=c.DEFAULT_ENCODING), has="err")
 
         stdout_file = tmp_path / "stdout.txt"
         stderr_file = tmp_path / "stderr.txt"
         tm.ok(
-            u.Cli.run_to_file(
+            u.Cli.run(
                 script,
-                stdout_file,
                 options=m.Cli.ProcessOptions(stderr_file=stderr_file),
+                output_file=stdout_file,
+                check=False,
             ),
         )
         tm.that(stdout_file.read_text(encoding=c.DEFAULT_ENCODING), eq="out\n")

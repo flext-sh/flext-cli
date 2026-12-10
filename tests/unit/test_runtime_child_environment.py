@@ -39,9 +39,10 @@ class TestsFlextCliRuntimeChildEnvironment:
 
         """
         return tm.ok(
-            u.Cli.capture(
+            u.Cli.run(
                 [sys.executable, "-c", _ECHO, key],
                 options=m.Cli.ProcessOptions(env=env, remove_env_keys=remove_env_keys),
+                returns="stdout",
             ),
         )
 
