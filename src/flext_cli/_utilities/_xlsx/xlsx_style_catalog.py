@@ -117,12 +117,12 @@ class FlextCliUtilitiesXlsxStyleCatalog(
     def _style_catalog(
         cls,
         request: p.Cli.XlsxStyleCatalogRequest,
-    ) -> p.Result[p.Cli.XlsxStyleCatalog]:
+    ) -> p.Result[m.Cli.XlsxStyleCatalog]:
         source_result = cls._source_visuals(request.source)
         if source_result.failure:
-            return r[p.Cli.XlsxStyleCatalog].from_failure(source_result)
-        styles: tuple[p.Cli.XlsxNamedStyleSpec, ...] = ()
-        style_map: tuple[p.Cli.XlsxStyleMapEntry, ...] = ()
+            return r[m.Cli.XlsxStyleCatalog].from_failure(source_result)
+        styles: tuple[m.Cli.XlsxNamedStyleSpec, ...] = ()
+        style_map: tuple[m.Cli.XlsxStyleMapEntry, ...] = ()
         for source in source_result.value:
             existing = next(
                 (style for style in styles if style.visual == source.visual),
@@ -134,7 +134,7 @@ class FlextCliUtilitiesXlsxStyleCatalog(
                     visual=m.Cli.XlsxVisualStyleSpec.model_validate(source.visual),
                 )
                 if any(style.name == existing.name for style in styles):
-                    return r[p.Cli.XlsxStyleCatalog].fail(
+                    return r[m.Cli.XlsxStyleCatalog].fail(
                         f"Deterministic style-name collision: {existing.name}",
                     )
                 styles = (*styles, existing)
