@@ -21,12 +21,14 @@ from flext_cli._utilities import (
 )
 from flext_cli._utilities._runtime import (
     FlextCliUtilitiesRuntimeCommands,
+    FlextCliUtilitiesRuntimeProcessCap,
     FlextCliUtilitiesRuntimeRunToFile,
 )
 
 
 class FlextCliUtilitiesRuntime(
     FlextCliUtilitiesRuntimeCommands,
+    FlextCliUtilitiesRuntimeProcessCap,
     FlextCliUtilitiesRuntimeRunToFile,
 ):
     """Connect typed process components to the native subprocess owner."""
@@ -136,18 +138,16 @@ class FlextCliUtilitiesRuntime(
 
     @classmethod
     @override
-    def run_raw(
+    def _run_text(
         cls,
         cmd: Sequence[str],
-        cwd: t.Cli.TextPath | None = None,
-        timeout: int | None = None,
+        cwd: t.Cli.TextPath | None,
+        timeout: int | None,
+        options: p.Cli.ProcessOptions | None,
         *,
-        options: p.Cli.ProcessOptions | None = None,
-        capture: bool = True,
-        env: Mapping[str, str] | None = None,
-        remove_env_keys: Sequence[str] | None = None,
+        capture: bool,
     ) -> p.Result[p.Cli.CommandOutput]:
-        """Execute a command and preserve its actual exit outcome.
+        """Execute a command, decode its streams and keep its actual outcome.
 
         Returns:
             The resulting ``p.Result[p.Cli.CommandOutput]``.
@@ -179,25 +179,6 @@ class FlextCliUtilitiesRuntime(
             if options is not None
             else m.Cli.ProcessOptions()
         )
-        if env is not None or remove_env_keys is not None:
-            launch = m.Cli.ProcessOptions(
-                env=env if env is not None else launch.env,
-                remove_env_keys=(
-                    remove_env_keys
-                    if remove_env_keys is not None
-                    else launch.remove_env_keys
-                ),
-                inherit_environment=launch.inherit_environment,
-                input_data=launch.input_data,
-                inherit_stdin=launch.inherit_stdin,
-                live=launch.live,
-                heartbeat_seconds=launch.heartbeat_seconds,
-                deadline=launch.deadline,
-                pass_fds=launch.pass_fds,
-                stderr_file=launch.stderr_file,
-                isolation=launch.isolation,
-                signal_wave=launch.signal_wave,
-            )
         return cls._execute_streamed_process(
             m.Cli.RuntimeProcessRequest.model_validate({
                 **cls._runtime_request_fields(cmd, cwd, timeout, launch),
@@ -206,13 +187,13 @@ class FlextCliUtilitiesRuntime(
         ).flat_map(decode_output)
 
     @classmethod
-    def run_bytes(
+    @override
+    def _run_bytes(
         cls,
         cmd: Sequence[str],
-        cwd: t.Cli.TextPath | None = None,
-        timeout: int | None = None,
-        *,
-        options: p.Cli.ProcessOptions | None = None,
+        cwd: t.Cli.TextPath | None,
+        timeout: int | None,
+        options: p.Cli.ProcessOptions | None,
     ) -> p.Result[p.Cli.CommandBytesOutput]:
         """Execute a command while preserving byte-exact output.
 

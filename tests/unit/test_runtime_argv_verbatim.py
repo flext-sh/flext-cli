@@ -25,7 +25,7 @@ class TestsFlextCliRuntimeArgvVerbatim:
         """Surrounding and embedded whitespace survive the launch."""
         arguments = (" padded ", "\ttabbed\n", "inner  gap", "")
         output = tm.ok(
-            u.Cli.run_raw([sys.executable, "-c", _ECHO_ARGV, *arguments]),
+            u.Cli.run([sys.executable, "-c", _ECHO_ARGV, *arguments], check=False),
         )
         tm.ok(u.Cli.process_succeeded(output.outcome))
         tm.that(output.stdout, eq=repr(list(arguments)))

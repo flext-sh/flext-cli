@@ -33,10 +33,11 @@ class TestsFlextCliRuntimeProcessCompletion:
         deadline and report ``timed_out``; the public outcome, not the host
         clock or private scheduling state, proves that it did not.
         """
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             [sys.executable, "-I", "-S", "-c", "print('complete')"],
-            tmp_path / "completion.log",
             timeout=4,
+            output_file=tmp_path / "completion.log",
+            check=False,
         )
 
         outcome = tm.ok(result)
@@ -131,9 +132,9 @@ class TestsFlextCliRuntimeProcessCompletion:
             with u.Tests.raises(
                 pytest.fail.Exception, match="original process"
             ) as raised:
-                u.Cli.run_to_file(command, os.devnull) if durable else u.Cli.run_bytes(
-                    command
-                )
+                u.Cli.run(
+                    command, output_file=os.devnull, check=False
+                ) if durable else u.Cli.run(command, check=False, returns="bytes")
         finally:
             sys.setprofile(previous_profile)
             signal.signal(signal.SIGUSR1, previous)
@@ -201,9 +202,10 @@ class TestsFlextCliRuntimeProcessCompletion:
         try:
             sys.setprofile(interrupt_cleanup)
             with u.Tests.raises(type(interrupted)) as raised:
-                u.Cli.run_to_file(
+                u.Cli.run(
                     [sys.executable, "-I", "-S", "-c", "pass"],
-                    tmp_path,
+                    output_file=tmp_path,
+                    check=False,
                 )
         finally:
             sys.setprofile(previous_profile)

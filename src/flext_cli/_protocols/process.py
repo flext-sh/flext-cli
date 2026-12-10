@@ -639,5 +639,61 @@ class FlextCliProtocolsProcess:
             """Allowed filename suffix in the durable child directory."""
             ...
 
+    @runtime_checkable
+    class ProcessCapRequest(FlextProtocols.BaseModel, Protocol):
+        """Structural data contract projected from the owning model."""
+
+        cpu_percent: int
+        memory_bytes: int
+        nice: int
+        max_parallel: int
+        deny_swap: bool
+        lowest_share: bool
+
+    @runtime_checkable
+    class ProcessCapReport(FlextProtocols.BaseModel, Protocol):
+        """Structural data contract projected from the owning model."""
+
+        mechanism: Literal["cgroup2", "job_object", "portable"]
+        enforced: bool
+        detail: str
+        environment: t.StrMapping
+
+    @runtime_checkable
+    class ProcessCapStrategy(Protocol):
+        """One platform's way of bounding a process tree.
+
+        A strategy answers two questions and nothing else: can this host carry
+        a kernel ceiling, and if so, apply it. Selection belongs to the
+        resolver that holds the strategies, so adding a platform never edits
+        a branch — it adds an implementation of this port.
+        """
+
+        @property
+        def mechanism(self) -> Literal["cgroup2", "job_object", "portable"]:
+            """The mechanism this strategy carries the ceiling with."""
+            ...
+
+        def available(self) -> str | None:
+            """Report why this strategy cannot run here, or ``None`` when it can.
+
+            Returns:
+                The reason it is unavailable, or ``None`` when available.
+
+            """
+            ...
+
+        def apply(
+            self,
+            request: FlextCliProtocolsProcess.ProcessCapRequest,
+        ) -> FlextProtocols.Result[str]:
+            """Bound the calling process tree, returning where the cap lives.
+
+            Returns:
+                A readable location of the applied ceiling.
+
+            """
+            ...
+
 
 __all__: list[str] = ["FlextCliProtocolsProcess"]

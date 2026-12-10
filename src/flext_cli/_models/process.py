@@ -532,5 +532,72 @@ class FlextCliModelsProcess:
             ),
         )
 
+    class ProcessCapRequest(m.StrictModel):
+        """The resource ceiling a caller asks this process tree to run under.
+
+        The caller declares the ceiling it wants; the platform decides which
+        mechanism can deliver it. Every field is the ceiling itself, never a
+        mechanism: no field names a cgroup file, a job object or a rlimit.
+        """
+
+        cpu_percent: int = m.Field(
+            gt=0,
+            description=(
+                "CPU ceiling as a percentage of one core: 200 grants two cores."
+            ),
+        )
+        memory_bytes: int = m.Field(
+            gt=0,
+            description="Resident memory ceiling of the whole process tree.",
+        )
+        nice: int = m.Field(
+            ge=-20,
+            le=19,
+            description=(
+                "Scheduling floor applied where the platform has one; only"
+                " ever raised, so a caller cannot gain priority through it."
+            ),
+        )
+        max_parallel: int = m.Field(
+            gt=0,
+            description="Jobs and worker threads granted to every spawned tool.",
+        )
+        deny_swap: bool = m.Field(
+            default=True,
+            description=(
+                "Refuse swap to the tree where the platform accounts for it,"
+                " so the memory ceiling cannot be paged around."
+            ),
+        )
+        lowest_share: bool = m.Field(
+            default=True,
+            description=(
+                "Take the lowest CPU and IO share the platform offers, so the"
+                " tree yields to interactive work instead of competing."
+            ),
+        )
+
+    class ProcessCapReport(m.StrictModel):
+        """What a platform actually applied, named so a caller can prove it.
+
+        ``enforced`` is the honest answer to "is the ceiling in effect?". A
+        platform without the capability reports ``False`` with the reason and
+        the portable limits it did apply; a platform that has the capability
+        but failed to apply it is a failure, not a report.
+        """
+
+        mechanism: Literal["cgroup2", "job_object", "portable"] = m.Field(
+            description="The platform mechanism that carried the ceiling.",
+        )
+        enforced: bool = m.Field(
+            description="Whether the kernel now bounds this tree's CPU and memory.",
+        )
+        detail: str = m.Field(
+            description="Why this mechanism was chosen, in one readable line.",
+        )
+        environment: t.StrMapping = m.Field(
+            description="Parallelism variables exported into this process.",
+        )
+
 
 __all__: list[str] = ["FlextCliModelsProcess"]

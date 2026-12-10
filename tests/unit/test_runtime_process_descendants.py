@@ -71,9 +71,10 @@ class TestsFlextCliRuntimeProcessDescendants:
             "pathlib.Path(sys.argv[1]).write_bytes(child.stdout.readline())"
         )
 
-        result = FlextCliUtilitiesCli().run_to_file(
+        result = FlextCliUtilitiesCli().run(
             [sys.executable, "-I", "-S", "-c", parent, str(process_info)],
-            output_file,
+            output_file=output_file,
+            check=False,
         )
 
         tm.ok(result)
@@ -90,15 +91,16 @@ class TestsFlextCliRuntimeProcessDescendants:
     def test_windows_job_reports_zero_active_processes(tmp_path: Path) -> None:
         """Test windows job reports zero active processes."""
         TestsFlextCliObservedWindowsCli.active_counts.clear()
-        result = TestsFlextCliObservedWindowsCli.run_to_file(
+        result = TestsFlextCliObservedWindowsCli.run(
             [sys.executable, "-c", "import time;time.sleep(30)"],
-            tmp_path / "windows-job.log",
             options=m.Cli.ProcessOptions(
                 deadline=m.Cli.ProcessDeadline(
                     expires_at_monotonic=time.monotonic() + 1.2,
                     termination_grace_seconds=0.6,
                 ),
             ),
+            output_file=tmp_path / "windows-job.log",
+            check=False,
         )
 
         tm.ok(result)

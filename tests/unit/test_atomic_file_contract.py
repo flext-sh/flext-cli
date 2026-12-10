@@ -328,7 +328,9 @@ if before.failure:
 result = u.Cli.atomic_write_text_file_guarded(before.value, "replacement")
 raise SystemExit(0 if result.failure else 2)
 """
-        completed = u.Cli.run_raw((sys.executable, "-c", script, str(path)), timeout=30)
+        completed = u.Cli.run(
+            (sys.executable, "-c", script, str(path)), timeout=30, check=False
+        )
         tm.ok(completed)
         tm.that(
             u.Cli.process_succeeded(completed.value.outcome),
@@ -391,7 +393,9 @@ except AtomicDeadline as error:
 raise SystemExit(2)
 """
 
-        completed = u.Cli.run_raw((sys.executable, "-c", script, str(tmp_path)))
+        completed = u.Cli.run(
+            (sys.executable, "-c", script, str(tmp_path)), check=False
+        )
 
         tm.ok(completed)
         tm.that(
@@ -470,7 +474,9 @@ except Interrupted as error:
 raise SystemExit(6)
 """
         completed = tm.ok(
-            u.Cli.run_raw((sys.executable, "-c", script, str(tmp_path), phase)),
+            u.Cli.run(
+                (sys.executable, "-c", script, str(tmp_path), phase), check=False
+            ),
         )
         tm.that(
             u.Cli.process_succeeded(completed.outcome),
