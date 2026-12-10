@@ -23,6 +23,7 @@ sourced from code and docstrings.
 - [Skill automation pattern](skill-automation-pattern.md)
 - [Testing](testing.md)
 - [Troubleshooting](troubleshooting.md)
+- [Upgrade law8 logging](upgrade-law8-logging.md)
 - [Using flext cli](using-flext-cli.md)
 - [Using flext core](using-flext-core.md)
 - [Using flext tests](using-flext-tests.md)

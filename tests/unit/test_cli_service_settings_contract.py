@@ -97,9 +97,9 @@ class TestsFlextCliServiceSettingsContract:
         )
 
         def emit() -> bool:
-            tm.ok(u.Cli.logging("cli-native-debug", level=c.LogLevel.DEBUG))
+            tm.ok(u.debug("cli-native-debug"))
             tm.ok(
-                u.Cli.logging("cli-native-event", level=level, exception=exception),
+                u.log("cli-native-event", level=level, exception=exception),
             )
             u.Cli.commands_emit_success_message(
                 '{"actual":"result"}',
@@ -327,9 +327,7 @@ class TestsFlextCliServiceSettingsContract:
         )
 
         def fail(params: p.Tests.SampleInput) -> p.Result[t.JsonPayload]:
-            u.Cli.logging(
-                "cli-debug-event", level=c.LogLevel.DEBUG, input_name=params.name
-            )
+            u.debug("cli-debug-event", input_name=params.name)
             return failed
 
         app = service.create_app_with_common_params(name="policy", help_text="Policy")
@@ -440,7 +438,7 @@ class TestsFlextCliServiceSettingsContract:
         app = service.create_app_with_common_params(name="result", help_text="Result")
 
         def render() -> bool:
-            u.Cli.logging("cli-only-diagnostic", level=c.LogLevel.WARNING)
+            u.warning("cli-only-diagnostic")
             if service.settings.cli_output_format == c.Cli.OutputFormats.JSON:
                 u.Cli.commands_emit_success_message(
                     '{"actual":"result"}',

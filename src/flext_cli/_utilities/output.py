@@ -11,8 +11,6 @@ import threading
 from pathlib import Path
 from typing import ClassVar
 
-from flext_core import u
-
 from flext_cli import c, p
 from flext_cli._utilities import FlextCliUtilitiesOutputPayloads
 
@@ -26,8 +24,6 @@ class FlextCliUtilitiesOutput(FlextCliUtilitiesOutputPayloads):
     # the check report becomes unreadable. Serializing only the write keeps the
     # emitted block atomic without constraining the callers.
     _EMIT_LOCK: ClassVar[threading.Lock] = threading.Lock()
-
-    logging = u.log
 
     @staticmethod
     def emit_raw(text: str, *, error: bool = False) -> None:
