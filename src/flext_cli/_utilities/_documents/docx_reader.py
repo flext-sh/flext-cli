@@ -66,7 +66,7 @@ class FlextCliUtilitiesDocxReader:
         return r[p.Cli.DocxDocumentPlan].ok(plan)
 
     @classmethod
-    def _snapshot_document(cls, document: DocumentType) -> p.Cli.DocxDocumentPlan:
+    def _snapshot_document(cls, document: DocumentType) -> m.Cli.DocxDocumentPlan:
         paragraphs = tuple(
             m.Cli.DocxParagraphPlan.model_validate(
                 cls._snapshot_paragraph(paragraph), from_attributes=True
@@ -107,7 +107,7 @@ class FlextCliUtilitiesDocxReader:
         )
 
     @classmethod
-    def _snapshot_run(cls, run: Run) -> p.Cli.DocxRunPlan:
+    def _snapshot_run(cls, run: Run) -> m.Cli.DocxRunPlan:
         font = run.font
         color = None
         if font.color and font.color.rgb:

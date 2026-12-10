@@ -23,6 +23,7 @@ from flext_cli._models import (
     FlextCliModelsPptx,
     FlextCliModelsProcess,
     FlextCliModelsProcessRuntime,
+    FlextCliModelsReport,
     FlextCliModelsRules,
     FlextCliModelsTableRender,
     FlextCliModelsTemplate,
@@ -51,6 +52,7 @@ class FlextCliModels(FlextModels):
         FlextCliModelsTableRender,
         FlextCliModelsTemplate,
         FlextCliModelsXlsx,
+        FlextCliModelsReport,
     ):
         """CLI project namespace."""
 

@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from flext_cli import config
-from tests import c, m, p, tm, u
+from tests import c, m, tm, u
 
 pytestmark = [c.Tests.MARK.slow]
 
@@ -27,7 +27,7 @@ class TestsFlextCliRuntimeProcessIsolation:
         *,
         fixture_output: Path | None = None,
         persistent_directory: Path | None = None,
-    ) -> p.Cli.ProcessReadOnlyIsolation:
+    ) -> m.Cli.ProcessReadOnlyIsolation:
         """Capture real local files for negative pre-execution contracts.
 
         Returns:
