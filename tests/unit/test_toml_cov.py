@@ -268,25 +268,58 @@ class TestsFlextCliTomlConstruction:
         rendered = tm.not_none(u.Cli.toml_parse_text(u.Cli.toml_dumps(doc)))
         preserved = tm.not_none(u.Cli.toml_table_child(rendered, "project"))
         tm.that(u.Cli.toml_value(preserved, "name"), eq="demo")
-        first = u.Cli.toml_dumps(doc)
-        tm.that(first.splitlines()[0], eq="[project]")
-        u.Cli.toml_ensure_table(rendered, "project")
-        tm.that(u.Cli.toml_dumps(rendered), eq=first)
 
-        implicit = (
-            "[tool.uv.sources.fixture-retirement-member] # authored source\n"
-            'path = "member" # editable location\n'
-            "editable = true\n\n"
-            "[tool.uv.workspace] # authored sibling\n"
-            "members = []\n"
-            'exclude = ["member"]\n'
+    @staticmethod
+    @pytest.mark.parametrize(
+        ("source", "path", "table_header", "sibling_header"),
+        [
+            pytest.param(
+                "[tool.uv.sources.member] # source header\n"
+                "path = 'member' # source leaf\n"
+                "editable = true\n\n"
+                "[tool.uv.workspace] # workspace header\n"
+                "members = [] # workspace leaf\n",
+                ("tool", "uv", "sources"),
+                "[tool.uv.sources.member]",
+                "[tool.uv.workspace]",
+                id="implicit-source",
+            ),
+            pytest.param(
+                '[project] # project header\nname = "demo" # project leaf\n'
+                f'version = "{c.Tests.VERSION_VALID_SEMVER}"\n\n'
+                "[build-system] # build header\n"
+                'requires = ["hatchling"] # build leaf\n\n'
+                "[project.optional-dependencies] # extras header\n"
+                'extra = ["pkg"] # extras leaf\n',
+                ("project",),
+                "[project]",
+                "[build-system]",
+                id="fragmented-project",
+            ),
+        ],
+    )
+    def test_ensure_path_preserves_consolidated_table_position_and_content(
+        source: str,
+        path: tuple[str, ...],
+        table_header: str,
+        sibling_header: str,
+    ) -> None:
+        """Keep tables in place with their contents and a live mutable result."""
+        document = tm.not_none(u.Cli.toml_parse_text(source))
+        original = tm.not_none(u.Cli.toml_as_mapping(document))
+        table = u.Cli.toml_ensure_path(document, path)
+        rendered = u.Cli.toml_dumps(document)
+        tm.that(u.Cli.toml_as_mapping(document), eq=original)
+        tm.ok(rendered.index(table_header) < rendered.index(sibling_header))
+        for line in source.splitlines():
+            if line:
+                tm.ok(line in rendered)
+        reparsed = tm.not_none(u.Cli.toml_parse_text(rendered))
+        u.Cli.toml_ensure_path(reparsed, path)
+        tm.that(u.Cli.toml_dumps(reparsed), eq=rendered)
+        tm.ok(u.Cli.toml_sync_value(table, "description", "edited through result"))
+        edited = tm.not_none(u.Cli.toml_parse_text(u.Cli.toml_dumps(document)))
+        edited_table = tm.not_none(u.Cli.toml_table_path(edited, path))
+        tm.that(
+            u.Cli.toml_value(edited_table, "description"), eq="edited through result"
         )
-        source_doc = tm.not_none(u.Cli.toml_parse_text(implicit))
-        uv = tm.not_none(u.Cli.toml_table_path(source_doc, ("tool", "uv")))
-        u.Cli.toml_ensure_table(uv, "sources")
-        source_first = u.Cli.toml_dumps(source_doc)
-        tm.that(source_first, eq=implicit)
-        source_second = tm.not_none(u.Cli.toml_parse_text(source_first))
-        uv = tm.not_none(u.Cli.toml_table_path(source_second, ("tool", "uv")))
-        u.Cli.toml_ensure_table(uv, "sources")
-        tm.that(u.Cli.toml_dumps(source_second), eq=source_first)
