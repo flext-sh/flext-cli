@@ -75,9 +75,7 @@ class TestsFlextCliTomlDocumentSync:
     @staticmethod
     def test_sync_changes_inline_values_without_replacing_the_table() -> None:
         """A changed inline child retains its siblings, quoted keys and comment."""
-        source = (
-            'settings = { "literal.key" = "old", keep = \'literal\' } # inline\n'
-        )
+        source = 'settings = { "literal.key" = "old", keep = \'literal\' } # inline\n'
         document = tm.not_none(u.Cli.toml_parse_text(source))
 
         u.Cli.toml_sync_document_values(
@@ -266,9 +264,7 @@ class TestsFlextCliTomlDocumentSync:
     @staticmethod
     def test_sync_distinguishes_boolean_integer_and_float_values() -> None:
         """Numerically equal scalars still require the declared TOML type."""
-        document = tm.not_none(
-            u.Cli.toml_parse_text("enabled = true\namount = 1\n")
-        )
+        document = tm.not_none(u.Cli.toml_parse_text("enabled = true\namount = 1\n"))
 
         u.Cli.toml_sync_document_values(
             document,
@@ -321,11 +317,43 @@ class TestsFlextCliTomlDocumentSync:
         tm.that(u.Cli.toml_dumps(document), eq=rendered)
 
     @staticmethod
+    @pytest.mark.parametrize("prune", [False, True])
+    @pytest.mark.parametrize(
+        ("source_value", "value"),
+        [("true", 1), ("1", 1.0)],
+        ids=("boolean-to-integer", "integer-to-float"),
+    )
+    def test_sync_distinguishes_types_in_dotted_inline_tables(
+        source_value: str,
+        value: float,
+        *,
+        prune: bool,
+    ) -> None:
+        """Dotted inline views cannot hide numerically equal kind changes."""
+        document = tm.not_none(
+            u.Cli.toml_parse_text(f"x = {{a.b.c = {source_value}, a.b.d = 2}}\n")
+        )
+        payload: t.JsonMapping = {"x": {"a": {"b": {"c": value, "d": 2}}}}
+
+        u.Cli.toml_sync_document_values(document, payload, prune=prune)
+        rendered = u.Cli.toml_dumps(document)
+        parsed = tm.ok(u.Cli.toml_mapping_from_text_result(rendered))
+
+        tm.that(parsed, eq=payload)
+        inline = parsed["x"]
+        assert isinstance(inline, dict)
+        namespace = inline["a"]
+        assert isinstance(namespace, dict)
+        nested = namespace["b"]
+        assert isinstance(nested, dict)
+        tm.that(type(nested["c"]), eq=type(value))
+        u.Cli.toml_sync_document_values(document, payload, prune=prune)
+        tm.that(u.Cli.toml_dumps(document), eq=rendered)
+
+    @staticmethod
     def test_prune_nested_dotted_inline_key_preserves_valid_toml() -> None:
         """Deleting one dotted child preserves its real sibling in the document."""
-        document = tm.not_none(
-            u.Cli.toml_parse_text("x = {a.b.c = 1, a.b.d = 2}\n")
-        )
+        document = tm.not_none(u.Cli.toml_parse_text("x = {a.b.c = 1, a.b.d = 2}\n"))
         payload: t.JsonMapping = {"x": {"a": {"b": {"d": 2}}}}
 
         u.Cli.toml_sync_document_values(document, payload, prune=True)
@@ -336,22 +364,62 @@ class TestsFlextCliTomlDocumentSync:
         tm.that(u.Cli.toml_dumps(document), eq=rendered)
 
     @staticmethod
-    def test_replacing_fragmented_child_preserves_native_siblings() -> None:
-        """Replacing a repeated child cannot remove siblings in other fragments."""
-        source = (
-            "[y.y.b]\nc = 1\n"
-            "[y]\nd = 1\n"
-            "[y.b]\ne = 2\n"
-            "[y.y]\n"
-        )
+    @pytest.mark.parametrize(
+        ("source", "expected"),
+        [
+            (
+                (
+                    "[y.y.b]\nc = 1\n"
+                    "[y]\nd = +1 # signed sibling\n"
+                    "inline = { first = +1, second = 0x2 } # inline sibling\n"
+                    "[y.b] # table sibling\ne = 0x2 # hex sibling\n"
+                    "[y.y]\n"
+                ),
+                (
+                    "[y]\nd = +1 # signed sibling\n"
+                    "inline = { first = +1, second = 0x2 } # inline sibling\n"
+                    "y = 1\n\n"
+                    "[y.b] # table sibling\ne = 0x2 # hex sibling\n"
+                ),
+            ),
+            (
+                (
+                    "[y]\ny = { retired = 1 }\n"
+                    "d = +1 # signed sibling\n"
+                    "inline = { first = +1, second = 0x2 } # inline sibling\n"
+                    "[other]\nkeep = true # other table\n"
+                    "[y.b] # table sibling\ne = 0x2 # hex sibling\n"
+                ),
+                (
+                    "[y]\nd = +1 # signed sibling\n"
+                    "inline = { first = +1, second = 0x2 } # inline sibling\n"
+                    "y = 1\n"
+                    "[other]\nkeep = true # other table\n"
+                    "[y.b] # table sibling\ne = 0x2 # hex sibling\n"
+                ),
+            ),
+        ],
+        ids=("table-child", "inline-child"),
+    )
+    def test_replacing_fragmented_child_preserves_native_siblings(
+        source: str,
+        expected: str,
+    ) -> None:
+        """Replace a child without changing sibling bytes, style or order."""
         document = tm.not_none(u.Cli.toml_parse_text(source))
 
         u.Cli.toml_sync_document_values(document, {"y": {"y": 1}})
         rendered = u.Cli.toml_dumps(document)
 
+        tm.that(rendered, eq=expected)
         tm.that(
-            tm.ok(u.Cli.toml_mapping_from_text_result(rendered)),
-            eq={"y": {"y": 1, "d": 1, "b": {"e": 2}}},
+            tm.ok(u.Cli.toml_mapping_from_text_result(rendered))["y"],
+            eq={
+                "y": 1,
+                "d": 1,
+                "inline": {"first": 1, "second": 2},
+                "b": {"e": 2},
+            },
         )
         u.Cli.toml_sync_document_values(document, {"y": {"y": 1}})
         tm.that(u.Cli.toml_dumps(document), eq=rendered)

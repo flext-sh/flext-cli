@@ -47,9 +47,9 @@ def render(payload: object) -> str:
     return rendered.value
 
 
-def _abort(message: str) -> Never:
-    """Exit non-zero, rendering the failure once on every invocation path."""
-    failure = r[bool].fail(message)
+def _abort(message: str, *, exception: Exception) -> Never:
+    """Exit non-zero with one terminal event and the original cause."""
+    failure = r[bool].fail(message, exception=exception)
     u.Cli.framework_exit_result(failure)
     u.Cli.commands_emit_result_error(failure)
     u.Cli.framework_exit(c.Cli.EXIT_CODE_FAILURE)
@@ -74,19 +74,19 @@ def _emit(text: str, output_path: str) -> None:
 def report_command(input_path: str = "-", output_path: str = "-") -> None:
     """Render a unified data report from a JSON file (``-`` reads stdin).
 
-    Every failure is rendered once and exits non-zero, inside the CLI and on a
-    direct invocation alike.
+    Every failure retains its original cause and emits one terminal event,
+    inside the CLI and on a direct invocation alike.
 
     """
     try:
         text = render(_load_payload(input_path))
     except c.ValidationError as exc:
         if exc.errors()[0]["type"] == "json_invalid":
-            _abort(f"report: invalid JSON: {exc}")
-        _abort(str(exc))
+            _abort(f"report: invalid JSON: {exc}", exception=exc)
+        _abort(str(exc), exception=exc)
     except (OSError, ValueError) as exc:
-        _abort(str(exc))
+        _abort(str(exc), exception=exc)
     try:
         _emit(text, output_path)
     except OSError as exc:
-        _abort(str(exc))
+        _abort(str(exc), exception=exc)
