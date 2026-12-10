@@ -295,8 +295,16 @@ sub-facade.
 
 Process launch data is declared once by
 `_models/process.py::FlextCliModelsProcess.ProcessOptions`. Construct it through
-`m.Cli.ProcessOptions` and pass it as the `options=` argument to `u.Cli.run_raw`,
-`run_bytes`, `run`, `capture`, `run_to_file`, or `process_start`. Runtime annotations
+`m.Cli.ProcessOptions`; process execution has exactly one method,
+`u.Cli.run(cmd, request)`, whose `m.Cli.RunRequest` carries those fields plus
+`cwd`, `timeout`, `check` (default `True`) and `output` (`TEXT`, `BYTES`, `FILE`
+or `INHERIT`; `output_file` is required for `FILE`). `check=False` returns success
+carrying `timed_out` and the non-zero exit code. `process_start` keeps the
+managed-launch options. `run_raw`, `run_checked`, `run_live`, `capture`,
+`run_bytes` and `run_to_file` are deprecated pass-throughs to `run` for at most
+one week, then deleted
+([ADR-028 Decision 21](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/028-facade-boundary-orchestrators-declarative-enforcement.md#decision-21)).
+Runtime annotations
 consume the generated structural contract `p.Cli.ProcessOptions`. There is no
 `u.Cli.ProcessOptions` DTO alias or flat `input_data=`/`env=` launch contract.
 Omitting options constructs the same canonical model used by explicit callers;
@@ -341,9 +349,9 @@ existing audited native-owner declaration moved from `runtime.py`, not an added
 exemption. Consumers must authenticate and load the original package asset, not
 copy its body into another execution engine.
 
-`run_to_file` accepts `stderr_file=` when the consumer needs separate native
-streams. `output_file` then receives stdout and `stderr_file` receives stderr;
-both are drained, flushed and synchronized by the same contained lifecycle,
+File output (`output=FILE`) keeps the separate `stderr_file` destination when
+the consumer needs separate native streams. `output_file` then receives stdout
+and `stderr_file` receives stderr; both are drained, flushed and synchronized by the same contained lifecycle,
 without retaining their contents in memory. Live mirroring uses the corresponding
 stdout/stderr descriptors. Without `stderr_file`, the existing combined-stream
 operation remains available. Destinations identifying the same physical file are
