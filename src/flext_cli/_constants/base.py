@@ -51,6 +51,9 @@ class FlextCliConstantsBase:
     EXIT_CODE_SUCCESS: ClassVar[int] = 0
     EXIT_CODE_FAILURE: ClassVar[int] = 1
     EXIT_CODE_USAGE: ClassVar[int] = 2
+    # A report value is one rendered line: reject every str.splitlines() break so
+    # a title, header, cell or verdict cannot forge another table row.
+    SINGLE_LINE_PATTERN: ClassVar[str] = r"^[^\n\x0b\x0c\r\x1c-\x1e\x85\u2028\u2029]*$"
     # Model command routes: the injected Typer context parameter and the click
     # parameter source that marks an option Typer filled from its default.
     MODEL_COMMAND_CONTEXT_PARAMETER: ClassVar[str] = "flext_cli_context"
@@ -72,6 +75,7 @@ class FlextCliConstantsBase:
     )
     # POSIX shell convention: a process ended by signal N exits with 128 + N.
     SIGNAL_EXIT_OFFSET: ClassVar[int] = 128
+    ERROR_CODE_PROCESS_EXIT: ClassVar[str] = "E_PROCESS_EXIT"
     # ``error_data`` keys of a failed ``u.Cli.run``: the typed process outcome
     # travels with the failure, so callers never parse the message text.
     PROCESS_EXIT_CODE_KEY: ClassVar[str] = "exit_code"

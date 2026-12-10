@@ -230,17 +230,18 @@ class FlextCliCliPart05(FlextCliCliPart04):
     def finalize_result[TResult](
         result: p.Result[TResult],
         *,
-        failure_exit_code: int = c.Cli.EXIT_CODE_FAILURE,
+        failure_exit_code: int | None = None,
     ) -> int:
         """Finalize one public CLI Result into its output and exit code.
 
-        The single rendering owner of a failure: a Click usage failure renders
-        natively; any other failure, including one ``execute_app`` returned,
-        renders once on stderr.
+        A failed final exit emits one FATAL through Core. A usage failure also
+        retains the framework's native help and exit code. ``execute_app``
+        propagates the Result without this terminal emission.
 
         Args:
             result: Result whose failure renders through the error boundary.
-            failure_exit_code: Exit code returned on failure.
+            failure_exit_code: Explicit override for a non-usage failure; None
+                preserves its native status or the default failure code.
 
         Returns:
             The resulting ``int``.
@@ -248,10 +249,20 @@ class FlextCliCliPart05(FlextCliCliPart04):
         """
         if result.success:
             return c.Cli.EXIT_CODE_SUCCESS
+        u.Cli.commands_emit_result_error(result)
         if (usage_code := u.Cli.framework_report_usage_error(result)) is not None:
             return usage_code
-        u.Cli.commands_emit_result_error(result)
-        return failure_exit_code
+        if failure_exit_code is not None:
+            return failure_exit_code
+        if result.error_data is not None:
+            exit_code = result.error_data.get(c.Cli.PROCESS_EXIT_CODE_KEY)
+            if (
+                isinstance(exit_code, int)
+                and not isinstance(exit_code, bool)
+                and exit_code != c.Cli.EXIT_CODE_SUCCESS
+            ):
+                return exit_code
+        return c.Cli.EXIT_CODE_FAILURE
 
 
 __all__: list[str] = ["FlextCliCliPart05"]

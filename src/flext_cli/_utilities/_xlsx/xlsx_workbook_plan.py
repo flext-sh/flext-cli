@@ -74,7 +74,10 @@ class FlextCliUtilitiesXlsxWorkbookPlan(
             return cls._prepare_workbook(workbook, request.plan)
         except (KeyError, TypeError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[Workbook].fail(f"{c.Cli.XlsxError.RENDER_FAILED}: {detail}")
+            return r[Workbook].fail(
+                f"{c.Cli.XlsxError.RENDER_FAILED}: {detail}",
+                exception=exc,
+            )
 
     @classmethod
     def _prepare_workbook(

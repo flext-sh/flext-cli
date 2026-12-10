@@ -107,3 +107,31 @@ class TestsFlextCliConstants:
     def test_cli_usage_error_classifier(message: str, *, expected: bool) -> None:
         """u.Cli.cli_usage_error flags CLI-usage diagnostics only."""
         tm.that(u.Cli.cli_usage_error(message), eq=expected)
+
+    @staticmethod
+    @pytest.mark.parametrize(
+        ("address", "matches", "fullmatches"),
+        [
+            ("a@b.c", True, True),
+            ("a@..b", True, True),
+            ("a@b..", True, True),
+            ("a@...", True, True),
+            ("é@δ.界", True, True),
+            ("a@b.c\n", True, False),
+            ("a@.b", False, False),
+            ("a@b.", False, False),
+            ("a@..", False, False),
+            ("a@@b.c", False, False),
+            ("a@\u00a0b.c", False, False),
+            ("a@b.c\r\n", False, False),
+            pytest.param(
+                "a@" + "." * 1024 + " ", False, False, id="long-invalid-domain"
+            ),
+        ],
+    )
+    def test_example_email_regex_preserves_matching_semantics(
+        address: str, *, matches: bool, fullmatches: bool
+    ) -> None:
+        """Preserve the public example's dot, Unicode and final-newline semantics."""
+        tm.that(c.EXAMPLE_REGEX_EMAIL.match(address) is not None, eq=matches)
+        tm.that(c.EXAMPLE_REGEX_EMAIL.fullmatch(address) is not None, eq=fullmatches)

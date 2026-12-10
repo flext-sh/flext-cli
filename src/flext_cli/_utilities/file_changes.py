@@ -10,9 +10,9 @@ import os
 from collections.abc import MutableSequence, Sequence
 from pathlib import Path
 
-from filelock import FileLock
+from filelock import BaseFileLock, FileLock
 
-from flext_cli import c, p, r
+from flext_cli import c, p, r, settings
 from flext_cli._utilities import FlextCliUtilitiesOutput
 from flext_cli._utilities._files import (
     FlextCliUtilitiesFilesPart02,
@@ -25,7 +25,7 @@ class FlextCliUtilitiesFileChanges:
     """Apply ``m.Cli.FileChange`` batches under one exclusive lock."""
 
     @staticmethod
-    def file_changes_lock(lock_path: Path) -> FileLock:
+    def file_changes_lock(lock_path: Path) -> BaseFileLock:
         """Return the reentrant exclusive lock shared by every writer of one scope.
 
         Returns:
@@ -159,6 +159,7 @@ class FlextCliUtilitiesFileChanges:
             return FlextCliUtilitiesFilesPart02.atomic_delete_binary_file_guarded(
                 change.before,
                 published_paths=published_paths,
+                durable=settings.cli_publish_durable,
             )
         before = change.before
         if before.parent_device is None:
@@ -186,6 +187,11 @@ class FlextCliUtilitiesFileChanges:
             change.desired_content,
             permission_mode=change.desired_mode,
             published_paths=published_paths,
+            durability=(
+                c.Cli.WriteDurability.DURABLE
+                if settings.cli_publish_durable
+                else c.Cli.WriteDurability.SCRATCH
+            ),
         )
 
 

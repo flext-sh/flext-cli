@@ -47,7 +47,7 @@ class FlextCliUtilitiesXlsxSnapshotSheet(
         value_sheet: Worksheet,
         *,
         position: int,
-    ) -> p.Result[p.Cli.XlsxSheetSnapshot]:
+    ) -> p.Result[m.Cli.XlsxSheetSnapshot]:
         try:
             snapshot = cls._snapshot_sheet_unchecked(
                 formula_sheet,
@@ -55,11 +55,11 @@ class FlextCliUtilitiesXlsxSnapshotSheet(
                 position=position,
             )
         except (TypeError, m.ValidationError, ValueError) as exc:
-            return r[p.Cli.XlsxSheetSnapshot].fail(
+            return r[m.Cli.XlsxSheetSnapshot].fail(
                 f"Worksheet snapshot failed ({exc.__class__.__name__}): {exc}",
                 exception=exc,
             )
-        return r[p.Cli.XlsxSheetSnapshot].ok(snapshot)
+        return r[m.Cli.XlsxSheetSnapshot].ok(snapshot)
 
     @classmethod
     def _snapshot_sheet_unchecked(
@@ -68,7 +68,7 @@ class FlextCliUtilitiesXlsxSnapshotSheet(
         value_sheet: Worksheet,
         *,
         position: int,
-    ) -> p.Cli.XlsxSheetSnapshot:
+    ) -> m.Cli.XlsxSheetSnapshot:
         if formula_sheet.title != value_sheet.title:
             msg = (
                 f"Worksheet view mismatch: {formula_sheet.title} != {value_sheet.title}"
@@ -105,10 +105,26 @@ class FlextCliUtilitiesXlsxSnapshotSheet(
             state=state,
             max_row=formula_sheet.max_row,
             max_column=formula_sheet.max_column,
-            cells=cells,
-            tables=tables,
-            row_dimensions=rows,
-            column_dimensions=columns,
+            cells=tuple(
+                m.Cli.XlsxCellSnapshot.model_validate(item, from_attributes=True)
+                for item in cells
+            ),
+            tables=tuple(
+                m.Cli.XlsxTableSnapshot.model_validate(item, from_attributes=True)
+                for item in tables
+            ),
+            row_dimensions=tuple(
+                m.Cli.XlsxRowDimensionSnapshot.model_validate(
+                    item, from_attributes=True
+                )
+                for item in rows
+            ),
+            column_dimensions=tuple(
+                m.Cli.XlsxColumnDimensionSnapshot.model_validate(
+                    item, from_attributes=True
+                )
+                for item in columns
+            ),
             merged_ranges=merged_ranges,
             freeze_pane=formula_sheet.freeze_panes,
             auto_filter=formula_sheet.auto_filter.ref,
