@@ -20,9 +20,10 @@ _READER = "import sys; sys.stdout.write(sys.stdin.read())"
 _PARENT = (
     "import sys\n"
     "from flext_cli import m, p, u\n"
-    "out = u.Cli.run_raw(\n"
+    "out = u.Cli.run(\n"
     "    [sys.executable, '-c', sys.argv[1]],\n"
     "    options=m.Cli.ProcessOptions(inherit_stdin=sys.argv[2] == 'inherit'),\n"
+    "    check=False,\n"
     ").unwrap()\n"
     "sys.stdout.write(out.stdout)\n"
     "raise SystemExit(out.exit_code)\n"
@@ -42,9 +43,10 @@ class TestsFlextCliRuntimeInheritStdin:
 
         """
         return tm.ok(
-            u.Cli.capture(
+            u.Cli.run(
                 [sys.executable, "-c", _PARENT, _READER, mode],
                 options=m.Cli.ProcessOptions(input_data=_PAYLOAD),
+                returns="stdout",
             ),
         )
 
@@ -65,10 +67,11 @@ class TestsFlextCliRuntimeInheritStdin:
     def test_child_exit_code_is_preserved_with_inherited_stdin() -> None:
         """The raw outcome keeps the child's exit code for the caller."""
         output = tm.ok(
-            u.Cli.run_raw(
+            u.Cli.run(
                 [sys.executable, "-c", "raise SystemExit(7)"],
                 options=m.Cli.ProcessOptions(inherit_stdin=True),
                 capture=False,
+                check=False,
             ),
         )
 

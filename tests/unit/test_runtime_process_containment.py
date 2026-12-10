@@ -150,7 +150,7 @@ def _execute_raw_with_deadline(
         The resulting ``p.Result[p.Cli.CommandOutput]``.
 
     """
-    return u.Cli().run_raw(command, timeout=1)
+    return u.Cli().run(command, timeout=1, check=False)
 
 
 def _execute_checked_with_deadline(
@@ -174,7 +174,7 @@ def _execute_bytes_with_deadline(
         The resulting ``p.Result[p.Cli.CommandBytesOutput]``.
 
     """
-    return u.Cli().run_bytes(command, timeout=1)
+    return u.Cli().run(command, timeout=1, check=False, returns="bytes")
 
 
 class TestsFlextCliRuntimeProcessContainment:
@@ -238,7 +238,7 @@ class TestsFlextCliRuntimeProcessContainment:
             "\nwhile not info.exists():\n time.sleep(.01)"
         )
 
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             [
                 sys.executable,
                 "-c",
@@ -247,8 +247,9 @@ class TestsFlextCliRuntimeProcessContainment:
                 str(survivor_probe),
                 str(survivor_ack),
             ],
-            tmp_path / "boundary.log",
             options=m.Cli.ProcessOptions(deadline=_deadline(seconds=2.0, grace=0.8)),
+            output_file=tmp_path / "boundary.log",
+            check=False,
         )
 
         tm.ok(result)
@@ -284,10 +285,11 @@ class TestsFlextCliRuntimeProcessContainment:
         signaler = threading.Thread(target=signal_when_ready, daemon=False)
         signaler.start()
         signal_started = time.monotonic()
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             [sys.executable, "-c", child, str(ready)],
-            output_file,
             options=m.Cli.ProcessOptions(deadline=_deadline(seconds=3.0, grace=1.0)),
+            output_file=output_file,
+            check=False,
         )
         signaler.join(timeout=1.0)
 
@@ -303,14 +305,15 @@ class TestsFlextCliRuntimeProcessContainment:
     ) -> None:
         """Test pre spawn signal is captured before command materialization."""
         marker = tmp_path / "must-not-spawn"
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             TestsFlextCliRuntimeProcessContainment.InterruptingCommand([
                 sys.executable,
                 "-c",
                 "import pathlib,sys;pathlib.Path(sys.argv[1]).touch()",
                 str(marker),
             ]),
-            tmp_path / "pre-spawn.log",
+            output_file=tmp_path / "pre-spawn.log",
+            check=False,
         )
 
         tm.ok(result)
@@ -333,10 +336,11 @@ class TestsFlextCliRuntimeProcessContainment:
         )
         started = time.monotonic()
 
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             [sys.executable, "-c", script],
-            output_file,
             options=m.Cli.ProcessOptions(deadline=_deadline(seconds=1.2, grace=0.6)),
+            output_file=output_file,
+            check=False,
         )
 
         tm.ok(result)
@@ -376,12 +380,13 @@ class TestsFlextCliRuntimeProcessContainment:
         )
 
         with _unreaped_orphans() as retained:
-            result = u.Cli().run_to_file(
+            result = u.Cli().run(
                 [sys.executable, "-c", root, str(process_info)],
-                tmp_path / "orphan.log",
                 options=m.Cli.ProcessOptions(
                     deadline=_deadline(seconds=3.0, grace=1.0),
                 ),
+                output_file=tmp_path / "orphan.log",
+                check=False,
             )
             orphan = int(process_info.read_text(encoding="utf-8"))
             if retained:
@@ -443,7 +448,7 @@ class TestsFlextCliRuntimeProcessContainment:
         )
         started = time.monotonic()
 
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             [
                 sys.executable,
                 "-c",
@@ -452,8 +457,9 @@ class TestsFlextCliRuntimeProcessContainment:
                 str(survivor_probe),
                 str(survivor_ack),
             ],
-            output_file,
             options=m.Cli.ProcessOptions(deadline=_deadline(seconds=1.5, grace=0.7)),
+            output_file=output_file,
+            check=False,
         )
 
         tm.ok(result)

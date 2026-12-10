@@ -16,6 +16,9 @@ if TYPE_CHECKING:
     from flext_cli._utilities._runtime.darwin_process_group import (
         FlextCliUtilitiesRuntimeDarwinProcessGroup,
     )
+    from flext_cli._utilities._runtime.process_cap import (
+        FlextCliUtilitiesRuntimeProcessCap,
+    )
     from flext_cli._utilities._runtime.process_cleanup import (
         FlextCliUtilitiesRuntimeProcessCleanup,
     )
@@ -75,6 +78,7 @@ if TYPE_CHECKING:
 __all__: tuple[str, ...] = (
     "FlextCliUtilitiesRuntimeCommands",
     "FlextCliUtilitiesRuntimeDarwinProcessGroup",
+    "FlextCliUtilitiesRuntimeProcessCap",
     "FlextCliUtilitiesRuntimeProcessCleanup",
     "FlextCliUtilitiesRuntimeProcessExecution",
     "FlextCliUtilitiesRuntimeProcessGroup",
@@ -101,6 +105,7 @@ install_lazy_exports(
     {
         "FlextCliUtilitiesRuntimeCommands": ".commands",
         "FlextCliUtilitiesRuntimeDarwinProcessGroup": ".darwin_process_group",
+        "FlextCliUtilitiesRuntimeProcessCap": ".process_cap",
         "FlextCliUtilitiesRuntimeProcessCleanup": ".process_cleanup",
         "FlextCliUtilitiesRuntimeProcessExecution": ".process_execution",
         "FlextCliUtilitiesRuntimeProcessGroup": ".process_group",
@@ -124,6 +129,7 @@ install_lazy_exports(
     deferred_members=(
         "FlextCliUtilitiesRuntimeCommands",
         "FlextCliUtilitiesRuntimeDarwinProcessGroup",
+        "FlextCliUtilitiesRuntimeProcessCap",
         "FlextCliUtilitiesRuntimeProcessCleanup",
         "FlextCliUtilitiesRuntimeProcessExecution",
         "FlextCliUtilitiesRuntimeProcessGroup",

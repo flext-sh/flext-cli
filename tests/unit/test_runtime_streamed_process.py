@@ -53,9 +53,10 @@ class TestsFlextCliRuntimeStreamedProcess:
         marker = tmp_path / "must-not-exist"
         argument = f"literal; echo injected > {marker}"
         output = tm.ok(
-            u.Cli.run_raw(
+            u.Cli.run(
                 [sys.executable, "-c", "import sys; print(sys.argv[1])", argument],
                 cwd=tmp_path,
+                check=False,
             ),
         )
         tm.ok(u.Cli.process_succeeded(output.outcome))
@@ -73,10 +74,11 @@ class TestsFlextCliRuntimeStreamedProcess:
         script = "import os;os.write(1,b'stdout-one\\n');os.write(2,b'stderr-two\\n')"
         stdout_was_blocking = os.get_blocking(sys.stdout.fileno())
 
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             [sys.executable, "-c", script],
-            output_file,
             options=m.Cli.ProcessOptions(live=True),
+            output_file=output_file,
+            check=False,
         )
 
         captured = capfd.readouterr()
@@ -126,9 +128,8 @@ class TestsFlextCliRuntimeStreamedProcess:
         )
         threads_before = self._live_threads()
         outcome = tm.ok(
-            u.Cli().run_to_file(
+            u.Cli().run(
                 [sys.executable, "-c", script],
-                stdout_file,
                 options=m.Cli.ProcessOptions(
                     input_data=payload,
                     live=live,
@@ -137,6 +138,8 @@ class TestsFlextCliRuntimeStreamedProcess:
                     ),
                     stderr_file=stderr_file,
                 ),
+                output_file=stdout_file,
+                check=False,
             ),
         )
         captured = capfd.readouterr()
@@ -170,15 +173,16 @@ class TestsFlextCliRuntimeStreamedProcess:
             stderr_file = tmp_path / "stderr.bin"
             os.link(stdout_file, stderr_file)
         marker = tmp_path / "child-started"
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             [
                 sys.executable,
                 "-c",
                 "from pathlib import Path; import sys; Path(sys.argv[1]).touch()",
                 str(marker),
             ],
-            stdout_file,
             options=m.Cli.ProcessOptions(stderr_file=stderr_file),
+            output_file=stdout_file,
+            check=False,
         )
         tm.ok(result.failure)
         tm.that(stdout_file.read_bytes(), eq=before)
@@ -190,7 +194,7 @@ class TestsFlextCliRuntimeStreamedProcess:
         stdout_file = tmp_path / "stdout.bin"
         stderr_file = tmp_path / "stderr.bin"
         outcome = tm.ok(
-            u.Cli().run_to_file(
+            u.Cli().run(
                 [
                     sys.executable,
                     "-c",
@@ -199,8 +203,9 @@ class TestsFlextCliRuntimeStreamedProcess:
                         "os.write(2, b'err\\xff'); raise SystemExit(37)"
                     ),
                 ],
-                stdout_file,
                 options=m.Cli.ProcessOptions(stderr_file=stderr_file),
+                output_file=stdout_file,
+                check=False,
             ),
         )
         tm.that(outcome.raw_return_code, eq=37)
@@ -213,7 +218,7 @@ class TestsFlextCliRuntimeStreamedProcess:
         stdout_file = tmp_path / "stdout.bin"
         stderr_file = tmp_path / "stderr.bin"
         threads_before = self._live_threads()
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             [
                 sys.executable,
                 "-c",
@@ -222,13 +227,14 @@ class TestsFlextCliRuntimeStreamedProcess:
                     "os.write(2, b'err\\xff'); time.sleep(30)"
                 ),
             ],
-            stdout_file,
             options=m.Cli.ProcessOptions(
                 deadline=TestsFlextCliRuntimeStreamedProcess._deadline(
                     seconds=1.0, grace=0.4
                 ),
                 stderr_file=stderr_file,
             ),
+            output_file=stdout_file,
+            check=False,
         )
         outcome = tm.ok(result)
         tm.ok(outcome.timed_out)
@@ -246,15 +252,16 @@ class TestsFlextCliRuntimeStreamedProcess:
         stderr_directory.mkdir()
         marker = tmp_path / "child-started"
         threads_before = self._live_threads()
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             [
                 sys.executable,
                 "-c",
                 "from pathlib import Path; import sys; Path(sys.argv[1]).touch()",
                 str(marker),
             ],
-            stdout_file,
             options=m.Cli.ProcessOptions(stderr_file=stderr_directory),
+            output_file=stdout_file,
+            check=False,
         )
         tm.ok(result.failure)
         tm.fail(marker.exists())
@@ -269,10 +276,11 @@ class TestsFlextCliRuntimeStreamedProcess:
         """Keep silent children observable without contaminating durable bytes."""
         output_file = tmp_path / "silent.log"
 
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             [sys.executable, "-c", "import time;time.sleep(.08)"],
-            output_file,
             options=m.Cli.ProcessOptions(live=True, heartbeat_seconds=0.02),
+            output_file=output_file,
+            check=False,
         )
 
         captured = capfd.readouterr()
@@ -285,9 +293,10 @@ class TestsFlextCliRuntimeStreamedProcess:
     @staticmethod
     def test_completed_nonzero_exit_is_returned_exactly(tmp_path: Path) -> None:
         """Keep a completed nonzero status in the success channel."""
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             [sys.executable, "-c", "raise SystemExit(37)"],
-            tmp_path / "exit.log",
+            output_file=tmp_path / "exit.log",
+            check=False,
         )
 
         tm.ok(result)
@@ -299,14 +308,15 @@ class TestsFlextCliRuntimeStreamedProcess:
         output_file = tmp_path / "stdin.log"
         payload = b"stdin-\x00-bytes\n"
 
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             [
                 sys.executable,
                 "-c",
                 "import sys;sys.stdout.buffer.write(sys.stdin.buffer.read())",
             ],
-            output_file,
             options=m.Cli.ProcessOptions(input_data=payload),
+            output_file=output_file,
+            check=False,
         )
 
         tm.ok(result)
@@ -332,19 +342,20 @@ class TestsFlextCliRuntimeStreamedProcess:
         )
         threads_before = self._live_threads()
 
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             [
                 sys.executable,
                 "-c",
                 "import sys;sys.stdout.buffer.write(sys.stdin.buffer.read())",
             ],
-            output_file,
             options=m.Cli.ProcessOptions(
                 input_data=payload,
                 deadline=TestsFlextCliRuntimeStreamedProcess._deadline(
                     seconds=5.0, grace=1.0
                 ),
             ),
+            output_file=output_file,
+            check=False,
         )
 
         tm.ok(result)
@@ -356,14 +367,15 @@ class TestsFlextCliRuntimeStreamedProcess:
         """An explicitly empty payload still owns a pipe and closes its writer."""
         output_file = tmp_path / "empty-stdin.log"
         threads_before = self._live_threads()
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             [
                 sys.executable,
                 "-c",
                 "import sys;sys.stdout.write(str(len(sys.stdin.buffer.read())))",
             ],
-            output_file,
             options=m.Cli.ProcessOptions(input_data=b""),
+            output_file=output_file,
+            check=False,
         )
 
         tm.ok(result)
@@ -374,10 +386,11 @@ class TestsFlextCliRuntimeStreamedProcess:
     def test_child_early_exit_preserves_its_exact_status(self, tmp_path: Path) -> None:
         """A secondary broken input pipe cannot replace the child's real exit."""
         threads_before = self._live_threads()
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             [sys.executable, "-c", "raise SystemExit(23)"],
-            tmp_path / "early-exit.log",
             options=m.Cli.ProcessOptions(input_data=b"unread" * 131_072),
+            output_file=tmp_path / "early-exit.log",
+            check=False,
         )
 
         tm.ok(result)
@@ -390,11 +403,12 @@ class TestsFlextCliRuntimeStreamedProcess:
     ) -> None:
         """Killing the child removes the last reader and releases a full writer."""
         threads_before = self._live_threads()
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             [sys.executable, "-c", "import time;time.sleep(30)"],
-            tmp_path / "timeout-input.log",
             options=m.Cli.ProcessOptions(input_data=b"blocked-writer" * 131_072),
             timeout=1,
+            output_file=tmp_path / "timeout-input.log",
+            check=False,
         )
 
         tm.ok(result)
@@ -404,10 +418,11 @@ class TestsFlextCliRuntimeStreamedProcess:
     @staticmethod
     def test_deadline_timeout_reports_causal_outcome(tmp_path: Path) -> None:
         """Deadline expiry reports its causal outcome instead of failing."""
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             [sys.executable, "-c", "import time;time.sleep(30)"],
-            tmp_path / "legacy-timeout.log",
             timeout=1,
+            output_file=tmp_path / "legacy-timeout.log",
+            check=False,
         )
 
         tm.ok(result)
@@ -417,20 +432,21 @@ class TestsFlextCliRuntimeStreamedProcess:
     def test_conflicting_deadlines_fail_before_spawn(tmp_path: Path) -> None:
         """Reject two timeout owners without starting the command."""
         marker = tmp_path / "must-not-exist"
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             [
                 sys.executable,
                 "-c",
                 "import pathlib,sys;pathlib.Path(sys.argv[1]).touch()",
                 str(marker),
             ],
-            tmp_path / "conflict.log",
             timeout=1,
             options=m.Cli.ProcessOptions(
                 deadline=TestsFlextCliRuntimeStreamedProcess._deadline(
                     seconds=2.0, grace=0.5
                 )
             ),
+            output_file=tmp_path / "conflict.log",
+            check=False,
         )
 
         tm.fail(result)
@@ -443,14 +459,15 @@ class TestsFlextCliRuntimeStreamedProcess:
         sink_directory.mkdir()
         marker = tmp_path / "must-not-spawn"
 
-        result = u.Cli().run_to_file(
+        result = u.Cli().run(
             [
                 sys.executable,
                 "-c",
                 "import pathlib,sys;pathlib.Path(sys.argv[1]).touch()",
                 str(marker),
             ],
-            sink_directory,
+            output_file=sink_directory,
+            check=False,
         )
 
         tm.fail(result)
@@ -473,10 +490,11 @@ class TestsFlextCliRuntimeStreamedProcess:
         try:
             os.dup2(write_fd, 1)
             os.close(write_fd)
-            result = u.Cli().run_to_file(
+            result = u.Cli().run(
                 [sys.executable, "-c", child],
-                output_file,
                 options=m.Cli.ProcessOptions(live=True),
+                output_file=output_file,
+                check=False,
             )
         finally:
             os.dup2(saved_stdout, 1)

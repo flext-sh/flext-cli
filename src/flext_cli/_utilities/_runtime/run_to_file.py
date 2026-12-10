@@ -66,15 +66,14 @@ class FlextCliUtilitiesRuntimeRunToFile(
         }
 
     @classmethod
-    def run_to_file(
+    def _run_to_file(
         cls,
         cmd: Sequence[str],
         output_file: t.Cli.TextPath,
-        cwd: t.Cli.TextPath | None = None,
-        timeout: int | None = None,
-        *,
-        options: p.Cli.ProcessOptions | None = None,
-    ) -> p.Result[p.Cli.ProcessOutcome]:
+        cwd: t.Cli.TextPath | None,
+        timeout: int | None,
+        options: p.Cli.ProcessOptions | None,
+    ) -> p.Result[p.Cli.CommandBytesOutput]:
         """Stream exact bytes to combined or separate durable destinations.
 
         Containment owns the inherited POSIX process group or Windows Job
@@ -85,7 +84,7 @@ class FlextCliUtilitiesRuntimeRunToFile(
         uninterruptible. Separate stderr durability rides on ``options``.
 
         Returns:
-            The resulting ``p.Result[p.Cli.ProcessOutcome]``.
+            The spooled run's envelope; its streams live in ``output_file``.
 
         """
         launch = (
@@ -107,7 +106,7 @@ class FlextCliUtilitiesRuntimeRunToFile(
                     else launch.heartbeat_seconds
                 ),
             }),
-        ).map(lambda output: output.outcome)
+        )
 
 
 __all__: list[str] = ["FlextCliUtilitiesRuntimeRunToFile"]
