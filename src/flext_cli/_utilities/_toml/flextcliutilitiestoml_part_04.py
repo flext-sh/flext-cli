@@ -7,7 +7,6 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from copy import deepcopy
 from itertools import starmap
 
 from flext_core import u
@@ -189,37 +188,20 @@ class FlextCliUtilitiesTomlPart04:
         key: str,
         value: t.JsonValue,
     ) -> None:
-        """Replace a child of a fragmented table without collapsing siblings.
+        """Replace one fragmented child while retaining native sibling items.
 
-        A fresh assignment through an ``OutOfOrderTableProxy`` rewrites the
-        whole fragment set, dropping sibling tables. Rebuild only the owning
-        table from its unwrapped mapping, preserving every other key.
+        Delete the child from its native fragments, then resolve its slot again
+        from the stable root. Inserting through that fresh view preserves the
+        untouched siblings' comments, formatting and order.
 
-        Raises:
-            TypeError: If the path no longer identifies a fragmented table.
+        A path that no longer identifies a native table propagates ``TypeError``
+        from the native slot resolver.
 
         """
-        container: TOMLDocument | Table | InlineTable = document
-        for index, part in enumerate(path):
-            child: object = container[part]
-            if isinstance(child, OutOfOrderTableProxy):
-                mapping: dict[str, t.JsonValue] = deepcopy(child.unwrap())
-                node: dict[str, t.JsonValue] = mapping
-                for nested in path[index + 1 :]:
-                    nested_value = node[nested]
-                    if not isinstance(nested_value, dict):
-                        msg = f"TOML sync path is not a table: {nested}"
-                        raise TypeError(msg)
-                    node = nested_value
-                node[key] = value
-                container[part] = mapping
-                return
-            if not isinstance(child, Table | InlineTable):
-                msg = f"TOML sync path is not a table: {part}"
-                raise TypeError(msg)
-            container = child
-        msg = f"TOML sync path is not fragmented: {key}"
-        raise TypeError(msg)
+        parent, native_key = FlextCliUtilitiesTomlPart04._toml_slot(document, path, key)
+        del parent[native_key]
+        parent, native_key = FlextCliUtilitiesTomlPart04._toml_slot(document, path, key)
+        parent[native_key] = value
 
     @staticmethod
     def _merged_mapping(

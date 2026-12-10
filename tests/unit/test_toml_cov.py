@@ -269,30 +269,57 @@ class TestsFlextCliTomlConstruction:
         preserved = tm.not_none(u.Cli.toml_table_child(rendered, "project"))
         tm.that(u.Cli.toml_value(preserved, "name"), eq="demo")
 
-        u.Cli.toml_sync_value(table, "name", "updated")
-        updated = tm.not_none(u.Cli.toml_parse_text(u.Cli.toml_dumps(doc)))
-        project = tm.not_none(u.Cli.toml_table_child(updated, "project"))
-        tm.that(u.Cli.toml_value(project, "name"), eq="updated")
-        extras = tm.not_none(u.Cli.toml_table_child(project, "optional-dependencies"))
-        tm.that(u.Cli.toml_value(extras, "extra"), eq=["pkg"])
-        build = tm.not_none(u.Cli.toml_table_child(updated, "build-system"))
-        tm.that(u.Cli.toml_value(build, "requires"), eq=["hatchling"])
-
     @staticmethod
-    def test_ensure_path_preserves_implicit_table_position() -> None:
-        """Keep native section order, comments and literals when ensuring a path."""
-        source = (
-            "[settings]\nmode = 'fixture' # mode\n\n"
-            "[settings.sources.member]\npath = 'member' # source\n\n"
-            "[settings.workspace]\nmembers = []\n"
-        )
-        path = ("settings", "sources")
+    @pytest.mark.parametrize(
+        ("source", "path", "table_header", "sibling_header"),
+        [
+            pytest.param(
+                "[tool.uv.sources.member] # source header\n"
+                "path = 'member' # source leaf\n"
+                "editable = true\n\n"
+                "[tool.uv.workspace] # workspace header\n"
+                "members = [] # workspace leaf\n",
+                ("tool", "uv", "sources"),
+                "[tool.uv.sources.member]",
+                "[tool.uv.workspace]",
+                id="implicit-source",
+            ),
+            pytest.param(
+                '[project] # project header\nname = "demo" # project leaf\n'
+                f'version = "{c.Tests.VERSION_VALID_SEMVER}"\n\n'
+                "[build-system] # build header\n"
+                'requires = ["hatchling"] # build leaf\n\n'
+                "[project.optional-dependencies] # extras header\n"
+                'extra = ["pkg"] # extras leaf\n',
+                ("project",),
+                "[project]",
+                "[build-system]",
+                id="fragmented-project",
+            ),
+        ],
+    )
+    def test_ensure_path_preserves_consolidated_table_position_and_content(
+        source: str,
+        path: tuple[str, ...],
+        table_header: str,
+        sibling_header: str,
+    ) -> None:
+        """Keep tables in place with their contents and a live mutable result."""
         document = tm.not_none(u.Cli.toml_parse_text(source))
-
-        u.Cli.toml_ensure_path(document, path)
-        first = u.Cli.toml_dumps(document)
-
-        tm.that(first, eq=source)
-        repeated = tm.not_none(u.Cli.toml_parse_text(first))
-        u.Cli.toml_ensure_path(repeated, path)
-        tm.that(u.Cli.toml_dumps(repeated), eq=first)
+        original = tm.not_none(u.Cli.toml_as_mapping(document))
+        table = u.Cli.toml_ensure_path(document, path)
+        rendered = u.Cli.toml_dumps(document)
+        tm.that(u.Cli.toml_as_mapping(document), eq=original)
+        tm.ok(rendered.index(table_header) < rendered.index(sibling_header))
+        for line in source.splitlines():
+            if line:
+                tm.ok(line in rendered)
+        reparsed = tm.not_none(u.Cli.toml_parse_text(rendered))
+        u.Cli.toml_ensure_path(reparsed, path)
+        tm.that(u.Cli.toml_dumps(reparsed), eq=rendered)
+        tm.ok(u.Cli.toml_sync_value(table, "description", "edited through result"))
+        edited = tm.not_none(u.Cli.toml_parse_text(u.Cli.toml_dumps(document)))
+        edited_table = tm.not_none(u.Cli.toml_table_path(edited, path))
+        tm.that(
+            u.Cli.toml_value(edited_table, "description"), eq="edited through result"
+        )

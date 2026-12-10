@@ -75,10 +75,14 @@ class FlextCliUtilitiesXlsxRecalc(
                 cwd=workdir,
             )
             if started.failure:
-                return r[p.Cli.XlsxRecalcResult].from_failure(
-                    started,
-                ).map_error(
-                    lambda error: f"{c.Cli.XlsxError.RECALC_FAILED}: {error}",
+                return (
+                    r[p.Cli.XlsxRecalcResult]
+                    .from_failure(
+                        started,
+                    )
+                    .map_error(
+                        lambda error: f"{c.Cli.XlsxError.RECALC_FAILED}: {error}",
+                    )
                 )
             process = started.value
             completed = process.wait(timeout=c.Cli.XLSX_RECALC_TIMEOUT_SECONDS)
@@ -114,19 +118,27 @@ class FlextCliUtilitiesXlsxRecalc(
             m.Cli.XlsxSnapshotRequest(source=request.source, data_only=False),
         )
         if formula_snapshot.failure:
-            return r[p.Cli.XlsxRecalcParityReport].from_failure(
-                formula_snapshot,
-            ).map_error(
-                lambda error: f"{c.Cli.XlsxError.PARITY_FAILED}: {error}",
+            return (
+                r[p.Cli.XlsxRecalcParityReport]
+                .from_failure(
+                    formula_snapshot,
+                )
+                .map_error(
+                    lambda error: f"{c.Cli.XlsxError.PARITY_FAILED}: {error}",
+                )
             )
         recalculated = cls.recalculate_workbook(
             m.Cli.XlsxRecalcRequest(source=request.source),
         )
         if recalculated.failure:
-            return r[p.Cli.XlsxRecalcParityReport].from_failure(
-                recalculated,
-            ).map_error(
-                lambda error: f"{c.Cli.XlsxError.PARITY_FAILED}: {error}",
+            return (
+                r[p.Cli.XlsxRecalcParityReport]
+                .from_failure(
+                    recalculated,
+                )
+                .map_error(
+                    lambda error: f"{c.Cli.XlsxError.PARITY_FAILED}: {error}",
+                )
             )
         value_snapshot = cls.snapshot_workbook(
             m.Cli.XlsxSnapshotRequest(

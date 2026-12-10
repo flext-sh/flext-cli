@@ -6,7 +6,6 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import traceback
 from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
@@ -99,41 +98,18 @@ class FlextCliUtilitiesCommands:
     def commands_emit_result_error[TResult](
         result: p.Result[TResult],
     ) -> None:
-        """Render one failed Result once on stderr as the CLI failure message.
-
-        The styled message is the CLI's failure output (the exit-code
-        contract's "failure message"); causal messages, notes and code follow.
-        Core's elected trace setting controls stack frames. This boundary emits
-        no log event; the service or CLI owning recovery or termination selects one.
+        """Emit the terminal CLI failure through the elected Core composition.
 
         Args:
-            result: Failed result whose error is rendered.
+            result: Failed result selected for the final CLI exit.
 
         """
-        # NOTE (multi-agent): keep the canonical Result intact through every
-        # service layer; only this outer CLI boundary exposes its failure state.
-        error = r.require_error(result)
-        FlextCliUtilitiesOutput.emit_raw(
-            "{}\n".format(
-                FlextCliUtilitiesOutput.output_message_payload(
-                    error,
-                    c.Cli.MessageTypes.ERROR,
-                )[0],
-            ),
-            error=True,
+        u.fatal(
+            r.require_error(result),
+            exception=result.exception,
+            error_code=result.error_code,
+            error_data=result.error_data,
         )
-        if result.exception is not None:
-            FlextCliUtilitiesOutput.emit_raw(
-                "".join(
-                    traceback.format_exception(
-                        result.exception,
-                        limit=None if u.logging_settings().trace else 0,
-                    ),
-                ),
-                error=True,
-            )
-        if result.error_code:
-            FlextCliUtilitiesOutput.emit_raw(f"   [{result.error_code}]\n", error=True)
 
 
 __all__: MutableSequence[str] = ["FlextCliUtilitiesCommands"]
