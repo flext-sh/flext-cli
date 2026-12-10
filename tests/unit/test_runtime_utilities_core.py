@@ -324,27 +324,55 @@ class TestsFlextCliManagedProcesses:
         tm.that(process.stderr, eq="")
 
     @staticmethod
-    def test_process_start_inherits_streams(runner: FlextCliUtilitiesCli) -> None:
-        """A supervised child consumes inherited input and forwards both outputs."""
+    def test_process_start_inherits_streams(
+        runner: FlextCliUtilitiesCli,
+        capfd: pytest.CaptureFixture[str],
+    ) -> None:
+        """A supervised child forwards inherited stdout and stderr."""
         script = (
-            "import sys; from flext_cli import u; "
-            "child = u.Cli.process_start("
-            "[sys.executable, '-c', "
-            '"import sys; print(sys.stdin.readline().strip()); '
-            "print('inherited-error', file=sys.stderr)\"], "
-            "capture=False, start_new_session=True).unwrap(); "
-            "status = child.wait(timeout=5).unwrap(); "
-            "print(repr(child.stdout), repr(child.stderr)); sys.exit(status)"
+            "import sys; print('inherited-out'); "
+            "print('inherited-error', file=sys.stderr)"
         )
-        output = tm.ok(
-            runner.run_raw(
-                [sys.executable, "-c", script],
-                options=m.Cli.ProcessOptions(input_data="inherited-input\n"),
-            ),
-        )
-        tm.ok(FlextCliUtilitiesCli.process_succeeded(output.outcome))
-        tm.that(output.stdout.splitlines(), eq=["inherited-input", "'' ''"])
-        tm.that(output.stderr.strip(), eq="inherited-error")
+        child = runner.process_start(
+            [sys.executable, "-c", script],
+            capture=False,
+            start_new_session=True,
+        ).unwrap()
+        tm.ok(child.wait(timeout=5), eq=0)
+        captured = capfd.readouterr()
+        tm.that(captured.out.strip(), eq="inherited-out")
+        tm.that(captured.err.strip(), eq="inherited-error")
+        tm.that((child.stdout, child.stderr), eq=("", ""))
+
+    @staticmethod
+    def test_process_start_inherited_stdin_data_reaches_child(
+        runner: FlextCliUtilitiesCli,
+        capfd: pytest.CaptureFixture[str],
+    ) -> None:
+        """Data on the parent's descriptor 0 reaches an inheriting child."""
+        read_end, write_end = os.pipe()
+        try:
+            os.write(write_end, b"inherited-input\n")
+        finally:
+            os.close(write_end)
+        saved_stdin = os.dup(0)
+        try:
+            os.dup2(read_end, 0)
+            child = runner.process_start(
+                [
+                    sys.executable,
+                    "-c",
+                    "import sys; print(sys.stdin.readline().strip())",
+                ],
+                capture=False,
+                start_new_session=True,
+            ).unwrap()
+            tm.ok(child.wait(timeout=5), eq=0)
+        finally:
+            os.dup2(saved_stdin, 0)
+            os.close(saved_stdin)
+            os.close(read_end)
+        tm.that(capfd.readouterr().out.strip(), eq="inherited-input")
 
     @staticmethod
     @pytest.mark.parametrize("inherit_environment", [False, True])

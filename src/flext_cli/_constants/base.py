@@ -89,7 +89,7 @@ class FlextCliConstantsBase:
     PIPELINE_DEFAULT_RETRY: ClassVar[int] = 0
     PIPELINE_MAX_RETRY: ClassVar[int] = 3
 
-    PATH_FLEXT_DIR_NAME: ClassVar[str] = ".flext"
+    AUTH_CREDENTIAL_FILE_NAME: ClassVar[str] = "auth_token.json"
 
     DICT_KEY_STATUS: ClassVar[str] = "status"
     DICT_KEY_COMMAND: ClassVar[str] = c.HandlerType.COMMAND
