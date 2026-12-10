@@ -441,12 +441,17 @@ class TestsFlextCliAtomicDirectoryPhysicalBoundaries:
         tmp_path: Path, kind: Literal["file", "symlink"]
     ) -> None:
         """Allowing physical directory anchors never admits invented leaf states."""
-        inventory = tm.ok(
-            u.Cli.atomic_inventory_physical_directory(Path(tmp_path.anchor))
-        )
+        leaf = tmp_path / "leaf"
+        if kind == "file":
+            leaf.touch()
+        else:
+            leaf.symlink_to("target")
+        manifest = tm.ok(u.Cli.atomic_inventory_physical_tree(tmp_path))
+        (entry,) = manifest.entries
+        tm.that(entry.kind, eq=kind)
         with u.Tests.raises(ValueError, match="path must be absolute and normalized"):
             m.Cli.AtomicPhysicalTreeEntry.model_validate(
-                inventory.root.model_dump() | {"kind": kind}
+                entry.model_dump() | {"path": Path(tmp_path.anchor)}
             )
 
     @staticmethod

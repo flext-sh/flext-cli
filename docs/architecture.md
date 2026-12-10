@@ -119,10 +119,12 @@ src/flext_cli/
 - `c/t/p/m/u`: constants, typings, protocols, models and utilities — reached through
   MRO as `c.Cli.*`, `t.Cli.*`, `p.Cli.*`, `m.Cli.*`, `u.Cli.*`.
 
-`u.Cli.logging(message, *args, level=None, **context)` binds Core's `u.log`
-directly. It uses the elected logging settings, handlers, observers and redaction,
-preserving the caller's origin, typed context and original exception. Its
-`p.LogResult` acknowledges logging; it never changes a business Result.
+Logging is Core's alone: call `u.trace`, `u.debug`, `u.info`, `u.warning`,
+`u.error` or `u.fatal` (Law 8), which `u` already carries through its MRO. There is
+no CLI alias for it. Core uses the elected logging settings, handlers, observers
+and redaction, preserving the caller's origin, typed context and original
+exception. Its `p.LogResult` acknowledges logging; it never changes a business
+Result.
 
 The service or CLI owns explicit recovery and any process termination. WARNING
 reports a condition without impact on the result; ERROR records failure recovered
@@ -137,10 +139,9 @@ propagation, without a warning fallback. Console/JSON presentation and trace
 detail remain elected by the application's existing logging composition.
 Text-only helpers such as `u.Cli.warning` retain their separate output contract.
 
-The public signature accepts a string message, `p.LogValue` arguments and context,
-and a `str | None` level; its result remains `p.LogResult`. TRACE remains Core's
-opt-in `u.trace` operation at DEBUG, not a separate severity accepted by
-`u.Cli.logging(level=...)`. Trace detail does not lower the elected threshold.
+Each call accepts a string message, `p.LogValue` arguments and context; its result
+remains `p.LogResult`. TRACE is Core's opt-in `u.trace` operation at DEBUG, not a
+separate severity. Trace detail does not lower the elected threshold.
 
 Services and CLI handlers apply
 [ADR-001](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/001-railway-oriented-programming.md#decision).
