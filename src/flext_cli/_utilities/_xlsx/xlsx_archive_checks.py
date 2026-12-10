@@ -59,6 +59,7 @@ class FlextCliUtilitiesXlsxArchiveChecks:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.XlsxXmlElement].fail(
                 f"Invalid OOXML member {member}: {detail}",
+                exception=exc,
             )
         # mro-j47u (codex): defusedxml's parsed Element implements the exact port.
         return r[p.Cli.XlsxXmlElement].ok(raw_root)

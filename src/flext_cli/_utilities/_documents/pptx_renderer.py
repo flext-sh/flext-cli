@@ -43,6 +43,7 @@ class FlextCliUtilitiesPptxRenderer:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.PptxRenderResult].fail(
                 f"{c.Cli.PptxError.RENDER_FAILED}: {detail}",
+                exception=exc,
             )
         content = FlextCliUtilitiesPptxSerializer.pptx_save(presentation)
         if content.failure:

@@ -145,8 +145,17 @@ class FlextCliUtilitiesXlsxStyleCatalog(
                     style_name=existing.name,
                 ),
             )
-        return r[m.Cli.XlsxStyleCatalog].ok(
-            m.Cli.XlsxStyleCatalog(style_map=style_map, styles=styles),
+        return r[p.Cli.XlsxStyleCatalog].ok(
+            m.Cli.XlsxStyleCatalog(
+                style_map=tuple(
+                    m.Cli.XlsxStyleMapEntry.model_validate(item, from_attributes=True)
+                    for item in style_map
+                ),
+                styles=tuple(
+                    m.Cli.XlsxNamedStyleSpec.model_validate(item, from_attributes=True)
+                    for item in styles
+                ),
+            ),
         )
 
     @classmethod
@@ -178,7 +187,10 @@ class FlextCliUtilitiesXlsxStyleCatalog(
         return r[p.Cli.XlsxStyleTemplateResult].ok(
             m.Cli.XlsxStyleTemplateResult(
                 content=content_result.value,
-                style_map=catalog.style_map,
+                style_map=tuple(
+                    m.Cli.XlsxStyleMapEntry.model_validate(item, from_attributes=True)
+                    for item in catalog.style_map
+                ),
             ),
         )
 

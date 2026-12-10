@@ -53,6 +53,7 @@ class FlextCliUtilitiesDocxReader:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.DocxDocumentPlan].fail(
                 f"{c.Cli.DocxError.DOCUMENT_LOAD_FAILED}: {detail}",
+                exception=exc,
             )
         try:
             plan = cls._snapshot_document(document)
@@ -60,15 +61,24 @@ class FlextCliUtilitiesDocxReader:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.DocxDocumentPlan].fail(
                 f"{c.Cli.DocxError.RENDER_FAILED}: {detail}",
+                exception=exc,
             )
         return r[p.Cli.DocxDocumentPlan].ok(plan)
 
     @classmethod
     def _snapshot_document(cls, document: DocumentType) -> m.Cli.DocxDocumentPlan:
         paragraphs = tuple(
-            cls._snapshot_paragraph(paragraph) for paragraph in document.paragraphs
+            m.Cli.DocxParagraphPlan.model_validate(
+                cls._snapshot_paragraph(paragraph), from_attributes=True
+            )
+            for paragraph in document.paragraphs
         )
-        tables = tuple(cls._snapshot_table(table) for table in document.tables)
+        tables = tuple(
+            m.Cli.DocxTablePlan.model_validate(
+                cls._snapshot_table(table), from_attributes=True
+            )
+            for table in document.tables
+        )
         return m.Cli.DocxDocumentPlan(
             paragraphs=paragraphs,
             tables=tables,
@@ -77,8 +87,13 @@ class FlextCliUtilitiesDocxReader:
         )
 
     @classmethod
-    def _snapshot_paragraph(cls, paragraph: Paragraph) -> m.Cli.DocxParagraphPlan:
-        runs = tuple(cls._snapshot_run(run) for run in paragraph.runs)
+    def _snapshot_paragraph(cls, paragraph: Paragraph) -> p.Cli.DocxParagraphPlan:
+        runs = tuple(
+            m.Cli.DocxRunPlan.model_validate(
+                cls._snapshot_run(run), from_attributes=True
+            )
+            for run in paragraph.runs
+        )
         alignment = cls._snapshot_alignment(
             cast(
                 "p.Cli.DocxParagraphFormatSurface",
@@ -111,19 +126,24 @@ class FlextCliUtilitiesDocxReader:
         return m.Cli.DocxRunPlan(text=run.text, style=style)
 
     @classmethod
-    def _snapshot_table(cls, table: Table) -> m.Cli.DocxTablePlan:
-        rows: tuple[m.Cli.DocxTableRowPlan, ...] = ()
-        for row in table.rows:
-            cells = tuple(
-                m.Cli.DocxTableCellPlan(
-                    paragraphs=tuple(
-                        cls._snapshot_paragraph(paragraph)
-                        for paragraph in cell.paragraphs
-                    ),
-                )
-                for cell in row.cells
+    def _snapshot_table(cls, table: Table) -> p.Cli.DocxTablePlan:
+        rows = tuple(
+            m.Cli.DocxTableRowPlan(
+                cells=tuple(
+                    m.Cli.DocxTableCellPlan(
+                        paragraphs=tuple(
+                            m.Cli.DocxParagraphPlan.model_validate(
+                                cls._snapshot_paragraph(paragraph),
+                                from_attributes=True,
+                            )
+                            for paragraph in cell.paragraphs
+                        ),
+                    )
+                    for cell in row.cells
+                ),
             )
-            rows = (*rows, m.Cli.DocxTableRowPlan(cells=cells))
+            for row in table.rows
+        )
         return m.Cli.DocxTablePlan(rows=rows)
 
     @classmethod

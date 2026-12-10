@@ -1,9 +1,10 @@
-"""Unified report rendering for flext-cli.
+"""Unified report command for flext-cli.
 
-A report is JSON data a caller owns: title, verdict, sections of measured
-items and the evidence behind each. The payload is validated once into the
-Pydantic models (``m.Cli.Report*``), which own every field rule; the renderer
-reuses those objects and never re-checks a field.
+The payload is the project's generic data-report model
+(``m.Cli.DataReportRequest``): ordered columns, rows, an optional title and a
+trailing verdict line. Rendering is owned by ``u.Cli.report_render`` — the
+canonical table engine — so this command adds no second schema and no second
+renderer.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -11,73 +12,56 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
+from typing import Never
 
-from flext_cli import m, r, u
-
-_MARKERS = {"ok": "OK", "warn": "WARN", "fail": "FAIL", "info": "INFO"}
+from flext_cli import c, m, r, u
 
 
-def parse(payload: object) -> m.Cli.Report:
-    """Validate a report payload into its model.
+def parse(payload: object) -> m.Cli.DataReportRequest:
+    """Validate a report payload into the project's data-report model.
 
     Returns:
-        The resulting ``m.Cli.Report``.
+        The resulting ``m.Cli.DataReportRequest``.
 
     """
-    return m.Cli.Report.model_validate(payload)
+    return m.Cli.DataReportRequest.model_validate(payload)
 
 
-def render_markdown(report: m.Cli.Report) -> str:
-    """Render a validated report as Markdown.
+def render(payload: object) -> str:
+    """Render one report payload as the canonical plain-text table.
+
+    A payload that fails validation or table rendering raises ``ValueError``.
 
     Returns:
         The resulting ``str``.
 
-    """
-    lines = [f"# {report.title}", "", f"Status: {_MARKERS[report.status]}"]
-    if report.summary:
-        # A blockquote keeps a summary that starts with '#' or '-' a paragraph,
-        # not a heading or a list item that could forge a verdict marker.
-        lines += ["", f"> {report.summary}"]
-    for section in report.sections:
-        lines += ["", f"## {section.name}"]
-        for item in section.items:
-            evidence = f" — {item.evidence}" if item.evidence else ""
-            lines.append(f"- [{_MARKERS[item.status]}] {item.item}{evidence}")
-    return "\n".join(lines) + "\n"
-
-
-def render(payload: object, output_format: str) -> str:
-    """Render one payload as ``markdown`` or ``json``.
-
-    Args:
-        payload: JSON-shaped report data.
-        output_format: ``markdown`` or ``json``.
-
-    Returns:
-        The rendered text.
-
     Raises:
-        ValueError: The payload fails validation, or ``output_format`` is not
-            ``markdown`` or ``json``.
+        ValueError: If ``not rendered.success``.
 
     """
-    report = parse(payload)
-    if output_format == "markdown":
-        return render_markdown(report)
-    if output_format == "json":
-        return report.model_dump_json(indent=2) + "\n"
-    msg = f"report: unsupported format {output_format!r}; use markdown or json"
-    raise ValueError(msg)
+    rendered = u.Cli.report_render(parse(payload))
+    if not rendered.success:
+        raise ValueError(r.require_error(rendered))
+    return rendered.value
+
+
+def _abort(message: str, *, exception: Exception) -> Never:
+    """Exit non-zero with one terminal event and the original cause."""
+    failure = r[bool].fail(message, exception=exception)
+    u.Cli.framework_exit_result(failure)
+    u.Cli.commands_emit_result_error(failure)
+    u.Cli.framework_exit(c.Cli.EXIT_CODE_FAILURE)
 
 
 def _load_payload(input_path: str) -> object:
-    if input_path == "-":
-        return json.loads(sys.stdin.read())
-    return json.loads(Path(input_path).read_text(encoding="utf-8"))
+    raw = (
+        sys.stdin.read()
+        if input_path == "-"
+        else Path(input_path).read_text(encoding="utf-8")
+    )
+    return m.Cli.DataReportRequest.model_validate_json(raw)
 
 
 def _emit(text: str, output_path: str) -> None:
@@ -87,32 +71,22 @@ def _emit(text: str, output_path: str) -> None:
         Path(output_path).write_text(text, encoding="utf-8")
 
 
-def _abort(message: str) -> None:
-    """Route one command failure through the framework's single render."""
-    u.Cli.framework_exit_result(r[bool].fail(message))
+def report_command(input_path: str = "-", output_path: str = "-") -> None:
+    """Render a unified data report from a JSON file (``-`` reads stdin).
 
-
-def report_command(
-    input_path: str = "-",
-    output_format: str = "markdown",
-    output_path: str = "-",
-) -> None:
-    """Render a unified report from a JSON file (``-`` reads stdin).
-
-    Inside the CLI the framework renders a failure once and exits non-zero; a
-    direct invocation reports the failure through the framework result instead
-    of raising.
+    Every failure retains its original cause and emits one terminal event,
+    inside the CLI and on a direct invocation alike.
 
     """
     try:
-        text = render(_load_payload(input_path), output_format)
-    except json.JSONDecodeError as exc:
-        _abort(f"report: invalid JSON: {exc}")
-        return
+        text = render(_load_payload(input_path))
+    except c.ValidationError as exc:
+        if exc.errors()[0]["type"] == "json_invalid":
+            _abort(f"report: invalid JSON: {exc}", exception=exc)
+        _abort(str(exc), exception=exc)
     except (OSError, ValueError) as exc:
-        _abort(str(exc))
-        return
+        _abort(str(exc), exception=exc)
     try:
         _emit(text, output_path)
     except OSError as exc:
-        _abort(str(exc))
+        _abort(str(exc), exception=exc)

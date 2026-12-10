@@ -178,10 +178,7 @@ class FlextCliUtilitiesYamlEngine(FlextCliUtilitiesYamlConvert):
         """
         loaded = FlextCliUtilitiesYamlEngine.yaml_roundtrip_load_text(text)
         if not loaded.success:
-            message = (
-                loaded.error if loaded.error is not None else "YAML text parse error"
-            )
-            return r[CommentedMap].fail(message)
+            return r[CommentedMap].from_failure(loaded)
         node = loaded.unwrap()
         if not isinstance(node, CommentedMap):
             return r[CommentedMap].fail("YAML text: YAML document must be a mapping")
@@ -212,8 +209,7 @@ class FlextCliUtilitiesYamlEngine(FlextCliUtilitiesYamlConvert):
         buffer = io.StringIO()
         dumped = FlextCliUtilitiesYamlEngine.yaml_roundtrip_dump(data, buffer)
         if not dumped.success:
-            message = dumped.error if dumped.error is not None else "YAML dump error"
-            return r[str].fail(message)
+            return r[str].from_failure(dumped)
         return r[str].ok(buffer.getvalue())
 
 
