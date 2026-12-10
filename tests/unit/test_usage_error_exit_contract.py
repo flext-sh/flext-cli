@@ -1,8 +1,9 @@
 """Behavioral tests for the CLI exit-code contract of result routes.
 
 A usage error (missing or unknown option, input the request model rejects)
-keeps the native usage exit code and help naming the option as typed. Every final
-failure emits one FATAL through the elected native composition. Each case runs a
+keeps the native usage exit code and help naming the option as typed, with no
+log event. Every other final failure emits one FATAL through the elected native
+composition. Each case runs a
 real app through ``execute_app`` and ``finalize_result``.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
@@ -26,6 +27,7 @@ class TestsFlextCliUsageErrorExitContract:
         folder: str
         block: int = m.Field(default=1, gt=0)
         explode: bool = False
+        raises: str = ""
 
     @staticmethod
     def _handler(request: t.Cli.ModelLike) -> p.Result[str]:
@@ -34,6 +36,12 @@ class TestsFlextCliUsageErrorExitContract:
             raise TypeError(msg)
         if request.explode:
             return r[str].fail("domain failure")
+        if request.raises == "usage":
+            invalid: t.JsonMapping = {"folder": "x", "block": 0}
+            try:
+                TestsFlextCliUsageErrorExitContract.Request.model_validate(invalid)
+            except m.ValidationError as exc:
+                u.Cli.framework_reject_input(exc, {"block": "--block"})
         return r[str].ok(request.folder)
 
     @classmethod
@@ -60,7 +68,7 @@ class TestsFlextCliUsageErrorExitContract:
             ),
         )
         return service.finalize_result(
-            service.execute_app(app, prog_name="usage-app", args=["run", *args]),
+            service.execute_app(app, prog_name="usage-app", args=args),
         )
 
     @pytest.mark.parametrize(
@@ -79,14 +87,10 @@ class TestsFlextCliUsageErrorExitContract:
         fragment: str,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
-        """A usage failure retains native help and one terminal event."""
+        """A usage failure retains native help and emits no log event."""
         records: list[p.LoggingRecord] = []
-        tm.that(self._run(args, records), eq=c.Cli.EXIT_CODE_USAGE)
-        terminal = [
-            record for record in records if record.level == c.LogLevel.CRITICAL.lower()
-        ]
-        tm.that(len(terminal), eq=1)
-        tm.that(terminal[0].exception, is_=p.Cli.UsageFailure)
+        tm.that(self._run(["run", *args], records), eq=c.Cli.EXIT_CODE_USAGE)
+        tm.that(records, eq=[])
 
         stderr = capsys.readouterr().err
         tm.that(stderr, has=fragment)
@@ -97,6 +101,89 @@ class TestsFlextCliUsageErrorExitContract:
             eq=1,
         )
 
+    def test_unknown_command_is_native_usage_only(
+        self,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """A mistyped command prints one native error, no log event, no traceback."""
+        records: list[p.LoggingRecord] = []
+        tm.that(self._run(["not-a-command"], records), eq=c.Cli.EXIT_CODE_USAGE)
+        tm.that(records, eq=[])
+        stderr = capsys.readouterr().err
+        tm.that(stderr, has="No such command")
+        tm.that(stderr, lacks="Traceback")
+        tm.that(stderr.lower(), lacks="critical")
+        tm.that(
+            sum(line.startswith("Error:") for line in stderr.splitlines()),
+            eq=1,
+        )
+
+    class ClickLikeError(Exception):
+        """Exception with the Click renderer shape and a caller-chosen exit code."""
+
+        def __init__(self, exit_code: int) -> None:
+            """Store the exit code the failure reports."""
+            super().__init__("click failure")
+            self.exit_code = exit_code
+
+        def show(self) -> None:
+            """Render nothing; the shape alone is under test."""
+
+    def test_usage_error_raised_inside_command_is_silent(
+        self,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """A BadParameter raised by the command keeps native usage and no log."""
+        records: list[p.LoggingRecord] = []
+        tm.that(
+            self._run(["run", "--folder", "x", "--raises", "usage"], records),
+            eq=c.Cli.EXIT_CODE_USAGE,
+        )
+        tm.that(capsys.readouterr().err, has="--block")
+        tm.that(records, eq=[])
+
+    @pytest.mark.parametrize(
+        ("exit_code", "expected_exit", "critical"),
+        [
+            u.Tests.param(
+                c.Cli.EXIT_CODE_FAILURE,
+                c.Cli.EXIT_CODE_FAILURE,
+                1,
+                id="click-failure-exit-1",
+            ),
+            u.Tests.param(
+                c.Cli.EXIT_CODE_USAGE,
+                c.Cli.EXIT_CODE_USAGE,
+                0,
+                id="usage-exit-2",
+            ),
+        ],
+    )
+    def test_click_shaped_failure_logs_only_when_not_usage(
+        self,
+        exit_code: int,
+        expected_exit: int,
+        critical: int,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """A Click-shaped failure is silent only with the usage exit code."""
+        records: list[p.LoggingRecord] = []
+        u.configure_structlog(
+            settings=m.StructlogOptions(
+                async_logging=False, observers=(records.append,)
+            ),
+        )
+        failure = r[bool].fail(
+            "click failure", exception=self.ClickLikeError(exit_code)
+        )
+        tm.that(FlextCli.finalize_result(failure), eq=expected_exit)
+        terminal = [
+            record for record in records if record.level == c.LogLevel.CRITICAL.lower()
+        ]
+        tm.that(len(terminal), eq=critical)
+        if critical:
+            tm.that(capsys.readouterr().err, has="click failure")
+
     def test_domain_failure_exits_with_failure_code(
         self,
         capsys: t.Tests.CaptureFixture[str],
@@ -104,7 +191,7 @@ class TestsFlextCliUsageErrorExitContract:
         """A domain failure keeps its exit code and one terminal event."""
         records: list[p.LoggingRecord] = []
         tm.that(
-            self._run(["--folder", "x", "--explode"], records),
+            self._run(["run", "--folder", "x", "--explode"], records),
             eq=c.Cli.EXIT_CODE_FAILURE,
         )
         captured = capsys.readouterr()
@@ -119,7 +206,10 @@ class TestsFlextCliUsageErrorExitContract:
     def test_success_exits_with_success_code(self) -> None:
         """A valid invocation exits zero without a terminal failure event."""
         records: list[p.LoggingRecord] = []
-        tm.that(self._run(["--folder", "x"], records), eq=c.Cli.EXIT_CODE_SUCCESS)
+        tm.that(
+            self._run(["run", "--folder", "x"], records),
+            eq=c.Cli.EXIT_CODE_SUCCESS,
+        )
         tm.that(
             [
                 record
