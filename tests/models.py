@@ -11,6 +11,7 @@ from typing import Annotated
 
 from examples import ExamplesFlextCliModels, c
 from flext_tests import FlextTestsModels
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from flext_cli import FlextCliModels
 from tests._models import TestsFlextCliModelsPart01
@@ -27,10 +28,10 @@ class TestsFlextCliModels(
     class Tests(TestsFlextCliModelsPart01.Tests):
         """Consumer-owned records used to exercise typed YAML ingress."""
 
-        class InheritedSettings(FlextCliModels.BaseSettings):
+        class InheritedSettings(BaseSettings):
             """Consumer-owned settings using the inherited native configuration."""
 
-            model_config = FlextCliModels.SettingsConfigDict(
+            model_config = SettingsConfigDict(
                 env_prefix="FLEXT_SETTINGS_REGRESSION_",
                 case_sensitive=True,
             )
