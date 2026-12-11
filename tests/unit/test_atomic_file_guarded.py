@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from tests import c, p, tm, u
+from tests import c, m, p, tm, u
 
 
 class TestsFlextCliAtomicFileGuarded:
@@ -32,7 +32,7 @@ class TestsFlextCliAtomicFileGuarded:
         """
         project = Path(__file__).resolve().parents[2]
         outcome = tm.ok(
-            u.Cli.run_raw(
+            u.Cli.run(
                 (
                     sys.executable,
                     "-E",
@@ -41,7 +41,7 @@ class TestsFlextCliAtomicFileGuarded:
                     str(tmp_path),
                     scenario,
                 ),
-                cwd=project,
+                m.Cli.RunRequest(cwd=project, check=False),
             ),
         )
         tm.that(u.Cli.process_succeeded(outcome.outcome), eq=True, msg=outcome.stderr)

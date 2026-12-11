@@ -19,7 +19,6 @@ from flext_cli._utilities import (
     FlextCliUtilitiesAtomicDirectoryDescriptor,
     FlextCliUtilitiesAtomicFileDescriptor,
     FlextCliUtilitiesAtomicFilePath,
-    FlextCliUtilitiesAtomicFileRead,
     FlextCliUtilitiesAtomicFileState,
     FlextCliUtilitiesAtomicParentDescriptor,
     FlextCliUtilitiesAtomicParentFailure,
@@ -93,13 +92,15 @@ class FlextCliUtilitiesAtomicTreePhysical:
                     m.Cli.AtomicDirectoryName(
                         name=name,
                         kind=kind,
-                        version_key=FlextCliUtilitiesAtomicFileRead.state_key(child),
+                        version_key=FlextCliUtilitiesAtomicTreeDescriptor.listed_entry_key(
+                            child
+                        ),
                         link_target=os.readlink(name, dir_fd=parent.descriptor)
                         if kind == "symlink"
                         else None,
                     )
                 )
-                FlextCliUtilitiesAtomicTreeDescriptor.require_entry_state(
+                FlextCliUtilitiesAtomicTreeDescriptor.require_listed_entry(
                     parent, path, child
                 )
             if names != FlextCliUtilitiesAtomicTreePhysical._directory_names(

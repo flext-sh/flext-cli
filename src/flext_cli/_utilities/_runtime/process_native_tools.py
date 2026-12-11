@@ -281,15 +281,14 @@ class FlextCliUtilitiesRuntimeProcessNativeTools(
 
         """
         elf_class, encoding, machine = cls._native_elf_header_identity(content)
-        if not require_static:
-            return elf_class, encoding, machine
-        cls._reject_native_elf_interpreters(
-            m.Cli.NativeElfLayout(
-                order="<" if encoding == 1 else ">",
-                wide=elf_class == cls._ELFCLASS64,
-            ),
-            content,
-        )
+        if require_static:
+            cls._reject_native_elf_interpreters(
+                m.Cli.NativeElfLayout(
+                    order="<" if encoding == 1 else ">",
+                    wide=elf_class == cls._ELFCLASS64,
+                ),
+                content,
+            )
         return elf_class, encoding, machine
 
     @classmethod

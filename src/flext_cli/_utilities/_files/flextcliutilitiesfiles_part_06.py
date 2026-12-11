@@ -227,11 +227,13 @@ class FlextCliUtilitiesFilesPart06:
         # listing describe paths that do not exist under the root, so they are
         # removed; ceiling directories, global config and credential helpers
         # remain the caller's controls.
-        probe = FlextCliUtilitiesRuntime.run_bytes(
+        probe = FlextCliUtilitiesRuntime.run(
             ["git", "rev-parse", "--is-inside-work-tree"],
-            cwd=scope,
-            timeout=c.DEFAULT_TIMEOUT_SECONDS,
-            options=m.Cli.ProcessOptions(
+            m.Cli.RunRequest(
+                cwd=scope,
+                timeout=c.DEFAULT_TIMEOUT_SECONDS,
+                check=False,
+                output=c.Cli.ProcessOutputMode.BYTES,
                 env={**os.environ, "LC_ALL": "C"},
                 remove_env_keys=c.Cli.GIT_REPOSITORY_ENV_KEYS,
             ),
@@ -243,7 +245,7 @@ class FlextCliUtilitiesFilesPart06:
     @staticmethod
     def _probed_candidates(
         scope: Path,
-        probe: p.Cli.CommandBytesOutput,
+        probe: p.Cli.CommandOutput,
     ) -> p.Result[Sequence[Path]]:
         """Read the candidates selected by one completed worktree probe.
 
@@ -257,15 +259,15 @@ class FlextCliUtilitiesFilesPart06:
         if outcome.raw_return_code == c.Cli.EXIT_CODE_SUCCESS:
             return FlextCliUtilitiesFilesPart06._files_git_candidates(
                 scope,
-                worktree_status=probe.stdout,
+                worktree_status=probe.stdout_bytes,
             )
         if (
             outcome.raw_return_code == c.Cli.GIT_NOT_A_REPOSITORY_EXIT_CODE
-            and b"not a git repository" in probe.stderr
+            and b"not a git repository" in probe.stderr_bytes
         ):
             return r[Sequence[Path]].ok(list(scope.rglob("*")))
         return r[Sequence[Path]].fail(
-            probe.stderr.decode(c.DEFAULT_ENCODING, errors="strict"),
+            probe.stderr_bytes.decode(c.DEFAULT_ENCODING, errors="strict"),
         )
 
     @staticmethod
@@ -283,11 +285,13 @@ class FlextCliUtilitiesFilesPart06:
         result = r[Sequence[Path]]
         if worktree_status.strip() != b"true":
             return result.fail(f"file selection root is not in a worktree: {scope}")
-        listed = FlextCliUtilitiesRuntime.run_bytes(
+        listed = FlextCliUtilitiesRuntime.run(
             ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
-            cwd=scope,
-            timeout=c.DEFAULT_TIMEOUT_SECONDS,
-            options=m.Cli.ProcessOptions(
+            m.Cli.RunRequest(
+                cwd=scope,
+                timeout=c.DEFAULT_TIMEOUT_SECONDS,
+                check=False,
+                output=c.Cli.ProcessOutputMode.BYTES,
                 remove_env_keys=c.Cli.GIT_REPOSITORY_ENV_KEYS,
             ),
         )
@@ -300,11 +304,11 @@ class FlextCliUtilitiesFilesPart06:
             or listing.outcome.forwarded_signal is not None
         ):
             return result.fail(
-                listing.stderr.decode(c.DEFAULT_ENCODING, errors="strict"),
+                listing.stderr_bytes.decode(c.DEFAULT_ENCODING, errors="strict"),
             )
         return result.ok([
             scope / relative.decode(c.DEFAULT_ENCODING, errors="strict")
-            for relative in listing.stdout.split(b"\0")
+            for relative in listing.stdout_bytes.split(b"\0")
             if relative
         ])
 

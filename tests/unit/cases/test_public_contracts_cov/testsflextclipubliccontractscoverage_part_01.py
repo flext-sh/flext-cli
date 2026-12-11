@@ -6,9 +6,10 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from pydantic_settings import BaseSettings
 from typing_extensions import TypeForm
 
-from flext_cli import FlextCliModels, FlextCliSettings, cli, settings
+from flext_cli import FlextCliSettings, cli, settings
 from tests import c, m, p, t, tm, u
 
 
@@ -18,12 +19,10 @@ class TestsFlextCliPublicContractsCoveragePart01:
     @staticmethod
     def test_inherited_settings_preset_validates_and_round_trips() -> None:
         """The CLI model facade inherits a functioning settings preset."""
-        instance = FlextCliModels.BaseSettings()
+        instance = BaseSettings()
         adapter = u.type_adapter(TypeForm(t.PydanticBaseSettings))
         tm.ok(adapter.validate_python(instance) is instance)
-        restored = FlextCliModels.BaseSettings.model_validate_json(
-            instance.model_dump_json()
-        )
+        restored = BaseSettings.model_validate_json(instance.model_dump_json())
         tm.that(restored.model_dump(), eq=instance.model_dump())
 
     @staticmethod

@@ -139,6 +139,34 @@ class TestsFlextCliFilesCov:
         tm.ok(u.Cli.files_delete(tmp_path / "missing.txt"))
 
     @staticmethod
+    def test_file_assertions_check_the_file_predicate_first(tmp_path: Path) -> None:
+        """Preserve the first failure when both requested properties disagree."""
+        path = tmp_path / "record.txt"
+        path.touch()
+        regular = m.Cli.FileAssertionOptions(is_file=True, is_dir=False)
+        directory = m.Cli.FileAssertionOptions(is_file=False, is_dir=True)
+
+        tm.that(u.Cli.files_assert_exists(path, options=regular), eq=path)
+        tm.that(u.Cli.files_assert_exists(tmp_path, options=directory), eq=tmp_path)
+        with u.Tests.raises(AssertionError, match="^Expected non-file: "):
+            u.Cli.files_assert_exists(path, options=directory)
+        with u.Tests.raises(AssertionError, match="^Expected file: "):
+            u.Cli.files_assert_exists(tmp_path, options=regular)
+
+    @staticmethod
+    def test_directory_assertions_work_without_a_file_predicate(tmp_path: Path) -> None:
+        """Leave the file check unselected for both directory expectations."""
+        path = tmp_path / "record.txt"
+        path.touch()
+        required = m.Cli.FileAssertionOptions(is_dir=True)
+        forbidden = m.Cli.FileAssertionOptions(is_dir=False)
+
+        with u.Tests.raises(AssertionError, match="^Expected directory: "):
+            u.Cli.files_assert_exists(path, options=required)
+        with u.Tests.raises(AssertionError, match="^Expected non-directory: "):
+            u.Cli.files_assert_exists(tmp_path, options=forbidden)
+
+    @staticmethod
     def test_ensure_dir_creates_nested_directories(tmp_path: Path) -> None:
         """Verify that ensure dir creates nested directories."""
         target = tmp_path / "new" / "subdir"
@@ -161,7 +189,14 @@ class TestsFlextCliFilesCov:
         for name in c.Cli.GIT_REPOSITORY_ENV_KEYS:
             monkeypatch.delenv(name, raising=False)
         if inside_git:
-            tm.ok(u.Cli.run_bytes(["git", "init", "--quiet"], cwd=tmp_path))
+            tm.ok(
+                u.Cli.run(
+                    ["git", "init", "--quiet"],
+                    m.Cli.RunRequest(
+                        cwd=tmp_path, check=False, output=c.Cli.ProcessOutputMode.BYTES
+                    ),
+                )
+            )
         for relative in ("pkg/mod.py", "pkg/notes.txt", "build/gen.py", "tests/t.py"):
             tm.ok(u.Cli.ensure_dir((tmp_path / relative).parent))
             tm.ok(u.Cli.files_write_text(tmp_path / relative, ""))
@@ -184,7 +219,14 @@ class TestsFlextCliFilesCov:
         """A foreign GIT_DIR cannot redirect a root-scoped selection."""
         foreign = tmp_path / "foreign"
         tm.ok(u.Cli.ensure_dir(foreign))
-        tm.ok(u.Cli.run_bytes(["git", "init", "--quiet"], cwd=foreign))
+        tm.ok(
+            u.Cli.run(
+                ["git", "init", "--quiet"],
+                m.Cli.RunRequest(
+                    cwd=foreign, check=False, output=c.Cli.ProcessOutputMode.BYTES
+                ),
+            )
+        )
         tm.ok(u.Cli.files_write_text(foreign / "only.py", ""))
         root = tmp_path / "root"
         tm.ok(u.Cli.ensure_dir(root / "pkg"))

@@ -89,6 +89,39 @@ class FlextCliUtilitiesRuntimeProcessGroup(
                 )
         return ", ".join(members)
 
+    @staticmethod
+    def _pipe_holder_pids(process: p.Cli.ProcessHandle) -> tuple[int, ...]:
+        """Name every other process that still holds the child's output pipes.
+
+        Matches ``/proc/<pid>/fd`` links against the pipe identity of the
+        child's stdout and stderr. Platforms without that process table, or a
+        holder that exits during the scan, name no holder.
+
+        Returns:
+            The sorted holder process ids, excluding this process and the root.
+
+        """
+        links: set[str] = set()
+        for stream in (process.stdout, process.stderr):
+            try:
+                if stream is not None:
+                    links.add(f"pipe:[{os.fstat(stream.fileno()).st_ino}]")
+            except (OSError, ValueError):
+                continue
+        holders: set[int] = set()
+        for descriptor in Path("/proc").glob("[0-9]*/fd/*"):
+            try:
+                holder = int(descriptor.parent.parent.name)
+                if holder not in {os.getpid(), process.pid} and (
+                    str(descriptor.readlink()) in links
+                ):
+                    holders.add(holder)
+            except OSError:
+                # Why: a process or descriptor that disappears during the scan
+                # is no longer a holder.
+                continue
+        return tuple(sorted(holders))
+
     @classmethod
     def _signal_process_tree_windows(
         cls,

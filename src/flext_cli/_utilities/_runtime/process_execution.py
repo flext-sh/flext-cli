@@ -6,10 +6,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import os
+import shutil
 import signal
 import threading
 import time
-from typing import BinaryIO, override
+from pathlib import Path
+from typing import BinaryIO, ClassVar, override
 
 from flext_cli import c, m, p, r
 from flext_cli._utilities._runtime import (
@@ -32,6 +35,66 @@ class FlextCliUtilitiesRuntimeProcessExecution(
 ):
     """Own one child process and its streaming resources."""
 
+    _resolved_executables: ClassVar[dict[tuple[str, str], str]] = {}
+    _resolved_executables_lock: ClassVar[threading.Lock] = threading.Lock()
+
+    @classmethod
+    def _resolve_executable(
+        cls,
+        request: p.Cli.RuntimeProcessRequest,
+    ) -> p.Result[p.Cli.RuntimeProcessRequest]:
+        """Resolve a bare program name once per effective child ``PATH``.
+
+        A name holding a path separator is the caller's explicit path and is
+        launched verbatim. An isolated request keeps its own absolute-target
+        check, and a ``PATH`` with an empty or relative entry depends on the
+        child's working directory, so both are launched verbatim. Otherwise a
+        bare name resolves through ``shutil.which`` and is cached per
+        ``(name, PATH)``, so the child exec never walks ``PATH``; a different
+        ``PATH`` resolves again and a cached path that is no longer
+        executable is evicted and resolved again.
+
+        Returns:
+            The request carrying the absolute executable, or a failure naming
+            the program absent from the effective ``PATH``.
+
+        """
+        program = request.cmd[0] if request.cmd else ""
+        environment = request.env if request.env is not None else os.environ
+        search_path = environment.get("PATH", os.defpath)
+        if (
+            request.isolation is not None
+            or not program
+            or Path(program).name != program
+            or not all(
+                Path(entry).is_absolute() for entry in search_path.split(os.pathsep)
+            )
+        ):
+            return r[p.Cli.RuntimeProcessRequest].ok(request)
+        key = (program, search_path)
+        with cls._resolved_executables_lock:
+            cached = cls._resolved_executables.pop(key, None)
+        resolved = (
+            cached
+            if cached is not None
+            and Path(cached).is_file()
+            and os.access(cached, os.X_OK)
+            else shutil.which(program, path=search_path)
+        )
+        if resolved is None:
+            return r[p.Cli.RuntimeProcessRequest].fail(
+                f"executable not found on PATH: {program}",
+                error_code=c.Cli.ERROR_CODE_EXECUTABLE_NOT_FOUND,
+            )
+        resolved = str(Path(resolved).absolute())
+        with cls._resolved_executables_lock:
+            while len(cls._resolved_executables) >= c.Cli.EXECUTABLE_CACHE_MAX_ENTRIES:
+                cls._resolved_executables.pop(next(iter(cls._resolved_executables)))
+            cls._resolved_executables[key] = resolved
+        return r[p.Cli.RuntimeProcessRequest].ok(
+            request.model_copy(update={"cmd": (resolved, *request.cmd[1:])}),
+        )
+
     @classmethod
     @override
     def _execute_streamed_process(
@@ -39,6 +102,22 @@ class FlextCliUtilitiesRuntimeProcessExecution(
         request: p.Cli.RuntimeProcessRequest,
     ) -> p.Result[p.Cli.CommandBytesOutput]:
         """Own resources and complete one streamed child lifecycle.
+
+        Returns:
+            Captured bytes and the exact causal process outcome.
+
+        """
+        resolved = cls._resolve_executable(request)
+        if resolved.failure:
+            return r[p.Cli.CommandBytesOutput].from_failure(resolved)
+        return cls._execute_resolved_process(resolved.value)
+
+    @classmethod
+    def _execute_resolved_process(
+        cls,
+        request: p.Cli.RuntimeProcessRequest,
+    ) -> p.Result[p.Cli.CommandBytesOutput]:
+        """Run one request whose executable is already resolved.
 
         Returns:
             Captured bytes and the exact causal process outcome.

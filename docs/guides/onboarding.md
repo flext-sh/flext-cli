@@ -5,6 +5,8 @@
 
 > Project profile: `flext-cli`
 
+<!-- Revision 2026-12-07.1; Marlon Costa <marlon.costa@datacosmos.com.br>; Datacosmos. -->
+
 <!-- TOC START -->
 
 - [Resolve authority](#resolve-authority)
@@ -51,10 +53,8 @@ Never enter a member directory to run a parallel tool command.
 
 ## Establish the baseline
 
-```bash
-make check
-make tests
-```
+Follow the [workspace validation cycle](https://github.com/flext-sh/flext/blob/0.12.0-dev/AGENTS.md#build--test)
+for setup, unchanged-input convergence, public runtime, tests and integration.
 
 Tests run only through the retained Testmon cache. Apply the root
 connectivity prerequisite contract (`AGENTS.md`):
@@ -75,20 +75,20 @@ Warnings, empty collection, missing tools, and suppressed failures remain explic
 
 ## Generated surfaces
 
-Change the source owner, then regenerate and prove the fixed point:
-
-```bash
-make check
-```
+Change the source owner, then run `make check` once through the validation cycle
+above; its internal convergence establishes the fixed point. After a failure,
+correct the cause and run it again. Run `make setup` first when the change affects
+setup inputs, such as locks, dependencies or toolchain. Use `make mod` only when
+the admitted change requires semantic refactoring.
 
 Generated member guides identify their root source and exact regeneration rule. Never
 edit those projections by hand.
 
 ## Command grammar
 
-Do not add project, file, pattern, phase, fix, or changed-only selectors to the standard
-verbs. If `make help` does not expose a required workflow, repair its canonical Make
-owner before continuing.
+Do not add undeclared project, file, pattern, phase, fix, or changed-only selectors
+to the standard verbs. If `make help` does not expose a required workflow, repair
+its canonical Make owner before continuing.
 
 ## Related guides
 
