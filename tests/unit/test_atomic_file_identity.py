@@ -296,7 +296,9 @@ class TestsFlextCliAtomicFileIdentity:
             "not destination.parent.exists() else 1)\n"
         )
 
-        result = u.Cli.run_raw((sys.executable, "-c", script), cwd=tmp_path)
+        result = u.Cli.run(
+            (sys.executable, "-c", script), m.Cli.RunRequest(cwd=tmp_path, check=False)
+        )
 
         tm.ok(result)
         tm.ok(u.Cli.process_succeeded(result.value.outcome))

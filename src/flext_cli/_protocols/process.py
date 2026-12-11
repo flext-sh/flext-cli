@@ -13,9 +13,9 @@ from pathlib import Path
 from types import FrameType
 from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
-from flext_core import FlextProtocols, c
+from flext_core import FlextProtocols
 
-from flext_cli import t
+from flext_cli import c, t
 from flext_cli._protocols._base import (
     FlextCliProtocolsBaseFlextclimodelsbasePart01,
     FlextCliProtocolsBasePart02,
@@ -638,6 +638,16 @@ class FlextCliProtocolsProcess:
         def persistent_directory_suffix(self) -> str | None:
             """Allowed filename suffix in the durable child directory."""
             ...
+
+    @runtime_checkable
+    class RunRequest(ProcessOptions, Protocol):
+        """Structural data contract projected from the owning model."""
+
+        cwd: t.Cli.TextPath | None
+        timeout: int | None
+        check: bool
+        output: c.Cli.ProcessOutputMode
+        output_file: t.Cli.TextPath | None
 
 
 __all__: list[str] = ["FlextCliProtocolsProcess"]

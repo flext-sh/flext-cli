@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import sys
 
-from tests import tm, u
+from tests import m, tm, u
 
 _ECHO_ARGV = "import sys; sys.stdout.write(repr(sys.argv[1:]))"
 
@@ -25,7 +25,10 @@ class TestsFlextCliRuntimeArgvVerbatim:
         """Surrounding and embedded whitespace survive the launch."""
         arguments = (" padded ", "\ttabbed\n", "inner  gap", "")
         output = tm.ok(
-            u.Cli.run_raw([sys.executable, "-c", _ECHO_ARGV, *arguments]),
+            u.Cli.run(
+                [sys.executable, "-c", _ECHO_ARGV, *arguments],
+                m.Cli.RunRequest(check=False),
+            ),
         )
         tm.ok(u.Cli.process_succeeded(output.outcome))
         tm.that(output.stdout, eq=repr(list(arguments)))

@@ -13,7 +13,7 @@ from flext_core import u
 from tomlkit.exceptions import KeyAlreadyPresent, ParseError
 from tomlkit.toml_document import TOMLDocument
 
-from flext_cli import c, e, p, r, t
+from flext_cli import c, e, m, p, r, t
 from flext_cli._utilities import FlextCliUtilitiesRuntime
 from flext_cli._utilities._toml import FlextCliUtilitiesTomlPart01
 
@@ -132,7 +132,7 @@ class FlextCliUtilitiesTomlPart06:
         command.append(str(path))
         return (
             FlextCliUtilitiesRuntime
-            .run_raw(command, cwd=path.parent)
+            .run(command, m.Cli.RunRequest(cwd=path.parent, check=False))
             .map_error(lambda err: err or f"taplo format failed: {path}")
             .flat_map(
                 lambda output: (

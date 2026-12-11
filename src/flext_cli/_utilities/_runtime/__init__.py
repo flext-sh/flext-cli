@@ -61,9 +61,6 @@ if TYPE_CHECKING:
     from flext_cli._utilities._runtime.process_wait import (
         FlextCliUtilitiesRuntimeProcessWait,
     )
-    from flext_cli._utilities._runtime.run_to_file import (
-        FlextCliUtilitiesRuntimeRunToFile,
-    )
     from flext_cli._utilities._runtime.windows_job_start import (
         FlextCliUtilitiesRuntimeWindowsJobStart,
     )
@@ -90,7 +87,6 @@ __all__: tuple[str, ...] = (
     "FlextCliUtilitiesRuntimeProcessThreads",
     "FlextCliUtilitiesRuntimeProcessTiming",
     "FlextCliUtilitiesRuntimeProcessWait",
-    "FlextCliUtilitiesRuntimeRunToFile",
     "FlextCliUtilitiesRuntimeWindowsJobStart",
     "FlextCliUtilitiesRuntimeWindowsJobState",
 )
@@ -116,7 +112,6 @@ install_lazy_exports(
         "FlextCliUtilitiesRuntimeProcessThreads": ".process_threads",
         "FlextCliUtilitiesRuntimeProcessTiming": ".process_timing",
         "FlextCliUtilitiesRuntimeProcessWait": ".process_wait",
-        "FlextCliUtilitiesRuntimeRunToFile": ".run_to_file",
         "FlextCliUtilitiesRuntimeWindowsJobStart": ".windows_job_start",
         "FlextCliUtilitiesRuntimeWindowsJobState": ".windows_job_state",
     },
@@ -139,7 +134,6 @@ install_lazy_exports(
         "FlextCliUtilitiesRuntimeProcessThreads",
         "FlextCliUtilitiesRuntimeProcessTiming",
         "FlextCliUtilitiesRuntimeProcessWait",
-        "FlextCliUtilitiesRuntimeRunToFile",
         "FlextCliUtilitiesRuntimeWindowsJobStart",
         "FlextCliUtilitiesRuntimeWindowsJobState",
     ),

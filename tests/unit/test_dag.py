@@ -117,11 +117,14 @@ class TestsFlextCliDag:
         project = Path(__file__).resolve().parents[2]
         outputs = tuple(
             tm.ok(
-                u.Cli.run_raw(
+                u.Cli.run(
                     [sys.executable, "-m", "tests.fixtures.dag_report"],
-                    cwd=project,
-                    timeout=int(settings.cli_process_heartbeat_seconds),
-                    options=m.Cli.ProcessOptions(env={"PYTHONHASHSEED": seed}),
+                    m.Cli.RunRequest(
+                        env={"PYTHONHASHSEED": seed},
+                        cwd=project,
+                        timeout=int(settings.cli_process_heartbeat_seconds),
+                        check=False,
+                    ),
                 ),
             )
             for seed in ("0", "1")
