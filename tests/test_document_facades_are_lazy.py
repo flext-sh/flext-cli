@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import sys
 
+import pytest
+
 from flext_cli import settings
 from tests import c, tm, u
 
@@ -55,6 +57,7 @@ class TestsFlextCliDocumentFacadesAreLazy:
         )
         tm.that(loaded, eq=frozenset[str]())
 
+    @pytest.mark.slow
     @staticmethod
     def test_cli_entry_import_loads_no_heavy_engine() -> None:
         loaded = _loaded_heavy_modules("from flext_cli import cli\n_ = cli")
