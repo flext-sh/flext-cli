@@ -35,6 +35,9 @@ class FlextCliConstantsSettings:
     CLI_PROCESS_HEARTBEAT_MAX_SECONDS: ClassVar[float] = 60.0
     # Smallest positive one-shot interval: setitimer treats zero as disarm.
     PROCESS_DEADLINE_EXPIRE_NOW_SECONDS: ClassVar[float] = 1e-6
+    # A signal handler only records its signal; waiters and the deferred
+    # dispatcher observe it within this bound, so no handler ever takes a lock.
+    PROCESS_WAKE_POLL_SECONDS: ClassVar[float] = 0.1
     # Bound on draining a reaped child's output pipes: bytes readable within it
     # are kept; a pipe still held open by an escaped descendant is released.
     PROCESS_DRAIN_GRACE_SECONDS: ClassVar[float] = 1.0

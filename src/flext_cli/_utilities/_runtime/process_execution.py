@@ -190,7 +190,7 @@ class FlextCliUtilitiesRuntimeProcessExecution(
     ) -> None:
         if threading.current_thread() is threading.main_thread():
             state.restore_handlers.extend(
-                cls._install_forwarding_handlers(state.received_signals, state.wake),
+                cls._install_forwarding_handlers(state.received_signals),
             )
             state.forwarded_signals.extend(
                 int(signal_number) for signal_number in cls.process_forwarded_signals()
@@ -323,6 +323,21 @@ class FlextCliUtilitiesRuntimeProcessExecution(
             state.input_pump = (input_thread, stdin_writer)
         return waiter
 
+    @staticmethod
+    def _mark_timeout_interruption(
+        state: m.Cli.RuntimeProcessState,
+        interrupted: BaseException | None,
+    ) -> None:
+        """Record the deadline expiry the handler caused before cleanup."""
+        if (
+            isinstance(interrupted, SystemExit)
+            and interrupted.code == c.Cli.PROCESS_TIMEOUT_EXIT_CODE
+        ):
+            # The deadline handler ends the scope before the monitor returns;
+            # the outcome still reports the timeout it caused, and cleanup
+            # below arms its own grace instead of the expired deadline.
+            state.timed_out = True
+
     @classmethod
     def _finalize_lifecycle(
         cls,
@@ -330,6 +345,7 @@ class FlextCliUtilitiesRuntimeProcessExecution(
         *,
         interrupted: BaseException | None = None,
     ) -> None:
+        cls._mark_timeout_interruption(state, interrupted)
         try:
             if state.process is not None and not state.cleanup_complete:
                 if state.waiter is None:
