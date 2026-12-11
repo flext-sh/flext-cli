@@ -43,14 +43,14 @@ class FlextCliUtilitiesMarkdownParsing:
 
         """
         start = state.pos
-        previous = len(state.tokens)
         matched = backtick(state, silent=silent)
-        if matched and not silent and len(state.tokens) > previous:
+        if matched and not silent and "\n" in state.src[start : state.pos]:
             token = state.tokens[-1]
             width = len(token.markup)
             source = state.src[start + width : state.pos - width]
-            if "\n" in source:
-                token.meta[c.Cli.MARKDOWN_MULTILINE_CODE_SOURCE] = source
+            if len(token.content) < len(source):
+                source = source.removesuffix(" ")
+            token.meta[c.Cli.MARKDOWN_MULTILINE_CODE_SOURCE] = source
         return matched
 
     @staticmethod
@@ -127,8 +127,6 @@ class FlextCliUtilitiesMarkdownParsing:
                 if isinstance(source, str):
                     line += source.count("\n")
                     prefix = source.rpartition("\n")[2]
-                    if len(child.content) < len(source):
-                        prefix = prefix.removesuffix(" ")
                 else:
                     prefix += child.content
 
