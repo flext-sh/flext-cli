@@ -31,6 +31,17 @@ class TestsFlextCliUtilitiesEnvExpandStrict:
         tm.that(tm.ok(result), eq=f"{home}/.local/state/logs")
 
     @staticmethod
+    def test_unicode_respects_each_expansion_grammar() -> None:
+        """Bare and strict names stay ASCII while braced keys and defaults may vary."""
+        environment = {"CAF": "prefix", "CAFÉ": "value"}
+
+        expanded = u.Cli.env_expand("$CAFÉ ${CAFÉ}", environment)
+        tm.that(tm.ok(expanded), eq="prefixÉ value")
+        tm.fail(u.Cli.env_expand("${CAFÉ}", environment, strict=True))
+        default = u.Cli.env_expand("${CAFE_1:-café}", environment, strict=True)
+        tm.that(tm.ok(default), eq="café")
+
+    @staticmethod
     def test_strict_fails_on_undeclared_name_without_default() -> None:
         """An unset name with no default is a failure, never an empty segment."""
         tm.fail(u.Cli.env_expand("a-${FLEXT_CLI_UNSET}-b", {}, strict=True))
