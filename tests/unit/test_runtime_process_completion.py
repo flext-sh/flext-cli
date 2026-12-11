@@ -17,7 +17,7 @@ from types import FrameType
 
 import pytest
 
-from tests import c, tm, u
+from tests import c, m, tm, u
 
 pytestmark = [c.Tests.MARK.slow]
 
@@ -33,10 +33,19 @@ class TestsFlextCliRuntimeProcessCompletion:
         deadline and report ``timed_out``; the public outcome, not the host
         clock or private scheduling state, proves that it did not.
         """
-        result = u.Cli().run_to_file(
-            [sys.executable, "-I", "-S", "-c", "print('complete')"],
-            tmp_path / "completion.log",
-            timeout=4,
+        result = (
+            u
+            .Cli()
+            .run(
+                [sys.executable, "-I", "-S", "-c", "print('complete')"],
+                m.Cli.RunRequest(
+                    timeout=4,
+                    check=False,
+                    output=c.Cli.ProcessOutputMode.FILE,
+                    output_file=tmp_path / "completion.log",
+                ),
+            )
+            .map(lambda output: output.outcome)
         )
 
         outcome = tm.ok(result)
@@ -131,8 +140,16 @@ class TestsFlextCliRuntimeProcessCompletion:
             with u.Tests.raises(
                 pytest.fail.Exception, match="original process"
             ) as raised:
-                u.Cli.run_to_file(command, os.devnull) if durable else u.Cli.run_bytes(
-                    command
+                u.Cli.run(
+                    command,
+                    m.Cli.RunRequest(
+                        check=False,
+                        output=c.Cli.ProcessOutputMode.FILE,
+                        output_file=os.devnull,
+                    ),
+                ).map(lambda output: output.outcome) if durable else u.Cli.run(
+                    command,
+                    m.Cli.RunRequest(check=False, output=c.Cli.ProcessOutputMode.BYTES),
                 )
         finally:
             sys.setprofile(previous_profile)
@@ -201,10 +218,14 @@ class TestsFlextCliRuntimeProcessCompletion:
         try:
             sys.setprofile(interrupt_cleanup)
             with u.Tests.raises(type(interrupted)) as raised:
-                u.Cli.run_to_file(
+                u.Cli.run(
                     [sys.executable, "-I", "-S", "-c", "pass"],
-                    tmp_path,
-                )
+                    m.Cli.RunRequest(
+                        check=False,
+                        output=c.Cli.ProcessOutputMode.FILE,
+                        output_file=tmp_path,
+                    ),
+                ).map(lambda output: output.outcome)
         finally:
             sys.setprofile(previous_profile)
 

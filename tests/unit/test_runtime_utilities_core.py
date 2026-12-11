@@ -93,15 +93,16 @@ class TestsFlextCliUtilitiesRuntimeCore:
     """Synchronous run and capture behavior through the public process facade."""
 
     @staticmethod
-    def test_run_raw_remove_env_keys_strips_inherited_values(
+    def test_unchecked_remove_env_keys_strips_inherited_values(
         runner: FlextCliUtilitiesCli,
     ) -> None:
-        """Verify that run raw remove env keys strips inherited values."""
-        result = runner.run_raw(
+        """Verify that unchecked u.Cli.run remove env keys strips inherited values."""
+        result = runner.run(
             ["sh", "-c", 'printf %s "${TEST_RUNTIME_INHERITED:-missing}"'],
-            options=m.Cli.ProcessOptions(
+            m.Cli.RunRequest(
                 env={"TEST_RUNTIME_INHERITED": "should-not-leak"},
                 remove_env_keys=("TEST_RUNTIME_INHERITED",),
+                check=False,
             ),
         )
 
@@ -127,21 +128,25 @@ class TestsFlextCliUtilitiesRuntimeCore:
     @staticmethod
     @pytest.mark.parametrize(
         "case",
-        m.Tests.RuntimeCommandCase.run_raw_cases(),
+        m.Tests.RuntimeCommandCase.unchecked_cases(),
         ids=m.Tests.RuntimeCommandCase.id_for,
     )
-    def test_run_raw_cases(
+    def test_unchecked_cases(
         runner: FlextCliUtilitiesCli,
         tmp_path: Path,
         case: p.Tests.RuntimeCommandCase,
     ) -> None:
-        """Verify that run raw cases."""
+        """Verify that unchecked u.Cli.run cases."""
         cwd = tmp_path if case.use_tmp_path else None
-        result = runner.run_raw(
+        result = runner.run(
             case.command,
-            cwd=cwd,
-            timeout=case.timeout,
-            options=m.Cli.ProcessOptions(env=case.env, input_data=case.input_data),
+            m.Cli.RunRequest(
+                env=case.env,
+                input_data=case.input_data,
+                cwd=cwd,
+                timeout=case.timeout,
+                check=False,
+            ),
         )
         if case.expect_success:
             output = TestsFlextCliUtilitiesRuntimeCore._case_output(result, case)
@@ -173,9 +178,9 @@ class TestsFlextCliUtilitiesRuntimeCore:
         cwd = tmp_path if case.use_tmp_path else None
         result = runner.run(
             case.command,
-            cwd=cwd,
-            timeout=case.timeout,
-            options=m.Cli.ProcessOptions(env=case.env, input_data=case.input_data),
+            m.Cli.RunRequest(
+                env=case.env, input_data=case.input_data, cwd=cwd, timeout=case.timeout
+            ),
         )
         if case.expect_success:
             output = TestsFlextCliUtilitiesRuntimeCore._case_output(result, case)
@@ -194,12 +199,12 @@ class TestsFlextCliUtilitiesRuntimeCore:
     ) -> None:
         """Verify that capture cases."""
         cwd = tmp_path if case.use_tmp_path else None
-        result = runner.capture(
+        result = runner.run(
             case.command,
-            cwd=cwd,
-            timeout=case.timeout,
-            options=m.Cli.ProcessOptions(env=case.env, input_data=case.input_data),
-        )
+            m.Cli.RunRequest(
+                env=case.env, input_data=case.input_data, cwd=cwd, timeout=case.timeout
+            ),
+        ).map(lambda output: output.stdout.strip())
         if case.expect_success:
             output = u.type_adapter(str).validate_python(tm.ok(result))
             if case.use_tmp_path:
@@ -210,28 +215,24 @@ class TestsFlextCliUtilitiesRuntimeCore:
         tm.fail(result, has=case.error_has)
 
     @staticmethod
-    def test_run_bytes_accepts_text_and_binary_stdin(
+    def test_bytes_output_accepts_text_and_binary_stdin(
         runner: FlextCliUtilitiesCli,
     ) -> None:
-        """Verify run_bytes accepts str or bytes stdin and echoes byte-exact."""
-        text_out = m.Cli.CommandBytesOutput.model_validate(
-            tm.ok(
-                runner.run_bytes(
+        """Verify BYTES output accepts str or bytes stdin and echoes byte-exact."""
+        for payload, expected in (
+            ("text-payload", b"text-payload"),
+            (b"\x00\xff\x01", b"\x00\xff\x01"),
+        ):
+            output = tm.ok(
+                runner.run(
                     ("cat",),
-                    options=m.Cli.ProcessOptions(input_data="text-payload"),
+                    m.Cli.RunRequest(
+                        input_data=payload,
+                        output=c.Cli.ProcessOutputMode.BYTES,
+                    ),
                 ),
-            ),
-        )
-        tm.that(text_out.stdout, eq=b"text-payload")
-        binary_out = m.Cli.CommandBytesOutput.model_validate(
-            tm.ok(
-                runner.run_bytes(
-                    ("cat",),
-                    options=m.Cli.ProcessOptions(input_data=b"\x00\xff\x01"),
-                ),
-            ),
-        )
-        tm.that(binary_out.stdout, eq=b"\x00\xff\x01")
+            )
+            tm.that(output.stdout_bytes, eq=expected)
 
     @staticmethod
     def test_default_options_match_omitted_options(
@@ -248,24 +249,31 @@ class TestsFlextCliUtilitiesRuntimeCore:
                 "print('default-error', file=sys.stderr)"
             ),
         )
-        implicit_text = tm.ok(runner.run_raw(command))
-        explicit_text = tm.ok(runner.run_raw(command, options=defaults))
+        explicit = m.Cli.RunRequest.model_validate(dict(defaults))
+        implicit_text = tm.ok(runner.run(command))
+        explicit_text = tm.ok(runner.run(command, explicit))
         tm.that(explicit_text.stdout, eq=implicit_text.stdout)
         tm.that(explicit_text.stderr, eq=implicit_text.stderr)
         tm.that(explicit_text.outcome, eq=implicit_text.outcome)
-        implicit_bytes = tm.ok(runner.run_bytes(command))
-        explicit_bytes = tm.ok(runner.run_bytes(command, options=defaults))
-        tm.that(explicit_bytes.stdout, eq=implicit_bytes.stdout)
-        tm.that(explicit_bytes.stderr, eq=implicit_bytes.stderr)
+        as_bytes = {"output": c.Cli.ProcessOutputMode.BYTES}
+        implicit_bytes = tm.ok(runner.run(command, m.Cli.RunRequest(**as_bytes)))
+        explicit_bytes = tm.ok(
+            runner.run(
+                command,
+                m.Cli.RunRequest.model_validate({**dict(defaults), **as_bytes}),
+            ),
+        )
+        tm.that(explicit_bytes.stdout_bytes, eq=implicit_bytes.stdout_bytes)
+        tm.that(explicit_bytes.stderr_bytes, eq=implicit_bytes.stderr_bytes)
         tm.that(explicit_bytes.outcome, eq=implicit_bytes.outcome)
 
     @staticmethod
-    def test_run_checked_rejects_a_real_timeout(runner: FlextCliUtilitiesCli) -> None:
+    def test_checked_rejects_a_real_timeout(runner: FlextCliUtilitiesCli) -> None:
         """A terminated child cannot become a successful boolean receipt."""
-        result = runner.run_checked(
+        result = runner.run(
             [sys.executable, "-c", "import time; time.sleep(10)"],
-            timeout=1,
-        )
+            m.Cli.RunRequest(timeout=1),
+        ).map(lambda _: True)
         tm.fail(result, has="timed_out=True")
         tm.that(result.error_code, none=True)
         tm.that(
@@ -278,7 +286,10 @@ class TestsFlextCliUtilitiesRuntimeCore:
         runner: FlextCliUtilitiesCli,
     ) -> None:
         """Verify run(capture=False) streams live: captured stdout is empty, exit ok."""
-        result = runner.run(("sh", "-c", "echo streamed-line"), capture=False)
+        result = runner.run(
+            ("sh", "-c", "echo streamed-line"),
+            m.Cli.RunRequest(output=c.Cli.ProcessOutputMode.INHERIT),
+        )
         output = m.Cli.CommandOutput.model_validate(tm.ok(result))
         tm.ok(FlextCliUtilitiesCli.process_succeeded(output.outcome))
         tm.that(output.stdout, eq="")
@@ -294,15 +305,24 @@ class TestsFlextCliUtilitiesRuntimeCore:
         tm.that(output.stdout, has="captured-line")
 
     @staticmethod
-    def test_run_live_alias_streams_and_exit_checks(
+    def test_inherit_output_streams_and_exit_checks(
         runner: FlextCliUtilitiesCli,
     ) -> None:
-        """Verify run_live streams output and fails closed on failure."""
-        ok_result = runner.run_live(("sh", "-c", "echo live-ok"))
+        """Verify INHERIT output streams and fails closed on failure."""
+        ok_result = runner.run(
+            ("sh", "-c", "echo live-ok"),
+            m.Cli.RunRequest(output=c.Cli.ProcessOutputMode.INHERIT),
+        )
         ok_output = m.Cli.CommandOutput.model_validate(tm.ok(ok_result))
         tm.that(ok_output.stdout, eq="")
         tm.ok(FlextCliUtilitiesCli.process_succeeded(ok_output.outcome))
-        tm.fail(runner.run_live(("sh", "-c", "exit 7")), has="failed")
+        tm.fail(
+            runner.run(
+                ("sh", "-c", "exit 7"),
+                m.Cli.RunRequest(output=c.Cli.ProcessOutputMode.INHERIT),
+            ),
+            has="failed",
+        )
 
 
 class TestsFlextCliManagedProcesses:
@@ -393,9 +413,9 @@ class TestsFlextCliManagedProcesses:
             "print(child.stdout, end=''); sys.exit(status)"
         )
         output = tm.ok(
-            u.Cli.run_raw(
+            u.Cli.run(
                 [sys.executable, "-c", script, str(inherit_environment)],
-                options=m.Cli.ProcessOptions(env={"FLEXT_PARENT_ONLY": "parent"}),
+                m.Cli.RunRequest(env={"FLEXT_PARENT_ONLY": "parent"}, check=False),
             ),
         )
         tm.ok(FlextCliUtilitiesCli.process_succeeded(output.outcome))
