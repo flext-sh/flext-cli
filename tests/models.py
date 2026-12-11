@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Annotated
 
 from examples import ExamplesFlextCliModels, c
+from flext_core import FlextSettingsConfig
 from flext_tests import FlextTestsModels
 
 from flext_cli import FlextCliModels
@@ -27,10 +28,10 @@ class TestsFlextCliModels(
     class Tests(TestsFlextCliModelsPart01.Tests):
         """Consumer-owned records used to exercise typed YAML ingress."""
 
-        class InheritedSettings(FlextCliModels.BaseSettings):
+        class InheritedSettings(FlextSettingsConfig.BaseSettings):
             """Consumer-owned settings using the inherited native configuration."""
 
-            model_config = FlextCliModels.SettingsConfigDict(
+            model_config = FlextSettingsConfig.SettingsConfigDict(
                 env_prefix="FLEXT_SETTINGS_REGRESSION_",
                 case_sensitive=True,
             )
