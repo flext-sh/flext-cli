@@ -791,3 +791,62 @@ class TestsFlextCliAtomicDirectoryPublicationQueries:
             ValueError, match="source directory physical identity changed"
         ):
             u.Cli.atomic_verify_directory_queries((inventory,), ())
+
+
+class TestsFlextCliAtomicDirectoryListedElections:
+    """A listed child is elected by identity, never by its own volatile contents."""
+
+    @staticmethod
+    def _entry(root: Path, name: str) -> p.Cli.AtomicDirectoryName:
+        inventory = tm.ok(u.Cli.atomic_inventory_physical_directory(root))
+        return next(entry for entry in inventory.entries if entry.name == name)
+
+    @classmethod
+    def test_child_content_change_keeps_its_election(cls, tmp_path: Path) -> None:
+        """Adding a file inside a listed directory leaves its entry unchanged."""
+        (tmp_path / "child").mkdir()
+        before = cls._entry(tmp_path, "child")
+        (tmp_path / "child" / "x").write_text("x", encoding=c.DEFAULT_ENCODING)
+        after = cls._entry(tmp_path, "child")
+        tm.that(after, eq=before)
+        tm.that(after.kind, eq="directory")
+
+    @classmethod
+    def test_replaced_child_changes_its_election(cls, tmp_path: Path) -> None:
+        """A new directory under the same name is a different inode."""
+        child = tmp_path / "child"
+        child.mkdir()
+        before = cls._entry(tmp_path, "child")
+        child.rename(tmp_path / "retired")
+        child.mkdir()
+        tm.that(cls._entry(tmp_path, "child").version_key != before.version_key)
+
+    @classmethod
+    def test_child_mode_change_changes_its_election(cls, tmp_path: Path) -> None:
+        """A permission change is observable through the election key."""
+        child = tmp_path / "child"
+        child.mkdir()
+        child.chmod(0o755)
+        before = cls._entry(tmp_path, "child")
+        child.chmod(0o700)
+        tm.that(cls._entry(tmp_path, "child").version_key != before.version_key)
+
+    @classmethod
+    def test_symlink_child_keeps_the_full_key(cls, tmp_path: Path) -> None:
+        """A symlink to a directory stays a symlink with the complete version key."""
+        (tmp_path / "target").mkdir()
+        (tmp_path / "link").symlink_to(tmp_path / "target", target_is_directory=True)
+        link = cls._entry(tmp_path, "link")
+        directory = cls._entry(tmp_path, "target")
+        tm.that(link.kind, eq="symlink")
+        tm.that(len(link.version_key), gt=len(directory.version_key))
+
+    @classmethod
+    def test_file_child_keeps_the_full_state_key(cls, tmp_path: Path) -> None:
+        """A regular file keeps exactly the version key the file owner records."""
+        path = tmp_path / "data.txt"
+        path.write_bytes(b"data")
+        receipt = tm.ok(u.Cli.atomic_read_binary_file_receipt(path, required=True))
+        entry = cls._entry(tmp_path, "data.txt")
+        tm.that(entry.kind, eq="file")
+        tm.that(entry.version_key, eq=receipt.version_key)
