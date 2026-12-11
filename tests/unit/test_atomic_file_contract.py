@@ -170,6 +170,7 @@ class TestsFlextCliAtomicFileContract:
         tm.that(target.read_bytes(), eq=b"original")
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_text_write_persists_content(tmp_path: Path) -> None:
         """Keep the unconditional text facade on the strict atomic owner."""
         path = tmp_path / "atomic.txt"
@@ -179,6 +180,7 @@ class TestsFlextCliAtomicFileContract:
         tm.that(path.read_text(encoding="utf-8"), eq="hello atomic")
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_new_file_matches_host_secure_temporary_mode(tmp_path: Path) -> None:
         """Use the host's canonical secure temporary-file permission mode."""
         descriptor, reference_name = tempfile.mkstemp(dir=tmp_path)
@@ -193,6 +195,7 @@ class TestsFlextCliAtomicFileContract:
         tm.that(stat.S_IMODE(path.stat().st_mode), eq=expected_mode)
 
     @staticmethod
+    @c.Tests.MARK.slow
     @pytest.mark.parametrize("requested_mode", [0o640, 0o750])
     def test_text_write_preserves_host_permission_mode(
         tmp_path: Path,
@@ -210,6 +213,7 @@ class TestsFlextCliAtomicFileContract:
         tm.that(stat.S_IMODE(path.stat().st_mode), eq=expected_mode)
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_binary_write_preserves_host_permission_mode(tmp_path: Path) -> None:
         """Apply the same permission-mode contract through the binary API."""
         path = tmp_path / "atomic.bin"
@@ -275,6 +279,7 @@ class TestsFlextCliAtomicFileContract:
         tm.that(result.value.link_count, eq=2)
         tm.that(owner.read_text(encoding="utf-8"), eq="owner")
 
+    @c.Tests.MARK.slow
     def test_unconditional_write_replaces_hardlinked_destination(
         self,
         tmp_path: Path,

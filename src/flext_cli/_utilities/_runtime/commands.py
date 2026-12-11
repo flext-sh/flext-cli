@@ -9,7 +9,7 @@ from __future__ import annotations
 import shlex
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, overload
 from warnings import deprecated
 
 from flext_cli import c, m, p, r, settings, t
@@ -170,13 +170,37 @@ class FlextCliUtilitiesRuntimeCommands(
         )
 
     @classmethod
+    @overload
     def run(
         cls,
         cmd: Sequence[str],
         request: p.Cli.RunRequest | None = None,
+    ) -> p.Result[p.Cli.CommandOutput]: ...
+
+    @classmethod
+    @overload
+    @deprecated(
+        "compat: u.Cli.run(cwd=, timeout=, capture=, options=) -> "
+        "u.Cli.run(cmd, request); "
+        "fix: u.Cli.run(cmd, m.Cli.RunRequest(cwd=..., timeout=...))",
+    )
+    def run(
+        cls,
+        cmd: Sequence[str],
+        request: None = None,
         *,
         cwd: t.Cli.TextPath | None = None,
+        timeout: int | None = None,
+        capture: bool = True,
         options: p.Cli.ProcessOptions | None = None,
+    ) -> p.Result[p.Cli.CommandOutput]: ...
+
+    @classmethod
+    def run(
+        cls,
+        cmd: Sequence[str],
+        request: p.Cli.RunRequest | None = None,
+        **legacy: t.Cli.CliValue | p.Cli.ProcessOptions | Path | None,
     ) -> p.Result[p.Cli.CommandOutput]:
         """Run one child process as ``request`` declares.
 
@@ -187,20 +211,69 @@ class FlextCliUtilitiesRuntimeCommands(
         child fails with its typed outcome in ``error_data``; without it the
         outcome is returned as success.
 
-        ``cwd`` and ``options`` are the deprecated legacy keywords kept for
-        the migration window; they fill the request only when ``request`` is
-        omitted. Build the ``m.Cli.RunRequest`` instead.
+        ``cwd``, ``timeout``, ``capture`` and ``options`` are the deprecated
+        legacy keywords of the previous ``run`` (ADR-028 Decision 7), validated
+        through ``m.Cli.RunLegacyKeywords``. They fill the request only when
+        ``request`` is omitted and keep the previous behavior: the exit is
+        checked and ``capture=False`` inherits the caller's streams. An unknown
+        keyword, or any legacy key next to ``request`` (even as ``None``),
+        fails with ``c.Cli.ERROR_CODE_RUN_LEGACY_KEYWORDS``. Build the
+        ``m.Cli.RunRequest`` instead.
 
         Returns:
             The command payload carrying the causal ``outcome`` and duration.
 
         """
-        effective = (
-            m.Cli.RunRequest.model_validate(request, from_attributes=True)
-            if request is not None
-            else cls._forwarded_request(options, m.Cli.RunRequest(cwd=cwd))
+
+        def refused(detail: str) -> p.Result[p.Cli.CommandOutput]:
+            return r[p.Cli.CommandOutput].fail(
+                f"u.Cli.run: {detail}",
+                error_code=c.Cli.ERROR_CODE_RUN_LEGACY_KEYWORDS,
+                error_data={c.Cli.RUN_LEGACY_KEYWORDS_KEY: ", ".join(sorted(legacy))},
+            )
+
+        if request is not None:
+            return (
+                refused("legacy keywords cannot be combined with a request")
+                if legacy
+                else cls._compose_run(
+                    cmd,
+                    m.Cli.RunRequest.model_validate(request, from_attributes=True),
+                )
+            )
+        return r.create_from_callable(
+            lambda: m.Cli.RunLegacyKeywords.model_validate(legacy),
+        ).fold(
+            refused,
+            lambda keywords: cls._compose_run(
+                cmd,
+                cls._legacy_request(keywords),
+            ),
         )
-        return cls._compose_run(cmd, effective)
+
+    @classmethod
+    def _legacy_request(cls, keywords: m.Cli.RunLegacyKeywords) -> m.Cli.RunRequest:
+        """Map the validated legacy keywords onto the request they stood for.
+
+        Returns:
+            The request equivalent to the previous ``run`` call.
+
+        """
+        launch = (
+            m.Cli.ProcessOptions.model_validate(keywords.options, from_attributes=True)
+            if keywords.options is not None
+            else m.Cli.ProcessOptions()
+        )
+        return m.Cli.RunRequest.model_validate({
+            **dict(launch),
+            "cwd": keywords.cwd,
+            "timeout": keywords.timeout,
+            "output": (
+                c.Cli.ProcessOutputMode.TEXT
+                if keywords.capture
+                else c.Cli.ProcessOutputMode.INHERIT
+            ),
+        })
 
     @classmethod
     def _forwarded_request(

@@ -77,6 +77,9 @@ class FlextCliConstantsBase:
     SIGNAL_EXIT_OFFSET: ClassVar[int] = 128
     ERROR_CODE_PROCESS_EXIT: ClassVar[str] = "E_PROCESS_EXIT"
     ERROR_CODE_EXECUTABLE_NOT_FOUND: ClassVar[str] = "E_EXECUTABLE_NOT_FOUND"
+    # compat: removed with the u.Cli.run legacy keywords (ADR-028 Decision 7).
+    ERROR_CODE_RUN_LEGACY_KEYWORDS: ClassVar[str] = "E_RUN_LEGACY_KEYWORDS"
+    RUN_LEGACY_KEYWORDS_KEY: ClassVar[str] = "legacy_keywords"
     # Bound of the per-process (program, PATH) -> absolute executable memo.
     EXECUTABLE_CACHE_MAX_ENTRIES: ClassVar[int] = 256
     # ``error_data`` keys of a failed ``u.Cli.run``: the typed process outcome

@@ -344,6 +344,29 @@ class FlextCliModelsProcess:
                 raise ValueError(msg)
             return self
 
+    class RunLegacyKeywords(m.FrozenModel):
+        """Keywords the pre-request ``u.Cli.run`` accepted, nothing else.
+
+        compat: removed with the u.Cli.run legacy keywords (ADR-028 Decision 7,
+        one-week window); fix: build an ``m.Cli.RunRequest``.
+        """
+
+        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(extra="forbid")
+
+        cwd: t.Cli.TextPath | None = m.Field(
+            default=None, description="Working directory for child execution."
+        )
+        timeout: int | None = m.Field(
+            default=None, description="Relative child execution timeout in seconds."
+        )
+        capture: bool = m.Field(
+            default=True,
+            description="Capture the streams; false inherits the caller's streams.",
+        )
+        options: t.Port[p.Cli.ProcessOptions] | None = m.Field(
+            default=None, description="Launch options filling the request."
+        )
+
     class RuntimeProcessRequest(m.ArbitraryTypesModel):
         """Resolved launch inputs shared by preparation and process creation."""
 
