@@ -295,6 +295,7 @@ class TestsFlextCliAtomicFileContract:
         tm.that(owner.lstat().st_ino, eq=owner_inode)
         tm.that(destination.lstat().st_ino != owner_inode)
 
+    @pytest.mark.slow
     @staticmethod
     @c.Tests.MARK.slow
     def test_write_failure_after_staging_leaves_no_partial_file(
