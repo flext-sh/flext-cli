@@ -31,7 +31,22 @@ if TYPE_CHECKING:
     from flext_cli._models._xlsx.xlsx_workbook import FlextCliModelsXlsxWorkbook
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliModelsXlsxArchive": ".xlsx_archive",
+    "FlextCliModelsXlsxCells": ".xlsx_cells",
+    "FlextCliModelsXlsxLayout": ".xlsx_layout",
+    "FlextCliModelsXlsxRecalc": ".xlsx_recalc",
+    "FlextCliModelsXlsxRules": ".xlsx_rules",
+    "FlextCliModelsXlsxSnapshot": ".xlsx_snapshot",
+    "FlextCliModelsXlsxStyleCatalog": ".xlsx_style_catalog",
+    "FlextCliModelsXlsxStyleFills": ".xlsx_style_fills",
+    "FlextCliModelsXlsxStylePrimitives": ".xlsx_style_primitives",
+    "FlextCliModelsXlsxStyles": ".xlsx_styles",
+    "FlextCliModelsXlsxTables": ".xlsx_tables",
+    "FlextCliModelsXlsxValidation": ".xlsx_validation",
+    "FlextCliModelsXlsxWorkbook": ".xlsx_workbook",
+}
+__all__ = (
     "FlextCliModelsXlsxArchive",
     "FlextCliModelsXlsxCells",
     "FlextCliModelsXlsxLayout",
@@ -47,38 +62,4 @@ __all__: tuple[str, ...] = (
     "FlextCliModelsXlsxWorkbook",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextCliModelsXlsxArchive": ".xlsx_archive",
-        "FlextCliModelsXlsxCells": ".xlsx_cells",
-        "FlextCliModelsXlsxLayout": ".xlsx_layout",
-        "FlextCliModelsXlsxRecalc": ".xlsx_recalc",
-        "FlextCliModelsXlsxRules": ".xlsx_rules",
-        "FlextCliModelsXlsxSnapshot": ".xlsx_snapshot",
-        "FlextCliModelsXlsxStyleCatalog": ".xlsx_style_catalog",
-        "FlextCliModelsXlsxStyleFills": ".xlsx_style_fills",
-        "FlextCliModelsXlsxStylePrimitives": ".xlsx_style_primitives",
-        "FlextCliModelsXlsxStyles": ".xlsx_styles",
-        "FlextCliModelsXlsxTables": ".xlsx_tables",
-        "FlextCliModelsXlsxValidation": ".xlsx_validation",
-        "FlextCliModelsXlsxWorkbook": ".xlsx_workbook",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextCliModelsXlsxArchive",
-        "FlextCliModelsXlsxCells",
-        "FlextCliModelsXlsxLayout",
-        "FlextCliModelsXlsxRecalc",
-        "FlextCliModelsXlsxRules",
-        "FlextCliModelsXlsxSnapshot",
-        "FlextCliModelsXlsxStyleCatalog",
-        "FlextCliModelsXlsxStyleFills",
-        "FlextCliModelsXlsxStylePrimitives",
-        "FlextCliModelsXlsxStyles",
-        "FlextCliModelsXlsxTables",
-        "FlextCliModelsXlsxValidation",
-        "FlextCliModelsXlsxWorkbook",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

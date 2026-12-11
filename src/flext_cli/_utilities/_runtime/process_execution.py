@@ -336,7 +336,8 @@ class FlextCliUtilitiesRuntimeProcessExecution(
             # The deadline handler ends the scope before the monitor returns;
             # the outcome still reports the timeout it caused, and cleanup
             # below arms its own grace instead of the expired deadline.
-            state.timed_out = True
+            recorded: m.Cli.RuntimeProcessState = state
+            recorded.timed_out = True
 
     @classmethod
     def _finalize_lifecycle(

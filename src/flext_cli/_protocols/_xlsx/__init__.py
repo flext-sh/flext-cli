@@ -39,7 +39,22 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliProtocolsXlsxXlsxArchive": ".xlsx_archive",
+    "FlextCliProtocolsXlsxXlsxCells": ".xlsx_cells",
+    "FlextCliProtocolsXlsxXlsxLayout": ".xlsx_layout",
+    "FlextCliProtocolsXlsxXlsxRecalc": ".xlsx_recalc",
+    "FlextCliProtocolsXlsxXlsxRules": ".xlsx_rules",
+    "FlextCliProtocolsXlsxXlsxSnapshot": ".xlsx_snapshot",
+    "FlextCliProtocolsXlsxXlsxStyleCatalog": ".xlsx_style_catalog",
+    "FlextCliProtocolsXlsxXlsxStyleFills": ".xlsx_style_fills",
+    "FlextCliProtocolsXlsxXlsxStylePrimitives": ".xlsx_style_primitives",
+    "FlextCliProtocolsXlsxXlsxStyles": ".xlsx_styles",
+    "FlextCliProtocolsXlsxXlsxTables": ".xlsx_tables",
+    "FlextCliProtocolsXlsxXlsxValidation": ".xlsx_validation",
+    "FlextCliProtocolsXlsxXlsxWorkbook": ".xlsx_workbook",
+}
+__all__ = (
     "FlextCliProtocolsXlsxXlsxArchive",
     "FlextCliProtocolsXlsxXlsxCells",
     "FlextCliProtocolsXlsxXlsxLayout",
@@ -55,38 +70,4 @@ __all__: tuple[str, ...] = (
     "FlextCliProtocolsXlsxXlsxWorkbook",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextCliProtocolsXlsxXlsxArchive": ".xlsx_archive",
-        "FlextCliProtocolsXlsxXlsxCells": ".xlsx_cells",
-        "FlextCliProtocolsXlsxXlsxLayout": ".xlsx_layout",
-        "FlextCliProtocolsXlsxXlsxRecalc": ".xlsx_recalc",
-        "FlextCliProtocolsXlsxXlsxRules": ".xlsx_rules",
-        "FlextCliProtocolsXlsxXlsxSnapshot": ".xlsx_snapshot",
-        "FlextCliProtocolsXlsxXlsxStyleCatalog": ".xlsx_style_catalog",
-        "FlextCliProtocolsXlsxXlsxStyleFills": ".xlsx_style_fills",
-        "FlextCliProtocolsXlsxXlsxStylePrimitives": ".xlsx_style_primitives",
-        "FlextCliProtocolsXlsxXlsxStyles": ".xlsx_styles",
-        "FlextCliProtocolsXlsxXlsxTables": ".xlsx_tables",
-        "FlextCliProtocolsXlsxXlsxValidation": ".xlsx_validation",
-        "FlextCliProtocolsXlsxXlsxWorkbook": ".xlsx_workbook",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextCliProtocolsXlsxXlsxArchive",
-        "FlextCliProtocolsXlsxXlsxCells",
-        "FlextCliProtocolsXlsxXlsxLayout",
-        "FlextCliProtocolsXlsxXlsxRecalc",
-        "FlextCliProtocolsXlsxXlsxRules",
-        "FlextCliProtocolsXlsxXlsxSnapshot",
-        "FlextCliProtocolsXlsxXlsxStyleCatalog",
-        "FlextCliProtocolsXlsxXlsxStyleFills",
-        "FlextCliProtocolsXlsxXlsxStylePrimitives",
-        "FlextCliProtocolsXlsxXlsxStyles",
-        "FlextCliProtocolsXlsxXlsxTables",
-        "FlextCliProtocolsXlsxXlsxValidation",
-        "FlextCliProtocolsXlsxXlsxWorkbook",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

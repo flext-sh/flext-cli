@@ -17,20 +17,15 @@ if TYPE_CHECKING:
     from tests._models.testsflextclimodels_part_01 import TestsFlextCliModelsPart01
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "TestsFlextCliModelsCli": ".tests_cli",
+    "TestsFlextCliModelsPart01": ".testsflextclimodels_part_01",
+    "TestsFlextCliModelsRuntime": ".tests_runtime",
+}
+__all__ = (
     "TestsFlextCliModelsCli",
     "TestsFlextCliModelsPart01",
     "TestsFlextCliModelsRuntime",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "TestsFlextCliModelsCli": ".tests_cli",
-        "TestsFlextCliModelsPart01": ".testsflextclimodels_part_01",
-        "TestsFlextCliModelsRuntime": ".tests_runtime",
-    },
-    public_exports=__all__,
-    deferred_members=("TestsFlextCliModelsPart01",),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
