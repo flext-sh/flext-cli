@@ -80,6 +80,23 @@ class TestsFlextCliTomlSyncCoverage:
         tm.ok(changed)
         tm.that(u.Cli.toml_value(project_table, "version"), eq="1.2.3")
 
+    @staticmethod
+    def test_sync_value_distinguishes_boolean_from_integer(
+        project_table: Table,
+    ) -> None:
+        """An equal numeric value can still change the TOML type."""
+        project_table["enabled"] = True
+
+        tm.ok(u.Cli.toml_sync_value(project_table, "enabled", 1))
+        stored = u.Cli.toml_value(project_table, "enabled")
+        tm.that(type(stored), eq=int)
+        tm.that(stored, eq=1)
+        tm.fail(u.Cli.toml_sync_value(project_table, "enabled", 1))
+
+        native = u.Cli.toml_item_child(project_table, "enabled")
+        assert isinstance(native, int)
+        tm.fail(u.Cli.toml_sync_value(project_table, "enabled", native))
+
     # -- string-list sync ------------------------------------------------
 
     @staticmethod
@@ -197,6 +214,21 @@ class TestsFlextCliTomlSyncCoverage:
 
         # Assert
         tm.fail(second)
+
+    @staticmethod
+    def test_mapping_sync_distinguishes_nested_integer_from_float(
+        payload: t.MutableJsonMapping,
+    ) -> None:
+        """Nested equal numbers must retain the requested JSON type."""
+        payload["project"] = {"amount": 1}
+        expected: t.JsonValue = {"amount": 1.0}
+
+        tm.ok(u.Cli.toml_mapping_sync_value(payload, "project", expected))
+        stored = payload["project"]
+        assert isinstance(stored, dict)
+        tm.that(type(stored["amount"]), eq=float)
+        tm.that(stored["amount"], eq=1.0)
+        tm.fail(u.Cli.toml_mapping_sync_value(payload, "project", expected))
 
     @staticmethod
     def test_mapping_merge_then_sorted_sync_is_noop(
