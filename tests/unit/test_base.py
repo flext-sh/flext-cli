@@ -17,6 +17,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from flext_cli import FlextCli, cli, settings
 from tests import c, p, tm, u
 
@@ -70,7 +72,7 @@ class TestsFlextCliBase:
     @staticmethod
     def test_settings_structure_reports_current_paths() -> None:
         """Structure diagnostics describe the configured paths as they exist."""
-        base = Path.home() / c.Cli.PATH_FLEXT_DIR_NAME
+        base = settings.config_dir
         diagnostics = u.Cli.validate_settings_structure()
         symbol = (
             c.Cli.SYMBOL_SUCCESS_MARK if base.exists() else c.Cli.SYMBOL_FAILURE_MARK
@@ -109,9 +111,20 @@ class TestsFlextCliBase:
         tm.that(snapshot.settings_dir, empty=False)
 
     @staticmethod
+    def test_settings_directory_follows_xdg_config_home(
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """The settings directory resolves under ``$XDG_CONFIG_HOME``."""
+        monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+        snapshot = u.Cli.settings_snapshot_model()
+        tm.that(Path(snapshot.settings_dir).parent, eq=tmp_path)
+        tm.that(snapshot.settings_dir, eq=str(settings.config_dir))
+
+    @staticmethod
     def test_snapshot_directory_matches_configured_path() -> None:
         """The snapshot identifies the canonical configured settings directory."""
         snapshot = u.Cli.settings_snapshot_model()
-        directory = Path.home() / c.Cli.PATH_FLEXT_DIR_NAME
+        directory = settings.config_dir
         tm.that(snapshot.settings_dir, eq=str(directory))
         tm.that(snapshot.settings_exists, eq=directory.exists())

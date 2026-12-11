@@ -12,11 +12,11 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
+from typing import Never
 
-from flext_cli import m, r, u
+from flext_cli import c, m, r, u
 
 
 def parse(payload: object) -> m.Cli.DataReportRequest:
@@ -47,15 +47,21 @@ def render(payload: object) -> str:
     return rendered.value
 
 
-def _abort(message: str) -> None:
-    """Route one command failure through the framework's single render."""
-    u.Cli.framework_exit_result(r[bool].fail(message))
+def _abort(message: str, *, exception: Exception) -> Never:
+    """Exit non-zero with one terminal event and the original cause."""
+    failure = r[bool].fail(message, exception=exception)
+    u.Cli.framework_exit_result(failure)
+    u.Cli.commands_emit_result_error(failure)
+    u.Cli.framework_exit(c.Cli.EXIT_CODE_FAILURE)
 
 
 def _load_payload(input_path: str) -> object:
-    if input_path == "-":
-        return json.loads(sys.stdin.read())
-    return json.loads(Path(input_path).read_text(encoding="utf-8"))
+    raw = (
+        sys.stdin.read()
+        if input_path == "-"
+        else Path(input_path).read_text(encoding="utf-8")
+    )
+    return m.Cli.DataReportRequest.model_validate_json(raw)
 
 
 def _emit(text: str, output_path: str) -> None:
@@ -68,19 +74,19 @@ def _emit(text: str, output_path: str) -> None:
 def report_command(input_path: str = "-", output_path: str = "-") -> None:
     """Render a unified data report from a JSON file (``-`` reads stdin).
 
-    Inside the CLI the framework renders a failure once and exits non-zero; a
-    direct invocation reports the failure through the framework result.
+    Every failure retains its original cause and emits one terminal event,
+    inside the CLI and on a direct invocation alike.
 
     """
     try:
         text = render(_load_payload(input_path))
-    except json.JSONDecodeError as exc:
-        _abort(f"report: invalid JSON: {exc}")
-        return
+    except c.ValidationError as exc:
+        if exc.errors()[0]["type"] == "json_invalid":
+            _abort(f"report: invalid JSON: {exc}", exception=exc)
+        _abort(str(exc), exception=exc)
     except (OSError, ValueError) as exc:
-        _abort(str(exc))
-        return
+        _abort(str(exc), exception=exc)
     try:
         _emit(text, output_path)
     except OSError as exc:
-        _abort(str(exc))
+        _abort(str(exc), exception=exc)

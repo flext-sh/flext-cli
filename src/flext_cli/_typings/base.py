@@ -12,8 +12,8 @@ from types import FrameType, GenericAlias
 
 from flext_core import t
 from jinja2.sandbox import SandboxedEnvironment
-from tomlkit.container import Container
-from tomlkit.items import AoT, Array, Item, Table
+from tomlkit.container import Container, OutOfOrderTableProxy
+from tomlkit.items import AoT, Array, InlineTable, Item, Table
 from tomlkit.toml_document import TOMLDocument
 from typing_extensions import TypeForm
 
@@ -44,7 +44,7 @@ class FlextCliTypesBase:
     type TomlArray = Array
     type TomlAoT = AoT
     type TomlContainer = Container
-    type TomlParent = TOMLDocument | Table
+    type TomlParent = TOMLDocument | Table | InlineTable | OutOfOrderTableProxy
     type TomlValue = TOMLDocument | Table | Item | Array | AoT | Container
     type RuntimeAnnotation = TypeForm
     type SignalHandler = int | Callable[[int, FrameType | None], None] | None

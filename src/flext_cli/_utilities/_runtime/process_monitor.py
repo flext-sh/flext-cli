@@ -25,8 +25,8 @@ class FlextCliUtilitiesRuntimeProcessMonitor(
         cls,
         process: p.Cli.ProcessHandle,
         state: p.Cli.RuntimeProcessState,
-        timing: p.Cli.RuntimeProcessTiming,
-        heartbeat: p.Cli.RuntimeHeartbeat,
+        timing: m.Cli.RuntimeProcessTiming,
+        heartbeat: m.Cli.RuntimeHeartbeat,
     ) -> tuple[bool, float | None]:
         """Forward signals and advance TERM/KILL phases without polling.
 
@@ -52,8 +52,8 @@ class FlextCliUtilitiesRuntimeProcessMonitor(
     @classmethod
     def _initial_monitor_phase(
         cls,
-        timing: p.Cli.RuntimeProcessTiming,
-        heartbeat: p.Cli.RuntimeHeartbeat,
+        timing: m.Cli.RuntimeProcessTiming,
+        heartbeat: m.Cli.RuntimeHeartbeat,
     ) -> p.Cli.RuntimeMonitorPhase:
         """Schedule the timeout phases inside the declared grace reserve.
 
@@ -64,8 +64,12 @@ class FlextCliUtilitiesRuntimeProcessMonitor(
         grace = timing.grace_seconds
         soft_at = cls._soft_boundary(timing.absolute_deadline, grace)
         return m.Cli.RuntimeMonitorPhase(
-            timing=timing,
-            heartbeat=heartbeat,
+            timing=m.Cli.RuntimeProcessTiming.model_validate(
+                timing, from_attributes=True
+            ),
+            heartbeat=m.Cli.RuntimeHeartbeat.model_validate(
+                heartbeat, from_attributes=True
+            ),
             lifecycle_deadline=timing.absolute_deadline,
             soft_at=soft_at,
             term_at=cls._phase_boundary(soft_at, grace, numerator=1),
@@ -258,13 +262,9 @@ class FlextCliUtilitiesRuntimeProcessMonitor(
         while phase.forwarded_count < len(state.received_signals):
             signal_number = state.received_signals[phase.forwarded_count]
             force = phase.forwarded_count >= force_after_signals
-            forwarded_signal = (
-                signal_number
-                if phase.forwarded_count == 0
-                else signal.SIGKILL
-                if force
-                else signal.SIGTERM
-            )
+            forwarded_signal = signal_number
+            if phase.forwarded_count != 0:
+                forwarded_signal = signal.SIGKILL if force else signal.SIGTERM
             cls._deliver_tree_signal(
                 process,
                 state,

@@ -7,7 +7,10 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import datetime as dt
+import gc
 from io import BytesIO
+from typing import TYPE_CHECKING
+from zipfile import ZipFile
 
 import pytest
 from openpyxl import Workbook, load_workbook
@@ -16,6 +19,9 @@ from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.worksheet.worksheet import Worksheet
 
 from tests import c, m, p, tm, u
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _defined_name_workbook() -> bytes:
@@ -32,8 +38,155 @@ def _defined_name_workbook() -> bytes:
     return target.getvalue()
 
 
+def _workbook_without_member(missing_member: str) -> bytes:
+    """Build an inspected workbook with one native ZIP member removed.
+
+    Returns:
+        Workbook bytes accepted by the public archive inspector.
+
+    """
+    original = BytesIO()
+    Workbook().save(original)
+    template = BytesIO()
+    with ZipFile(original) as source, ZipFile(template, "w") as destination:
+        tm.ok(missing_member in source.namelist())
+        for member in source.infolist():
+            if member.filename != missing_member:
+                destination.writestr(member, source.read(member))
+    content = template.getvalue()
+    inspection = tm.ok(
+        u.Cli.xlsx_inspect(
+            m.Cli.XlsxArchiveInspectionRequest(
+                source=content,
+                policy=m.Cli.XlsxArchivePolicy(),
+            ),
+        ),
+    )
+    tm.ok(inspection.clean)
+    return content
+
+
 class TestsFlextCliXlsxRender:
     """Behavioral contract validated by this module."""
+
+    @staticmethod
+    def test_xlsx_template_failure_preserves_native_cause() -> None:
+        """A missing OPC member retains the native load failure and traceback."""
+        missing_member = "[Content_Types].xml"
+        content = _workbook_without_member(missing_member)
+        plan = m.Cli.XlsxWorkbookPlan(
+            sheets=(
+                m.Cli.XlsxSheetPlan(
+                    name="Evidence",
+                    layout=m.Cli.XlsxSheetLayoutPlan(),
+                    rules=m.Cli.XlsxSheetRulesPlan(),
+                ),
+            ),
+        )
+        result = u.Cli.xlsx_render(
+            m.Cli.XlsxRenderRequest(plan=plan, template=content),
+        )
+        tm.that(tm.fail(result), has=str(c.Cli.XlsxError.WORKBOOK_LOAD_FAILED))
+        exception = tm.instance(result.exception, KeyError)
+        tm.that(str(exception), has=missing_member)
+        tm.that(exception.__traceback__, none=False)
+        with u.Tests.raises(KeyError) as raised:
+            _ = result.value
+        tm.ok(raised.value is exception)
+
+    @staticmethod
+    def test_xlsx_defined_name_load_failure_preserves_native_cause() -> None:
+        """A load failure precedes name lookup and retains the native cause."""
+        missing_member = "[Content_Types].xml"
+        content = _workbook_without_member(missing_member)
+        result = u.Cli.xlsx_defined_name_values(
+            m.Cli.XlsxDefinedNameValuesRequest(source=content, name="MissingValue"),
+        )
+        error_prefix = (
+            f"{c.Cli.XlsxError.DEFINED_NAME_INVALID}: "
+            f"{c.Cli.XlsxError.WORKBOOK_LOAD_FAILED}: "
+        )
+        u.Tests.assert_document_failure(result, KeyError, error_code=error_prefix)
+        tm.that(result.error, eq=f"{error_prefix}{result.exception}")
+        tm.that(str(result.exception), has=missing_member)
+
+    @staticmethod
+    def test_xlsx_snapshot_load_failure_preserves_native_cause() -> None:
+        """A snapshot retains the native failure from loading its workbook."""
+        missing_member = "[Content_Types].xml"
+        content = _workbook_without_member(missing_member)
+        result = u.Cli.xlsx_snapshot(
+            m.Cli.XlsxSnapshotRequest(source=content),
+        )
+        u.Tests.assert_document_failure(
+            result,
+            KeyError,
+            error_code=str(c.Cli.XlsxError.WORKBOOK_LOAD_FAILED),
+        )
+        tm.that(result.error, has="Workbook snapshot failed")
+        tm.that(str(result.exception), has=missing_member)
+
+    @staticmethod
+    def test_xlsx_recalc_parity_load_failure_preserves_native_cause() -> None:
+        """Parity retains a native snapshot failure before starting recalculation."""
+        missing_member = "[Content_Types].xml"
+        content = _workbook_without_member(missing_member)
+        result = u.Cli.xlsx_recalc_parity(
+            m.Cli.XlsxRecalcParityRequest(source=content),
+        )
+        u.Tests.assert_document_failure(
+            result,
+            KeyError,
+            error_code=str(c.Cli.XlsxError.PARITY_FAILED),
+        )
+        tm.that(result.error, has="Workbook snapshot failed")
+        tm.that(result.error, has=str(c.Cli.XlsxError.WORKBOOK_LOAD_FAILED))
+        tm.that(str(result.exception), has=missing_member)
+
+    @staticmethod
+    def test_xlsx_recalc_spawn_failure_preserves_native_cause(tmp_path: Path) -> None:
+        """Recalculation retains the native error when its engine cannot start."""
+        source = _defined_name_workbook()
+        with tm.scope(env={"PATH": str(tmp_path)}):
+            result = u.Cli.xlsx_recalc(m.Cli.XlsxRecalcRequest(source=source))
+
+        u.Tests.assert_document_failure(
+            result,
+            FileNotFoundError,
+            error_code=str(c.Cli.XlsxError.RECALC_FAILED),
+        )
+        tm.that(
+            result.error,
+            has=f"execution error: {c.Cli.XLSX_RECALC_COMMAND[0]} ",
+        )
+
+    @staticmethod
+    def test_xlsx_recalc_parity_spawn_failure_preserves_native_cause(
+        tmp_path: Path,
+    ) -> None:
+        """Parity retains the native spawn failure after a valid source snapshot."""
+        source = _defined_name_workbook()
+        snapshot = u.Cli.xlsx_snapshot(
+            m.Cli.XlsxSnapshotRequest(source=source, data_only=False),
+        )
+        tm.ok(snapshot)
+        with tm.scope(env={"PATH": str(tmp_path)}):
+            result = u.Cli.xlsx_recalc_parity(
+                m.Cli.XlsxRecalcParityRequest(source=source),
+            )
+
+        error_prefix = (
+            f"{c.Cli.XlsxError.PARITY_FAILED}: {c.Cli.XlsxError.RECALC_FAILED}: "
+        )
+        tm.that(
+            result.error,
+            has=f"{error_prefix}execution error: {c.Cli.XLSX_RECALC_COMMAND[0]} ",
+        )
+        u.Tests.assert_document_failure(
+            result,
+            FileNotFoundError,
+            error_code=error_prefix,
+        )
 
     @staticmethod
     def test_xlsx_defined_name_values_resolves_cached_scalar() -> None:
@@ -118,6 +271,47 @@ class TestsFlextCliXlsxRender:
         _assert_xlsx_snapshot(
             result.value.content, style_name, data.protection.password
         )
+
+    @staticmethod
+    def test_xlsx_plan_failure_preserves_native_cause() -> None:
+        """Invalid worksheet names retain the native preparation failure."""
+        plan = m.Cli.XlsxWorkbookPlan(
+            sheets=(
+                m.Cli.XlsxSheetPlan(
+                    name="Invalid/Name",
+                    layout=m.Cli.XlsxSheetLayoutPlan(),
+                    rules=m.Cli.XlsxSheetRulesPlan(),
+                ),
+            ),
+        )
+
+        result = u.Cli.xlsx_render(m.Cli.XlsxRenderRequest(plan=plan))
+
+        u.Tests.assert_document_failure(
+            result, ValueError, error_code=str(c.Cli.XlsxError.RENDER_FAILED)
+        )
+
+    @staticmethod
+    def test_xlsx_serialization_failure_preserves_native_cause() -> None:
+        """The shared byte serializer retains the real workbook saver failure."""
+        plan = m.Cli.XlsxWorkbookPlan(
+            sheets=(
+                m.Cli.XlsxSheetPlan(
+                    name="Hidden",
+                    layout=m.Cli.XlsxSheetLayoutPlan(
+                        view=m.Cli.XlsxViewPlan(visibility="hidden"),
+                    ),
+                    rules=m.Cli.XlsxSheetRulesPlan(),
+                ),
+            ),
+        )
+
+        u.Tests.assert_document_failure(
+            u.Cli.xlsx_render(m.Cli.XlsxRenderRequest(plan=plan)),
+            ValueError,
+            error_code=str(c.Cli.XlsxError.SERIALIZE_FAILED),
+        )
+        gc.collect()
 
 
 def _styled_template() -> p.Cli.XlsxStyleTemplateResult:

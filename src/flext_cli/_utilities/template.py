@@ -4,6 +4,10 @@ flext-cli owns the universal template engine (ADR-005). Any FLEXT project or the
 ``~/.ai-hub`` control plane renders ``templates/*.j2`` through here instead of
 importing Jinja2 directly or inlining template bodies in Python strings.
 
+The ``toyaml`` filter uses the existing YAML writer. Serialize complete mappings
+with ``allow_unicode=False`` before applying Jinja's ``indent`` filter so Unicode
+line separators retain their native YAML escapes.
+
 Copyright (c) 2025 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
 """
@@ -22,7 +26,7 @@ from jinja2.sandbox import SandboxedEnvironment
 from jinja2.utils import select_autoescape
 
 from flext_cli import c, m, p, r, t
-from flext_cli._utilities import FlextCliUtilitiesMarkdown
+from flext_cli._utilities import FlextCliUtilitiesMarkdown, FlextCliUtilitiesYaml
 from flext_cli._utilities._files import FlextCliUtilitiesFilesPart03
 
 
@@ -149,6 +153,16 @@ class FlextCliUtilitiesTemplate:
     # while auto_reload still serves edited sources.
     _environments: ClassVar[t.Cli.TemplateEnvironmentCache] = {}
 
+    @staticmethod
+    def _install_filters(environment: Environment) -> None:
+        """Bind both renderers to the same canonical domain writers."""
+        environment.filters[c.Cli.TEMPLATE_FILTER_MARKDOWN_WRAP] = (
+            FlextCliUtilitiesMarkdown.markdown_wrap
+        )
+        environment.filters[c.Cli.TEMPLATE_FILTER_YAML] = (
+            FlextCliUtilitiesYaml.yaml_dump_str
+        )
+
     @classmethod
     def template_environment(cls, search_path: Path) -> SandboxedEnvironment:
         """Return the process-wide strict, sandboxed engine for a directory.
@@ -170,9 +184,7 @@ class FlextCliUtilitiesTemplate:
             autoescape=select_autoescape(),
             auto_reload=True,
         )
-        environment.filters[c.Cli.TEMPLATE_FILTER_MARKDOWN_WRAP] = (
-            FlextCliUtilitiesMarkdown.markdown_wrap
-        )
+        cls._install_filters(environment)
         cls._environments[key] = environment
         return environment
 
@@ -256,9 +268,7 @@ class FlextCliUtilitiesTemplate:
             autoescape=select_autoescape(),
             auto_reload=False,
         )
-        environment.filters[c.Cli.TEMPLATE_FILTER_MARKDOWN_WRAP] = (
-            FlextCliUtilitiesMarkdown.markdown_wrap
-        )
+        FlextCliUtilitiesTemplate._install_filters(environment)
         rendered = u.try_(
             lambda: cast(
                 "p.Cli.JinjaTemplateRenderer",

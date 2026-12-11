@@ -109,6 +109,7 @@ class TestsFlextCliSingleResultCommand:
         tm.that(captured.err.count("fontes and base must differ"), eq=1)
         tm.that(captured.err.strip().count("\n"), eq=0)
 
+    @c.Tests.MARK.usefixtures("restore_logging")
     @c.Tests.MARK.parametrize(
         ("args", "fragment"),
         [
@@ -126,12 +127,19 @@ class TestsFlextCliSingleResultCommand:
         fragment: str,
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
-        """A usage error returns Click's usage code and one Click message."""
+        """A usage error keeps one Click message and emits no log event."""
+        records: list[p.LoggingRecord] = []
+        u.configure_structlog(
+            settings=m.StructlogOptions(
+                async_logging=False, observers=(records.append,)
+            ),
+        )
         tm.that(self._run(args), eq=c.Cli.EXIT_CODE_USAGE)
         stderr = capsys.readouterr().err
         tm.that(stderr, has=fragment)
-        tm.that(stderr.count("Error:"), eq=1)
+        tm.that(sum(line.startswith("Error:") for line in stderr.splitlines()), eq=1)
         tm.that(stderr, lacks="Traceback")
+        tm.that(records, eq=[])
 
     def test_help_defaults_to_the_model_docstring(
         self,

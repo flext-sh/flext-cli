@@ -188,6 +188,7 @@ class FlextCliUtilitiesAtomicFileDescriptor:
             Each ``int``.
 
         """
+        operation_error: BaseException | None = None
         descriptor = FlextCliUtilitiesAtomicFileDescriptor.open_entry(
             parent,
             path,
@@ -195,15 +196,19 @@ class FlextCliUtilitiesAtomicFileDescriptor:
         )
         try:
             yield descriptor
-        except BaseException as operation_error:
-            FlextCliUtilitiesAtomicFileDescriptor.close_after_failure(
-                descriptor,
-                path,
-                operation_error,
-                label=c.HandlerType.OPERATION,
-            )
+        except BaseException as error:
+            operation_error = error
             raise
-        os.close(descriptor)
+        finally:
+            if operation_error is None:
+                os.close(descriptor)
+            else:
+                FlextCliUtilitiesAtomicFileDescriptor.close_after_failure(
+                    descriptor,
+                    path,
+                    operation_error,
+                    label=c.HandlerType.OPERATION,
+                )
 
     @staticmethod
     def unlink_entry(parent: ParentDescriptor, path: Path) -> None:

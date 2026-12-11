@@ -6,11 +6,33 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests import m, tm, u
+from io import BytesIO
+from zipfile import BadZipFile, ZipFile
+
+from tests import c, m, tm, u
 
 
 class TestsFlextCliPptxRender:
     """Behavioral contract validated by this module."""
+
+    @staticmethod
+    def test_pptx_template_failure_preserves_native_cause() -> None:
+        """Invalid template packages retain their native failure and traceback."""
+        template = BytesIO()
+        with ZipFile(template, "w") as archive:
+            archive.writestr("presentation.txt", "Template without OPC metadata")
+        result = u.Cli.render_presentation(
+            m.Cli.PptxRenderRequest(
+                plan=m.Cli.PptxPresentationPlan(),
+                template=template.getvalue(),
+            ),
+        )
+        tm.that(tm.fail(result), has=str(c.Cli.PptxError.PRESENTATION_LOAD_FAILED))
+        exception = tm.instance(result.exception, KeyError)
+        tm.that(exception.__traceback__, none=False)
+        with u.Tests.raises(KeyError) as raised:
+            _ = result.value
+        tm.ok(raised.value is exception)
 
     @staticmethod
     def test_pptx_render_empty_presentation() -> None:
@@ -66,8 +88,50 @@ class TestsFlextCliPptxRender:
     def test_pptx_read_rejects_invalid_bytes() -> None:
         """Reading invalid bytes returns a failure result."""
         result = u.Cli.read_presentation(b"not a pptx")
-        tm.fail(result.success)
-        tm.that(result.error, ne=None)
+        u.Tests.assert_document_failure(
+            result, BadZipFile, error_code=str(c.Cli.PptxError.PRESENTATION_LOAD_FAILED)
+        )
+
+    @staticmethod
+    def test_pptx_snapshot_failure_preserves_native_cause() -> None:
+        """A loaded presentation retains the native failure in a placeholder."""
+        plan = m.Cli.PptxPresentationPlan(
+            slides=(m.Cli.PptxSlidePlan(title="Bad placeholder"),),
+        )
+        presentation = tm.ok(
+            u.Cli.render_presentation(m.Cli.PptxRenderRequest(plan=plan)),
+        )
+        malformed = BytesIO()
+        with (
+            ZipFile(BytesIO(presentation.content)) as original,
+            ZipFile(malformed, "w") as archive,
+        ):
+            for member in original.infolist():
+                content = original.read(member)
+                if member.filename == "ppt/slides/slide1.xml":
+                    marker = b'<p:ph type="ctrTitle"/>'
+                    tm.that(content.count(marker), eq=1)
+                    content = content.replace(
+                        marker, b'<p:ph type="ctrTitle" idx="bad"/>'
+                    )
+                archive.writestr(member, content)
+
+        result = u.Cli.read_presentation(malformed.getvalue())
+
+        u.Tests.assert_document_failure(
+            result, ValueError, error_code=str(c.Cli.PptxError.RENDER_FAILED)
+        )
+
+    @staticmethod
+    def test_pptx_invalid_revision_preserves_native_cause() -> None:
+        """A typed plan retains the native core-property validation failure."""
+        plan = m.Cli.PptxPresentationPlan(core_properties={"revision": 0})
+
+        result = u.Cli.render_presentation(m.Cli.PptxRenderRequest(plan=plan))
+
+        u.Tests.assert_document_failure(
+            result, ValueError, error_code=str(c.Cli.PptxError.RENDER_FAILED)
+        )
 
 
 __all__: list[str] = ["TestsFlextCliPptxRender"]

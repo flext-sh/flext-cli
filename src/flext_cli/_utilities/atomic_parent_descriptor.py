@@ -59,6 +59,7 @@ class FlextCliUtilitiesAtomicParentDescriptor:
         FlextCliUtilitiesAtomicParentDescriptor.require_traversal_capabilities(path)
         FlextCliUtilitiesAtomicFilePath.validate_directory_path(path)
         descriptors: list[int] = []
+        operation_error: BaseException | None = None
         try:
             descriptor, state, ancestry, _consumed = (
                 FlextCliUtilitiesAtomicParentDescriptor._open_components(
@@ -67,29 +68,27 @@ class FlextCliUtilitiesAtomicParentDescriptor:
                     stop_at_missing=False,
                 )
             )
-        except BaseException as operation_error:
-            FlextCliUtilitiesAtomicParentDescriptor._close_after_failure(
-                descriptors,
-                path,
-                operation_error,
+            yield FlextCliUtilitiesAtomicParentDescriptor.PhysicalDirectory(
+                descriptor,
+                state,
+                ancestry,
+                tuple(descriptors[:-1]),
             )
+        except BaseException as error:
+            operation_error = error
             raise
-        opened = FlextCliUtilitiesAtomicParentDescriptor.PhysicalDirectory(
-            descriptor,
-            state,
-            ancestry,
-            tuple(descriptors[:-1]),
-        )
-        try:
-            yield opened
-        except BaseException as operation_error:
-            FlextCliUtilitiesAtomicParentDescriptor._close_after_failure(
-                descriptors,
-                path,
-                operation_error,
-            )
-            raise
-        FlextCliUtilitiesAtomicParentDescriptor._close_descriptors(descriptors, path)
+        finally:
+            if operation_error is None:
+                FlextCliUtilitiesAtomicParentDescriptor._close_descriptors(
+                    descriptors,
+                    path,
+                )
+            else:
+                FlextCliUtilitiesAtomicParentDescriptor._close_after_failure(
+                    descriptors,
+                    path,
+                    operation_error,
+                )
 
     @staticmethod
     def verify_lineage(

@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from tomlkit.exceptions import ParseError
+from tomlkit.exceptions import ParseError, TOMLKitError
 
 from tests import c, m, t, tm, u
 
@@ -125,6 +125,44 @@ class TestsFlextCliUtilitiesToml:
 
         tm.fail(result, has="TOML parse failed")
         tm.that(result.exception, is_=ParseError)
+
+    @staticmethod
+    @pytest.mark.parametrize("replacement", ["first", "second"])
+    def test_parse_text_rejects_duplicate_assignments(replacement: str) -> None:
+        """Identical and divergent duplicate keys are invalid native TOML."""
+        source = f'[tool.fixture]\nvalue = "first"\nvalue = "{replacement}"\n'
+
+        tm.that(u.Cli.toml_parse_text(source), none=True)
+
+    @staticmethod
+    @pytest.mark.parametrize("replacement", ["first", "second"])
+    @pytest.mark.parametrize("from_source", [False, True], ids=("file", "captured"))
+    def test_read_document_duplicate_assignment_preserves_native_cause(
+        tmp_path: Path,
+        replacement: str,
+        *,
+        from_source: bool,
+    ) -> None:
+        """File and captured-source duplicates retain their native cause."""
+        source = f'[tool.fixture]\nvalue = "first"\nvalue = "{replacement}"\n'
+        path = tmp_path / "duplicate.toml"
+        if not from_source:
+            path.write_text(source, encoding="utf-8")
+
+        result = u.Cli.toml_read_document(
+            path,
+            source=source if from_source else None,
+        )
+
+        u.Tests.assert_document_failure(
+            result,
+            TOMLKitError,
+            error_code="TOML parse failed",
+        )
+        tm.that(result.error, has=str(path))
+        tm.that(path.exists(), eq=not from_source)
+        if not from_source:
+            tm.that(path.read_text(encoding="utf-8"), eq=source)
 
     @staticmethod
     def test_read_document_fails_with_read_cause_for_unreadable_path(

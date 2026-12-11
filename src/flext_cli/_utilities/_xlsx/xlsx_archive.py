@@ -25,12 +25,12 @@ class FlextCliUtilitiesXlsxArchive(FlextCliUtilitiesXlsxArchiveChecks):
         cls,
         archive: p.Cli.XlsxArchiveReader,
         policy: p.Cli.XlsxArchivePolicy,
-    ) -> p.Cli.XlsxArchiveInventory:
+    ) -> m.Cli.XlsxArchiveInventory:
         members: tuple[str, ...] = ()
         blocked: frozenset[str] = frozenset()
         seen: frozenset[str] = frozenset()
         total_size = 0
-        violations: tuple[p.Cli.XlsxArchiveViolation, ...] = ()
+        violations: tuple[m.Cli.XlsxArchiveViolation, ...] = ()
         for info in archive.infolist():
             member = info.filename
             members = (*members, member)
@@ -72,7 +72,10 @@ class FlextCliUtilitiesXlsxArchive(FlextCliUtilitiesXlsxArchiveChecks):
             members=members,
             blocked_members=blocked,
             total_uncompressed_bytes=total_size,
-            violations=violations,
+            violations=tuple(
+                m.Cli.XlsxArchiveViolation.model_validate(item, from_attributes=True)
+                for item in violations
+            ),
         )
 
     @classmethod
@@ -139,7 +142,10 @@ class FlextCliUtilitiesXlsxArchive(FlextCliUtilitiesXlsxArchiveChecks):
             member_count=len(inventory.members),
             worksheet_count=len(worksheets),
             total_uncompressed_bytes=inventory.total_uncompressed_bytes,
-            violations=violations,
+            violations=tuple(
+                m.Cli.XlsxArchiveViolation.model_validate(item, from_attributes=True)
+                for item in violations
+            ),
             clean=not violations,
         )
         return r[p.Cli.XlsxArchiveInspection].ok(inspection)
@@ -163,6 +169,7 @@ class FlextCliUtilitiesXlsxArchive(FlextCliUtilitiesXlsxArchiveChecks):
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.XlsxArchiveInspection].fail(
                 f"{c.Cli.XlsxError.ARCHIVE_INVALID}: {detail}",
+                exception=exc,
             )
 
 
