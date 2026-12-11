@@ -16,21 +16,10 @@ if TYPE_CHECKING:
     from flext_cli._utilities._json.navigate import FlextCliUtilitiesJsonNavigate
 
 
-__all__: tuple[str, ...] = (
-    "FlextCliUtilitiesJsonCore",
-    "FlextCliUtilitiesJsonNavigate",
-)
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliUtilitiesJsonCore": ".core",
+    "FlextCliUtilitiesJsonNavigate": ".navigate",
+}
+__all__ = ("FlextCliUtilitiesJsonCore", "FlextCliUtilitiesJsonNavigate")
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextCliUtilitiesJsonCore": ".core",
-        "FlextCliUtilitiesJsonNavigate": ".navigate",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextCliUtilitiesJsonCore",
-        "FlextCliUtilitiesJsonNavigate",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

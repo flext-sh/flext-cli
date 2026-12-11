@@ -20,27 +20,17 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "TestsFlextCliConstantsCore": ".tests_core",
+    "TestsFlextCliConstantsPart01": ".testsflextcliconstants_part_01",
+    "TestsFlextCliConstantsRulesOptions": ".tests_rules_options",
+    "TestsFlextCliConstantsYamlOutput": ".tests_yaml_output",
+}
+__all__ = (
     "TestsFlextCliConstantsCore",
     "TestsFlextCliConstantsPart01",
     "TestsFlextCliConstantsRulesOptions",
     "TestsFlextCliConstantsYamlOutput",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "TestsFlextCliConstantsCore": ".tests_core",
-        "TestsFlextCliConstantsPart01": ".testsflextcliconstants_part_01",
-        "TestsFlextCliConstantsRulesOptions": ".tests_rules_options",
-        "TestsFlextCliConstantsYamlOutput": ".tests_yaml_output",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "TestsFlextCliConstantsCore",
-        "TestsFlextCliConstantsPart01",
-        "TestsFlextCliConstantsRulesOptions",
-        "TestsFlextCliConstantsYamlOutput",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

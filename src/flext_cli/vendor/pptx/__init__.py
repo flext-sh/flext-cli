@@ -15,11 +15,7 @@ if TYPE_CHECKING:
     from flext_cli.vendor.pptx.presentation import Presentation
 
 
-__all__: tuple[str, ...] = ("Presentation",)
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {"Presentation": ".presentation"}
+__all__ = ("Presentation",)
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {"Presentation": ".presentation"},
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

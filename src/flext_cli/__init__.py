@@ -37,7 +37,43 @@ if TYPE_CHECKING:
     from flext_cli.utilities import FlextCliUtilities, FlextCliUtilitiesCli, u
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCli": ".api",
+    "FlextCliConfig": "._config",
+    "FlextCliConstants": ".constants",
+    "FlextCliModels": ".models",
+    "FlextCliProtocols": ".protocols",
+    "FlextCliServiceBase": ".base",
+    "FlextCliSettings": "._settings",
+    "FlextCliTypes": ".typings",
+    "FlextCliUtilities": ".utilities",
+    "FlextCliUtilitiesCli": ".utilities",
+    "FlextCliVersion": ".__version__",
+    "__author__": ".__version__",
+    "__author_email__": ".__version__",
+    "__description__": ".__version__",
+    "__license__": ".__version__",
+    "__title__": ".__version__",
+    "__url__": ".__version__",
+    "__version__": ".__version__",
+    "__version_info__": ".__version__",
+    "c": ".constants",
+    "cli": ".api",
+    "config": "._config",
+    "d": "flext_core",
+    "e": "flext_core",
+    "h": "flext_core",
+    "m": ".models",
+    "main": ".cli",
+    "p": ".protocols",
+    "r": "flext_core",
+    "s": ".base",
+    "settings": "._settings",
+    "t": ".typings",
+    "u": ".utilities",
+    "x": "flext_core",
+}
+__all__ = (
     "FlextCli",
     "FlextCliConfig",
     "FlextCliConstants",
@@ -74,46 +110,4 @@ __all__: tuple[str, ...] = (
     "x",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextCli": ".api",
-        "FlextCliConfig": "._config",
-        "FlextCliConstants": ".constants",
-        "FlextCliModels": ".models",
-        "FlextCliProtocols": ".protocols",
-        "FlextCliServiceBase": ".base",
-        "FlextCliSettings": "._settings",
-        "FlextCliTypes": ".typings",
-        "FlextCliUtilities": ".utilities",
-        "FlextCliUtilitiesCli": ".utilities",
-        "FlextCliVersion": ".__version__",
-        "__author__": ".__version__",
-        "__author_email__": ".__version__",
-        "__description__": ".__version__",
-        "__license__": ".__version__",
-        "__title__": ".__version__",
-        "__url__": ".__version__",
-        "__version_info__": ".__version__",
-        "c": ".constants",
-        "cli": ".api",
-        "config": "._config",
-        "d": "flext_core",
-        "e": "flext_core",
-        "h": "flext_core",
-        "m": ".models",
-        "main": ".cli",
-        "p": ".protocols",
-        "r": "flext_core",
-        "s": ".base",
-        "settings": "._settings",
-        "t": ".typings",
-        "u": ".utilities",
-        "x": "flext_core",
-    },
-    public_exports=__all__,
-)
-
-if not TYPE_CHECKING:
-    from flext_cli.__version__ import __version__
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

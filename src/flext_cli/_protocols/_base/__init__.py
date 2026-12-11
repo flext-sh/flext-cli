@@ -59,7 +59,24 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliProtocolsBaseFlextclimodelsbasePart01": ".flextclimodelsbase_part_01",
+    "FlextCliProtocolsBaseFlextclimodelsbasePart02": ".flextclimodelsbase_part_02",
+    "FlextCliProtocolsBaseFlextclimodelsbasePart03": ".flextclimodelsbase_part_03",
+    "FlextCliProtocolsBaseFlextclimodelsbasePart04": ".flextclimodelsbase_part_04",
+    "FlextCliProtocolsBaseFlextclimodelsbasePart05": ".flextclimodelsbase_part_05",
+    "FlextCliProtocolsBaseFlextclimodelsbasePart06": ".flextclimodelsbase_part_06",
+    "FlextCliProtocolsBaseFlextclimodelsbasePart07": ".flextclimodelsbase_part_07",
+    "FlextCliProtocolsBaseFlextclimodelsbasePart08": ".flextclimodelsbase_part_08",
+    "FlextCliProtocolsBaseFlextclimodelsbasePart09": ".flextclimodelsbase_part_09",
+    "FlextCliProtocolsBaseFlextclimodelsbasePart10": ".flextclimodelsbase_part_10",
+    "FlextCliProtocolsBasePart01": ".flextcliprotocolsbase_part_01",
+    "FlextCliProtocolsBasePart02": ".flextcliprotocolsbase_part_02",
+    "FlextCliProtocolsBasePart03": ".flextcliprotocolsbase_part_03",
+    "FlextCliProtocolsBasePart04": ".flextcliprotocolsbase_part_04",
+    "FlextCliProtocolsBasePart05": ".flextcliprotocolsbase_part_05",
+}
+__all__ = (
     "FlextCliProtocolsBaseFlextclimodelsbasePart01",
     "FlextCliProtocolsBaseFlextclimodelsbasePart02",
     "FlextCliProtocolsBaseFlextclimodelsbasePart03",
@@ -77,42 +94,4 @@ __all__: tuple[str, ...] = (
     "FlextCliProtocolsBasePart05",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextCliProtocolsBaseFlextclimodelsbasePart01": ".flextclimodelsbase_part_01",
-        "FlextCliProtocolsBaseFlextclimodelsbasePart02": ".flextclimodelsbase_part_02",
-        "FlextCliProtocolsBaseFlextclimodelsbasePart03": ".flextclimodelsbase_part_03",
-        "FlextCliProtocolsBaseFlextclimodelsbasePart04": ".flextclimodelsbase_part_04",
-        "FlextCliProtocolsBaseFlextclimodelsbasePart05": ".flextclimodelsbase_part_05",
-        "FlextCliProtocolsBaseFlextclimodelsbasePart06": ".flextclimodelsbase_part_06",
-        "FlextCliProtocolsBaseFlextclimodelsbasePart07": ".flextclimodelsbase_part_07",
-        "FlextCliProtocolsBaseFlextclimodelsbasePart08": ".flextclimodelsbase_part_08",
-        "FlextCliProtocolsBaseFlextclimodelsbasePart09": ".flextclimodelsbase_part_09",
-        "FlextCliProtocolsBaseFlextclimodelsbasePart10": ".flextclimodelsbase_part_10",
-        "FlextCliProtocolsBasePart01": ".flextcliprotocolsbase_part_01",
-        "FlextCliProtocolsBasePart02": ".flextcliprotocolsbase_part_02",
-        "FlextCliProtocolsBasePart03": ".flextcliprotocolsbase_part_03",
-        "FlextCliProtocolsBasePart04": ".flextcliprotocolsbase_part_04",
-        "FlextCliProtocolsBasePart05": ".flextcliprotocolsbase_part_05",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextCliProtocolsBaseFlextclimodelsbasePart01",
-        "FlextCliProtocolsBaseFlextclimodelsbasePart02",
-        "FlextCliProtocolsBaseFlextclimodelsbasePart03",
-        "FlextCliProtocolsBaseFlextclimodelsbasePart04",
-        "FlextCliProtocolsBaseFlextclimodelsbasePart05",
-        "FlextCliProtocolsBaseFlextclimodelsbasePart06",
-        "FlextCliProtocolsBaseFlextclimodelsbasePart07",
-        "FlextCliProtocolsBaseFlextclimodelsbasePart08",
-        "FlextCliProtocolsBaseFlextclimodelsbasePart09",
-        "FlextCliProtocolsBaseFlextclimodelsbasePart10",
-        "FlextCliProtocolsBasePart01",
-        "FlextCliProtocolsBasePart02",
-        "FlextCliProtocolsBasePart03",
-        "FlextCliProtocolsBasePart04",
-        "FlextCliProtocolsBasePart05",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
