@@ -18,6 +18,8 @@ from collections.abc import Mapping, Sequence
 
 from tests import c, m, tm, u
 
+pytestmark = [c.Tests.MARK.slow]
+
 _MARKER = "FLEXT_CLI_CHILD_ENV_PROBE"
 _ECHO = "import os,sys; sys.stdout.write(os.environ.get(sys.argv[1], '<unset>'))"
 

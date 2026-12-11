@@ -486,6 +486,10 @@ class FlextCliModelsProcess:
             default_factory=threading.Event,
             description="Request for output pumps to stop.",
         )
+        pump_wake_fds: tuple[int, int] | None = m.Field(
+            default=None,
+            description="Read and write ends of the pipe that wakes idle pumps.",
+        )
         process_done: t.Port[threading.Event] = m.Field(
             default_factory=threading.Event,
             description="Notification that the root was reaped.",

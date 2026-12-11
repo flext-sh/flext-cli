@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from tests import m, tm, u
+from tests import c, m, tm, u
 
 
 class TestsFlextCliAtomicFileContract:
@@ -296,6 +296,7 @@ class TestsFlextCliAtomicFileContract:
         tm.that(destination.lstat().st_ino != owner_inode)
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_write_failure_after_staging_leaves_no_partial_file(
         tmp_path: Path,
     ) -> None:
@@ -342,6 +343,7 @@ raise SystemExit(0 if result.failure else 2)
         tm.that(tuple(tmp_path.iterdir()), eq=())
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_timer_interrupt_preserves_cause_and_removes_authenticated_stage(
         tmp_path: Path,
     ) -> None:
@@ -407,6 +409,7 @@ raise SystemExit(2)
         tm.that(len(tuple(tmp_path.iterdir())), eq=int(completed.value.stdout.strip()))
 
     @staticmethod
+    @c.Tests.MARK.slow
     @pytest.mark.parametrize("phase", ["before-registration", "authenticated"])
     def test_interrupt_cleanup_requires_captured_inode_identity(
         tmp_path: Path,

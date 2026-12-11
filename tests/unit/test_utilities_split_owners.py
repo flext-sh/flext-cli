@@ -24,6 +24,7 @@ class TestsFlextCliUtilitiesSplitOwners:
     """Public behavior preserved across the decomposed utility owners."""
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_unchecked_feeds_stdin_and_keeps_streams_and_exit_apart() -> None:
         """A non-zero child keeps its exit code, stdout, and stderr distinct."""
         result = u.Cli.run(
@@ -44,6 +45,7 @@ class TestsFlextCliUtilitiesSplitOwners:
         tm.that(output.outcome.timed_out, eq=False)
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_run_fails_with_the_typed_exit_outcome() -> None:
         """The checked runner carries the child exit in its error data."""
         result = u.Cli.run([sys.executable, "-c", "raise SystemExit(4)"])
@@ -53,6 +55,7 @@ class TestsFlextCliUtilitiesSplitOwners:
         tm.that(error_data[c.Cli.PROCESS_TIMED_OUT_KEY], eq=False)
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_timeout_terminates_the_child_and_reports_it() -> None:
         """A child past its deadline is reaped and reported as timed out."""
         sleeper = [sys.executable, "-c", "import time; time.sleep(30)"]
@@ -67,6 +70,7 @@ class TestsFlextCliUtilitiesSplitOwners:
         )
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_bytes_output_preserves_undecodable_output() -> None:
         """Byte-exact capture keeps bytes that are not valid UTF-8."""
         result = u.Cli.run(
@@ -80,6 +84,7 @@ class TestsFlextCliUtilitiesSplitOwners:
         tm.that(tm.ok(result).stdout_bytes, eq=bytes([0, 255]))
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_file_output_combines_or_separates_stderr(tmp_path: Path) -> None:
         """Without a stderr sink both streams share the output file."""
         script = [

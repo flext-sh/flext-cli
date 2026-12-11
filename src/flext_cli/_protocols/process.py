@@ -552,6 +552,7 @@ class FlextCliProtocolsProcess:
             | None
         )
         pump_stop: threading.Event
+        pump_wake_fds: tuple[int, int] | None
         process_done: threading.Event
         wake: threading.Event
         stack: contextlib.ExitStack

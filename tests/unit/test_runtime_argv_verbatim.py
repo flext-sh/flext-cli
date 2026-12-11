@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import sys
 
-from tests import m, tm, u
+from tests import c, m, tm, u
+
+pytestmark = [c.Tests.MARK.slow]
 
 _ECHO_ARGV = "import sys; sys.stdout.write(repr(sys.argv[1:]))"
 

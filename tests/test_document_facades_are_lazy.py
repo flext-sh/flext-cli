@@ -22,6 +22,8 @@ import sys
 from flext_cli import settings
 from tests import c, m, tm, u
 
+pytestmark = [c.Tests.MARK.slow]
+
 
 def _loaded_heavy_modules(import_statement: str) -> frozenset[str]:
     """Report which document stacks a fresh interpreter loads for one import.
