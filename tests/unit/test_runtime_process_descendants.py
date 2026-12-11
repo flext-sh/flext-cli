@@ -54,8 +54,8 @@ class TestsFlextCliRuntimeProcessDescendants:
         The descendant announces its identity over a pipe and then blocks
         forever; the root reads that line (a blocking read, no polling),
         records it, and exits. Only containment can end the descendant, so
-        its absence from the process table after ``run_to_file`` returns is
-        the observable proof.
+        its absence from the process table after ``u.Cli.run`` with FILE
+        output returns is the observable proof.
         """
         output_file = tmp_path / "normal-exit.log"
         process_info = tmp_path / "normal-process-info"
@@ -71,9 +71,17 @@ class TestsFlextCliRuntimeProcessDescendants:
             "pathlib.Path(sys.argv[1]).write_bytes(child.stdout.readline())"
         )
 
-        result = FlextCliUtilitiesCli().run_to_file(
-            [sys.executable, "-I", "-S", "-c", parent, str(process_info)],
-            output_file,
+        result = (
+            FlextCliUtilitiesCli()
+            .run(
+                [sys.executable, "-I", "-S", "-c", parent, str(process_info)],
+                m.Cli.RunRequest(
+                    check=False,
+                    output=c.Cli.ProcessOutputMode.FILE,
+                    output_file=output_file,
+                ),
+            )
+            .map(lambda output: output.outcome)
         )
 
         tm.ok(result)
@@ -90,16 +98,18 @@ class TestsFlextCliRuntimeProcessDescendants:
     def test_windows_job_reports_zero_active_processes(tmp_path: Path) -> None:
         """Test windows job reports zero active processes."""
         TestsFlextCliObservedWindowsCli.active_counts.clear()
-        result = TestsFlextCliObservedWindowsCli.run_to_file(
+        result = TestsFlextCliObservedWindowsCli.run(
             [sys.executable, "-c", "import time;time.sleep(30)"],
-            tmp_path / "windows-job.log",
-            options=m.Cli.ProcessOptions(
+            m.Cli.RunRequest(
                 deadline=m.Cli.ProcessDeadline(
                     expires_at_monotonic=time.monotonic() + 1.2,
                     termination_grace_seconds=0.6,
                 ),
+                check=False,
+                output=c.Cli.ProcessOutputMode.FILE,
+                output_file=tmp_path / "windows-job.log",
             ),
-        )
+        ).map(lambda output: output.outcome)
 
         tm.ok(result)
         tm.ok(result.value.timed_out)

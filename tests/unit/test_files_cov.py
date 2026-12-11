@@ -161,7 +161,14 @@ class TestsFlextCliFilesCov:
         for name in c.Cli.GIT_REPOSITORY_ENV_KEYS:
             monkeypatch.delenv(name, raising=False)
         if inside_git:
-            tm.ok(u.Cli.run_bytes(["git", "init", "--quiet"], cwd=tmp_path))
+            tm.ok(
+                u.Cli.run(
+                    ["git", "init", "--quiet"],
+                    m.Cli.RunRequest(
+                        cwd=tmp_path, check=False, output=c.Cli.ProcessOutputMode.BYTES
+                    ),
+                )
+            )
         for relative in ("pkg/mod.py", "pkg/notes.txt", "build/gen.py", "tests/t.py"):
             tm.ok(u.Cli.ensure_dir((tmp_path / relative).parent))
             tm.ok(u.Cli.files_write_text(tmp_path / relative, ""))
@@ -184,7 +191,14 @@ class TestsFlextCliFilesCov:
         """A foreign GIT_DIR cannot redirect a root-scoped selection."""
         foreign = tmp_path / "foreign"
         tm.ok(u.Cli.ensure_dir(foreign))
-        tm.ok(u.Cli.run_bytes(["git", "init", "--quiet"], cwd=foreign))
+        tm.ok(
+            u.Cli.run(
+                ["git", "init", "--quiet"],
+                m.Cli.RunRequest(
+                    cwd=foreign, check=False, output=c.Cli.ProcessOutputMode.BYTES
+                ),
+            )
+        )
         tm.ok(u.Cli.files_write_text(foreign / "only.py", ""))
         root = tmp_path / "root"
         tm.ok(u.Cli.ensure_dir(root / "pkg"))

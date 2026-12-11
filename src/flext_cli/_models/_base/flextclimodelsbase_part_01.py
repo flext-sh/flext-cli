@@ -51,7 +51,7 @@ class FlextCliModelsBasePart01:
             return self.outcome.raw_return_code
 
     class CommandOutput(CommandOutputEnvelope):
-        """Standardized external command execution payload. Use m.Cli.CommandOutput."""
+        """Text or byte-exact external command payload. Use m.Cli.CommandOutput."""
 
         stdout: Annotated[
             str,
@@ -63,6 +63,14 @@ class FlextCliModelsBasePart01:
             t.StringConstraints(strip_whitespace=False),
             m.Field("", description="Captured standard error"),
         ] = ""
+        stdout_bytes: Annotated[
+            bytes,
+            m.Field(b"", description="Byte-exact standard output (BYTES output)"),
+        ] = b""
+        stderr_bytes: Annotated[
+            bytes,
+            m.Field(b"", description="Byte-exact standard error (BYTES output)"),
+        ] = b""
 
     class CommandBytesOutput(CommandOutputEnvelope):
         """Byte-exact external command payload. Use m.Cli.CommandBytesOutput."""

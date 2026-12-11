@@ -22,7 +22,9 @@ import sys
 import pytest
 
 from flext_cli import settings
-from tests import c, tm, u
+from tests import c, m, tm, u
+
+pytestmark = [c.Tests.MARK.slow]
 
 
 def _loaded_heavy_modules(import_statement: str) -> frozenset[str]:
@@ -39,10 +41,10 @@ def _loaded_heavy_modules(import_statement: str) -> frozenset[str]:
         "print(','.join(sorted(n for n in heavy if n in sys.modules)))\n"
     )
     reported = tm.ok(
-        u.Cli.capture(
+        u.Cli.run(
             [sys.executable, "-c", code],
-            timeout=int(settings.cli_process_heartbeat_seconds),
-        ),
+            m.Cli.RunRequest(timeout=int(settings.cli_process_heartbeat_seconds)),
+        ).map(lambda output: output.stdout.strip()),
     )
     return frozenset(reported.split(",")) if reported else frozenset()
 

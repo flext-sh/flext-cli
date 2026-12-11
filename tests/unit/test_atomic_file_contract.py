@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from tests import m, tm, u
+from tests import c, m, tm, u
 
 
 class TestsFlextCliAtomicFileContract:
@@ -297,6 +297,7 @@ class TestsFlextCliAtomicFileContract:
 
     @pytest.mark.slow
     @staticmethod
+    @c.Tests.MARK.slow
     def test_write_failure_after_staging_leaves_no_partial_file(
         tmp_path: Path,
     ) -> None:
@@ -329,7 +330,10 @@ if before.failure:
 result = u.Cli.atomic_write_text_file_guarded(before.value, "replacement")
 raise SystemExit(0 if result.failure else 2)
 """
-        completed = u.Cli.run_raw((sys.executable, "-c", script, str(path)), timeout=30)
+        completed = u.Cli.run(
+            (sys.executable, "-c", script, str(path)),
+            m.Cli.RunRequest(timeout=30, check=False),
+        )
         tm.ok(completed)
         tm.that(
             u.Cli.process_succeeded(completed.value.outcome),
@@ -340,6 +344,7 @@ raise SystemExit(0 if result.failure else 2)
         tm.that(tuple(tmp_path.iterdir()), eq=())
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_timer_interrupt_preserves_cause_and_removes_authenticated_stage(
         tmp_path: Path,
     ) -> None:
@@ -392,7 +397,9 @@ except AtomicDeadline as error:
 raise SystemExit(2)
 """
 
-        completed = u.Cli.run_raw((sys.executable, "-c", script, str(tmp_path)))
+        completed = u.Cli.run(
+            (sys.executable, "-c", script, str(tmp_path)), m.Cli.RunRequest(check=False)
+        )
 
         tm.ok(completed)
         tm.that(
@@ -403,6 +410,7 @@ raise SystemExit(2)
         tm.that(len(tuple(tmp_path.iterdir())), eq=int(completed.value.stdout.strip()))
 
     @staticmethod
+    @c.Tests.MARK.slow
     @pytest.mark.parametrize("phase", ["before-registration", "authenticated"])
     def test_interrupt_cleanup_requires_captured_inode_identity(
         tmp_path: Path,
@@ -471,7 +479,10 @@ except Interrupted as error:
 raise SystemExit(6)
 """
         completed = tm.ok(
-            u.Cli.run_raw((sys.executable, "-c", script, str(tmp_path), phase)),
+            u.Cli.run(
+                (sys.executable, "-c", script, str(tmp_path), phase),
+                m.Cli.RunRequest(check=False),
+            ),
         )
         tm.that(
             u.Cli.process_succeeded(completed.outcome),
