@@ -1,8 +1,8 @@
 """Behavioral tests for ``u.Cli`` runtime command execution and output model.
 
-Exercises the public contract of ``FlextCliUtilitiesCli`` — ``run_checked`` and
-``run_to_file`` — through their observable ``r[T]`` outcomes and file side
-effects, plus the ``m.Cli.CommandOutput`` model's public state.
+Exercises the public contract of ``FlextCliUtilitiesCli`` — ``u.Cli.run`` and
+``u.Cli.run`` with FILE output — through their observable ``r[T]`` outcomes
+and file side effects, plus the ``m.Cli.CommandOutput`` model's public state.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -64,10 +64,10 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         tm.that(dumped["outcome"]["raw_return_code"], eq=exit_code)
 
     @staticmethod
-    def test_run_checked_returns_true_on_zero_exit() -> None:
+    def test_checked_returns_true_on_zero_exit() -> None:
         # Arrange / Act
-        """Verify that run checked returns true on zero exit."""
-        result = u.Cli().run_checked(["echo", "test"])
+        """Verify that checked u.Cli.run returns true on zero exit."""
+        result = u.Cli().run(["echo", "test"]).map(lambda _: True)
 
         # Assert
         tm.ok(result)
@@ -75,10 +75,10 @@ class TestsFlextCliUtilitiesRuntimeExtra:
 
     @staticmethod
     @pytest.mark.parametrize("exit_code", [1, 2, 42])
-    def test_run_checked_fails_with_error_naming_failure(exit_code: int) -> None:
+    def test_checked_fails_with_error_naming_failure(exit_code: int) -> None:
         # Arrange / Act
-        """Verify that run checked fails with error naming failure."""
-        result = u.Cli().run_checked(["sh", "-c", f"exit {exit_code}"])
+        """Verify that checked u.Cli.run fails with error naming failure."""
+        result = u.Cli().run(["sh", "-c", f"exit {exit_code}"]).map(lambda _: True)
 
         # Assert — failure surfaces as typed error mentioning the failure
         tm.fail(result)
@@ -164,7 +164,9 @@ class TestsFlextCliUtilitiesRuntimeExtra:
             if script is not None
             else (str(tmp_path / "missing-executable"),)
         )
-        result = u.Cli.run_checked(command) if checked else u.Cli.run(command)
+        result = (
+            u.Cli.run(command).map(lambda _: True) if checked else u.Cli.run(command)
+        )
 
         tm.fail(result, has=error)
         tm.that(result.error_code, none=True)
@@ -183,7 +185,12 @@ class TestsFlextCliUtilitiesRuntimeExtra:
             "import os, signal; os.kill(os.getpid(), signal.SIGTERM)",
         )
         completed = u.Cli.run(command)
-        failed_flush = u.Cli.run_to_file(command, os.devnull)
+        failed_flush = u.Cli.run(
+            command,
+            m.Cli.RunRequest(
+                check=False, output=c.Cli.ProcessOutputMode.FILE, output_file=os.devnull
+            ),
+        ).map(lambda output: output.outcome)
 
         tm.fail(completed)
         tm.fail(failed_flush, has="durable log flush error")
@@ -198,13 +205,25 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         tm.that(failed_flush.error_data, eq=outcome)
 
     @staticmethod
-    def test_run_to_file_writes_stdout_and_returns_zero(tmp_path: Path) -> None:
+    def test_file_output_writes_stdout_and_returns_zero(tmp_path: Path) -> None:
         # Arrange
-        """Verify that run to file writes stdout and returns zero."""
+        """Verify that FILE-output u.Cli.run writes stdout and returns zero."""
         output_file = tmp_path / "output.txt"
 
         # Act
-        result = u.Cli().run_to_file(["echo", "hello"], output_file)
+        result = (
+            u
+            .Cli()
+            .run(
+                ["echo", "hello"],
+                m.Cli.RunRequest(
+                    check=False,
+                    output=c.Cli.ProcessOutputMode.FILE,
+                    output_file=output_file,
+                ),
+            )
+            .map(lambda output: output.outcome)
+        )
 
         # Assert — return value is the return code; file holds the output
         tm.ok(result)
@@ -213,15 +232,27 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         tm.that(output_file.read_text(), has="hello")
 
     @staticmethod
-    def test_run_to_file_returns_nonzero_returncode_as_success(
+    def test_file_output_returns_nonzero_returncode_as_success(
         tmp_path: Path,
     ) -> None:
         # Arrange
-        """Verify that run to file returns nonzero returncode as success."""
+        """Verify that FILE-output u.Cli.run returns nonzero returncode as success."""
         output_file = tmp_path / "output.txt"
 
         # Act — a nonzero exit is a completed run, not an error channel
-        result = u.Cli().run_to_file(["sh", "-c", "exit 7"], output_file)
+        result = (
+            u
+            .Cli()
+            .run(
+                ["sh", "-c", "exit 7"],
+                m.Cli.RunRequest(
+                    check=False,
+                    output=c.Cli.ProcessOutputMode.FILE,
+                    output_file=output_file,
+                ),
+            )
+            .map(lambda output: output.outcome)
+        )
 
         # Assert
         tm.ok(result)
@@ -229,15 +260,27 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         tm.ok(output_file.exists())
 
     @staticmethod
-    def test_run_to_file_creates_missing_parent_directories(
+    def test_file_output_creates_missing_parent_directories(
         tmp_path: Path,
     ) -> None:
         # Arrange — nested path whose parents do not yet exist
-        """Verify that run to file creates missing parent directories."""
+        """Verify that FILE-output u.Cli.run creates missing parent directories."""
         output_file = tmp_path / "nested" / c.MergeStrategy.DEEP / "output.txt"
 
         # Act
-        result = u.Cli().run_to_file(["echo", "nested"], output_file)
+        result = (
+            u
+            .Cli()
+            .run(
+                ["echo", "nested"],
+                m.Cli.RunRequest(
+                    check=False,
+                    output=c.Cli.ProcessOutputMode.FILE,
+                    output_file=output_file,
+                ),
+            )
+            .map(lambda output: output.outcome)
+        )
 
         # Assert
         tm.ok(result)
@@ -245,33 +288,58 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         tm.that(output_file.read_text(), has="nested")
 
     @staticmethod
-    def test_run_to_file_fails_with_timeout_error_on_slow_command(
+    def test_file_output_fails_with_timeout_error_on_slow_command(
         tmp_path: Path,
     ) -> None:
         # Arrange
-        """Verify that run to file fails with timeout error on slow command."""
+        """Verify FILE-output u.Cli.run times out on a slow command."""
         output_file = tmp_path / "output.txt"
 
         # Act
-        result = u.Cli().run_to_file(["sleep", "10"], output_file, timeout=1)
+        result = (
+            u
+            .Cli()
+            .run(
+                ["sleep", "10"],
+                m.Cli.RunRequest(
+                    timeout=1,
+                    check=False,
+                    output=c.Cli.ProcessOutputMode.FILE,
+                    output_file=output_file,
+                ),
+            )
+            .map(lambda output: output.outcome)
+        )
 
         # Assert
         tm.ok(result)
         tm.ok(result.value.timed_out)
 
     @staticmethod
-    def test_run_to_file_fails_with_execution_error_on_unwritable_target(
+    def test_file_output_fails_with_execution_error_on_unwritable_target(
         tmp_path: Path,
     ) -> None:
         # Arrange — read-only directory makes opening the output file fail
-        """Verify that run to file fails with execution error on unwritable target."""
+        """Verify FILE-output u.Cli.run fails on an unwritable target."""
         readonly_dir = tmp_path / "readonly"
         readonly_dir.mkdir()
         readonly_dir.chmod(0o444)
         output_file = readonly_dir / "output.txt"
         try:
             # Act
-            result = u.Cli().run_to_file(["echo", "test"], output_file)
+            result = (
+                u
+                .Cli()
+                .run(
+                    ["echo", "test"],
+                    m.Cli.RunRequest(
+                        check=False,
+                        output=c.Cli.ProcessOutputMode.FILE,
+                        output_file=output_file,
+                    ),
+                )
+                .map(lambda output: output.outcome)
+            )
 
             # Assert
             tm.fail(result)
@@ -281,18 +349,27 @@ class TestsFlextCliUtilitiesRuntimeExtra:
             readonly_dir.chmod(0o755)
 
     @staticmethod
-    def test_run_to_file_fails_with_execution_error_on_invalid_env(
+    def test_file_output_fails_with_execution_error_on_invalid_env(
         tmp_path: Path,
     ) -> None:
         # Arrange — NUL byte in an env value raises ValueError inside subprocess
-        """Verify that run to file fails with execution error on invalid env."""
+        """Verify FILE-output u.Cli.run fails on an invalid env."""
         output_file = tmp_path / "output.txt"
 
         # Act
-        result = u.Cli().run_to_file(
-            ["echo", "test"],
-            output_file,
-            options=m.Cli.ProcessOptions(env={"BAD": "x\0y"}),
+        result = (
+            u
+            .Cli()
+            .run(
+                ["echo", "test"],
+                m.Cli.RunRequest(
+                    env={"BAD": "x\0y"},
+                    check=False,
+                    output=c.Cli.ProcessOutputMode.FILE,
+                    output_file=output_file,
+                ),
+            )
+            .map(lambda output: output.outcome)
         )
 
         # Assert

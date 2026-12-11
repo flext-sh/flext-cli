@@ -7,28 +7,21 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import os
-import shlex
 from collections.abc import Mapping, Sequence
 from typing import BinaryIO, ClassVar, override
 
 from flext_core import u
 
-from flext_cli import c, m, p, r, t
+from flext_cli import c, m, p, r
 from flext_cli._utilities import (
     TimeoutExpired,
     spawn_streamed_process,
     streamed_creation_flags,
 )
-from flext_cli._utilities._runtime import (
-    FlextCliUtilitiesRuntimeCommands,
-    FlextCliUtilitiesRuntimeRunToFile,
-)
+from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeCommands
 
 
-class FlextCliUtilitiesRuntime(
-    FlextCliUtilitiesRuntimeCommands,
-    FlextCliUtilitiesRuntimeRunToFile,
-):
+class FlextCliUtilitiesRuntime(FlextCliUtilitiesRuntimeCommands):
     """Connect typed process components to the native subprocess owner."""
 
     _module_logger: ClassVar[p.Logger] = u.fetch_logger(__name__)
@@ -133,103 +126,6 @@ class FlextCliUtilitiesRuntime(
 
         """
         return streamed_creation_flags()
-
-    @classmethod
-    @override
-    def run_raw(
-        cls,
-        cmd: Sequence[str],
-        cwd: t.Cli.TextPath | None = None,
-        timeout: int | None = None,
-        *,
-        options: p.Cli.ProcessOptions | None = None,
-        capture: bool = True,
-        env: Mapping[str, str] | None = None,
-        remove_env_keys: Sequence[str] | None = None,
-    ) -> p.Result[p.Cli.CommandOutput]:
-        """Execute a command and preserve its actual exit outcome.
-
-        Returns:
-            The resulting ``p.Result[p.Cli.CommandOutput]``.
-
-        """
-
-        def decode_output(
-            output: p.Cli.CommandBytesOutput,
-        ) -> p.Result[p.Cli.CommandOutput]:
-            try:
-                stdout = output.stdout.decode("utf-8")
-                stderr = output.stderr.decode("utf-8")
-            except UnicodeDecodeError as exc:
-                return r[p.Cli.CommandOutput].fail(
-                    f"non-UTF-8 output from {shlex.join(list(cmd))}: {exc}",
-                    exception=exc,
-                )
-            return r[p.Cli.CommandOutput].ok(
-                m.Cli.CommandOutput.model_validate({
-                    "stdout": stdout,
-                    "stderr": stderr,
-                    "outcome": output.outcome,
-                    "duration": output.duration,
-                }),
-            )
-
-        launch = (
-            m.Cli.ProcessOptions.model_validate(options, from_attributes=True)
-            if options is not None
-            else m.Cli.ProcessOptions()
-        )
-        if env is not None or remove_env_keys is not None:
-            launch = m.Cli.ProcessOptions(
-                env=env if env is not None else launch.env,
-                remove_env_keys=(
-                    remove_env_keys
-                    if remove_env_keys is not None
-                    else launch.remove_env_keys
-                ),
-                inherit_environment=launch.inherit_environment,
-                input_data=launch.input_data,
-                inherit_stdin=launch.inherit_stdin,
-                live=launch.live,
-                heartbeat_seconds=launch.heartbeat_seconds,
-                deadline=launch.deadline,
-                pass_fds=launch.pass_fds,
-                stderr_file=launch.stderr_file,
-                isolation=launch.isolation,
-                signal_wave=launch.signal_wave,
-            )
-        return cls._execute_streamed_process(
-            m.Cli.RuntimeProcessRequest.model_validate({
-                **cls._runtime_request_fields(cmd, cwd, timeout, launch),
-                "capture_output": capture,
-            }),
-        ).flat_map(decode_output)
-
-    @classmethod
-    def run_bytes(
-        cls,
-        cmd: Sequence[str],
-        cwd: t.Cli.TextPath | None = None,
-        timeout: int | None = None,
-        *,
-        options: p.Cli.ProcessOptions | None = None,
-    ) -> p.Result[p.Cli.CommandBytesOutput]:
-        """Execute a command while preserving byte-exact output.
-
-        Returns:
-            The resulting ``p.Result[p.Cli.CommandBytesOutput]``.
-
-        """
-        launch = (
-            m.Cli.ProcessOptions.model_validate(options, from_attributes=True)
-            if options is not None
-            else m.Cli.ProcessOptions()
-        )
-        return cls._execute_streamed_process(
-            m.Cli.RuntimeProcessRequest.model_validate(
-                cls._runtime_request_fields(cmd, cwd, timeout, launch),
-            ),
-        )
 
 
 __all__: list[str] = ["FlextCliUtilitiesRuntime"]

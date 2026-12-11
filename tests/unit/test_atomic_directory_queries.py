@@ -498,7 +498,7 @@ class TestsFlextCliAtomicDirectoryPhysicalBoundaries:
         """A real parent move must not replace an operation error or cancellation."""
         project = Path(__file__).resolve().parents[2]
         outcome = tm.ok(
-            u.Cli.run_raw(
+            u.Cli.run(
                 (
                     sys.executable,
                     "-E",
@@ -507,7 +507,7 @@ class TestsFlextCliAtomicDirectoryPhysicalBoundaries:
                     str(tmp_path),
                     failure,
                 ),
-                cwd=project,
+                m.Cli.RunRequest(cwd=project, check=False),
             ),
         )
         tm.that(u.Cli.process_succeeded(outcome.outcome), eq=True, msg=outcome.stderr)

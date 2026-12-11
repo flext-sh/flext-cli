@@ -114,7 +114,7 @@ class TestsFlextCliRuntimeProcessDrain:
 
         result = u.Cli.run(
             [sys.executable, "-I", "-S", "-c", self.ESCAPING_PARENT],
-            timeout=self.HOLD_SECONDS * 4,
+            m.Cli.RunRequest(timeout=self.HOLD_SECONDS * 4),
         )
 
         elapsed = time.monotonic() - started
@@ -133,7 +133,7 @@ class TestsFlextCliRuntimeProcessDrain:
         """A genuinely running child keeps the timeout semantics."""
         result = u.Cli.run(
             [sys.executable, "-I", "-S", "-c", "import time;time.sleep(30)"],
-            timeout=1,
+            m.Cli.RunRequest(timeout=1),
         )
 
         tm.fail(result)

@@ -25,9 +25,9 @@ class TestsFlextCliUtilitiesSplitOwners:
 
     @staticmethod
     @c.Tests.MARK.slow
-    def test_run_raw_feeds_stdin_and_keeps_streams_and_exit_apart() -> None:
+    def test_unchecked_feeds_stdin_and_keeps_streams_and_exit_apart() -> None:
         """A non-zero child keeps its exit code, stdout, and stderr distinct."""
-        result = u.Cli.run_raw(
+        result = u.Cli.run(
             [
                 sys.executable,
                 "-c",
@@ -36,7 +36,7 @@ class TestsFlextCliUtilitiesSplitOwners:
                     "sys.stderr.write('warn'); sys.exit(3)"
                 ),
             ],
-            options=m.Cli.ProcessOptions(input_data="payload"),
+            m.Cli.RunRequest(input_data="payload", check=False),
         )
         output = tm.ok(result)
         tm.that(output.stdout, eq="PAYLOAD")
@@ -59,10 +59,10 @@ class TestsFlextCliUtilitiesSplitOwners:
     def test_timeout_terminates_the_child_and_reports_it() -> None:
         """A child past its deadline is reaped and reported as timed out."""
         sleeper = [sys.executable, "-c", "import time; time.sleep(30)"]
-        raw = tm.ok(u.Cli.run_raw(sleeper, timeout=1))
+        raw = tm.ok(u.Cli.run(sleeper, m.Cli.RunRequest(timeout=1, check=False)))
         tm.that(raw.outcome.timed_out, eq=True)
         tm.that(raw.outcome.raw_return_code, ne=0)
-        checked = u.Cli.run(sleeper, timeout=1)
+        checked = u.Cli.run(sleeper, m.Cli.RunRequest(timeout=1))
         tm.fail(checked)
         tm.that(
             tm.not_none(checked.error_data)[c.Cli.PROCESS_TIMED_OUT_KEY],
@@ -71,18 +71,21 @@ class TestsFlextCliUtilitiesSplitOwners:
 
     @staticmethod
     @c.Tests.MARK.slow
-    def test_run_bytes_preserves_undecodable_output() -> None:
+    def test_bytes_output_preserves_undecodable_output() -> None:
         """Byte-exact capture keeps bytes that are not valid UTF-8."""
-        result = u.Cli.run_bytes([
-            sys.executable,
-            "-c",
-            "import sys; sys.stdout.buffer.write(bytes([0, 255]))",
-        ])
-        tm.that(tm.ok(result).stdout, eq=bytes([0, 255]))
+        result = u.Cli.run(
+            [
+                sys.executable,
+                "-c",
+                "import sys; sys.stdout.buffer.write(bytes([0, 255]))",
+            ],
+            m.Cli.RunRequest(check=False, output=c.Cli.ProcessOutputMode.BYTES),
+        )
+        tm.that(tm.ok(result).stdout_bytes, eq=bytes([0, 255]))
 
     @staticmethod
     @c.Tests.MARK.slow
-    def test_run_to_file_combines_or_separates_stderr(tmp_path: Path) -> None:
+    def test_file_output_combines_or_separates_stderr(tmp_path: Path) -> None:
         """Without a stderr sink both streams share the output file."""
         script = [
             sys.executable,
@@ -90,18 +93,32 @@ class TestsFlextCliUtilitiesSplitOwners:
             "import sys; print('out', flush=True); print('err', file=sys.stderr)",
         ]
         combined = tmp_path / "combined.txt"
-        tm.that(tm.ok(u.Cli.run_to_file(script, combined)).raw_return_code, eq=0)
+        combined_outcome = tm.ok(
+            u.Cli.run(
+                script,
+                m.Cli.RunRequest(
+                    check=False,
+                    output=c.Cli.ProcessOutputMode.FILE,
+                    output_file=combined,
+                ),
+            ).map(lambda output: output.outcome),
+        )
+        tm.that(combined_outcome.raw_return_code, eq=0)
         tm.that(combined.read_text(encoding=c.DEFAULT_ENCODING), has="out")
         tm.that(combined.read_text(encoding=c.DEFAULT_ENCODING), has="err")
 
         stdout_file = tmp_path / "stdout.txt"
         stderr_file = tmp_path / "stderr.txt"
-        tm.ok(
-            u.Cli.run_to_file(
+        _ = tm.ok(
+            u.Cli.run(
                 script,
-                stdout_file,
-                options=m.Cli.ProcessOptions(stderr_file=stderr_file),
-            ),
+                m.Cli.RunRequest(
+                    stderr_file=stderr_file,
+                    check=False,
+                    output=c.Cli.ProcessOutputMode.FILE,
+                    output_file=stdout_file,
+                ),
+            ).map(lambda output: output.outcome),
         )
         tm.that(stdout_file.read_text(encoding=c.DEFAULT_ENCODING), eq="out\n")
         tm.that(stderr_file.read_text(encoding=c.DEFAULT_ENCODING), eq="err\n")
