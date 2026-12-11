@@ -234,6 +234,7 @@ class TestsFlextCliUtilitiesRuntimeCore:
         tm.that(binary_out.stdout, eq=b"\x00\xff\x01")
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_default_options_match_omitted_options(
         runner: FlextCliUtilitiesCli,
     ) -> None:
@@ -260,6 +261,7 @@ class TestsFlextCliUtilitiesRuntimeCore:
         tm.that(explicit_bytes.outcome, eq=implicit_bytes.outcome)
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_run_checked_rejects_a_real_timeout(runner: FlextCliUtilitiesCli) -> None:
         """A terminated child cannot become a successful boolean receipt."""
         result = runner.run_checked(
@@ -305,6 +307,7 @@ class TestsFlextCliUtilitiesRuntimeCore:
         tm.fail(runner.run_live(("sh", "-c", "exit 7")), has="failed")
 
 
+@c.Tests.MARK.slow
 class TestsFlextCliManagedProcesses:
     """Managed process streams, descriptor inheritance and lifecycle operations."""
 

@@ -22,8 +22,9 @@ from contextlib import contextmanager, nullcontext
 from contextvars import copy_context
 from functools import partial
 from types import FrameType
+from typing import ClassVar
 
-from flext_core import r
+from flext_core import r, u
 
 from flext_cli import c, m, p, t
 from flext_cli._utilities._runtime import (
@@ -37,6 +38,8 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
     FlextCliUtilitiesRuntimeProcessThreads,
 ):
     """Forward signals, kill descendants, reap root, and drain output."""
+
+    _module_logger: ClassVar[p.Logger] = u.fetch_logger(__name__)
 
     class SignalWave:
         """One wave of worker-thread lifecycles sharing main-thread signal forwarding.
@@ -317,7 +320,7 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
         cleanup_deadline = (
             state.final_deadline
             if state.final_deadline is not None
-            else time.monotonic() + 1.0
+            else time.monotonic() + c.Cli.PROCESS_DRAIN_GRACE_SECONDS
         )
         cls._empty_owned_boundary(
             process,
@@ -327,6 +330,9 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
         waiter.join(cls._remaining(cleanup_deadline))
         if waiter.is_alive():
             state.cleanup_errors.append("process deadline expired before root reaping")
+        drain_deadline = time.monotonic() + c.Cli.PROCESS_DRAIN_GRACE_SECONDS
+        if state.final_deadline is not None:
+            drain_deadline = min(drain_deadline, state.final_deadline)
         if state.input_pump is not None:
             cls._drain_stream(
                 m.Cli.RuntimePipeDrain(
@@ -335,14 +341,9 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
                     direction="input",
                 ),
                 state,
-                cleanup_deadline,
+                drain_deadline,
             )
-        for pump, source in tuple(state.pump_streams):
-            cls._drain_stream(
-                m.Cli.RuntimePipeDrain(pump=pump, stream=source, direction="output"),
-                state,
-                cleanup_deadline,
-            )
+        cls._drain_outputs(process, state, drain_deadline)
         return state.return_codes[0] if state.return_codes else process.poll()
 
     @classmethod
@@ -356,21 +357,86 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
         pump, stream, direction = drain.pump, drain.stream, drain.direction
         pump.join(cls._remaining(cleanup_deadline))
         if pump.is_alive():
-            if direction == "output":
-                state.pump_stop.set()
-            try:
-                stream.close()
-            except (OSError, ValueError) as exc:
-                state.cleanup_errors.append(
-                    r[str]
-                    .fail(f"process {direction} close error: {exc}", exception=exc)
-                    .error
-                    or str(exc),
-                )
+            cls._close_drained_stream(stream, direction, state)
             pump.join(cls._remaining(cleanup_deadline))
         if pump.is_alive():
             state.cleanup_errors.append(
                 f"process deadline expired before {direction} drain",
+            )
+
+    @staticmethod
+    def _close_drained_stream(
+        stream: p.Cli.RuntimeClosableStream,
+        direction: str,
+        state: p.Cli.RuntimeProcessState,
+    ) -> None:
+        try:
+            stream.close()
+        except (OSError, ValueError) as exc:
+            state.cleanup_errors.append(
+                r[str]
+                .fail(f"process {direction} close error: {exc}", exception=exc)
+                .error
+                or str(exc),
+            )
+
+    @classmethod
+    def _drain_outputs(
+        cls,
+        process: p.Cli.ProcessHandle,
+        state: p.Cli.RuntimeProcessState,
+        drain_deadline: float,
+    ) -> None:
+        """Join the output pumps, stop those a held-open pipe keeps waiting.
+
+        After a clean exit 0 with an empty owned boundary, a pump still waiting
+        at the deadline has a pipe held open by a descendant that escaped that
+        boundary: everything readable is kept, the pumps are stopped, our ends
+        closed, and one WARNING names every released stream. A timeout, a
+        forwarded signal or a non-zero exit keeps the cleanup error.
+        """
+        for pump, _ in tuple(state.pump_streams):
+            pump.join(cls._remaining(drain_deadline))
+        late = tuple(
+            (pump, stream) for pump, stream in state.pump_streams if pump.is_alive()
+        )
+        if not late:
+            return
+        released = (
+            bool(state.return_codes)
+            and state.return_codes[0] == 0
+            and not state.timed_out
+            and not state.received_signals
+        )
+        holders = cls._pipe_holder_pids(process) if released else ()
+        stop_deadline = time.monotonic() + c.Cli.PROCESS_DRAIN_GRACE_SECONDS
+        if state.final_deadline is not None:
+            stop_deadline = min(stop_deadline, state.final_deadline)
+        cls._request_pump_stop(state)
+        stopped: list[str] = []
+        for pump, stream in late:
+            pump.join(cls._remaining(stop_deadline))
+            cls._close_drained_stream(stream, "output", state)
+            pump.join(cls._remaining(stop_deadline))
+            if pump.is_alive() or not released:
+                state.cleanup_errors.append(
+                    "process deadline expired before output drain",
+                )
+            else:
+                stopped.append(pump.name)
+        if stopped:
+            cls._module_logger.warning(
+                (
+                    "process output pipe held open by a descendant outside the "
+                    "owned boundary; the process result is kept"
+                    if holders
+                    else "process output did not drain within the grace; "
+                    "the process result is kept"
+                ),
+                pid=process.pid,
+                exit_code=state.return_codes[0],
+                streams=stopped,
+                holder_pids=list(holders),
             )
 
     @classmethod

@@ -109,6 +109,7 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         ],
         ids=("both", "stdout", "stderr", "blank-stderr"),
     )
+    @c.Tests.MARK.slow
     def test_run_failure_preserves_captured_diagnostics(
         tmp_path: Path,
         stdout: str,

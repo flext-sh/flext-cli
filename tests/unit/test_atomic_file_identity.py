@@ -284,6 +284,7 @@ class TestsFlextCliAtomicFileIdentity:
         tm.that(destination.read_bytes(), eq=b"before")
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_relative_write_fails_before_parent_creation(tmp_path: Path) -> None:
         """Reject a relative identity without creating its directory tree."""
         destination = Path("relative") / "atomic.txt"

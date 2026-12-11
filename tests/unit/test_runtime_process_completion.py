@@ -11,6 +11,7 @@ import os
 import signal
 import sys
 import threading
+import time
 import traceback
 from pathlib import Path
 from types import FrameType
@@ -116,7 +117,11 @@ class TestsFlextCliRuntimeProcessCompletion:
             if event == "call" and frame.f_code.co_name == "_attach_process_streams":
                 with attachment_gate.open("wb", buffering=0) as gate:
                     gate.write(b"1")
-                signal.pause()
+                # Why: signal.pause() loses a SIGUSR1 that arrives between the
+                # last signal check and the syscall, and then waits for the
+                # test timeout; a short sleep loop runs the handler promptly.
+                while True:
+                    time.sleep(0.01)
 
         handlers = tuple(
             signal.getsignal(number)
