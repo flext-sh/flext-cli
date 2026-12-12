@@ -319,34 +319,35 @@ class TestsFlextCliUtilitiesRuntimeExtra:
     def test_file_output_fails_with_execution_error_on_unwritable_target(
         tmp_path: Path,
     ) -> None:
-        # Arrange — read-only directory makes opening the output file fail
-        """Verify FILE-output u.Cli.run fails on an unwritable target."""
-        readonly_dir = tmp_path / "readonly"
-        readonly_dir.mkdir()
-        readonly_dir.chmod(0o444)
-        output_file = readonly_dir / "output.txt"
-        try:
-            # Act
-            result = (
-                u
-                .Cli()
-                .run(
-                    ["echo", "test"],
-                    m.Cli.RunRequest(
-                        check=False,
-                        output=c.Cli.ProcessOutputMode.FILE,
-                        output_file=output_file,
-                    ),
-                )
-                .map(lambda output: output.outcome)
-            )
+        """Verify FILE-output u.Cli.run fails on an unwritable target.
 
-            # Assert
-            tm.fail(result)
-            tm.that(result.error, is_=str)
-            tm.that(tm.not_none(result.error).lower(), has="execution error")
-        finally:
-            readonly_dir.chmod(0o755)
+        The target's parent is a regular file, so opening it fails for any
+        user, root included.
+        """
+        # Arrange
+        blocker = tmp_path / "blocker"
+        blocker.write_text("not a directory", encoding="utf-8")
+        output_file = blocker / "output.txt"
+
+        # Act
+        result = (
+            u
+            .Cli()
+            .run(
+                ["echo", "test"],
+                m.Cli.RunRequest(
+                    check=False,
+                    output=c.Cli.ProcessOutputMode.FILE,
+                    output_file=output_file,
+                ),
+            )
+            .map(lambda output: output.outcome)
+        )
+
+        # Assert
+        tm.fail(result)
+        tm.that(result.error, is_=str)
+        tm.that(tm.not_none(result.error).lower(), has="execution error")
 
     @staticmethod
     def test_file_output_fails_with_execution_error_on_invalid_env(

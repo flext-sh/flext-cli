@@ -499,8 +499,8 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
                     m.Cli.ProcessTreeSignal(signal_number=signal.SIGKILL, force=True),
                 ),
             )
-            # Reap the killed child before probing its boundary: an unreaped
-            # zombie keeps the owned boundary non-empty and would fail loud.
+            # Give the killed child time to exit before probing its boundary;
+            # an exited member counts as gone (ADR-039), a live one fails loud.
             state.process_done.wait(min(0.1, cls._remaining(cleanup_deadline)))
         while (
             boundary.success
