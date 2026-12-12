@@ -42,6 +42,10 @@ environment. Do not assume another city's activation or connection settings.
   unchecked copies, casts, or local conversion helpers to adapt an outdated fixture.
 - Exercise malformed external data through the public validation boundary. Keep valid
   service calls typed, and retain their failure scenarios through real providers.
+- An "unwritable" precondition must hold for every user, root included: point the
+  target through a regular file inside `tmp_path` (`ENOTDIR`), never at a read-only
+  directory or a path under `/`. Root ignores permission bits, and a path under `/`
+  leaves residue outside `tmp_path`.
 - Project-owned helpers, including decorators, belong to the single `u` surface;
   do not introduce a competing `d`/`de` helper facade or compatibility shim.
 - Put shared setup in the unified `conftest.py` and typed fixtures under
@@ -260,7 +264,11 @@ session setup, fixture teardown and plugin bookkeeping belong to the suite deadl
 item budget never pays for them. A test that starts a child process is a
 process-boundary test and carries the `slow` marker instead of straining the ordinary
 budget. This classification also excludes the case from fast CI; its passing receipt
-must come from a mode that actually selects it.
+must come from a mode that actually selects it (`make tests-full`). A process-boundary
+change is not proven by `make tests` or by fast CI. On 2026-12-12 a command
+materialization regression from `c59e972` stayed red in that tier until
+`make tests-full` ran it. The boundary contract itself (empty = no live member) is
+[FLEXT ADR-039](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/039-owned-process-boundary-capability-ladder.md).
 
 At the suite deadline the runner sends SIGINT, then SIGTERM and SIGKILL at
 fractions of `termination-grace-seconds`. That reserve is what lets each worker
