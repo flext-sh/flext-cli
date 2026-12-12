@@ -71,7 +71,34 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliUtilitiesXlsxAddresses": ".xlsx_addresses",
+    "FlextCliUtilitiesXlsxArchive": ".xlsx_archive",
+    "FlextCliUtilitiesXlsxArchiveChecks": ".xlsx_archive_checks",
+    "FlextCliUtilitiesXlsxCells": ".xlsx_cells",
+    "FlextCliUtilitiesXlsxConditional": ".xlsx_conditional",
+    "FlextCliUtilitiesXlsxDefinedNameValues": ".xlsx_defined_name_values",
+    "FlextCliUtilitiesXlsxFormulaCodec": ".xlsx_formula_codec",
+    "FlextCliUtilitiesXlsxLayout": ".xlsx_layout",
+    "FlextCliUtilitiesXlsxProtection": ".xlsx_protection",
+    "FlextCliUtilitiesXlsxRecalc": ".xlsx_recalc",
+    "FlextCliUtilitiesXlsxRecalcEvidence": ".xlsx_recalc_evidence",
+    "FlextCliUtilitiesXlsxRenderer": ".xlsx_renderer",
+    "FlextCliUtilitiesXlsxRules": ".xlsx_rules",
+    "FlextCliUtilitiesXlsxSnapshot": ".xlsx_snapshot",
+    "FlextCliUtilitiesXlsxSnapshotSheet": ".xlsx_snapshot_sheet",
+    "FlextCliUtilitiesXlsxSnapshotStructure": ".xlsx_snapshot_structure",
+    "FlextCliUtilitiesXlsxSnapshotValues": ".xlsx_snapshot_values",
+    "FlextCliUtilitiesXlsxStyleBuilders": ".xlsx_style_builders",
+    "FlextCliUtilitiesXlsxStyleCatalog": ".xlsx_style_catalog",
+    "FlextCliUtilitiesXlsxStyleCodec": ".xlsx_style_codec",
+    "FlextCliUtilitiesXlsxStyleReaders": ".xlsx_style_readers",
+    "FlextCliUtilitiesXlsxTables": ".xlsx_tables",
+    "FlextCliUtilitiesXlsxValidations": ".xlsx_validations",
+    "FlextCliUtilitiesXlsxWorkbookIo": ".xlsx_workbook_io",
+    "FlextCliUtilitiesXlsxWorkbookPlan": ".xlsx_workbook_plan",
+}
+__all__ = (
     "FlextCliUtilitiesXlsxAddresses",
     "FlextCliUtilitiesXlsxArchive",
     "FlextCliUtilitiesXlsxArchiveChecks",
@@ -99,35 +126,4 @@ __all__: tuple[str, ...] = (
     "FlextCliUtilitiesXlsxWorkbookPlan",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextCliUtilitiesXlsxAddresses": ".xlsx_addresses",
-        "FlextCliUtilitiesXlsxArchive": ".xlsx_archive",
-        "FlextCliUtilitiesXlsxArchiveChecks": ".xlsx_archive_checks",
-        "FlextCliUtilitiesXlsxCells": ".xlsx_cells",
-        "FlextCliUtilitiesXlsxConditional": ".xlsx_conditional",
-        "FlextCliUtilitiesXlsxDefinedNameValues": ".xlsx_defined_name_values",
-        "FlextCliUtilitiesXlsxFormulaCodec": ".xlsx_formula_codec",
-        "FlextCliUtilitiesXlsxLayout": ".xlsx_layout",
-        "FlextCliUtilitiesXlsxProtection": ".xlsx_protection",
-        "FlextCliUtilitiesXlsxRecalc": ".xlsx_recalc",
-        "FlextCliUtilitiesXlsxRecalcEvidence": ".xlsx_recalc_evidence",
-        "FlextCliUtilitiesXlsxRenderer": ".xlsx_renderer",
-        "FlextCliUtilitiesXlsxRules": ".xlsx_rules",
-        "FlextCliUtilitiesXlsxSnapshot": ".xlsx_snapshot",
-        "FlextCliUtilitiesXlsxSnapshotSheet": ".xlsx_snapshot_sheet",
-        "FlextCliUtilitiesXlsxSnapshotStructure": ".xlsx_snapshot_structure",
-        "FlextCliUtilitiesXlsxSnapshotValues": ".xlsx_snapshot_values",
-        "FlextCliUtilitiesXlsxStyleBuilders": ".xlsx_style_builders",
-        "FlextCliUtilitiesXlsxStyleCatalog": ".xlsx_style_catalog",
-        "FlextCliUtilitiesXlsxStyleCodec": ".xlsx_style_codec",
-        "FlextCliUtilitiesXlsxStyleReaders": ".xlsx_style_readers",
-        "FlextCliUtilitiesXlsxTables": ".xlsx_tables",
-        "FlextCliUtilitiesXlsxValidations": ".xlsx_validations",
-        "FlextCliUtilitiesXlsxWorkbookIo": ".xlsx_workbook_io",
-        "FlextCliUtilitiesXlsxWorkbookPlan": ".xlsx_workbook_plan",
-    },
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

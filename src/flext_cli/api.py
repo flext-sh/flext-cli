@@ -41,8 +41,22 @@ class FlextCli(
     """Coordinate CLI operations through one explicit service composition root."""
 
 
-cli: FlextCli = FlextCli.fetch_global()
-"""Process-wide ``FlextCli`` facade singleton exposing every CLI service via MRO."""
+cli: FlextCli
+
+
+def __getattr__(name: str) -> FlextCli:
+    """Resolve the process-wide facade singleton only when it is read.
+
+    Returns:
+        The fetched ``FlextCli`` singleton for the ``cli`` name.
+
+    Raises:
+        AttributeError: For any other name.
+
+    """
+    if name != "cli":
+        raise AttributeError(name)
+    return FlextCli.fetch_global()
 
 
 __all__: MutableSequence[str] = ["FlextCli", "cli"]

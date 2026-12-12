@@ -125,7 +125,7 @@
     "-m",
     "mypy"
   ],
-  "pyrefly.lspPath": "${workspaceFolder}/../.venv/bin/pyrefly",
+  "pyrefly.lspPath": "../.venv/bin/pyrefly",
   "python-envs.workspaceSearchPaths": [
     "./.venv"
   ],

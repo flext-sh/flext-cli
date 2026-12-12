@@ -86,8 +86,22 @@ class FlextCliSettings(FlextSettings):
     ] = None
 
 
-settings: FlextCliSettings = FlextCliSettings.fetch_global()
-"""Process-wide CLI settings singleton (env-bound, validated at fetch time)."""
+settings: FlextCliSettings
+
+
+def __getattr__(name: str) -> FlextCliSettings:
+    """Resolve the settings singleton only when it is read.
+
+    Returns:
+        The fetched ``FlextCliSettings`` singleton for the ``settings`` name.
+
+    Raises:
+        AttributeError: For any other name.
+
+    """
+    if name != "settings":
+        raise AttributeError(name)
+    return FlextCliSettings.fetch_global()
 
 
 __all__: list[str] = ["FlextCliSettings", "settings"]

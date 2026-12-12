@@ -33,7 +33,22 @@ class FlextCliConfig(FlextConfig):
     ]
 
 
-config: FlextCliConfig = FlextCliConfig.fetch_global()
-"""Pre-instantiated frozen config singleton — ``from flext_cli import config``."""
+config: FlextCliConfig
+
+
+def __getattr__(name: str) -> FlextCliConfig:
+    """Resolve the frozen config singleton only when it is read.
+
+    Returns:
+        The fetched ``FlextCliConfig`` singleton for the ``config`` name.
+
+    Raises:
+        AttributeError: For any other name.
+
+    """
+    if name != "config":
+        raise AttributeError(name)
+    return FlextCliConfig.fetch_global()
+
 
 __all__: list[str] = ["FlextCliConfig", "config"]
