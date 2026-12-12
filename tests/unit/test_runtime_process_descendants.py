@@ -9,14 +9,11 @@ from __future__ import annotations
 import os
 import sys
 import time
-from typing import TYPE_CHECKING, ClassVar, override
+from pathlib import Path
+from typing import ClassVar, override
 
 from flext_cli import FlextCliUtilitiesCli
 from tests import c, m, p, tm, u
-
-if TYPE_CHECKING:
-    from pathlib import Path
-
 
 pytestmark = [c.Tests.MARK.slow]
 
@@ -44,18 +41,41 @@ def _process_exists(process_id: int) -> bool:
     return exists
 
 
+def _linux_live_states(*, process_id: int, process_group: int) -> tuple[str, ...]:
+    """Kernel states of the process and of its group members that still run.
+
+    ADR-039: an exited member awaiting its reaper (state ``Z``) is not live.
+
+    Returns:
+        The resulting ``tuple[str, ...]``.
+
+    """
+    states: list[str] = []
+    for stat in Path("/proc").glob("[0-9]*/stat"):
+        try:
+            fields = stat.read_text(encoding="utf-8").rpartition(")")[2].split()
+        except OSError:
+            continue
+        if fields[0] != "Z" and (
+            int(stat.parent.name) == process_id or int(fields[2]) == process_group
+        ):
+            states.append(f"pid={stat.parent.name} state={fields[0]}")
+    return tuple(states)
+
+
 class TestsFlextCliRuntimeProcessDescendants:
     """Prove root completion is not mistaken for boundary completion."""
 
     @staticmethod
     def test_normal_root_exit_leaves_no_descendant(tmp_path: Path) -> None:
-        """A descendant alive when the root exits is gone when the run returns.
+        """A descendant alive when the root exits no longer runs when the run returns.
 
         The descendant announces its identity over a pipe and then blocks
         forever; the root reads that line (a blocking read, no polling),
-        records it, and exits. Only containment can end the descendant, so
-        its absence from the process table after ``run_to_file`` returns is
-        the observable proof.
+        records it, and exits. Only containment can end the descendant. On
+        Linux the proof is that neither it nor any member of its group is
+        live (ADR-039: an exited member awaiting its reaper counts as gone,
+        whatever reaps it); elsewhere it is absent from the process table.
         """
         output_file = tmp_path / "normal-exit.log"
         process_info = tmp_path / "normal-process-info"
@@ -71,9 +91,17 @@ class TestsFlextCliRuntimeProcessDescendants:
             "pathlib.Path(sys.argv[1]).write_bytes(child.stdout.readline())"
         )
 
-        result = FlextCliUtilitiesCli().run_to_file(
-            [sys.executable, "-I", "-S", "-c", parent, str(process_info)],
-            output_file,
+        result = (
+            FlextCliUtilitiesCli()
+            .run(
+                [sys.executable, "-I", "-S", "-c", parent, str(process_info)],
+                m.Cli.RunRequest(
+                    check=False,
+                    output=c.Cli.ProcessOutputMode.FILE,
+                    output_file=output_file,
+                ),
+            )
+            .map(lambda output: output.outcome)
         )
 
         tm.ok(result)
@@ -81,6 +109,12 @@ class TestsFlextCliRuntimeProcessDescendants:
         child_pid, process_group = (
             int(value) for value in process_info.read_text().split()
         )
+        if sys.platform == "linux":
+            tm.that(
+                _linux_live_states(process_id=child_pid, process_group=process_group),
+                eq=(),
+            )
+            return
         tm.fail(_process_exists(child_pid))
         if os.name != "nt":
             with u.Tests.raises(ProcessLookupError):
@@ -90,16 +124,18 @@ class TestsFlextCliRuntimeProcessDescendants:
     def test_windows_job_reports_zero_active_processes(tmp_path: Path) -> None:
         """Test windows job reports zero active processes."""
         TestsFlextCliObservedWindowsCli.active_counts.clear()
-        result = TestsFlextCliObservedWindowsCli.run_to_file(
+        result = TestsFlextCliObservedWindowsCli.run(
             [sys.executable, "-c", "import time;time.sleep(30)"],
-            tmp_path / "windows-job.log",
-            options=m.Cli.ProcessOptions(
+            m.Cli.RunRequest(
                 deadline=m.Cli.ProcessDeadline(
                     expires_at_monotonic=time.monotonic() + 1.2,
                     termination_grace_seconds=0.6,
                 ),
+                check=False,
+                output=c.Cli.ProcessOutputMode.FILE,
+                output_file=tmp_path / "windows-job.log",
             ),
-        )
+        ).map(lambda output: output.outcome)
 
         tm.ok(result)
         tm.ok(result.value.timed_out)

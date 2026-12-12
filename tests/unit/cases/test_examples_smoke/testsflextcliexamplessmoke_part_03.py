@@ -72,20 +72,14 @@ class TestsFlextCliExamplesSmokePart03:
 
         The example must keep going when token removal raises an OS error.
         """
-        token_dir = tmp_path / "locked-token-dir"
-        token_dir.mkdir()
-        token_path = token_dir / "auth_token.json"
-        token_path.write_text('{"auth_token": "t" + "3" * 16}', encoding="utf-8")
+        token_path = tmp_path / "auth_token.json"
         settings.cli_token_file = str(token_path)
 
-        # NOTE (multi-agent): real OS-level failure, no patching — a read-only
-        # directory makes ``unlink`` raise PermissionError through the public
-        # logout flow; permissions are restored for tmp_path cleanup.
-        token_dir.chmod(0o555)
-        try:
-            logout_result = ExamplesFlextCliAuthentication.logout()
-        finally:
-            token_dir.chmod(0o755)
+        # Real OS-level failure, no patching: a directory at the token path
+        # makes ``unlink`` raise IsADirectoryError through the public logout
+        # flow for any user, root included.
+        token_path.mkdir()
+        logout_result = ExamplesFlextCliAuthentication.logout()
         tm.fail(logout_result)
         tm.ok(token_path.exists())
 

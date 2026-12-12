@@ -48,7 +48,18 @@ class FlextCliUtilitiesRuntimeProcessGroup(
         try:
             if platform.system() == "Darwin":
                 return r[bool].ok(
-                    not cls._darwin_process_group_members(process_group_id),
+                    cls._darwin_process_group_exited(process_group_id),
+                )
+            if platform.system() == "Linux":
+                # ADR-039: empty means no live member; an exited member that
+                # its parent has not reaped yet (state Z) holds no execution.
+                return r[bool].ok(
+                    all(
+                        state == "Z"
+                        for _pid, state, _ppid in cls._linux_group_members(
+                            process_group_id,
+                        )
+                    ),
                 )
             os.killpg(process_group_id, 0)
         except ProcessLookupError:
@@ -58,18 +69,18 @@ class FlextCliUtilitiesRuntimeProcessGroup(
         return r[bool].ok(value=False)
 
     @staticmethod
-    def _process_boundary_members(process_group_id: int) -> str:
-        """Name each member still in the owned group, with its kernel state.
-
-        Reads ``/proc/<pid>/stat``: ``state=Z`` is a member awaiting its
-        reaper, any other state a live task. Platforms without that process
-        table name no member.
+    def _linux_group_members(
+        process_group_id: int,
+    ) -> tuple[tuple[str, str, str], ...]:
+        """Read every ``/proc`` task of one process group with its kernel state.
 
         Returns:
-            ``pid=<pid> state=<state> ppid=<ppid>`` per member, comma-separated.
+            ``(pid, state, ppid)`` per member; ``state=Z`` is an exited member
+            awaiting its reaper, any other state a live task.
 
         """
-        members: MutableSequence[str] = []
+        Path("/proc/self/stat").read_bytes()
+        members: MutableSequence[tuple[str, str, str]] = []
         for stat in Path("/proc").glob("[0-9]*/stat"):
             try:
                 fields = (
@@ -84,10 +95,58 @@ class FlextCliUtilitiesRuntimeProcessGroup(
                 # or a truncated stat line; it is no longer a member.
                 continue
             if group == process_group_id:
-                members.append(
-                    f"pid={stat.parent.name} state={fields[0]} ppid={fields[1]}",
-                )
-        return ", ".join(members)
+                members.append((stat.parent.name, fields[0], fields[1]))
+        return tuple(members)
+
+    @classmethod
+    def _process_boundary_members(cls, process_group_id: int) -> str:
+        """Name each member still in the owned group, with its kernel state.
+
+        Platforms without the ``/proc`` process table name no member.
+
+        Returns:
+            ``pid=<pid> state=<state> ppid=<ppid>`` per member, comma-separated.
+
+        """
+        if not Path("/proc/self/stat").exists():
+            return ""
+        return ", ".join(
+            f"pid={pid} state={state} ppid={ppid}"
+            for pid, state, ppid in cls._linux_group_members(process_group_id)
+        )
+
+    @staticmethod
+    def _pipe_holder_pids(process: p.Cli.ProcessHandle) -> tuple[int, ...]:
+        """Name every other process that still holds the child's output pipes.
+
+        Matches ``/proc/<pid>/fd`` links against the pipe identity of the
+        child's stdout and stderr. Platforms without that process table, or a
+        holder that exits during the scan, name no holder.
+
+        Returns:
+            The sorted holder process ids, excluding this process and the root.
+
+        """
+        links: set[str] = set()
+        for stream in (process.stdout, process.stderr):
+            try:
+                if stream is not None:
+                    links.add(f"pipe:[{os.fstat(stream.fileno()).st_ino}]")
+            except (OSError, ValueError):
+                continue
+        holders: set[int] = set()
+        for descriptor in Path("/proc").glob("[0-9]*/fd/*"):
+            try:
+                holder = int(descriptor.parent.parent.name)
+                if holder not in {os.getpid(), process.pid} and (
+                    str(descriptor.readlink()) in links
+                ):
+                    holders.add(holder)
+            except OSError:
+                # Why: a process or descriptor that disappears during the scan
+                # is no longer a holder.
+                continue
+        return tuple(sorted(holders))
 
     @classmethod
     def _signal_process_tree_windows(

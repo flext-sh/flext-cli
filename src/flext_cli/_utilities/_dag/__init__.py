@@ -16,11 +16,10 @@ if TYPE_CHECKING:
     from flext_cli._utilities._dag.waves import FlextCliUtilitiesDagWaves
 
 
-__all__: tuple[str, ...] = ("FlextCliUtilitiesDagGraph", "FlextCliUtilitiesDagWaves")
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliUtilitiesDagGraph": ".graph",
+    "FlextCliUtilitiesDagWaves": ".waves",
+}
+__all__ = ("FlextCliUtilitiesDagGraph", "FlextCliUtilitiesDagWaves")
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {"FlextCliUtilitiesDagGraph": ".graph", "FlextCliUtilitiesDagWaves": ".waves"},
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

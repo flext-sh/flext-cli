@@ -13,9 +13,9 @@ from pathlib import Path
 from types import FrameType
 from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
-from flext_core import FlextProtocols, c
+from flext_core import FlextProtocols
 
-from flext_cli import t
+from flext_cli import c, t
 from flext_cli._protocols._base import (
     FlextCliProtocolsBaseFlextclimodelsbasePart01,
     FlextCliProtocolsBasePart02,
@@ -552,6 +552,7 @@ class FlextCliProtocolsProcess:
             | None
         )
         pump_stop: threading.Event
+        pump_wake_fds: tuple[int, int] | None
         process_done: threading.Event
         wake: threading.Event
         stack: contextlib.ExitStack
@@ -637,6 +638,40 @@ class FlextCliProtocolsProcess:
         @property
         def persistent_directory_suffix(self) -> str | None:
             """Allowed filename suffix in the durable child directory."""
+            ...
+
+    @runtime_checkable
+    class RunRequest(ProcessOptions, Protocol):
+        """Structural data contract projected from the owning model."""
+
+        cwd: t.Cli.TextPath | None
+        timeout: int | None
+        check: bool
+        output: c.Cli.ProcessOutputMode
+        output_file: t.Cli.TextPath | None
+
+    @runtime_checkable
+    class RunLegacyKeywords(FlextProtocols.BaseModel, Protocol):
+        """Structural data contract projected from the owning model."""
+
+        @property
+        def cwd(self) -> t.Cli.TextPath | None:
+            """Working directory for child execution."""
+            ...
+
+        @property
+        def timeout(self) -> int | None:
+            """Relative child execution timeout in seconds."""
+            ...
+
+        @property
+        def capture(self) -> bool:
+            """Capture the streams; false inherits the caller's streams."""
+            ...
+
+        @property
+        def options(self) -> FlextCliProtocolsProcess.ProcessOptions | None:
+            """Launch options filling the request."""
             ...
 
 

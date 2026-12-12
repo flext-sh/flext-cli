@@ -15,11 +15,9 @@ if TYPE_CHECKING:
     from flext_cli.services._prompts.support import FlextCliServicesPromptsSupport
 
 
-__all__: tuple[str, ...] = ("FlextCliServicesPromptsSupport",)
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliServicesPromptsSupport": ".support",
+}
+__all__ = ("FlextCliServicesPromptsSupport",)
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {"FlextCliServicesPromptsSupport": ".support"},
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

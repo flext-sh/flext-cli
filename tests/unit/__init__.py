@@ -16,19 +16,22 @@ if TYPE_CHECKING:
         TestsFlextCliConfigDocumentIngress,
     )
     from tests.unit.test_runtime_argv_verbatim import TestsFlextCliRuntimeArgvVerbatim
+    from tests.unit.test_runtime_executable_and_deadline import (
+        TestsFlextCliRuntimeExecutableAndDeadline,
+    )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "TestsFlextCliConfigDocumentIngress": ".test_config_document_ingress",
+    "TestsFlextCliRuntimeArgvVerbatim": ".test_runtime_argv_verbatim",
+    "TestsFlextCliRuntimeExecutableAndDeadline": (
+        ".test_runtime_executable_and_deadline"
+    ),
+}
+__all__ = (
     "TestsFlextCliConfigDocumentIngress",
     "TestsFlextCliRuntimeArgvVerbatim",
+    "TestsFlextCliRuntimeExecutableAndDeadline",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "TestsFlextCliConfigDocumentIngress": ".test_config_document_ingress",
-        "TestsFlextCliRuntimeArgvVerbatim": ".test_runtime_argv_verbatim",
-    },
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

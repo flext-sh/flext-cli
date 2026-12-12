@@ -60,3 +60,19 @@ class TestsFlextCliRuntimeProcessDeadlineScope:
     def test_scope_without_deadline_expires_only_on_demand(cls, tmp_path: Path) -> None:
         """No timer is armed; the on-demand expiry still stops the child."""
         cls._expire(tmp_path, "expire", "0")
+
+    @classmethod
+    def test_repeated_operator_signals_never_deadlock_the_monitor(
+        cls, tmp_path: Path
+    ) -> None:
+        """A handler only records its signal: a burst never wedges the wait."""
+        result = u.Cli.run([
+            sys.executable,
+            str(cls.HOLDER),
+            str(tmp_path),
+            "storm",
+            "0",
+        ])
+        tm.ok(result)
+        child = int((tmp_path / "child.pid").read_text(encoding="utf-8"))
+        tm.that(cls._alive(child), eq=False)

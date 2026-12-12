@@ -9,6 +9,7 @@ from __future__ import annotations
 import errno
 import hashlib
 import os
+import stat
 import sys
 from pathlib import Path
 from typing import Never
@@ -161,6 +162,43 @@ class FlextCliUtilitiesAtomicTreeDescriptor:
         if FlextCliUtilitiesAtomicFileRead.state_key(
             observed,
         ) != FlextCliUtilitiesAtomicFileRead.state_key(expected):
+            FlextCliUtilitiesAtomicTreeDescriptor._raise_descriptor_changed(path)
+
+    @staticmethod
+    def listed_entry_key(state: os.stat_result) -> tuple[int, ...]:
+        """Identify one immediate-namespace election without descending.
+
+        A listed directory is elected by its physical identity (device, inode,
+        mode, owner): its link count, size and timestamps describe its own
+        children, which kernel filesystems such as ``/proc`` change on every
+        process start. Identity-only is sufficient because the parent root's
+        full state witnesses child replacement. Every other kind keeps the
+        complete version key.
+
+        Returns:
+            The key one listing must observe unchanged for the entry.
+
+        """
+        if stat.S_ISDIR(state.st_mode):
+            return (
+                state.st_dev,
+                state.st_ino,
+                state.st_mode,
+                state.st_uid,
+                state.st_gid,
+            )
+        return FlextCliUtilitiesAtomicFileRead.state_key(state)
+
+    @staticmethod
+    def require_listed_entry(
+        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        path: Path,
+        expected: os.stat_result,
+    ) -> None:
+        """Require one listed name to keep the election observed for it."""
+        if FlextCliUtilitiesAtomicTreeDescriptor.listed_entry_key(
+            FlextCliUtilitiesAtomicFileDescriptor.entry_stat(parent, path),
+        ) != FlextCliUtilitiesAtomicTreeDescriptor.listed_entry_key(expected):
             FlextCliUtilitiesAtomicTreeDescriptor._raise_descriptor_changed(path)
 
     @staticmethod

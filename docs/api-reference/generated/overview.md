@@ -18,13 +18,13 @@
   Python Modules, Typing :: Typed
 - Project class: `domain`
 - Keywords: `cli`, `command-line`, `enterprise`, `flext`, `tools`, `typed`
-- Main facades: `FlextCli`, `FlextCliConfig`, `FlextCliConstants`, `FlextCliModels`,
-  `FlextCliProtocols`, `FlextCliServiceBase`, `FlextCliSettings`, `FlextCliTypes` (+3
+- Main facades: `FlextCliVersion`, `FlextCliConfig`, `FlextCliSettings`, `FlextCli`,
+  `FlextCliServiceBase`, `FlextCliConstants`, `FlextCliModels`, `FlextCliProtocols` (+3
   more)
-- Alias exports: `c`, `d`, `e`, `h`, `m`, `p`, `r`, `s`, `t`, `u`, `x`
-- Public symbol exports: `FlextCli`, `FlextCliConfig`, `FlextCliConstants`,
-  `FlextCliModels`, `FlextCliProtocols`, `FlextCliServiceBase`, `FlextCliSettings`,
-  `FlextCliTypes`, `FlextCliUtilities`, `FlextCliUtilitiesCli` (+5 more)
+- Alias exports: `s`, `c`, `m`, `p`, `t`, `u`, `d`, `e`, `h`, `r`, `x`
+- Public symbol exports: `FlextCliVersion`, `FlextCliConfig`, `config`,
+  `FlextCliSettings`, `settings`, `FlextCli`, `cli`, `FlextCliServiceBase`, `main`,
+  `FlextCliConstants` (+5 more)
 - Exported module shortcuts: *none*
 - Generated module pages: `9`
 

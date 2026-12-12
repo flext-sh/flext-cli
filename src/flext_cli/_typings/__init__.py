@@ -18,27 +18,17 @@ if TYPE_CHECKING:
     from flext_cli._typings.xlsx import FlextCliTypesXlsx
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliTypesBase": ".base",
+    "FlextCliTypesDomain": ".domain",
+    "FlextCliTypesPipeline": ".pipeline",
+    "FlextCliTypesXlsx": ".xlsx",
+}
+__all__ = (
     "FlextCliTypesBase",
     "FlextCliTypesDomain",
     "FlextCliTypesPipeline",
     "FlextCliTypesXlsx",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextCliTypesBase": ".base",
-        "FlextCliTypesDomain": ".domain",
-        "FlextCliTypesPipeline": ".pipeline",
-        "FlextCliTypesXlsx": ".xlsx",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextCliTypesBase",
-        "FlextCliTypesDomain",
-        "FlextCliTypesPipeline",
-        "FlextCliTypesXlsx",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
