@@ -116,14 +116,12 @@ class FlextCliModelsBasePart09:
                 raise ValueError(msg)
             if self.kind == "file":
                 if (
-                    self.link_count != 1
+                    self.link_count < 1
                     or self.size is None
                     or self.sha256 is None
                     or self.link_target is not None
                 ):
-                    msg = (
-                        "atomic physical-tree file requires one link, size, and digest"
-                    )
+                    msg = "atomic physical-tree file requires links, size, and digest"
                     raise ValueError(msg)
             elif self.kind == "symlink":
                 if (
