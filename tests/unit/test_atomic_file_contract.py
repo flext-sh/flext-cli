@@ -496,14 +496,20 @@ raise SystemExit(6)
         )
 
     @staticmethod
-    def test_unwritable_parent_fails() -> None:
-        """Expose an invalid destination through the public result contract."""
-        result = u.Cli.atomic_write_text_file(
-            "/nonexistent_root_dir/x/y/z/file.txt",
-            "x",
-        )
+    def test_unwritable_parent_fails(tmp_path: Path) -> None:
+        """Expose an invalid destination through the public result contract.
+
+        The parent path crosses a regular file, so no directory can be created
+        there for any user, root included, and nothing is written outside
+        ``tmp_path``.
+        """
+        blocker = tmp_path / "blocker"
+        blocker.write_text("not a directory", encoding="utf-8")
+
+        result = u.Cli.atomic_write_text_file(blocker / "x" / "file.txt", "x")
 
         tm.fail(result)
+        tm.that(blocker.read_text(encoding="utf-8"), eq="not a directory")
 
     @staticmethod
     def _linked_destination(tmp_path: Path, link_kind: str) -> tuple[Path, Path]:

@@ -406,6 +406,7 @@ dependencies = [
     { name = "markdown-it-py" },
     { name = "networkx" },
     { name = "openpyxl" },
+    { name = "pydantic-settings" },
     { name = "python-docx" },
     { name = "python-pptx" },
     { name = "ruamel-yaml" },
@@ -488,6 +489,7 @@ requires-dist = [
     { name = "markdown-it-py", specifier = ">=3.0.0" },
     { name = "networkx", specifier = ">=3.5" },
     { name = "openpyxl", specifier = ">=3.1.5" },
+    { name = "pydantic-settings" },
     { name = "python-docx", specifier = ">=1.2.0" },
     { name = "python-pptx", specifier = ">=1.0.2" },
     { name = "ruamel-yaml", specifier = ">=0.19.1" },
@@ -563,7 +565,7 @@ dev = [
 [[package]]
 name = "flext-core"
 version = "0.12.1"
-source = { git = "https://github.com/flext-sh/flext-core.git?rev=0.12.0-dev#e4a02ee8f5c28793ef2e1610129b621a4c3d4318" }
+source = { git = "https://github.com/flext-sh/flext-core.git?rev=0.12.0-dev#058c7e1aeb14409f292a32ffdd2bda9e8b99633d" }
 dependencies = [
     { name = "annotated-types" },
     { name = "packaging" },
@@ -578,7 +580,7 @@ dependencies = [
 [[package]]
 name = "flext-infra"
 version = "0.12.3"
-source = { git = "https://github.com/flext-sh/flext-infra.git?rev=0.12.0-dev#6c493be697c2fdf0207ed32baf9d92d3dae12cb0" }
+source = { git = "https://github.com/flext-sh/flext-infra.git?rev=0.12.0-dev#36af2e9544efb50201f69e7d5e8237bc96554bf5" }
 dependencies = [
     { name = "defusedxml" },
     { name = "flext-core" },
@@ -602,7 +604,7 @@ dependencies = [
 [[package]]
 name = "flext-tests"
 version = "0.12.0"
-source = { git = "https://github.com/flext-sh/flext-tests.git?rev=0.12.0-dev#f98f3160c2abb91ba3cbc5f76b999216081b5115" }
+source = { git = "https://github.com/flext-sh/flext-tests.git?rev=0.12.0-dev#7ac283d288f6f60f9c0a6349711765a4bce98853" }
 dependencies = [
     { name = "docker" },
     { name = "flext-core" },
@@ -1837,11 +1839,11 @@ wheels = [
 
 [[package]]
 name = "soupsieve"
-version = "4.1.4"
+version = "4.1.5"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/0c/68/ea74670eae744f7da505778c4e555dbd7b59bf4458342f56fded9fac09f0/soupsieve-4.1.4.tar.gz", hash = "sha256:9f12cb9fabef3bbde8eea07539412512960fe2320d67834b3c5be71d9aea522f", size = 189763, upload-time = "2026-12-01T16:02:51.365Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6a/1a/6be7f2948e3451db491bda7a8aaa4838d93c41953a3bc450ddba343b2038/soupsieve-4.1.5.tar.gz", hash = "sha256:ecf116ecab8a6e45683751760e7b0808a830695ee0323ccb297bb25cb2f40646", size = 193121, upload-time = "2026-12-12T18:35:43.733Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e6/50/3ff53ec2d16bac3a7b21def7c2773a32a5aebe45d01c6adf96b685cb6504/soupsieve-4.1.4-py3-none-any.whl", hash = "sha256:03bbb16915c1e13a4746fdc84a97e5999888aae3208516604d7bfc786aba0aef", size = 62119, upload-time = "2026-12-01T16:02:49.801Z" },
+    { url = "https://files.pythonhosted.org/packages/c5/3b/91a60d8304276888a5f4cbf0430de9d8fe68e5ac15e0721f858d368c4011/soupsieve-4.1.5-py3-none-any.whl", hash = "sha256:dc826c879da19a5f4bac5bc326dbf02972eaae9fb63da33737ffa176112e073e", size = 62697, upload-time = "2026-12-12T18:35:42.488Z" },
 ]
 
 [[package]]

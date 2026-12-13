@@ -12,10 +12,9 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import Annotated, ClassVar
+from typing import TYPE_CHECKING, Annotated, ClassVar
 
-from flext_core import FlextSettings, m, t
-from pydantic_settings import SettingsConfigDict
+from flext_core import FlextSettings, FlextSettingsConfig, m, t
 
 from flext_cli._constants import FlextCliConstantsSettings
 
@@ -23,9 +22,11 @@ from flext_cli._constants import FlextCliConstantsSettings
 class FlextCliSettings(FlextSettings):
     """CLI settings: flat scalars under the ``FLEXT_CLI_`` env prefix."""
 
-    model_config: ClassVar[t.SettingsConfigDict] = SettingsConfigDict(
-        env_prefix="FLEXT_CLI_",
-        extra="ignore",
+    model_config: ClassVar[t.SettingsConfigDict] = (
+        FlextSettingsConfig.SettingsConfigDict(
+            env_prefix="FLEXT_CLI_",
+            extra="ignore",
+        )
     )
 
     cli_verbose: Annotated[bool, m.Field(description="Verbose output")] = False
@@ -86,7 +87,8 @@ class FlextCliSettings(FlextSettings):
     ] = None
 
 
-settings: FlextCliSettings
+if TYPE_CHECKING:
+    settings: FlextCliSettings
 
 
 def __getattr__(name: str) -> FlextCliSettings:
@@ -99,9 +101,9 @@ def __getattr__(name: str) -> FlextCliSettings:
         AttributeError: For any other name.
 
     """
-    if name != "settings":
-        raise AttributeError(name)
-    return FlextCliSettings.fetch_global()
+    if name == "settings":
+        return FlextCliSettings.fetch_global()
+    raise AttributeError(name)
 
 
 __all__: list[str] = ["FlextCliSettings", "settings"]

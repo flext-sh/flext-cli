@@ -40,9 +40,15 @@ class TestsFlextCliFilesCov:
         tm.fail(u.Cli.files_read_text(tmp_path / "missing.txt"))
 
     @staticmethod
-    def test_write_text_fails_for_unwritable_path() -> None:
-        """Verify that write text fails for unwritable path."""
-        tm.fail(u.Cli.files_write_text("/nonexistent_dir/x/y/z/file.txt", "x"))
+    def test_write_text_fails_for_unwritable_path(tmp_path: Path) -> None:
+        """Verify that write text fails for unwritable path.
+
+        The parent crosses a regular file, so the write fails for any user,
+        root included, and nothing is written outside ``tmp_path``.
+        """
+        blocker = tmp_path / "blocker"
+        blocker.write_text("not a directory", encoding="utf-8")
+        tm.fail(u.Cli.files_write_text(blocker / "x" / "file.txt", "x"))
 
     @staticmethod
     def test_write_then_read_json_round_trips(tmp_path: Path) -> None:

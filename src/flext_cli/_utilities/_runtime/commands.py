@@ -55,7 +55,8 @@ class FlextCliUtilitiesRuntimeCommands(
         """
         mode = request.output
         to_file = mode == c.Cli.ProcessOutputMode.FILE
-        command = list(cmd)
+        # The command is materialized only after the engine ran, inside its
+        # pre-spawn signal capture; an iterable is never read before it.
 
         def shape(
             output: p.Cli.CommandBytesOutput,
@@ -74,7 +75,7 @@ class FlextCliUtilitiesRuntimeCommands(
                 stderr = output.stderr.decode("utf-8")
             except UnicodeDecodeError as exc:
                 return r[p.Cli.CommandOutput].fail(
-                    f"non-UTF-8 output from {shlex.join(command)}: {exc}",
+                    f"non-UTF-8 output from {shlex.join(list(cmd))}: {exc}",
                     exception=exc,
                 )
             return r[p.Cli.CommandOutput].ok(
@@ -106,7 +107,7 @@ class FlextCliUtilitiesRuntimeCommands(
             )
             return r[p.Cli.CommandOutput].fail(
                 f"failed ({output.outcome.raw_return_code}): "
-                f"{shlex.join(command)}: "
+                f"{shlex.join(list(cmd))}: "
                 f"timed_out={output.outcome.timed_out}, "
                 f"elapsed={output.duration:.3f}s, "
                 f"forwarded_signal={output.outcome.forwarded_signal}: {detail}",

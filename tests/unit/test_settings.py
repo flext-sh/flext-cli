@@ -15,10 +15,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import sys
+
 import pytest
 
 from flext_cli import FlextCliSettings, settings
-from tests import c, p, t, tm, u
+from tests import c, m, p, t, tm, u
 
 
 class TestsFlextCliSettingsUnit:
@@ -28,6 +30,25 @@ class TestsFlextCliSettingsUnit:
     ``TestsFlextCliSettings`` symbol is already owned by ``tests/settings.py``
     and this name is registered in the (read-only) tests export registries.
     """
+
+    @staticmethod
+    def test_settings_read_environment_on_first_access() -> None:
+        """Loading the class must not freeze settings before the first read."""
+        probe = (
+            "import os\n"
+            "os.environ['FLEXT_CLI_CLI_APP_NAME'] = 'before-import'\n"
+            "from flext_cli import FlextCliSettings\n"
+            "os.environ['FLEXT_CLI_CLI_APP_NAME'] = 'first-read'\n"
+            "from flext_cli import settings\n"
+            "print(settings.cli_app_name, settings is FlextCliSettings.fetch_global())"
+        )
+        output = tm.ok(
+            u.Cli.run(
+                [sys.executable, "-c", probe],
+                m.Cli.RunRequest(timeout=int(settings.cli_process_heartbeat_seconds)),
+            ),
+        )
+        tm.that(output.stdout.strip(), eq="first-read True")
 
     @staticmethod
     def test_settings_singleton_satisfies_contract() -> None:

@@ -114,11 +114,13 @@ class FlextCliUtilitiesRuntimeProcessMonitor(
             phase.cleanup_at,
             phase.heartbeat_at,
         )
-        state.wake.wait(
-            None
-            if next_boundary is None
-            else max(0.0, next_boundary - time.monotonic()),
-        )
+        # A signal handler only records its signal, so the wait is always
+        # bounded: the loop re-reads the record within the poll interval even
+        # when no boundary is due, and never sleeps unbounded on an Event.
+        horizon = time.monotonic() + c.Cli.PROCESS_WAKE_POLL_SECONDS
+        if next_boundary is not None:
+            horizon = min(horizon, next_boundary)
+        state.wake.wait(max(0.0, horizon - time.monotonic()))
 
     @classmethod
     def _enter_interrupt_mode(

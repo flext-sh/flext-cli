@@ -12,6 +12,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import os
+import signal
 import sys
 import threading
 import time
@@ -32,6 +33,14 @@ class TestsFlextCliProcessDeadlineHolder:
             time.sleep(0.05)
         u.Cli.process_deadline_expire()
 
+    @staticmethod
+    def _storm_operator_signals(pid_file: Path) -> None:
+        """Deliver operator signals in a burst while the monitor waits."""
+        while not pid_file.is_file():
+            time.sleep(0.01)
+        for _ in range(200):
+            signal.raise_signal(signal.SIGTERM)
+
     @classmethod
     def main(cls, root: Path, mode: str, deadline_seconds: float) -> int:
         """Run the requested role.
@@ -48,6 +57,10 @@ class TestsFlextCliProcessDeadlineHolder:
         if mode == "expire":
             threading.Thread(
                 target=cls._expire_once_child_runs, args=(pid_file,), daemon=True
+            ).start()
+        if mode == "storm":
+            threading.Thread(
+                target=cls._storm_operator_signals, args=(pid_file,), daemon=True
             ).start()
         deadline = (
             m.Cli.ProcessDeadline(

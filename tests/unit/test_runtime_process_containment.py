@@ -385,16 +385,17 @@ class TestsFlextCliRuntimeProcessContainment:
         tm.that(time.monotonic() - started, lt=1.2)
 
     @staticmethod
-    def test_unreaped_member_failure_keeps_the_process_outcome(
+    def test_unreaped_exited_member_counts_as_gone(
         tmp_path: Path,
     ) -> None:
-        """A boundary left non-empty at the deadline still reports the outcome.
+        """An exited member nobody reaped yet leaves the boundary empty.
 
         The root and its same-group child ignore the soft signals, so the
         deadline kills both. While this process is the child subreaper and
         does not wait, the orphaned child stays a zombie member of the owned
-        group: the run fails naming that member, and the failure carries the
-        timeout and the kill exit as typed ``error_data``.
+        group, exactly as under an init that reaps lazily. ADR-039: an exited
+        member holds no execution and counts as gone, so the run returns the
+        timed-out outcome with the kill exit on every platform.
         """
         process_info = tmp_path / "orphan-process-info"
         ignore_soft_signals = (
@@ -433,17 +434,9 @@ class TestsFlextCliRuntimeProcessContainment:
             if retained:
                 os.waitpid(orphan, 0)
 
-        if not retained:
-            outcome = tm.ok(result)
-            tm.ok(outcome.timed_out)
-            tm.that(outcome.raw_return_code, eq=-signal.SIGKILL)
-            return
-        tm.fail(result, has="owned process boundary was not empty before return")
-        tm.that(result.error or "", has=f"pid={orphan} state=Z")
-        data = tm.not_none(result.error_data)
-        tm.that(data[c.Cli.PROCESS_TIMED_OUT_KEY], eq=True)
-        tm.that(data[c.Cli.PROCESS_EXIT_CODE_KEY], eq=-signal.SIGKILL)
-        tm.that(data[c.Cli.PROCESS_FORWARDED_SIGNAL_KEY], eq=None)
+        outcome = tm.ok(result)
+        tm.ok(outcome.timed_out)
+        tm.that(outcome.raw_return_code, eq=-signal.SIGKILL)
 
     @staticmethod
     def test_interrupt_with_a_cleanup_failure_keeps_its_diagnostic() -> None:

@@ -11,7 +11,6 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import stat
 import tomllib
 from collections.abc import Mapping
 from copy import deepcopy
@@ -236,20 +235,20 @@ class TestsFlextCliUtilitiesToml:
     def test_write_document_fails_when_target_is_not_writable(
         tmp_path: Path,
     ) -> None:
-        """Verify that write document fails when target is not writable."""
-        readonly_dir = tmp_path / "readonly"
-        readonly_dir.mkdir()
-        toml_file = readonly_dir / "test.toml"
-        readonly_dir.chmod(stat.S_IRUSR | stat.S_IXUSR)
-        try:
-            doc = u.Cli.toml_document()
-            doc["key"] = "value"
+        """Verify that write document fails when target is not writable.
 
-            result = u.Cli.toml_write_document(toml_file, doc)
+        The target's parent is a regular file, so the write fails for any
+        user, root included.
+        """
+        broken_parent = tmp_path / "broken-parent"
+        broken_parent.write_text("not-a-directory", encoding="utf-8")
+        toml_file = broken_parent / "test.toml"
+        doc = u.Cli.toml_document()
+        doc["key"] = "value"
 
-            tm.fail(result, has="TOML write")
-        finally:
-            readonly_dir.chmod(stat.S_IRWXU)
+        result = u.Cli.toml_write_document(toml_file, doc)
+
+        tm.fail(result, has="TOML write")
 
     @staticmethod
     def test_write_mapping_renders_nested_tables_to_disk(tmp_path: Path) -> None:
