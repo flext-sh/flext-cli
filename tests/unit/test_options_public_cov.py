@@ -82,6 +82,7 @@ class TestsFlextCliOptions:
             (b"lint", False),
             ((1, 2), False),
         ],
+        ids=["tuple", "list", "empty", "path", "text", "bytes", "integers"],
     )
     def test_string_sequence_recognizes_only_str_sequences(
         value: t.Cli.CliDefaultSource,
