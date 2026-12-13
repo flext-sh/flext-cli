@@ -59,7 +59,12 @@ class TestsFlextCliRuntimeProcessIsolation:
         )
         # A real interpreter outcome cannot attest a policy compiler: the
         # original bootstrap report has no corresponding native tool row.
-        outcome = tm.ok(u.Cli.run_bytes((sys.executable, "--version"))).outcome
+        outcome = tm.ok(
+            u.Cli.run(
+                (sys.executable, "--version"),
+                m.Cli.RunRequest(check=False, output=c.Cli.ProcessOutputMode.BYTES),
+            )
+        ).outcome
         compiler = m.Cli.ProcessNativeToolQualification.model_validate({
             "role": "policy-compiler",
             "issuer_receipt": tm.ok(
@@ -119,15 +124,34 @@ class TestsFlextCliRuntimeProcessIsolation:
                 "architecture": f"{isolation.architecture}-different",
             }
         )
-        result = u.Cli.run_raw(
+        result = u.Cli.run(
             [sys.executable, "-c", "raise SystemExit(71)"],
-            cwd=tmp_path,
-            options=m.Cli.ProcessOptions(isolation=isolation),
+            m.Cli.RunRequest(isolation=isolation, cwd=tmp_path, check=False),
         )
 
         tm.fail(result)
         tm.that(result.error or "", has="no qualified native platform capability")
         tm.ok(isinstance(result.exception, ValueError))
+
+    @staticmethod
+    def test_bare_executable_is_not_host_resolved_under_isolation(
+        tmp_path: Path,
+    ) -> None:
+        """A bare program name never reaches an isolated launch."""
+        marker = tmp_path / "must-not-exist"
+        result = u.Cli.run(
+            ["touch", str(marker)],
+            m.Cli.RunRequest(
+                isolation=TestsFlextCliRuntimeProcessIsolation._request(tmp_path),
+                cwd=tmp_path,
+                check=False,
+            ),
+        )
+
+        tm.fail(result)
+        tm.that(result.error or "", has="absolute declared executable")
+        tm.ok(isinstance(result.exception, ValueError))
+        tm.that(marker.exists(), eq=False)
 
     @staticmethod
     def test_isolation_refuses_inherited_caller_descriptors(
@@ -138,10 +162,15 @@ class TestsFlextCliRuntimeProcessIsolation:
             TestsFlextCliRuntimeProcessIsolation._request(tmp_path),
             from_attributes=True,
         )
-        result = u.Cli.run_bytes(
+        result = u.Cli.run(
             [sys.executable, "-c", "raise SystemExit(71)"],
-            cwd=tmp_path,
-            options=m.Cli.ProcessOptions(isolation=isolation, pass_fds=(1,)),
+            m.Cli.RunRequest(
+                isolation=isolation,
+                pass_fds=(1,),
+                cwd=tmp_path,
+                check=False,
+                output=c.Cli.ProcessOutputMode.BYTES,
+            ),
         )
 
         tm.fail(result)
@@ -190,16 +219,20 @@ class TestsFlextCliRuntimeProcessIsolation:
             from_attributes=True,
         )
         output = tmp_path / "output" / "raw.log"
-        result = u.Cli.run_to_file(
+        result = u.Cli.run(
             [
                 str(isolation.policy_compiler.abi_reference.path),
                 "-c",
                 "raise SystemExit(71)",
             ],
-            output,
-            cwd=tmp_path,
-            options=m.Cli.ProcessOptions(isolation=isolation),
-        )
+            m.Cli.RunRequest(
+                isolation=isolation,
+                cwd=tmp_path,
+                check=False,
+                output=c.Cli.ProcessOutputMode.FILE,
+                output_file=output,
+            ),
+        ).map(lambda output: output.outcome)
 
         tm.fail(result)
         expected = (
@@ -227,14 +260,13 @@ class TestsFlextCliRuntimeProcessIsolation:
             ),
             from_attributes=True,
         )
-        result = u.Cli.run_raw(
+        result = u.Cli.run(
             (
                 str(isolation.policy_compiler.abi_reference.path),
                 "-c",
                 "raise SystemExit(71)",
             ),
-            cwd=tmp_path,
-            options=m.Cli.ProcessOptions(isolation=isolation),
+            m.Cli.RunRequest(isolation=isolation, cwd=tmp_path, check=False),
         )
 
         tm.fail(result)
@@ -282,10 +314,9 @@ class TestsFlextCliRuntimeProcessIsolation:
             ),
             from_attributes=True,
         )
-        result = u.Cli.run_raw(
+        result = u.Cli.run(
             (str(isolation.policy_compiler.abi_reference.path), "--version"),
-            cwd=working,
-            options=m.Cli.ProcessOptions(isolation=isolation),
+            m.Cli.RunRequest(isolation=isolation, cwd=working, check=False),
         )
 
         tm.fail(result)
@@ -340,11 +371,12 @@ class TestsFlextCliRuntimeProcessIsolation:
             isolation = isolation.model_copy(update={"runtime_trees": (runtime,)})
         elif layout == "root-overlap":
             isolation = isolation.model_copy(update={"runtime_tree_roots": (original,)})
-        result = u.Cli.run_raw(
+        result = u.Cli.run(
             (str(isolation.policy_compiler.abi_reference.path), "--version"),
-            cwd=working,
-            options=m.Cli.ProcessOptions(
-                isolation=isolation.model_copy(update={"private_checkout": checkout})
+            m.Cli.RunRequest(
+                isolation=isolation.model_copy(update={"private_checkout": checkout}),
+                cwd=working,
+                check=False,
             ),
         )
 
@@ -414,16 +446,18 @@ class TestsFlextCliRuntimeProcessIsolation:
             ),
             from_attributes=True,
         )
-        result = u.Cli.run_to_file(
+        result = u.Cli.run(
             (str(isolation.policy_compiler.abi_reference.path), "--version"),
-            tmp_path / "child-output" / "stdout.log",
-            cwd=tmp_path,
-            options=m.Cli.ProcessOptions(
+            m.Cli.RunRequest(
                 isolation=isolation.model_copy(
                     update={"runtime_tree_roots": roots, "runtime_trees": trees}
                 ),
+                cwd=tmp_path,
+                check=False,
+                output=c.Cli.ProcessOutputMode.FILE,
+                output_file=tmp_path / "child-output" / "stdout.log",
             ),
-        )
+        ).map(lambda output: output.outcome)
 
         tm.fail(
             result,
@@ -469,10 +503,9 @@ class TestsFlextCliRuntimeProcessIsolation:
             "persistent_filenames": (".testmondata",),
             "persistent_directory_suffix": suffix,
         })
-        result = u.Cli.run_raw(
+        result = u.Cli.run(
             (str(isolation.policy_compiler.abi_reference.path), "--version"),
-            cwd=working,
-            options=m.Cli.ProcessOptions(
+            m.Cli.RunRequest(
                 isolation=isolation.model_copy(
                     update={
                         "private_checkout": checkout,
@@ -480,7 +513,9 @@ class TestsFlextCliRuntimeProcessIsolation:
                             u.Cli.atomic_inventory_physical_tree(receipts)
                         ),
                     }
-                )
+                ),
+                cwd=working,
+                check=False,
             ),
         )
         tm.fail(
@@ -539,7 +574,9 @@ class TestsFlextCliRuntimeProcessIsolation:
             "raise SystemExit(0 if policy else 1)\n"
         )
 
-        result = u.Cli.run_raw((sys.executable, "-c", script), cwd=tmp_path)
+        result = u.Cli.run(
+            (sys.executable, "-c", script), m.Cli.RunRequest(cwd=tmp_path, check=False)
+        )
 
         tm.ok(result)
         tm.that(

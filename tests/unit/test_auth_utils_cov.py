@@ -2,7 +2,7 @@
 
 Contract under test (``flext_cli._utilities.auth.FlextCliUtilitiesAuth``):
 - ``auth_token_file_path`` — resolve a token file path, defaulting to the
-  canonical ``~/.flext/auth_token.json`` when no usable path is supplied.
+  canonical ``<state_dir>/auth_token.json`` (XDG state) when no usable path is supplied.
 - ``auth_validate_credentials`` — return a successful ``r[bool]`` only when
   both username and password carry non-blank content.
 - ``auth_extract_token`` — return the token string from a JSON mapping, failing
@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+from flext_cli import settings
 from tests import c, t, tm, u
 
 
@@ -28,7 +29,7 @@ class TestsFlextCliAuthUtilsCov:
 
     @staticmethod
     def _canonical_default() -> Path:
-        return Path.home() / ".flext" / "auth_token.json"
+        return settings.state_dir / c.Cli.AUTH_CREDENTIAL_FILE_NAME
 
     @pytest.mark.parametrize("token_file", [None, "", "   ", "\t\n"])
     def test_token_file_path_defaults_to_canonical_when_blank(
@@ -40,6 +41,17 @@ class TestsFlextCliAuthUtilsCov:
         path = u.Cli.auth_token_file_path(token_file)
 
         # Assert — blank/absent input yields the documented default location
+        tm.that(path, eq=self._canonical_default())
+
+    def test_token_file_default_follows_xdg_state_home(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Verify the default token path resolves under ``$XDG_STATE_HOME``."""
+        monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+        path = u.Cli.auth_token_file_path(None)
+        tm.that(path.parent.parent, eq=tmp_path)
         tm.that(path, eq=self._canonical_default())
 
     @staticmethod

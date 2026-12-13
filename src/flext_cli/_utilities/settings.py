@@ -8,12 +8,11 @@ from __future__ import annotations
 
 import os
 from collections.abc import MutableSequence, Sequence
-from pathlib import Path
 from typing import overload
 
 from flext_core import u
 
-from flext_cli import c, m, p, t
+from flext_cli import c, m, p, settings, t
 
 
 class FlextCliUtilitiesSettings:
@@ -106,7 +105,7 @@ class FlextCliUtilitiesSettings:
             The canonical CLI settings snapshot.
 
         """
-        path = Path.home() / c.Cli.PATH_FLEXT_DIR_NAME
+        path = settings.config_dir
         exists = path.exists()
         return m.Cli.SettingsSnapshot(
             settings_dir=str(path),
@@ -124,7 +123,7 @@ class FlextCliUtilitiesSettings:
             The resulting ``Sequence[str]``.
 
         """
-        base = Path.home() / c.Cli.PATH_FLEXT_DIR_NAME
+        base = settings.config_dir
         ok = c.Cli.SYMBOL_SUCCESS_MARK
         fail = c.Cli.SYMBOL_FAILURE_MARK
         lines = [

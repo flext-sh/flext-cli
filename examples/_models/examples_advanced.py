@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Annotated, ClassVar
 
 from examples import c, p, t
-from flext_cli import m, r
+from flext_cli import m, r, settings
 
 
 class ExamplesFlextCliModelsExamplesAdvanced:
@@ -44,7 +44,7 @@ class ExamplesFlextCliModelsExamplesAdvanced:
             c.EXAMPLE_DEFAULT_LOG_LEVEL
         )
         temp_dir: Path = m.Field(
-            Path.home() / c.Cli.PATH_FLEXT_DIR_NAME / c.EXAMPLE_DEFAULT_TEMP_SUBDIR,
+            settings.work_dir / c.EXAMPLE_DEFAULT_TEMP_SUBDIR,
             description="Temp directory",
             validate_default=True,
         )

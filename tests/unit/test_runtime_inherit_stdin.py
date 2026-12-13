@@ -20,9 +20,9 @@ _READER = "import sys; sys.stdout.write(sys.stdin.read())"
 _PARENT = (
     "import sys\n"
     "from flext_cli import m, p, u\n"
-    "out = u.Cli.run_raw(\n"
+    "out = u.Cli.run(\n"
     "    [sys.executable, '-c', sys.argv[1]],\n"
-    "    options=m.Cli.ProcessOptions(inherit_stdin=sys.argv[2] == 'inherit'),\n"
+    "    m.Cli.RunRequest(check=False, inherit_stdin=sys.argv[2] == 'inherit'),\n"
     ").unwrap()\n"
     "sys.stdout.write(out.stdout)\n"
     "raise SystemExit(out.exit_code)\n"
@@ -42,13 +42,14 @@ class TestsFlextCliRuntimeInheritStdin:
 
         """
         return tm.ok(
-            u.Cli.capture(
+            u.Cli.run(
                 [sys.executable, "-c", _PARENT, _READER, mode],
-                options=m.Cli.ProcessOptions(input_data=_PAYLOAD),
-            ),
+                m.Cli.RunRequest(input_data=_PAYLOAD),
+            ).map(lambda output: output.stdout.strip()),
         )
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_inherited_stdin_reaches_the_child() -> None:
         """The child reads exactly what the caller's stdin carries."""
         tm.that(
@@ -57,30 +58,37 @@ class TestsFlextCliRuntimeInheritStdin:
         )
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_default_child_stdin_is_the_null_device() -> None:
         """Without the option the caller's stdin never reaches the child."""
         tm.that(TestsFlextCliRuntimeInheritStdin._child_view("devnull"), eq="")
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_child_exit_code_is_preserved_with_inherited_stdin() -> None:
         """The raw outcome keeps the child's exit code for the caller."""
         output = tm.ok(
-            u.Cli.run_raw(
+            u.Cli.run(
                 [sys.executable, "-c", "raise SystemExit(7)"],
-                options=m.Cli.ProcessOptions(inherit_stdin=True),
-                capture=False,
+                m.Cli.RunRequest(
+                    inherit_stdin=True,
+                    check=False,
+                    output=c.Cli.ProcessOutputMode.INHERIT,
+                ),
             ),
         )
 
         tm.that(output.exit_code, eq=7)
 
     @staticmethod
+    @c.Tests.MARK.slow
     def test_run_failure_carries_the_typed_outcome() -> None:
         """A failed ``u.Cli.run`` carries the child's exit as data, not text."""
         failed = u.Cli.run(
             [sys.executable, "-c", "raise SystemExit(7)"],
-            options=m.Cli.ProcessOptions(inherit_stdin=True),
-            capture=False,
+            m.Cli.RunRequest(
+                inherit_stdin=True, output=c.Cli.ProcessOutputMode.INHERIT
+            ),
         )
         tm.fail(failed, has="failed (7)")
         data = tm.not_none(failed.error_data)

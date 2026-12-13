@@ -58,6 +58,7 @@ class TestsFlextCliServiceRoutes:
                 " ".join([f"{self.greeting} {request.name}"] * request.times)
             )
 
+        @h.handler()
         def report(self) -> p.Result[p.Tests.ServiceStatus]:
             """Report the service status.
 
@@ -73,6 +74,7 @@ class TestsFlextCliServiceRoutes:
         """A provider cannot replace the function selected by the route catalog."""
 
         @override
+        @h.handler(command=m.Tests.ServiceGreeting)
         def greet_all(self, request: p.Tests.ServiceGreeting) -> p.Result[str]:
             """Expose a different implementation under the same method name.
 

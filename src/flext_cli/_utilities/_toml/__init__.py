@@ -35,7 +35,16 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliUtilitiesTomlPart01": ".flextcliutilitiestoml_part_01",
+    "FlextCliUtilitiesTomlPart02": ".flextcliutilitiestoml_part_02",
+    "FlextCliUtilitiesTomlPart03": ".flextcliutilitiestoml_part_03",
+    "FlextCliUtilitiesTomlPart04": ".flextcliutilitiestoml_part_04",
+    "FlextCliUtilitiesTomlPart05": ".flextcliutilitiestoml_part_05",
+    "FlextCliUtilitiesTomlPart06": ".flextcliutilitiestoml_part_06",
+    "FlextCliUtilitiesTomlPart07": ".flextcliutilitiestoml_part_07",
+}
+__all__ = (
     "FlextCliUtilitiesTomlPart01",
     "FlextCliUtilitiesTomlPart02",
     "FlextCliUtilitiesTomlPart03",
@@ -45,26 +54,4 @@ __all__: tuple[str, ...] = (
     "FlextCliUtilitiesTomlPart07",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextCliUtilitiesTomlPart01": ".flextcliutilitiestoml_part_01",
-        "FlextCliUtilitiesTomlPart02": ".flextcliutilitiestoml_part_02",
-        "FlextCliUtilitiesTomlPart03": ".flextcliutilitiestoml_part_03",
-        "FlextCliUtilitiesTomlPart04": ".flextcliutilitiestoml_part_04",
-        "FlextCliUtilitiesTomlPart05": ".flextcliutilitiestoml_part_05",
-        "FlextCliUtilitiesTomlPart06": ".flextcliutilitiestoml_part_06",
-        "FlextCliUtilitiesTomlPart07": ".flextcliutilitiestoml_part_07",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextCliUtilitiesTomlPart01",
-        "FlextCliUtilitiesTomlPart02",
-        "FlextCliUtilitiesTomlPart03",
-        "FlextCliUtilitiesTomlPart04",
-        "FlextCliUtilitiesTomlPart05",
-        "FlextCliUtilitiesTomlPart06",
-        "FlextCliUtilitiesTomlPart07",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

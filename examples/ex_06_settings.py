@@ -65,7 +65,7 @@ class ExamplesFlextCliSettings:
         token_file_path = u.Cli.auth_token_file_path(settings.cli_token_file)
         display_payload = u.to_json_dict({
             "Home Directory": str(home_dir),
-            "Settings Directory": str(home_dir / c.Cli.PATH_FLEXT_DIR_NAME),
+            "Settings Directory": str(settings.config_dir),
             "Token File": str(token_file_path),
             "Token Exists": "Yes" if token_file_path.exists() else "No",
         })

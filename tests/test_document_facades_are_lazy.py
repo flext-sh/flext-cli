@@ -19,8 +19,12 @@ from __future__ import annotations
 
 import sys
 
+import pytest
+
 from flext_cli import settings
-from tests import c, tm, u
+from tests import c, m, tm, u
+
+pytestmark = [c.Tests.MARK.slow]
 
 
 def _loaded_heavy_modules(import_statement: str) -> frozenset[str]:
@@ -37,10 +41,10 @@ def _loaded_heavy_modules(import_statement: str) -> frozenset[str]:
         "print(','.join(sorted(n for n in heavy if n in sys.modules)))\n"
     )
     reported = tm.ok(
-        u.Cli.capture(
+        u.Cli.run(
             [sys.executable, "-c", code],
-            timeout=int(settings.cli_process_heartbeat_seconds),
-        ),
+            m.Cli.RunRequest(timeout=int(settings.cli_process_heartbeat_seconds)),
+        ).map(lambda output: output.stdout.strip()),
     )
     return frozenset(reported.split(",")) if reported else frozenset()
 
@@ -55,6 +59,7 @@ class TestsFlextCliDocumentFacadesAreLazy:
         )
         tm.that(loaded, eq=frozenset[str]())
 
+    @pytest.mark.slow
     @staticmethod
     def test_cli_entry_import_loads_no_heavy_engine() -> None:
         loaded = _loaded_heavy_modules("from flext_cli import cli\n_ = cli")

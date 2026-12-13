@@ -268,7 +268,8 @@ class FlextCliUtilitiesTomlPart04:
 
         """
         current = FlextCliUtilitiesTomlPart03.toml_value(container, key)
-        if current == expected:
+        normalized_expected = FlextCliUtilitiesTomlPart01.toml_unwrap_item(expected)
+        if FlextCliUtilitiesTomlPart04._toml_values_equal(current, normalized_expected):
             return False
         container[key] = expected
         return True
@@ -341,7 +342,7 @@ class FlextCliUtilitiesTomlPart04:
         """
         current: t.JsonValue = u.normalize_to_json_value(container.get(key, None))
         normalized_expected: t.JsonValue = u.normalize_to_json_value(expected)
-        if current == normalized_expected:
+        if FlextCliUtilitiesTomlPart04._toml_values_equal(current, normalized_expected):
             return False
         container[key] = normalized_expected
         return True

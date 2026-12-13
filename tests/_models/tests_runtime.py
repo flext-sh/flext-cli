@@ -116,7 +116,7 @@ class TestsFlextCliModelsRuntime:
             return case.case_id
 
         @classmethod
-        def run_raw_cases(cls) -> tuple[Self, ...]:
+        def unchecked_cases(cls) -> tuple[Self, ...]:
             """Cases for raw command execution.
 
             Returns:
@@ -184,7 +184,7 @@ class TestsFlextCliModelsRuntime:
                 cls.model_validate({
                     "case_id": "invalid-command",
                     c.HandlerMode.COMMAND: ("nonexistent_command_xyz",),
-                    "error_has": "execution error",
+                    "error_has": "executable not found on PATH",
                     "expect_success": False,
                 }),
             )

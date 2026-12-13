@@ -31,14 +31,13 @@ class FlextCliUtilitiesFilesPart01:
         """
         path = Path(file_path)
 
-        def _delete() -> bool:
+        def _delete() -> None:
             if not path.exists() and not path.is_symlink():
-                return True
+                return
             if path.is_dir() and not path.is_symlink():
                 shutil.rmtree(path)
             else:
                 path.unlink()
-            return True
 
         return FlextCliUtilitiesFilesPart02.files_execute_bool(
             _delete,

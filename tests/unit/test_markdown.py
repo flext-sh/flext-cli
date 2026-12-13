@@ -62,6 +62,36 @@ class TestsFlextCliMarkdown:
         )
 
     @staticmethod
+    def test_multiline_code_keeps_literal_links_and_locates_the_real_link() -> None:
+        """Rewriting a link after code must leave the same target inside it intact."""
+        target = "../architecture/adr/guide.md#decision-7"
+        literal = f"`example\n[inside]({target})`\n"
+        source = f"{literal}[outside]({target})\n"
+
+        links = u.Cli.markdown_links(source)
+        tm.that(
+            [(link.target, link.line, link.image) for link in links],
+            eq=[(target, 3, False)],
+        )
+        tm.that(
+            u.Cli.markdown_unlink(source, lambda link: link.target == target),
+            eq=f"{literal}outside\n",
+        )
+        tm.that(
+            u.Cli.markdown_rewrite_link_targets(source, lambda _link: "new.md"),
+            eq=(f"{literal}[outside](new.md)\n", 1),
+        )
+
+    @staticmethod
+    def test_code_span_prefix_restarts_on_the_closing_line() -> None:
+        """A following span sees the rendered tail on its own physical line."""
+        spans = u.Cli.markdown_code_spans("pre `` a\nb\nc `` then `d`\n")
+        tm.that(
+            [(span.content, span.prefix, span.line) for span in spans],
+            eq=[("a b c", "pre ", 1), ("d", "c then ", 3)],
+        )
+
+    @staticmethod
     def test_link_destinations_are_verbatim() -> None:
         """Destinations keep spaces and characters exactly as authored."""
         links = u.Cli.markdown_links("[a](<my file.md>) [b](%7Ex.md)\n")

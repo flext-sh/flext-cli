@@ -19,7 +19,6 @@ from flext_cli._utilities import (
     FlextCliUtilitiesAtomicDirectoryDescriptor,
     FlextCliUtilitiesAtomicFileDescriptor,
     FlextCliUtilitiesAtomicFilePath,
-    FlextCliUtilitiesAtomicFileRead,
     FlextCliUtilitiesAtomicFileState,
     FlextCliUtilitiesAtomicParentDescriptor,
     FlextCliUtilitiesAtomicParentFailure,
@@ -93,13 +92,15 @@ class FlextCliUtilitiesAtomicTreePhysical:
                     m.Cli.AtomicDirectoryName(
                         name=name,
                         kind=kind,
-                        version_key=FlextCliUtilitiesAtomicFileRead.state_key(child),
+                        version_key=FlextCliUtilitiesAtomicTreeDescriptor.listed_entry_key(
+                            child
+                        ),
                         link_target=os.readlink(name, dir_fd=parent.descriptor)
                         if kind == "symlink"
                         else None,
                     )
                 )
-                FlextCliUtilitiesAtomicTreeDescriptor.require_entry_state(
+                FlextCliUtilitiesAtomicTreeDescriptor.require_listed_entry(
                     parent, path, child
                 )
             if names != FlextCliUtilitiesAtomicTreePhysical._directory_names(
@@ -183,10 +184,44 @@ class FlextCliUtilitiesAtomicTreePhysical:
         cls._inventory_directory(
             parent, root.mount_id, entries, {(root.device, root.inode)}, proven
         )
+        cls._require_contained_hard_links(entries)
         return m.Cli.AtomicPhysicalTreeManifest(
             root=root,
             entries=tuple(sorted(entries, key=cls._entry_path_key)),
         )
+
+    @staticmethod
+    def _require_contained_hard_links(
+        entries: list[p.Cli.AtomicPhysicalTreeEntry],
+    ) -> None:
+        """Refuse hard links only when a name falls outside the inventoried tree.
+
+        Cleanup authority is per pathname: pruning this tree may claim an inode
+        only when every physical name sharing it lives inside the tree.
+
+        Raises:
+            OSError: When an inode has another physical name outside the tree.
+
+        """
+        names: dict[tuple[int, int], list[Path]] = {}
+        counts: dict[tuple[int, int], int] = {}
+        for entry in entries:
+            if entry.kind != "file" or entry.link_count <= 1:
+                continue
+            identity = (entry.device, entry.inode)
+            names.setdefault(identity, []).append(entry.path)
+            counts[identity] = entry.link_count
+        for identity, paths in names.items():
+            count = counts[identity]
+            if len(paths) == count:
+                continue
+            device, inode = identity
+            message = (
+                f"cleanup authority refused: {paths[0]} has {count} hard"
+                " links (another physical name owns the same inode); "
+                f"device={device} inode={inode}"
+            )
+            raise OSError(errno.EMLINK, message, paths[0])
 
     @staticmethod
     @contextmanager
@@ -511,17 +546,6 @@ class FlextCliUtilitiesAtomicTreePhysical:
         observed: os.stat_result,
         details: p.Cli.TreeEntryDetails,
     ) -> p.Cli.AtomicPhysicalTreeEntry:
-        if details.kind == "file" and observed.st_nlink > 1:
-            # Cleanup authority is per pathname; a second physical name sharing
-            # the inode means pruning this tree must not silently claim the
-            # sibling's content. Read/replace paths stay permissive — this
-            # refusal owns the cleanup verb only.
-            message = (
-                f"cleanup authority refused: {path} has {observed.st_nlink} hard"
-                " links (another physical name owns the same inode); "
-                f"device={observed.st_dev} inode={observed.st_ino}"
-            )
-            raise OSError(errno.EMLINK, message, path)
         return m.Cli.AtomicPhysicalTreeEntry(
             path=path,
             kind=details.kind,

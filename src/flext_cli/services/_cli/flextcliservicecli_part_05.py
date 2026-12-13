@@ -234,8 +234,9 @@ class FlextCliCliPart05(FlextCliCliPart04):
     ) -> int:
         """Finalize one public CLI Result into its output and exit code.
 
-        A failed final exit emits one FATAL through Core. A usage failure also
-        retains the framework's native help and exit code. ``execute_app``
+        A usage failure is expected input (ADR-001): it renders only through the
+        framework's native help and keeps its exit code, with no log event. Any
+        other failed final exit emits one FATAL through Core. ``execute_app``
         propagates the Result without this terminal emission.
 
         Args:
@@ -249,9 +250,9 @@ class FlextCliCliPart05(FlextCliCliPart04):
         """
         if result.success:
             return c.Cli.EXIT_CODE_SUCCESS
-        u.Cli.commands_emit_result_error(result)
         if (usage_code := u.Cli.framework_report_usage_error(result)) is not None:
             return usage_code
+        u.Cli.commands_emit_result_error(result)
         if failure_exit_code is not None:
             return failure_exit_code
         if result.error_data is not None:

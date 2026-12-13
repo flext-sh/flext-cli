@@ -12,9 +12,9 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import Annotated, ClassVar
+from typing import TYPE_CHECKING, Annotated, ClassVar
 
-from flext_core import FlextSettings, m, t
+from flext_core import FlextSettings, FlextSettingsConfig, m, t
 
 from flext_cli._constants import FlextCliConstantsSettings
 
@@ -22,9 +22,11 @@ from flext_cli._constants import FlextCliConstantsSettings
 class FlextCliSettings(FlextSettings):
     """CLI settings: flat scalars under the ``FLEXT_CLI_`` env prefix."""
 
-    model_config: ClassVar[t.SettingsConfigDict] = m.SettingsConfigDict(
-        env_prefix="FLEXT_CLI_",
-        extra="ignore",
+    model_config: ClassVar[t.SettingsConfigDict] = (
+        FlextSettingsConfig.SettingsConfigDict(
+            env_prefix="FLEXT_CLI_",
+            extra="ignore",
+        )
     )
 
     cli_verbose: Annotated[bool, m.Field(description="Verbose output")] = False
@@ -85,8 +87,23 @@ class FlextCliSettings(FlextSettings):
     ] = None
 
 
-settings: FlextCliSettings = FlextCliSettings.fetch_global()
-"""Process-wide CLI settings singleton (env-bound, validated at fetch time)."""
+if TYPE_CHECKING:
+    settings: FlextCliSettings
+
+
+def __getattr__(name: str) -> FlextCliSettings:
+    """Resolve the settings singleton only when it is read.
+
+    Returns:
+        The fetched ``FlextCliSettings`` singleton for the ``settings`` name.
+
+    Raises:
+        AttributeError: For any other name.
+
+    """
+    if name == "settings":
+        return FlextCliSettings.fetch_global()
+    raise AttributeError(name)
 
 
 __all__: list[str] = ["FlextCliSettings", "settings"]

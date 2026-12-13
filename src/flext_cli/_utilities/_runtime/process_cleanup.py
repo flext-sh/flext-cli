@@ -22,8 +22,9 @@ from contextlib import contextmanager, nullcontext
 from contextvars import copy_context
 from functools import partial
 from types import FrameType
+from typing import ClassVar
 
-from flext_core import r
+from flext_core import r, u
 
 from flext_cli import c, m, p, t
 from flext_cli._utilities._runtime import (
@@ -37,6 +38,8 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
     FlextCliUtilitiesRuntimeProcessThreads,
 ):
     """Forward signals, kill descendants, reap root, and drain output."""
+
+    _module_logger: ClassVar[p.Logger] = u.fetch_logger(__name__)
 
     class SignalWave:
         """One wave of worker-thread lifecycles sharing main-thread signal forwarding.
@@ -107,7 +110,6 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
         received: MutableSequence[int] = []
         restore_handlers = cls._install_forwarding_handlers(
             received,
-            threading.Event(),
             on_signal=wave.broadcast,
         )
         try:
@@ -158,13 +160,11 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
         """Bound the calling process by one absolute deadline.
 
         The kernel one-shot timer fires on the main thread
-        ``termination_grace_seconds`` before the deadline. Its handler delivers
-        SIGTERM to the installed supervisor forwarding, so every owned
-        lifecycle stops its process group, then raises ``SystemExit`` with
-        ``PROCESS_TIMEOUT_EXIT_CODE``: the interrupted lifecycles reap their
-        children on the way out, as ``timeout(1)`` would leave them. Without
-        a deadline nothing is armed, and only ``process_deadline_expire`` ends
-        the scope the same way.
+        ``termination_grace_seconds`` before the deadline. Its handler only
+        raises ``SystemExit`` with ``PROCESS_TIMEOUT_EXIT_CODE``: the unwinding
+        lifecycle cleanup terminates and reaps its owned process group, as
+        ``timeout(1)`` would leave them. Without a deadline nothing is armed,
+        and only ``process_deadline_expire`` ends the scope the same way.
 
         Yields:
             Nothing; the deadline holds until the block exits.
@@ -177,10 +177,11 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
             msg = "a process deadline must be owned by the main interpreter thread"
             raise RuntimeError(msg)
 
-        def expire(_signal_number: int, frame: FrameType | None) -> None:
-            forward = signal.getsignal(signal.SIGTERM)
-            if callable(forward):
-                forward(signal.SIGTERM, frame)
+        def expire(_signal_number: int, _frame: FrameType | None) -> None:
+            # The kernel timer handler only ends the scope: SystemExit unwinds
+            # the lifecycle, whose cleanup terminates and reaps the owned
+            # process group. Calling the forwarding handler here would run
+            # lock-taking code inside a signal handler and can deadlock.
             raise SystemExit(c.Cli.PROCESS_TIMEOUT_EXIT_CODE)
 
         previous = signal.signal(signal.SIGALRM, expire)
@@ -222,7 +223,6 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
     def _install_forwarding_handlers(
         cls,
         received_signals: MutableSequence[int],
-        wake: threading.Event,
         *,
         on_signal: Callable[[int], None] | None = None,
     ) -> MutableSequence[Callable[[], None]]:
@@ -241,18 +241,22 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
 
         """
         restore_handlers: MutableSequence[Callable[[], None]] = []
+        observers: MutableSequence[tuple[int, p.Cli.ParentSignalObserver]] = []
+        stop_dispatch = threading.Event()
 
         def forward(
             previous: t.Cli.SignalHandler | p.Cli.ParentSignalObserver,
             signal_number: int,
-            frame: FrameType | None,
+            _frame: FrameType | None,
         ) -> None:
+            # A Python handler runs between bytecodes of the main thread, which
+            # may hold any lock at that moment: it only records the signal.
+            # Waiters observe the record within c.Cli.PROCESS_WAKE_POLL_SECONDS
+            # and the deferred dispatcher delivers the wave and parent-observer
+            # callbacks outside the handler.
             received_signals.append(signal_number)
-            wake.set()
-            if on_signal is not None:
-                on_signal(signal_number)
             if isinstance(previous, p.Cli.ParentSignalObserver):
-                previous.on_operator_signal(signal_number, frame)
+                observers.append((signal_number, previous))
 
         try:
             for signal_number in cls.process_forwarded_signals():
@@ -265,7 +269,39 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
             for restore in reversed(restore_handlers):
                 restore()
             raise
+        if on_signal is not None or observers:
+            threading.Thread(
+                target=cls._dispatch_deferred_signals,
+                args=(received_signals, on_signal, observers, stop_dispatch),
+                name="flext-cli-signal-dispatch",
+                daemon=True,
+            ).start()
+            restore_handlers.insert(0, stop_dispatch.set)
         return restore_handlers
+
+    @staticmethod
+    def _dispatch_deferred_signals(
+        received_signals: Sequence[int],
+        on_signal: Callable[[int], None] | None,
+        observers: Sequence[tuple[int, p.Cli.ParentSignalObserver]],
+        stop: threading.Event,
+    ) -> None:
+        """Deliver recorded signals to wave and parent-observer subscribers.
+
+        Runs in its own thread, never in a signal handler, so every callback
+        may take locks. It keeps its own cursor: the monitored lifecycle reads
+        the same record to forward signals to its owned tree.
+        """
+        delivered = 0
+        while not stop.wait(c.Cli.PROCESS_WAKE_POLL_SECONDS):
+            while delivered < len(received_signals):
+                signal_number = received_signals[delivered]
+                delivered += 1
+                if on_signal is not None:
+                    on_signal(signal_number)
+                for observed, observer in observers:
+                    if observed == signal_number:
+                        observer.on_operator_signal(signal_number, None)
 
     @staticmethod
     def _restore_signal_handler(
@@ -314,11 +350,9 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
             The resulting ``int | None``.
 
         """
-        cleanup_deadline = (
-            state.final_deadline
-            if state.final_deadline is not None
-            else time.monotonic() + 1.0
-        )
+        cleanup_deadline = time.monotonic() + c.Cli.PROCESS_DRAIN_GRACE_SECONDS
+        if state.final_deadline is not None and not state.timed_out:
+            cleanup_deadline = min(cleanup_deadline, state.final_deadline)
         cls._empty_owned_boundary(
             process,
             state,
@@ -327,6 +361,9 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
         waiter.join(cls._remaining(cleanup_deadline))
         if waiter.is_alive():
             state.cleanup_errors.append("process deadline expired before root reaping")
+        drain_deadline = time.monotonic() + c.Cli.PROCESS_DRAIN_GRACE_SECONDS
+        if state.final_deadline is not None and not state.timed_out:
+            drain_deadline = min(drain_deadline, state.final_deadline)
         if state.input_pump is not None:
             cls._drain_stream(
                 m.Cli.RuntimePipeDrain(
@@ -335,14 +372,9 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
                     direction="input",
                 ),
                 state,
-                cleanup_deadline,
+                drain_deadline,
             )
-        for pump, source in tuple(state.pump_streams):
-            cls._drain_stream(
-                m.Cli.RuntimePipeDrain(pump=pump, stream=source, direction="output"),
-                state,
-                cleanup_deadline,
-            )
+        cls._drain_outputs(process, state, drain_deadline)
         return state.return_codes[0] if state.return_codes else process.poll()
 
     @classmethod
@@ -356,21 +388,86 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
         pump, stream, direction = drain.pump, drain.stream, drain.direction
         pump.join(cls._remaining(cleanup_deadline))
         if pump.is_alive():
-            if direction == "output":
-                state.pump_stop.set()
-            try:
-                stream.close()
-            except (OSError, ValueError) as exc:
-                state.cleanup_errors.append(
-                    r[str]
-                    .fail(f"process {direction} close error: {exc}", exception=exc)
-                    .error
-                    or str(exc),
-                )
+            cls._close_drained_stream(stream, direction, state)
             pump.join(cls._remaining(cleanup_deadline))
         if pump.is_alive():
             state.cleanup_errors.append(
                 f"process deadline expired before {direction} drain",
+            )
+
+    @staticmethod
+    def _close_drained_stream(
+        stream: p.Cli.RuntimeClosableStream,
+        direction: str,
+        state: p.Cli.RuntimeProcessState,
+    ) -> None:
+        try:
+            stream.close()
+        except (OSError, ValueError) as exc:
+            state.cleanup_errors.append(
+                r[str]
+                .fail(f"process {direction} close error: {exc}", exception=exc)
+                .error
+                or str(exc),
+            )
+
+    @classmethod
+    def _drain_outputs(
+        cls,
+        process: p.Cli.ProcessHandle,
+        state: p.Cli.RuntimeProcessState,
+        drain_deadline: float,
+    ) -> None:
+        """Join the output pumps, stop those a held-open pipe keeps waiting.
+
+        After a clean exit 0 with an empty owned boundary, a pump still waiting
+        at the deadline has a pipe held open by a descendant that escaped that
+        boundary: everything readable is kept, the pumps are stopped, our ends
+        closed, and one WARNING names every released stream. A timeout, a
+        forwarded signal or a non-zero exit keeps the cleanup error.
+        """
+        for pump, _ in tuple(state.pump_streams):
+            pump.join(cls._remaining(drain_deadline))
+        late = tuple(
+            (pump, stream) for pump, stream in state.pump_streams if pump.is_alive()
+        )
+        if not late:
+            return
+        released = (
+            bool(state.return_codes)
+            and state.return_codes[0] == 0
+            and not state.timed_out
+            and not state.received_signals
+        )
+        holders = cls._pipe_holder_pids(process) if released else ()
+        stop_deadline = time.monotonic() + c.Cli.PROCESS_DRAIN_GRACE_SECONDS
+        if state.final_deadline is not None:
+            stop_deadline = min(stop_deadline, state.final_deadline)
+        cls._request_pump_stop(state)
+        stopped: list[str] = []
+        for pump, stream in late:
+            pump.join(cls._remaining(stop_deadline))
+            cls._close_drained_stream(stream, "output", state)
+            pump.join(cls._remaining(stop_deadline))
+            if pump.is_alive() or not released:
+                state.cleanup_errors.append(
+                    "process deadline expired before output drain",
+                )
+            else:
+                stopped.append(pump.name)
+        if stopped:
+            cls._module_logger.warning(
+                (
+                    "process output pipe held open by a descendant outside the "
+                    "owned boundary; the process result is kept"
+                    if holders
+                    else "process output did not drain within the grace; "
+                    "the process result is kept"
+                ),
+                pid=process.pid,
+                exit_code=state.return_codes[0],
+                streams=stopped,
+                holder_pids=list(holders),
             )
 
     @classmethod
@@ -402,8 +499,8 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
                     m.Cli.ProcessTreeSignal(signal_number=signal.SIGKILL, force=True),
                 ),
             )
-            # Reap the killed child before probing its boundary: an unreaped
-            # zombie keeps the owned boundary non-empty and would fail loud.
+            # Give the killed child time to exit before probing its boundary;
+            # an exited member counts as gone (ADR-039), a live one fails loud.
             state.process_done.wait(min(0.1, cls._remaining(cleanup_deadline)))
         while (
             boundary.success

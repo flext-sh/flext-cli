@@ -47,18 +47,7 @@ class FlextCliUtilitiesFileTestHelpers:
             if options is not None
             else FlextCliModelsFiles.FileAssertionOptions()
         )
-        if predicates.is_file is True and not path.is_file():
-            msg = f"Expected file: {path}"
-            raise AssertionError(msg)
-        if predicates.is_file is False and path.is_file():
-            msg = f"Expected non-file: {path}"
-            raise AssertionError(msg)
-        if predicates.is_dir is True and not path.is_dir():
-            msg = f"Expected directory: {path}"
-            raise AssertionError(msg)
-        if predicates.is_dir is False and path.is_dir():
-            msg = f"Expected non-directory: {path}"
-            raise AssertionError(msg)
+        FlextCliUtilitiesFileTestHelpers._assert_path_kind(path, predicates)
         if predicates.not_empty is True:
             if path.is_file() and path.stat().st_size == 0:
                 msg = f"Expected non-empty file: {path}"
@@ -73,6 +62,20 @@ class FlextCliUtilitiesFileTestHelpers:
             msg = f"Expected writable path: {path}"
             raise AssertionError(msg)
         return path
+
+    @staticmethod
+    def _assert_path_kind(
+        path: Path,
+        predicates: FlextCliModelsFiles.FileAssertionOptions,
+    ) -> None:
+        for required, matches, kind in (
+            (predicates.is_file, path.is_file, "file"),
+            (predicates.is_dir, path.is_dir, "directory"),
+        ):
+            if required is not None and matches() != required:
+                expected = kind if required else f"non-{kind}"
+                msg = f"Expected {expected}: {path}"
+                raise AssertionError(msg)
 
     @staticmethod
     def files_parse_content(path: Path, fmt: str) -> p.Result[t.JsonMapping]:

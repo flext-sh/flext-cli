@@ -465,11 +465,11 @@ Key phases:
 
     - No wrapper methods
     - Clear ownership
-   1. **Quality Gates (MANDATORY)**:
+    1. **Quality Gates (MANDATORY)**:
 
-      ```bash
-      make check # Must pass 100%
-      ```
+        ```bash
+        make check # Must pass 100%
+        ```
 
 1. **Test Organization**:
 

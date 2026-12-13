@@ -17,9 +17,10 @@ from flext_cli import c, p, t
 class FlextCliUtilitiesEnv:
     """Read and interpolate environment variables, exposed on ``u.Cli``."""
 
-    _VAR_PATTERN = re.compile(r"\$\{([^}]+)\}|\$([A-Za-z_][A-Za-z0-9_]*)")
+    _VAR_PATTERN = re.compile(r"\$\{([^}]+)\}|\$([A-Za-z_]\w*)", re.ASCII)
     _STRICT_PATTERN = re.compile(
-        r"\$\{(?P<name>[A-Za-z_][A-Za-z0-9_]*)(?::-(?P<default>[^{}]*))?\}",
+        r"\$\{(?P<name>[A-Za-z_]\w*)(?::-(?P<default>[^{}]*))?\}",
+        re.ASCII,
     )
     _ANY_PLACEHOLDER = re.compile(r"\$\{[^{}]*\}")
 

@@ -421,14 +421,20 @@ class FlextCliUtilitiesFramework:
 
         Click's own ``show`` prints the usage line and the message with the
         option spelling, without a traceback; its ``exit_code`` is the usage
-        code. A result carrying any other cause returns ``None``.
+        code. Only a failure whose own exit code is ``c.Cli.EXIT_CODE_USAGE``
+        is a usage error; any other Click exception (for example a plain
+        ``ClickException`` or ``FileError``, exit code 1) is a real failure and
+        returns ``None`` so the caller logs it.
 
         Returns:
-            Click's exit code when the failure is a Click exception, else ``None``.
+            Click's exit code when the failure is a usage error, else ``None``.
 
         """
         exception = result.exception
-        if isinstance(exception, p.Cli.UsageFailure):
+        if (
+            isinstance(exception, p.Cli.UsageFailure)
+            and exception.exit_code == c.Cli.EXIT_CODE_USAGE
+        ):
             exception.show()
             return exception.exit_code
         return None

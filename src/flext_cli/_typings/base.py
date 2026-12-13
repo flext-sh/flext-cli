@@ -9,13 +9,16 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from pathlib import Path
 from types import FrameType, GenericAlias
+from typing import TYPE_CHECKING
 
 from flext_core import t
-from jinja2.sandbox import SandboxedEnvironment
 from tomlkit.container import Container, OutOfOrderTableProxy
 from tomlkit.items import AoT, Array, InlineTable, Item, Table
 from tomlkit.toml_document import TOMLDocument
 from typing_extensions import TypeForm
+
+if TYPE_CHECKING:
+    from jinja2.sandbox import SandboxedEnvironment
 
 
 class FlextCliTypesBase:
