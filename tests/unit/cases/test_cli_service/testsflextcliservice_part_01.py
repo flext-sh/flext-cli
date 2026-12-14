@@ -43,7 +43,7 @@ class TestsFlextCliServicePart01:
                 settings=settings,
             ),
         )
-        result = cli.invoke_app(app, args=["run", "--debug"])
+        result = u.Tests.invoke_app(app, args=["run", "--debug"])
 
         tm.ok(result)
         tm.ok(u.Cli.process_succeeded(result.value.outcome))
@@ -51,11 +51,11 @@ class TestsFlextCliServicePart01:
         tm.that(received[0].debug, eq=True)
 
     @staticmethod
-    def _invoke_common_app(args: Sequence[str]) -> p.Result[p.Cli.InvocationResult]:
+    def _invoke_common_app(args: Sequence[str]) -> p.Result[p.Cli.CommandOutput]:
         """Register one inspect command and invoke the shared application.
 
         Returns:
-            The resulting ``p.Result[p.Cli.InvocationResult]``.
+            The resulting ``p.Result[p.Cli.CommandOutput]``.
 
         """
         service = FlextCli.with_settings(cli.settings.clone())
@@ -69,7 +69,7 @@ class TestsFlextCliServicePart01:
             help_text="Inspect settings",
             command=lambda: True,
         )
-        return service.invoke_app(app, args=args)
+        return u.Tests.invoke_app(app, args=args)
 
     @staticmethod
     def test_create_app_with_common_params_applies_settings() -> None:
@@ -95,8 +95,8 @@ class TestsFlextCliServicePart01:
         app, captured = u.Tests.sample_group_app(
             m.Tests.SampleInput, command_name="run"
         )
-        help_result = cli.invoke_app(app, args=["sample", "run", "--help"])
-        exec_result = cli.invoke_app(
+        help_result = u.Tests.invoke_app(app, args=["sample", "run", "--help"])
+        exec_result = u.Tests.invoke_app(
             app,
             args=[
                 "sample",

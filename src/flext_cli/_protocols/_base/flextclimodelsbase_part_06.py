@@ -15,7 +15,6 @@ from flext_core import FlextProtocols
 
 if TYPE_CHECKING:
     from flext_cli import t
-    from flext_cli._protocols._base import FlextCliProtocolsBaseFlextclimodelsbasePart01
 
 
 class FlextCliProtocolsBaseFlextclimodelsbasePart06:
@@ -116,32 +115,6 @@ class FlextCliProtocolsBaseFlextclimodelsbasePart06:
         @property
         def required(self) -> bool:
             """Require an explicit option value."""
-            ...
-
-    @runtime_checkable
-    class InvocationResult(FlextProtocols.BaseModel, Protocol):
-        """Structural data contract projected from the owning model."""
-
-        @property
-        def exit_code(self) -> int:
-            """Process-compatible exit code."""
-            ...
-
-        @property
-        def stdout(self) -> str:
-            """Captured standard output."""
-            ...
-
-        @property
-        def stderr(self) -> str:
-            """Captured standard error."""
-            ...
-
-        @property
-        def outcome(
-            self,
-        ) -> FlextCliProtocolsBaseFlextclimodelsbasePart01.ProcessOutcome:
-            """Causal completion state for the invocation."""
             ...
 
 
