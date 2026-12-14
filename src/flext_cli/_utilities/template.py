@@ -307,7 +307,7 @@ class FlextCliUtilitiesTemplate:
         )
 
     @staticmethod
-    def template_render_to(
+    def _template_render_to(
         path: Path, dest: Path, context: p.BaseModel
     ) -> p.Result[bool]:
         """Render ``path`` with ``context`` and write it to ``dest`` → ``r[bool]``.
@@ -374,7 +374,7 @@ class FlextCliUtilitiesTemplate:
             ):
                 skipped.append(dest)
             else:
-                result = FlextCliUtilitiesTemplate.template_render_to(
+                result = FlextCliUtilitiesTemplate._template_render_to(
                     templates_root / entry.relpath_template, dest, context
                 )
                 if result.failure:

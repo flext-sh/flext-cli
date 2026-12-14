@@ -50,7 +50,7 @@ class FlextCliUtilitiesSettings:
         )
 
     @staticmethod
-    def project_names_from_values(
+    def _project_names_from_values(
         *values: t.Cli.ProjectNamesValue | None,
     ) -> MutableSequence[str] | None:
         """Normalize repeated or comma-separated CLI selector values.
@@ -73,20 +73,20 @@ class FlextCliUtilitiesSettings:
 
     @overload
     @staticmethod
-    def project_numbers_from_values(
+    def _project_numbers_from_values(
         *values: t.Cli.ProjectNamesValue | None,
         default: Sequence[int],
     ) -> MutableSequence[int]: ...
 
     @overload
     @staticmethod
-    def project_numbers_from_values(
+    def _project_numbers_from_values(
         *values: t.Cli.ProjectNamesValue | None,
         default: None = None,
     ) -> MutableSequence[int] | None: ...
 
     @staticmethod
-    def project_numbers_from_values(
+    def _project_numbers_from_values(
         *values: t.Cli.ProjectNamesValue | None,
         default: Sequence[int] | None = None,
     ) -> MutableSequence[int] | None:
@@ -96,7 +96,7 @@ class FlextCliUtilitiesSettings:
             The resulting ``MutableSequence[int] | None``.
 
         """
-        names = FlextCliUtilitiesSettings.project_names_from_values(*values)
+        names = FlextCliUtilitiesSettings._project_names_from_values(*values)
         if names is None:
             return list(default) if default is not None else None
         return [int(name) for name in names]

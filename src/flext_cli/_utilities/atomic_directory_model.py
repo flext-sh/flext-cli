@@ -97,12 +97,12 @@ class FlextCliUtilitiesAtomicDirectoryModel:
         )
         if current is not None and FlextCliUtilitiesAtomicDirectoryModel._planned_state(
             planned,
-        ) != FlextCliUtilitiesAtomicDirectoryModel.directory_physical_state(current):
+        ) != FlextCliUtilitiesAtomicDirectoryModel._directory_physical_state(current):
             message = f"atomic directory physical state changed: {planned.path}"
             raise OSError(errno.ESTALE, message, planned.path)
 
     @staticmethod
-    def directory_physical_state(state: os.stat_result) -> DirectoryPhysicalState:
+    def _directory_physical_state(state: os.stat_result) -> DirectoryPhysicalState:
         """Return every caller-visible directory identity field.
 
         Returns:

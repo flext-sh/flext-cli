@@ -28,7 +28,7 @@ class FlextCliUtilitiesTables:
     )
 
     @staticmethod
-    def tables_normalize_mapping_row(
+    def _tables_normalize_mapping_row(
         row: t.Cli.TableMappingRow,
     ) -> t.Cli.TableMappingRow:
         """Normalize one mapping row to JSON-compatible values.
@@ -40,7 +40,7 @@ class FlextCliUtilitiesTables:
         return {key: u.normalize_to_json_value(value) for key, value in row.items()}
 
     @staticmethod
-    def tables_normalize_sequence_row(
+    def _tables_normalize_sequence_row(
         row: t.Cli.TableSequenceRow,
     ) -> t.Cli.TableSequenceRow:
         """Normalize one sequence row to JSON-compatible values.
@@ -115,12 +115,12 @@ class FlextCliUtilitiesTables:
         for row in validated_data:
             if isinstance(row, Mapping):
                 normalized_rows.append(
-                    FlextCliUtilitiesTables.tables_normalize_mapping_row(row),
+                    FlextCliUtilitiesTables._tables_normalize_mapping_row(row),
                 )
                 continue
             if not isinstance(row, str):
                 normalized_rows.append(
-                    FlextCliUtilitiesTables.tables_normalize_sequence_row(row),
+                    FlextCliUtilitiesTables._tables_normalize_sequence_row(row),
                 )
                 continue
             return r[Sequence[t.Cli.TableRow]].fail(

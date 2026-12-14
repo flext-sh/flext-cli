@@ -73,7 +73,7 @@ class FlextCliUtilitiesTomlPart02:
         return table
 
     @staticmethod
-    def toml_is_item(value: t.Cli.TomlRuntimeSource) -> TypeIs[Item]:
+    def _toml_is_item(value: t.Cli.TomlRuntimeSource) -> TypeIs[Item]:
         """Return True when the value is a TOML item.
 
         Returns:
@@ -122,7 +122,7 @@ class FlextCliUtilitiesTomlPart02:
         if key not in container:
             return None
         value = container[key]
-        return value if FlextCliUtilitiesTomlPart02.toml_is_item(value) else None
+        return value if FlextCliUtilitiesTomlPart02._toml_is_item(value) else None
 
     @staticmethod
     def toml_array_item_comments(
@@ -163,7 +163,7 @@ class FlextCliUtilitiesTomlPart02:
                     msg = "TOML array serialization duplicated a slot"
                     raise ValueError(msg)
                 item = tomlkit.parse(f"entry = {prefix}{suffix}").item("entry")
-                if not FlextCliUtilitiesTomlPart02.toml_is_item(item):
+                if not FlextCliUtilitiesTomlPart02._toml_is_item(item):
                     msg = "TOML array slot must parse into an item"
                     raise TypeError(msg)
                 comments[index] = item.trivia.comment

@@ -25,22 +25,22 @@ class TestsFlextCliTables:
     def test_normalize_mapping_row_preserves_keys_and_json_values() -> None:
         """Verify that normalize mapping row preserves keys and json values."""
         row: tests.t.Cli.TableMappingRow = {"a": 1, "b": "hello"}
-        result = tests.u.Cli.tables_normalize_mapping_row(row)
+        result = tests.u.Cli._tables_normalize_mapping_row(row)
         expected: tests.t.JsonMapping = {"a": 1, "b": "hello"}
         tests.tm.that(result, eq=expected)
 
     @staticmethod
     def test_normalize_mapping_row_preserves_json_null() -> None:
         """Verify that normalization preserves the JSON null contract."""
-        result = tests.u.Cli.tables_normalize_mapping_row({"key": None})
+        result = tests.u.Cli._tables_normalize_mapping_row({"key": None})
         tests.tm.that(result, eq={"key": None})
 
     @staticmethod
     def test_normalize_mapping_row_is_idempotent_on_json_values() -> None:
         """Verify that normalize mapping row is idempotent on json values."""
         row: tests.t.Cli.TableMappingRow = {"a": 1, "b": "x"}
-        once = tests.u.Cli.tables_normalize_mapping_row(row)
-        twice = tests.u.Cli.tables_normalize_mapping_row(once)
+        once = tests.u.Cli._tables_normalize_mapping_row(row)
+        twice = tests.u.Cli._tables_normalize_mapping_row(once)
         tests.tm.ok(once == twice)
 
     # ── tables_normalize_sequence_row ─────────────────────────────────
@@ -48,14 +48,14 @@ class TestsFlextCliTables:
     @staticmethod
     def test_normalize_sequence_row_preserves_length_and_order() -> None:
         """Verify that normalize sequence row preserves length and order."""
-        result = tests.u.Cli.tables_normalize_sequence_row([1, "text", True])
+        result = tests.u.Cli._tables_normalize_sequence_row([1, "text", True])
         expected: list[tests.t.JsonValue] = [1, "text", True]
         tests.tm.that(result, eq=expected)
 
     @staticmethod
     def test_normalize_sequence_row_empty_yields_empty_list() -> None:
         """Verify that normalize sequence row empty yields empty list."""
-        tests.tm.that(tests.u.Cli.tables_normalize_sequence_row([]), eq=[])
+        tests.tm.that(tests.u.Cli._tables_normalize_sequence_row([]), eq=[])
 
     # ── tables_resolve_config ─────────────────────────────────────────
 

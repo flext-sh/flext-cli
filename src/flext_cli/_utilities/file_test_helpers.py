@@ -14,14 +14,10 @@ from __future__ import annotations
 import os
 from typing import TYPE_CHECKING
 
-from flext_core import u
-
-import flext_cli
-from flext_cli import _utilities, t
 from flext_cli._models import FlextCliModelsFiles
 
 if TYPE_CHECKING:
-    from flext_cli import p
+    pass
 
 
 if TYPE_CHECKING:
@@ -80,25 +76,6 @@ class FlextCliUtilitiesFileTestHelpers:
                 expected = kind if required else f"non-{kind}"
                 msg = f"Expected {expected}: {path}"
                 raise AssertionError(msg)
-
-    @staticmethod
-    def files_parse_content(path: Path, fmt: str) -> p.Result[t.JsonMapping]:
-        """Parse JSON, YAML or TOML through the existing format owner.
-
-        Returns:
-            The parsed mapping or the format owner's original failure.
-
-        """
-        if fmt == flext_cli.c.Cli.FILE_FORMAT_JSON:
-            result = _utilities.FlextCliUtilitiesJson.json_read(path)
-        elif fmt == flext_cli.c.Cli.FILE_FORMAT_YAML:
-            result = u.Yaml.yaml_safe_load(path)
-        elif fmt == flext_cli.c.Cli.FILE_FORMAT_TOML:
-            result = _utilities.FlextCliUtilitiesToml.toml_read_json(path)
-        else:
-            msg = f"Cannot parse format: {fmt}"
-            return flext_cli.r[t.JsonMapping].fail(msg)
-        return result
 
 
 __all__: list[str] = ["FlextCliUtilitiesFileTestHelpers"]

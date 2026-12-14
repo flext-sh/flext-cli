@@ -23,7 +23,7 @@ class FlextCliUtilitiesOptionsAnnotations:
     """Interpret declared CLI field annotations at their typed owner."""
 
     @staticmethod
-    def unwrap_annotation(
+    def _unwrap_annotation(
         annotation: t.Cli.RuntimeAnnotation,
     ) -> t.Cli.RuntimeAnnotation:
         """Strip type aliases and ``Annotated`` metadata down to the carried type.
@@ -58,7 +58,7 @@ class FlextCliUtilitiesOptionsAnnotations:
             True when a field has no native CLI form and travels as JSON.
 
         """
-        resolved = cls.unwrap_annotation(annotation)
+        resolved = cls._unwrap_annotation(annotation)
         origin = get_origin(resolved)
         if origin is UnionType:
             return any(cls.json_option(arg) for arg in get_args(resolved))
@@ -109,7 +109,7 @@ class FlextCliUtilitiesOptionsAnnotations:
                 ],
             ),
         )
-        resolved_annotation_input = cls.unwrap_annotation(annotation)
+        resolved_annotation_input = cls._unwrap_annotation(annotation)
         origin = get_origin(resolved_annotation_input)
 
         # ``X | None`` is a runtime ``UnionType`` the static ``TypeForm``

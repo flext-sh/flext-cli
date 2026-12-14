@@ -82,7 +82,7 @@ class TestsFlextCliCmdRuntimeValidationBranchCov:
         value: t.Cli.CliValue,
     ) -> None:
         """Verify that validate not empty accepts meaningful values."""
-        result = tests.u.Cli.validate_not_empty(value, name="field")
+        result = tests.u.Cli._validate_not_empty(value, name="field")
 
         tests.tm.ok(result)
         tests.tm.ok(result.unwrap())
@@ -93,7 +93,7 @@ class TestsFlextCliCmdRuntimeValidationBranchCov:
         value: t.Cli.CliValue | None,
     ) -> None:
         """Verify that validate not empty rejects empty and names the field."""
-        result = tests.u.Cli.validate_not_empty(value, name="myfield")
+        result = tests.u.Cli._validate_not_empty(value, name="myfield")
 
         tests.tm.fail(result)
         tests.tm.that((result.error or ""), has="myfield")

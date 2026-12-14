@@ -29,22 +29,6 @@ class FlextCliUtilitiesFilesPart04:
     """Implementation part for FlextCliUtilitiesFilesPart04."""
 
     @staticmethod
-    def files_detect_format(file_path: t.Cli.TextPath) -> p.Result[str]:
-        """Detect one file format from extension using canonical output enums.
-
-        Returns:
-            The resulting ``p.Result[str]``.
-
-        """
-        suffix = Path(file_path).suffix.lower()
-        detected_format = c.Cli.FORMAT_BY_SUFFIX.get(suffix)
-        if detected_format is not None:
-            return r[str].ok(detected_format)
-        if not suffix:
-            return r[str].fail("Unable to detect file format without an extension")
-        return r[str].fail(f"Unsupported format: {suffix}")
-
-    @staticmethod
     def files_detect_format_from_content(
         content: str
         | bytes

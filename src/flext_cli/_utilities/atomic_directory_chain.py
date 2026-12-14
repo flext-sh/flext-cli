@@ -64,8 +64,8 @@ class FlextCliUtilitiesAtomicDirectoryChain:
         parent = (plan.anchor_device, plan.anchor_inode)
         identities: list[tuple[int, int]] = []
         for state in created:
-            owner.require_planned_parent(state.path, state, parent)
-            parent = owner.require_created_identity(state)
+            owner._require_planned_parent(state.path, state, parent)
+            parent = owner._require_created_identity(state)
             identities.append(parent)
         descriptor = _utilities.FlextCliUtilitiesAtomicParentDescriptor
         expected = (*plan.anchor_ancestry, *identities)
@@ -108,7 +108,7 @@ class FlextCliUtilitiesAtomicDirectoryChain:
         ).require_directory_create_capabilities(
             plan.target,
         )
-        FlextCliUtilitiesAtomicDirectoryChain.require_anchor(plan)
+        FlextCliUtilitiesAtomicDirectoryChain._require_anchor(plan)
         initial_count = len(created)
         try:
             FlextCliUtilitiesAtomicDirectoryChain._create_chained_directories(
@@ -147,7 +147,7 @@ class FlextCliUtilitiesAtomicDirectoryChain:
                 directory,
                 required=False,
             )
-            FlextCliUtilitiesAtomicDirectoryChain.require_planned_parent(
+            FlextCliUtilitiesAtomicDirectoryChain._require_planned_parent(
                 directory,
                 before,
                 expected_parent,
@@ -160,14 +160,14 @@ class FlextCliUtilitiesAtomicDirectoryChain:
             )
             created.append(state)
             expected_parent = (
-                FlextCliUtilitiesAtomicDirectoryChain.require_created_identity(
+                FlextCliUtilitiesAtomicDirectoryChain._require_created_identity(
                     state,
                 )
             )
         return created
 
     @staticmethod
-    def require_anchor(plan: p.Cli.AtomicDirectoryChainPlan) -> None:
+    def _require_anchor(plan: p.Cli.AtomicDirectoryChainPlan) -> None:
         with _utilities.FlextCliUtilitiesAtomicParentDescriptor.physical_directory(
             plan.anchor_path,
         ) as current:
@@ -179,7 +179,7 @@ class FlextCliUtilitiesAtomicDirectoryChain:
                 raise OSError(errno.ESTALE, message, plan.anchor_path)
 
     @staticmethod
-    def require_planned_parent(
+    def _require_planned_parent(
         path: Path, state: p.Cli.AtomicDirectoryState, expected: tuple[int, int]
     ) -> None:
         if (state.parent_device, state.parent_inode) != expected:
@@ -187,7 +187,7 @@ class FlextCliUtilitiesAtomicDirectoryChain:
             raise OSError(errno.ESTALE, message, path)
 
     @staticmethod
-    def require_created_identity(
+    def _require_created_identity(
         state: p.Cli.AtomicDirectoryState,
     ) -> tuple[int, int]:
         if state.device is None or state.inode is None:

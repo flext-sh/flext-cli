@@ -66,7 +66,7 @@ class TestsFlextCliParams:
             quiet=True,
             no_color=True,
         )
-        result = tests.u.Cli.params_set_bool(current, params)
+        result = tests.u.Cli._params_set_bool(current, params)
         tests.tm.ok(result)
         updated = result.value
         tests.tm.ok(updated.debug)
@@ -79,7 +79,7 @@ class TestsFlextCliParams:
         """Enable detail without changing the independent debug flag."""
         current = flext_cli.settings.clone(debug=False)
         params = tests.m.Cli.CliParamsConfig(trace=True)
-        result = tests.u.Cli.params_set_bool(current, params)
+        result = tests.u.Cli._params_set_bool(current, params)
         tests.tm.ok(result)
         tests.tm.ok(result.value.trace)
         tests.tm.that(result.value.debug, eq=current.debug)
@@ -88,7 +88,7 @@ class TestsFlextCliParams:
     def test_set_bool_no_flags_returns_settings_unchanged() -> None:
         """Verify that set bool no flags returns settings unchanged."""
         current = flext_cli.settings.clone()
-        result = tests.u.Cli.params_set_bool(current, tests.m.Cli.CliParamsConfig())
+        result = tests.u.Cli._params_set_bool(current, tests.m.Cli.CliParamsConfig())
         tests.tm.ok(result)
         tests.tm.ok(result.value.debug is current.debug)
         tests.tm.ok(result.value.cli_verbose is current.cli_verbose)
@@ -101,7 +101,7 @@ class TestsFlextCliParams:
         """Verify that set log level applies valid level."""
         current = flext_cli.settings.clone()
         params = tests.m.Cli.CliParamsConfig(log_level=level)
-        result = tests.u.Cli.params_set_log_level(current, params)
+        result = tests.u.Cli._params_set_log_level(current, params)
         tests.tm.ok(result)
         tests.tm.that(result.value.log_level, eq=level)
 
@@ -109,7 +109,7 @@ class TestsFlextCliParams:
     def test_set_log_level_none_returns_settings_unchanged() -> None:
         """Verify that set log level none returns settings unchanged."""
         current = flext_cli.settings.clone()
-        result = tests.u.Cli.params_set_log_level(
+        result = tests.u.Cli._params_set_log_level(
             current, tests.m.Cli.CliParamsConfig()
         )
         tests.tm.ok(result)
@@ -121,7 +121,7 @@ class TestsFlextCliParams:
         """Invalid logging input preserves the Core validation failure."""
         current = flext_cli.settings.clone()
         params = tests.m.Cli.CliParamsConfig(log_level="BOGUS")
-        result = tests.u.Cli.params_set_log_level(current, params)
+        result = tests.u.Cli._params_set_log_level(current, params)
         tests.tm.fail(result)
         tests.tm.that(result.exception, is_=ValueError)
         tests.tm.that(result.error, eq=str(result.exception))
@@ -134,7 +134,7 @@ class TestsFlextCliParams:
         """Verify that set format applies valid log format."""
         current = flext_cli.settings.clone()
         params = tests.m.Cli.CliParamsConfig(log_format=log_format)
-        result = tests.u.Cli.params_set_format(current, params)
+        result = tests.u.Cli._params_set_format(current, params)
         tests.tm.ok(result)
         tests.tm.that(result.value.cli_log_verbosity, eq=log_format)
 
@@ -147,7 +147,7 @@ class TestsFlextCliParams:
         """Verify that set format applies valid output format."""
         current = flext_cli.settings.clone()
         params = tests.m.Cli.CliParamsConfig(output_format=output_format)
-        result = tests.u.Cli.params_set_format(current, params)
+        result = tests.u.Cli._params_set_format(current, params)
         tests.tm.ok(result)
         tests.tm.that(result.value.cli_output_format, eq=output_format)
 
@@ -155,7 +155,7 @@ class TestsFlextCliParams:
     def test_set_format_none_returns_settings_unchanged() -> None:
         """Verify that set format none returns settings unchanged."""
         current = flext_cli.settings.clone()
-        result = tests.u.Cli.params_set_format(current, tests.m.Cli.CliParamsConfig())
+        result = tests.u.Cli._params_set_format(current, tests.m.Cli.CliParamsConfig())
         tests.tm.ok(result)
         tests.tm.that(result.value.cli_log_verbosity, eq=current.cli_log_verbosity)
         tests.tm.that(result.value.cli_output_format, eq=current.cli_output_format)
@@ -165,7 +165,7 @@ class TestsFlextCliParams:
         """Verify that set format invalid log format fails."""
         current = flext_cli.settings.clone()
         params = tests.m.Cli.CliParamsConfig(log_format="BAD")
-        result = tests.u.Cli.params_set_format(current, params)
+        result = tests.u.Cli._params_set_format(current, params)
         tests.tm.fail(result)
         expected = c.Cli.CLI_PARAM_ERR_INVALID_WITH_VALID_FMT.format(
             field_label="log format",
@@ -179,7 +179,7 @@ class TestsFlextCliParams:
         """Verify that set format invalid output format fails."""
         current = flext_cli.settings.clone()
         params = tests.m.Cli.CliParamsConfig(output_format="BAD")
-        result = tests.u.Cli.params_set_format(current, params)
+        result = tests.u.Cli._params_set_format(current, params)
         tests.tm.fail(result)
         expected = c.Cli.CLI_PARAM_ERR_INVALID_WITH_VALID_FMT.format(
             field_label="output format",

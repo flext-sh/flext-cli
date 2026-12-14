@@ -80,7 +80,7 @@ class TestsFlextCliUtilitiesCov:
     @pytest.mark.parametrize("value", [None, "", "   "])
     def test_validate_not_empty_fails_for_empty_inputs(value: str | None) -> None:
         """Verify that validate not empty fails for empty inputs."""
-        result = tests.u.Cli.validate_not_empty(value, name="project")
+        result = tests.u.Cli._validate_not_empty(value, name="project")
         tests.tm.fail(result)
         tests.tm.that(result.error or "", has="project")
 
@@ -90,26 +90,26 @@ class TestsFlextCliUtilitiesCov:
         value: t.Cli.CliValue,
     ) -> None:
         """Verify that validate not empty succeeds for present values."""
-        result = tests.u.Cli.validate_not_empty(value, name="project")
+        result = tests.u.Cli._validate_not_empty(value, name="project")
         tests.tm.ok(result)
         tests.tm.ok(result.unwrap())
 
     @staticmethod
     def test_project_names_flattens_repeated_and_comma_selectors() -> None:
         """Verify that project names flattens repeated and comma selectors."""
-        result = tests.u.Cli.project_names_from_values("a,b", [" c ", "", "d,e"], None)
+        result = tests.u.Cli._project_names_from_values("a,b", [" c ", "", "d,e"], None)
         tests.tm.that(result, eq=["a", "b", "c", "d", "e"])
 
     @staticmethod
     def test_project_names_returns_none_when_no_selectors() -> None:
         """Verify that project names returns none when no selectors."""
-        tests.tm.that(tests.u.Cli.project_names_from_values(None), eq=None)
-        tests.tm.that(tests.u.Cli.project_names_from_values("   "), eq=None)
+        tests.tm.that(tests.u.Cli._project_names_from_values(None), eq=None)
+        tests.tm.that(tests.u.Cli._project_names_from_values("   "), eq=None)
 
     @staticmethod
     def test_project_numbers_flattens_and_converts_to_int() -> None:
         """Verify that project numbers flattens and converts to int."""
-        result = tests.u.Cli.project_numbers_from_values(
+        result = tests.u.Cli._project_numbers_from_values(
             "1,2", [" 3 ", "", "4,5"], None
         )
         tests.tm.that(result, eq=[1, 2, 3, 4, 5])
@@ -117,10 +117,10 @@ class TestsFlextCliUtilitiesCov:
     @staticmethod
     def test_project_numbers_uses_default_when_no_selectors() -> None:
         """Verify that project numbers uses default when no selectors."""
-        result = tests.u.Cli.project_numbers_from_values(None, default=(7, 8))
+        result = tests.u.Cli._project_numbers_from_values(None, default=(7, 8))
         tests.tm.that(result, eq=[7, 8])
 
     @staticmethod
     def test_project_numbers_returns_none_without_selectors_or_default() -> None:
         """Verify that project numbers returns none without selectors or default."""
-        tests.tm.that(tests.u.Cli.project_numbers_from_values(None), eq=None)
+        tests.tm.that(tests.u.Cli._project_numbers_from_values(None), eq=None)

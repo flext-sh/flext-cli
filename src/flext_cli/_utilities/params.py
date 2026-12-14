@@ -36,7 +36,7 @@ class FlextCliUtilitiesParams:
         return params.model_copy(update=kwargs_model.model_dump(exclude_none=True))
 
     @staticmethod
-    def params_set_bool(
+    def _params_set_bool(
         settings: p.Cli.Settings,
         params: p.Cli.CliParamsConfig,
     ) -> p.Result[p.Cli.Settings]:
@@ -51,12 +51,12 @@ class FlextCliUtilitiesParams:
             value = getattr(params, field, None)
             if value is not None:
                 cli_update[f"cli_{field}"] = value
-        return FlextCliUtilitiesParams.params_set_log_level(settings, params).map(
+        return FlextCliUtilitiesParams._params_set_log_level(settings, params).map(
             lambda resolved: resolved.clone(**cli_update) if cli_update else resolved,
         )
 
     @staticmethod
-    def params_set_log_level(
+    def _params_set_log_level(
         settings: p.Cli.Settings,
         params: p.Cli.CliParamsConfig,
     ) -> p.Result[p.Cli.Settings]:
@@ -86,7 +86,7 @@ class FlextCliUtilitiesParams:
         return r[p.Cli.Settings].ok(resolved)
 
     @staticmethod
-    def params_set_format(
+    def _params_set_format(
         settings: p.Cli.Settings,
         params: p.Cli.CliParamsConfig,
     ) -> p.Result[p.Cli.Settings]:
@@ -137,8 +137,8 @@ class FlextCliUtilitiesParams:
             The resulting ``p.Result[p.Cli.Settings]``.
 
         """
-        return FlextCliUtilitiesParams.params_set_bool(settings, params).flat_map(
-            lambda updated_config: FlextCliUtilitiesParams.params_set_format(
+        return FlextCliUtilitiesParams._params_set_bool(settings, params).flat_map(
+            lambda updated_config: FlextCliUtilitiesParams._params_set_format(
                 updated_config,
                 params,
             ),

@@ -13,7 +13,7 @@ class FlextCliUtilitiesOutputPayloads:
     """Build output text and styles without writing to process streams."""
 
     @staticmethod
-    def output_resolve_message_type(
+    def _output_resolve_message_type(
         message_type: c.Cli.MessageTypes | None,
     ) -> c.Cli.MessageTypes:
         """Resolve one message type to canonical enum value.
@@ -39,7 +39,7 @@ class FlextCliUtilitiesOutputPayloads:
             The resulting ``tuple[str, str]``.
 
         """
-        final_type = FlextCliUtilitiesOutputPayloads.output_resolve_message_type(
+        final_type = FlextCliUtilitiesOutputPayloads._output_resolve_message_type(
             message_type,
         )
         default_type = c.Cli.OUTPUT_DEFAULT_MESSAGE_TYPE

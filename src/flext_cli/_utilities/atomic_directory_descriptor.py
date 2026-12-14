@@ -10,7 +10,6 @@ import errno
 import os
 from typing import TYPE_CHECKING
 
-from flext_cli import _utilities
 from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
 
 if TYPE_CHECKING:
@@ -66,32 +65,6 @@ class FlextCliUtilitiesAtomicDirectoryDescriptor:
         )
 
     @staticmethod
-    def require_publish_capabilities(source: Path, destination: Path) -> None:
-        """Fail before publication unless no-clobber rename and durability exist.
-
-        Raises:
-            OSError: If ``not hasattr(os, 'fsync')``.
-
-        """
-        FlextCliUtilitiesAtomicDirectoryDescriptor.require_read_capabilities(source)
-        (
-            _utilities.FlextCliUtilitiesAtomicParentDescriptor
-        ).require_traversal_capabilities(source)
-        (
-            _utilities.FlextCliUtilitiesAtomicParentDescriptor
-        ).require_traversal_capabilities(
-            destination,
-        )
-        (
-            _utilities.FlextCliUtilitiesAtomicDirectoryNoreplace
-        ).require_noreplace_capability(
-            destination,
-        )
-        if not hasattr(os, "fsync"):
-            message = "directory durability sync is unsupported"
-            raise OSError(errno.ENOTSUP, message, destination)
-
-    @staticmethod
     def create_entry(
         parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
         path: Path,
@@ -114,29 +87,6 @@ class FlextCliUtilitiesAtomicDirectoryDescriptor:
         FlextCliUtilitiesAtomicFileDescriptor.require_entry(parent, path)
         FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(parent)
         os.rmdir(path.name, dir_fd=parent.descriptor)
-
-    @staticmethod
-    def rename_entry_noreplace(
-        source_parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
-        source: Path,
-        destination_parent: (FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor),
-        destination: Path,
-    ) -> None:
-        """Move one child without clobbering any destination entry."""
-        FlextCliUtilitiesAtomicFileDescriptor.require_entry(source_parent, source)
-        FlextCliUtilitiesAtomicFileDescriptor.require_entry(
-            destination_parent,
-            destination,
-        )
-        FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(source_parent)
-        FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(
-            destination_parent,
-        )
-        _utilities.FlextCliUtilitiesAtomicDirectoryNoreplace.rename_noreplace(
-            (source_parent.descriptor, source.name),
-            (destination_parent.descriptor, destination.name),
-            path=destination,
-        )
 
     @staticmethod
     def _require_dir_fd(

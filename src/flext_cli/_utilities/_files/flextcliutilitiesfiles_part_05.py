@@ -174,21 +174,6 @@ class FlextCliUtilitiesFilesPart05:
         )
 
     @staticmethod
-    def atomic_directory_membership_value(
-        inventory: p.Cli.AtomicDirectoryInventory,
-        excluded_names: t.StrTuple,
-    ) -> Mapping[str, Literal["directory", "file", "symlink", "other"]]:
-        """Evaluate a declared membership selection on its physical receipt.
-
-        Returns:
-            Selected child names and physical kinds.
-
-        """
-        return (
-            _utilities.FlextCliUtilitiesAtomicTreeInventory
-        ).directory_membership_value(inventory, excluded_names)
-
-    @staticmethod
     def atomic_directory_query_value(
         inventory: p.Cli.AtomicDirectoryInventory,
         name: str,

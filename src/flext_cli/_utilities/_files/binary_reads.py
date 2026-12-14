@@ -191,7 +191,7 @@ class FlextCliUtilitiesFilesPart03:
             The resulting ``p.Result[p.Cli.AtomicFileState]``.
 
         """
-        return FlextCliUtilitiesFilesPart03.atomic_read_binary_file_capture(
+        return FlextCliUtilitiesFilesPart03._atomic_read_binary_file_capture(
             file_path,
             required=required,
             owner_uid=owner_uid,
@@ -199,7 +199,7 @@ class FlextCliUtilitiesFilesPart03:
         ).map(operator.itemgetter(0))
 
     @staticmethod
-    def atomic_read_binary_file_capture(
+    def _atomic_read_binary_file_capture(
         file_path: t.Cli.TextPath,
         *,
         required: bool = False,

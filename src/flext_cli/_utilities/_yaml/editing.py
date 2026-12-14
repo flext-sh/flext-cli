@@ -17,9 +17,8 @@ from __future__ import annotations
 
 import copy
 from collections.abc import Mapping, Sequence
-from typing import ClassVar, cast
+from typing import cast
 
-from flext_core import u
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.tokens import CommentToken as RuamelCommentToken
 
@@ -30,7 +29,6 @@ from flext_cli._utilities._yaml import FlextCliUtilitiesYamlEngine
 class FlextCliUtilitiesYamlEditing(FlextCliUtilitiesYamlEngine):
     """Comment/anchor-aware editing operations on parsed YAML trees."""
 
-    _module_logger: ClassVar[p.Logger] = u.fetch_logger(__name__)
 
     @staticmethod
     def _yaml_has_anchor(value: t.Cli.YamlValue) -> bool:
@@ -96,7 +94,7 @@ class FlextCliUtilitiesYamlEditing(FlextCliUtilitiesYamlEngine):
             target.ca.items[key] = copy.deepcopy(source.ca.items[key])
 
     @staticmethod
-    def yaml_pre_key_tokens(node: CommentedMap, key: str) -> list[RuamelCommentToken]:
+    def _yaml_pre_key_tokens(node: CommentedMap, key: str) -> list[RuamelCommentToken]:
         """Return the existing pre-key comment tokens for one key.
 
         Returns:
@@ -122,7 +120,7 @@ class FlextCliUtilitiesYamlEditing(FlextCliUtilitiesYamlEngine):
         return text.lstrip("#").rstrip("\n").strip()
 
     @staticmethod
-    def yaml_has_key_comment(node: CommentedMap, key: str, text: str) -> bool:
+    def _yaml_has_key_comment(node: CommentedMap, key: str, text: str) -> bool:
         r"""Return True when a pre-key comment with the same core text exists.
 
         NOTE (multi-agent): the comparison is framing-insensitive on BOTH
@@ -140,7 +138,7 @@ class FlextCliUtilitiesYamlEditing(FlextCliUtilitiesYamlEngine):
         wanted = FlextCliUtilitiesYamlEditing._yaml_comment_core(text)
         return any(
             FlextCliUtilitiesYamlEditing._yaml_comment_core(token.value) == wanted
-            for token in FlextCliUtilitiesYamlEditing.yaml_pre_key_tokens(
+            for token in FlextCliUtilitiesYamlEditing._yaml_pre_key_tokens(
                 node,
                 key,
             )
@@ -154,7 +152,7 @@ class FlextCliUtilitiesYamlEditing(FlextCliUtilitiesYamlEngine):
         path: tuple[str, ...] = (),
     ) -> None:
         """Insert one pre-key comment for a key. Idempotent for any input form."""
-        if FlextCliUtilitiesYamlEditing.yaml_has_key_comment(node, key, text):
+        if FlextCliUtilitiesYamlEditing._yaml_has_key_comment(node, key, text):
             return
         comment_text = FlextCliUtilitiesYamlEditing._yaml_comment_core(text)
         indent = max(len(path) - 1, 0) * 2
@@ -184,7 +182,7 @@ class FlextCliUtilitiesYamlEditing(FlextCliUtilitiesYamlEngine):
                 FlextCliUtilitiesYamlEditing.yaml_force_block_style(item)
 
     @staticmethod
-    def yaml_update_value_inplace(
+    def _yaml_update_value_inplace(
         node: CommentedMap,
         key: str,
         value: t.Cli.YamlValue,
@@ -217,7 +215,7 @@ class FlextCliUtilitiesYamlEditing(FlextCliUtilitiesYamlEngine):
                         value,
                     )
                 else:
-                    FlextCliUtilitiesYamlEditing.yaml_update_value_inplace(
+                    FlextCliUtilitiesYamlEditing._yaml_update_value_inplace(
                         base,
                         key,
                         value,

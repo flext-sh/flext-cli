@@ -124,18 +124,6 @@ class FlextCliUtilitiesFilesPart01:
         )
 
     @staticmethod
-    def files_read_yaml(file_path: t.Cli.TextPath) -> p.Result[t.JsonValue]:
-        """Read one YAML file and validate to canonical JSON value.
-
-        Returns:
-            The resulting ``p.Result[t.JsonValue]``.
-
-        """
-        return u.Yaml.yaml_safe_load(Path(file_path)).map(
-            _utilities.FlextCliUtilitiesConversion.JSON_VALUE_ADAPTER.validate_python,
-        )
-
-    @staticmethod
     def files_read_yaml_model[M: t.Cli.ModelLike](
         file_path: t.Cli.TextPath,
         model_type: t.ModelClass[M],
