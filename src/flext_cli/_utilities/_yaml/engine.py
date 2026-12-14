@@ -27,6 +27,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import io
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, ClassVar, override
 
 import ruamel.yaml
@@ -138,7 +139,7 @@ class FlextCliUtilitiesYamlEngine(FlextCliUtilitiesYamlConvert):
         return r[t.Cli.YamlNode].ok(node)
 
     @staticmethod
-    def _yaml_roundtrip_load_text(text: str) -> p.Result[t.Cli.YamlNode]:
+    def yaml_roundtrip_load_text(text: str) -> p.Result[t.Cli.YamlNode]:
         """Parse YAML text preserving comments/quoting -> ``r[YamlNode]``.
 
         Returns:
@@ -150,6 +151,32 @@ class FlextCliUtilitiesYamlEngine(FlextCliUtilitiesYamlConvert):
         )
 
     @staticmethod
+    def yaml_roundtrip_load_all_text(
+        text: str,
+    ) -> p.Result[Sequence[t.Cli.YamlNode]]:
+        """Parse every YAML document with one fresh canonical engine.
+
+        Returns:
+            The complete document sequence, or the original parsing failure.
+
+        """
+        try:
+            engine = FlextCliUtilitiesYamlEngine._roundtrip_yaml()
+            nodes = tuple(
+                FlextCliUtilitiesYamlEngine._yaml_coerce_node(value)
+                for value in engine.load_all(text)
+            )
+        except YAMLError as exc:
+            return r[Sequence[t.Cli.YamlNode]].fail(
+                f"YAML parse error: {exc}", exception=exc
+            )
+        except TypeError as exc:
+            return r[Sequence[t.Cli.YamlNode]].fail(
+                f"YAML content error: {exc}", exception=exc
+            )
+        return r[Sequence[t.Cli.YamlNode]].ok(nodes)
+
+    @staticmethod
     def yaml_roundtrip_load_map_text(text: str) -> p.Result[CommentedMap]:
         """Parse YAML text and require a mapping root -> ``r[CommentedMap]``.
 
@@ -157,7 +184,7 @@ class FlextCliUtilitiesYamlEngine(FlextCliUtilitiesYamlConvert):
             The resulting ``p.Result[CommentedMap]``.
 
         """
-        loaded = FlextCliUtilitiesYamlEngine._yaml_roundtrip_load_text(text)
+        loaded = FlextCliUtilitiesYamlEngine.yaml_roundtrip_load_text(text)
         if not loaded.success:
             return r[CommentedMap].from_failure(loaded)
         node = loaded.unwrap()
@@ -166,7 +193,7 @@ class FlextCliUtilitiesYamlEngine(FlextCliUtilitiesYamlConvert):
         return r[CommentedMap].ok(node)
 
     @staticmethod
-    def _yaml_roundtrip_dump(data: t.Cli.YamlNode, stream: TextIO) -> p.Result[bool]:
+    def yaml_roundtrip_dump(data: t.Cli.YamlNode, stream: TextIO) -> p.Result[bool]:
         """Serialize a YAML tree to *stream* -> ``r[bool]``.
 
         Returns:
@@ -188,7 +215,7 @@ class FlextCliUtilitiesYamlEngine(FlextCliUtilitiesYamlConvert):
 
         """
         buffer = io.StringIO()
-        dumped = FlextCliUtilitiesYamlEngine._yaml_roundtrip_dump(data, buffer)
+        dumped = FlextCliUtilitiesYamlEngine.yaml_roundtrip_dump(data, buffer)
         if not dumped.success:
             return r[str].from_failure(dumped)
         return r[str].ok(buffer.getvalue())

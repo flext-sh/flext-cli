@@ -82,13 +82,13 @@ class FlextCliUtilitiesConversion:
         """
         if isinstance(value, Path):
             return value
-        normalized = FlextCliUtilitiesConversion._normalize_optional_text(value)
+        normalized = FlextCliUtilitiesConversion.normalize_optional_text(value)
         if normalized is not None:
             return Path(normalized)
         return default
 
     @staticmethod
-    def _normalize_optional_text(value: t.JsonValue | Path) -> str | None:
+    def normalize_optional_text(value: t.JsonValue | Path) -> str | None:
         """Normalize optional text-like values, preserving ``None`` for empties.
 
         Returns:
@@ -110,7 +110,7 @@ class FlextCliUtilitiesConversion:
             The resulting ``str``.
 
         """
-        normalized = FlextCliUtilitiesConversion._normalize_optional_text(value)
+        normalized = FlextCliUtilitiesConversion.normalize_optional_text(value)
         return normalized if normalized is not None else default
 
 

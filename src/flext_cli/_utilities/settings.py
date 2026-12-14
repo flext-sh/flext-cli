@@ -73,20 +73,20 @@ class FlextCliUtilitiesSettings:
 
     @overload
     @staticmethod
-    def _project_numbers_from_values(
+    def project_numbers_from_values(
         *values: t.Cli.ProjectNamesValue | None,
         default: Sequence[int],
     ) -> MutableSequence[int]: ...
 
     @overload
     @staticmethod
-    def _project_numbers_from_values(
+    def project_numbers_from_values(
         *values: t.Cli.ProjectNamesValue | None,
         default: None = None,
     ) -> MutableSequence[int] | None: ...
 
     @staticmethod
-    def _project_numbers_from_values(
+    def project_numbers_from_values(
         *values: t.Cli.ProjectNamesValue | None,
         default: Sequence[int] | None = None,
     ) -> MutableSequence[int] | None:

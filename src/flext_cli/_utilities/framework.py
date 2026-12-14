@@ -8,15 +8,17 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable
+from contextlib import redirect_stdout
 from contextvars import ContextVar
 from inspect import Parameter
+from io import StringIO
 from types import EllipsisType
 from typing import TYPE_CHECKING, override
 
 import click
 import typer
 from flext_core import e, r, u
-from typer.core import TyperCommand
+from typer.core import TyperCommand, TyperGroup
 from typer.models import OptionInfo
 
 from flext_cli import _utilities, c, p, t
@@ -646,6 +648,37 @@ class FlextCliUtilitiesRuntimeTyper:
         except click.ClickException as exc:
             return e.fail_validation(error=exc, result_type=r[bool])
         return cls._exit_code_result(exit_result)
+
+    @classmethod
+    def framework_help_projection(
+        cls, application: p.Cli.Application, *, prog_name: str
+    ) -> dict[str, str]:
+        """Render the registered command tree through the native help handler.
+
+        Returns:
+            Help text by command path, including the empty path for the root.
+
+        """
+        root = typer.main.get_command(cls._unwrap(application).backend)
+        paths: list[tuple[str, ...]] = [()]
+        groups: list[tuple[tuple[str, ...], TyperGroup]] = []
+        if isinstance(root, TyperGroup):
+            groups.append(((), root))
+        while groups:
+            prefix, group = groups.pop()
+            for name, command in group.commands.items():
+                path = (*prefix, name)
+                paths.append(path)
+                if isinstance(command, TyperGroup):
+                    groups.append((path, command))
+        documents: dict[str, str] = {}
+        for path in paths:
+            with redirect_stdout(StringIO()) as output:
+                cls.framework_execute(
+                    application, prog_name=prog_name, args=[*path, "--help"]
+                ).unwrap()
+            documents[" ".join((*path, "--help"))] = output.getvalue()
+        return documents
 
     @classmethod
     def framework_exit(cls, code: int = c.Cli.EXIT_CODE_SUCCESS) -> Never:
