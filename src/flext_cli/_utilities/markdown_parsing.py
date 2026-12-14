@@ -6,14 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
 from functools import cache
 from typing import TYPE_CHECKING, override
 
 from markdown_it import MarkdownIt
 from markdown_it.rules_inline import backtick
 
-from flext_cli import c
+import flext_cli
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
 
 if TYPE_CHECKING:
     from markdown_it.rules_inline import StateInline
@@ -50,7 +53,7 @@ class FlextCliUtilitiesMarkdownParsing:
             source = state.src[start + width : state.pos - width]
             if len(token.content) < len(source):
                 source = source.removesuffix(" ")
-            token.meta[c.Cli.MARKDOWN_MULTILINE_CODE_SOURCE] = source
+            token.meta[flext_cli.c.Cli.MARKDOWN_MULTILINE_CODE_SOURCE] = source
         return matched
 
     @staticmethod
@@ -63,15 +66,15 @@ class FlextCliUtilitiesMarkdownParsing:
 
         """
         parser = FlextCliUtilitiesMarkdownParsing._VerbatimMarkdownIt(
-            c.Cli.MARKDOWN_PARSER_PRESET,
+            flext_cli.c.Cli.MARKDOWN_PARSER_PRESET,
         )
         parser.inline.ruler.at(
-            c.Cli.MARKDOWN_BACKTICKS_RULE,
+            flext_cli.c.Cli.MARKDOWN_BACKTICKS_RULE,
             lambda state, silent: FlextCliUtilitiesMarkdownParsing._markdown_backtick(
                 state, silent=silent
             ),
         )
-        return parser.enable(list(c.Cli.MARKDOWN_PARSER_RULES))
+        return parser.enable(list(flext_cli.c.Cli.MARKDOWN_PARSER_RULES))
 
     @staticmethod
     def _markdown_tokens(text: str) -> Sequence[Token]:
@@ -96,10 +99,10 @@ class FlextCliUtilitiesMarkdownParsing:
 
         """
         parser = FlextCliUtilitiesMarkdownParsing._VerbatimMarkdownIt(
-            c.Cli.MARKDOWN_PARSER_PRESET,
+            flext_cli.c.Cli.MARKDOWN_PARSER_PRESET,
         )
-        parser.enable(list(c.Cli.MARKDOWN_PARSER_RULES))
-        parser.core.ruler.disable(c.Cli.MARKDOWN_INLINE_CORE_RULE)
+        parser.enable(list(flext_cli.c.Cli.MARKDOWN_PARSER_RULES))
+        parser.core.ruler.disable(flext_cli.c.Cli.MARKDOWN_INLINE_CORE_RULE)
         return parser
 
     @staticmethod
@@ -110,7 +113,7 @@ class FlextCliUtilitiesMarkdownParsing:
         """Visit inline children with their source line and preceding line text."""
         for block in FlextCliUtilitiesMarkdownParsing._markdown_tokens(text):
             if (
-                block.type != c.Cli.MarkdownTokenType.INLINE
+                block.type != flext_cli.c.Cli.MarkdownTokenType.INLINE
                 or block.map is None
                 or not block.children
             ):
@@ -118,12 +121,14 @@ class FlextCliUtilitiesMarkdownParsing:
             line = block.map[0] + 1
             prefix = ""
             for child in block.children:
-                if child.type in c.Cli.MARKDOWN_LINE_BREAK_TOKENS:
+                if child.type in flext_cli.c.Cli.MARKDOWN_LINE_BREAK_TOKENS:
                     line += 1
                     prefix = ""
                     continue
                 visit(child, line, prefix)
-                source: object = child.meta.get(c.Cli.MARKDOWN_MULTILINE_CODE_SOURCE)
+                source: object = child.meta.get(
+                    flext_cli.c.Cli.MARKDOWN_MULTILINE_CODE_SOURCE
+                )
                 if isinstance(source, str):
                     line += source.count("\n")
                     prefix = source.rpartition("\n")[2]

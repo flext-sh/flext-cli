@@ -14,7 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from tests import c, m, tm, u
+import tests
+from tests import c
 
 
 class TestsFlextCliAtomicFileContract:
@@ -28,13 +29,17 @@ class TestsFlextCliAtomicFileContract:
         """Native binary snapshots survive JSON transport without UTF-8 coercion."""
         path = tmp_path / "snapshot.bin"
         path.write_bytes(content)
-        state = tm.ok(u.Cli.atomic_read_binary_file_state(path, required=True))
+        state = tests.tm.ok(
+            tests.u.Cli.atomic_read_binary_file_state(path, required=True)
+        )
 
-        restored = m.Cli.AtomicFileState.model_validate_json(state.model_dump_json())
+        restored = tests.m.Cli.AtomicFileState.model_validate_json(
+            state.model_dump_json()
+        )
 
-        tm.that(restored, eq=state)
-        tm.that(restored.content, eq=content)
-        tm.ok(u.Cli.atomic_verify_binary_file_states((restored,)))
+        tests.tm.that(restored, eq=state)
+        tests.tm.that(restored.content, eq=content)
+        tests.tm.ok(tests.u.Cli.atomic_verify_binary_file_states((restored,)))
 
     @staticmethod
     @pytest.mark.parametrize("change", ["content", "remove", "create"])
@@ -45,14 +50,14 @@ class TestsFlextCliAtomicFileContract:
         path = tmp_path / "snapshot.bin"
         if change != "create":
             path.write_bytes(b"before")
-        state = tm.ok(u.Cli.atomic_read_binary_file_state(path))
+        state = tests.tm.ok(tests.u.Cli.atomic_read_binary_file_state(path))
         if change == "remove":
             path.unlink()
         else:
             path.write_bytes(b"change")
 
-        tm.fail(
-            u.Cli.atomic_verify_binary_file_states((state,)),
+        tests.tm.fail(
+            tests.u.Cli.atomic_verify_binary_file_states((state,)),
             has="atomic source changed",
         )
 
@@ -63,14 +68,18 @@ class TestsFlextCliAtomicFileContract:
         """An identical replacement changes destination identity."""
         path = tmp_path / "snapshot.bin"
         path.write_bytes(b"same")
-        state = tm.ok(u.Cli.atomic_read_binary_file_state(path, required=True))
+        state = tests.tm.ok(
+            tests.u.Cli.atomic_read_binary_file_state(path, required=True)
+        )
         replacement = tmp_path / "replacement.bin"
         replacement.write_bytes(b"same")
         replacement.replace(path)
 
-        tm.ok(u.Cli.atomic_verify_binary_file_states((), read_only_states=(state,)))
-        tm.fail(
-            u.Cli.atomic_verify_binary_file_states((state,)),
+        tests.tm.ok(
+            tests.u.Cli.atomic_verify_binary_file_states((), read_only_states=(state,))
+        )
+        tests.tm.fail(
+            tests.u.Cli.atomic_verify_binary_file_states((state,)),
             has="atomic source changed",
         )
 
@@ -86,33 +95,33 @@ class TestsFlextCliAtomicFileContract:
         after = None if change == "remove" else b"change\n"
         if before is not None:
             path.write_bytes(before)
-        state = tm.ok(u.Cli.atomic_read_binary_file_state(path))
+        state = tests.tm.ok(tests.u.Cli.atomic_read_binary_file_state(path))
         if after is None:
             path.unlink()
         else:
             path.write_bytes(after)
 
-        result = u.Cli.atomic_verify_binary_file_states(
+        result = tests.u.Cli.atomic_verify_binary_file_states(
             (state,), nonsecret_source_paths=(path,)
         )
 
-        tm.fail(result, has="atomic source changed")
+        tests.tm.fail(result, has="atomic source changed")
         for label, content in (("expected", before), ("observed", after)):
-            tm.that(
+            tests.tm.that(
                 result.error or "",
                 has=f"{label}_content_type={type(content).__name__}",
             )
-            tm.that(
+            tests.tm.that(
                 result.error or "",
                 has=f"{label}_content_length="
                 f"{len(content) if content is not None else None}",
             )
-            digest = u.Cli.sha256_bytes(content) if content is not None else None
-            tm.that(result.error or "", has=f"{label}_content_sha256={digest}")
-        tm.that(state.content, eq=before)
-        tm.that(path.read_bytes() if path.exists() else None, eq=after)
-        tm.fail("before" in (result.error or ""))
-        tm.fail("change\\n" in (result.error or ""))
+            digest = tests.u.Cli.sha256_bytes(content) if content is not None else None
+            tests.tm.that(result.error or "", has=f"{label}_content_sha256={digest}")
+        tests.tm.that(state.content, eq=before)
+        tests.tm.that(path.read_bytes() if path.exists() else None, eq=after)
+        tests.tm.fail("before" in (result.error or ""))
+        tests.tm.fail("change\\n" in (result.error or ""))
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -127,19 +136,19 @@ class TestsFlextCliAtomicFileContract:
         before = b"private-original"
         after = b"private-replacement"
         path.write_bytes(before)
-        state = tm.ok(u.Cli.atomic_read_binary_file_state(path))
+        state = tests.tm.ok(tests.u.Cli.atomic_read_binary_file_state(path))
         path.write_bytes(after)
 
-        result = u.Cli.atomic_verify_binary_file_states(
+        result = tests.u.Cli.atomic_verify_binary_file_states(
             (state,), nonsecret_source_paths=(path,) if attested else ()
         )
 
-        tm.fail(result, has="atomic source changed")
+        tests.tm.fail(result, has="atomic source changed")
         for content in (before, after):
-            tm.fail(content.decode() in (result.error or ""))
-            tm.fail(u.Cli.sha256_bytes(content) in (result.error or ""))
-        tm.fail("content_sha256=" in (result.error or ""))
-        tm.that(path.read_bytes(), eq=after)
+            tests.tm.fail(content.decode() in (result.error or ""))
+            tests.tm.fail(tests.u.Cli.sha256_bytes(content) in (result.error or ""))
+        tests.tm.fail("content_sha256=" in (result.error or ""))
+        tests.tm.that(path.read_bytes(), eq=after)
 
     @staticmethod
     def test_source_diagnostics_preserve_conflict_and_link_guards(
@@ -148,11 +157,11 @@ class TestsFlextCliAtomicFileContract:
         """An attested source never bypasses conflicting receipts or symlinks."""
         path = tmp_path / "source.py"
         path.write_bytes(b"original")
-        original = tm.ok(u.Cli.atomic_read_binary_file_state(path))
+        original = tests.tm.ok(tests.u.Cli.atomic_read_binary_file_state(path))
         path.write_bytes(b"replacement")
-        replacement = tm.ok(u.Cli.atomic_read_binary_file_state(path))
-        tm.fail(
-            u.Cli.atomic_verify_binary_file_states(
+        replacement = tests.tm.ok(tests.u.Cli.atomic_read_binary_file_state(path))
+        tests.tm.fail(
+            tests.u.Cli.atomic_verify_binary_file_states(
                 (original, replacement), nonsecret_source_paths=(path,)
             ),
             has="conflicting snapshots",
@@ -161,13 +170,13 @@ class TestsFlextCliAtomicFileContract:
         target = tmp_path / "target.py"
         target.write_bytes(b"original")
         path.symlink_to(target)
-        tm.fail(
-            u.Cli.atomic_verify_binary_file_states(
+        tests.tm.fail(
+            tests.u.Cli.atomic_verify_binary_file_states(
                 (original,), nonsecret_source_paths=(path,)
             ),
             has="not a regular file",
         )
-        tm.that(target.read_bytes(), eq=b"original")
+        tests.tm.that(target.read_bytes(), eq=b"original")
 
     @staticmethod
     @c.Tests.MARK.slow
@@ -175,9 +184,9 @@ class TestsFlextCliAtomicFileContract:
         """Keep the unconditional text facade on the strict atomic owner."""
         path = tmp_path / "atomic.txt"
 
-        tm.ok(u.Cli.atomic_write_text_file(path, "hello atomic"))
+        tests.tm.ok(tests.u.Cli.atomic_write_text_file(path, "hello atomic"))
 
-        tm.that(path.read_text(encoding="utf-8"), eq="hello atomic")
+        tests.tm.that(path.read_text(encoding="utf-8"), eq="hello atomic")
 
     @staticmethod
     @c.Tests.MARK.slow
@@ -190,9 +199,9 @@ class TestsFlextCliAtomicFileContract:
         reference.unlink()
         path = tmp_path / "atomic.txt"
 
-        tm.ok(u.Cli.atomic_write_text_file(path, "created"))
+        tests.tm.ok(tests.u.Cli.atomic_write_text_file(path, "created"))
 
-        tm.that(stat.S_IMODE(path.stat().st_mode), eq=expected_mode)
+        tests.tm.that(stat.S_IMODE(path.stat().st_mode), eq=expected_mode)
 
     @staticmethod
     @c.Tests.MARK.slow
@@ -207,10 +216,10 @@ class TestsFlextCliAtomicFileContract:
         path.chmod(requested_mode)
         expected_mode = stat.S_IMODE(path.stat().st_mode)
 
-        tm.ok(u.Cli.atomic_write_text_file(path, "after"))
+        tests.tm.ok(tests.u.Cli.atomic_write_text_file(path, "after"))
 
-        tm.that(path.read_text(encoding="utf-8"), eq="after")
-        tm.that(stat.S_IMODE(path.stat().st_mode), eq=expected_mode)
+        tests.tm.that(path.read_text(encoding="utf-8"), eq="after")
+        tests.tm.that(stat.S_IMODE(path.stat().st_mode), eq=expected_mode)
 
     @staticmethod
     @c.Tests.MARK.slow
@@ -221,10 +230,10 @@ class TestsFlextCliAtomicFileContract:
         path.chmod(0o640)
         expected_mode = stat.S_IMODE(path.stat().st_mode)
 
-        tm.ok(u.Cli.files_write_binary(path, b"after"))
+        tests.tm.ok(tests.u.Cli.files_write_binary(path, b"after"))
 
-        tm.that(path.read_bytes(), eq=b"after")
-        tm.that(stat.S_IMODE(path.stat().st_mode), eq=expected_mode)
+        tests.tm.that(path.read_bytes(), eq=b"after")
+        tests.tm.that(stat.S_IMODE(path.stat().st_mode), eq=expected_mode)
 
     @pytest.mark.parametrize("link_kind", ["symbolic"])
     def test_unconditional_write_rejects_linked_destination(
@@ -237,13 +246,13 @@ class TestsFlextCliAtomicFileContract:
         owner_inode = owner.lstat().st_ino
         destination_inode = destination.lstat().st_ino
 
-        result = u.Cli.atomic_write_text_file(destination, "replacement")
+        result = tests.u.Cli.atomic_write_text_file(destination, "replacement")
 
-        tm.fail(result)
-        tm.that(owner.read_text(encoding="utf-8"), eq="owner")
-        tm.that(destination.read_text(encoding="utf-8"), eq="owner")
-        tm.that(owner.lstat().st_ino, eq=owner_inode)
-        tm.that(destination.lstat().st_ino, eq=destination_inode)
+        tests.tm.fail(result)
+        tests.tm.that(owner.read_text(encoding="utf-8"), eq="owner")
+        tests.tm.that(destination.read_text(encoding="utf-8"), eq="owner")
+        tests.tm.that(owner.lstat().st_ino, eq=owner_inode)
+        tests.tm.that(destination.lstat().st_ino, eq=destination_inode)
 
     @pytest.mark.parametrize(
         ("link_kind", "error_fragment"),
@@ -258,11 +267,11 @@ class TestsFlextCliAtomicFileContract:
         """Reject non-regular pathnames; hard destinations read fine."""
         owner, destination = self._linked_destination(tmp_path, link_kind)
 
-        result = u.Cli.atomic_read_binary_file_state(destination, required=True)
+        result = tests.u.Cli.atomic_read_binary_file_state(destination, required=True)
 
-        tm.fail(result)
-        tm.that(result.error or "", has=error_fragment)
-        tm.that(owner.read_text(encoding="utf-8"), eq="owner")
+        tests.tm.fail(result)
+        tests.tm.that(result.error or "", has=error_fragment)
+        tests.tm.that(owner.read_text(encoding="utf-8"), eq="owner")
 
     def test_snapshot_reads_hardlinked_destination(self, tmp_path: Path) -> None:
         """A hard destination is safe to read under the d75f50d5 law.
@@ -272,12 +281,12 @@ class TestsFlextCliAtomicFileContract:
         """
         owner, destination = self._linked_destination(tmp_path, "hard")
 
-        result = u.Cli.atomic_read_binary_file_state(destination, required=True)
+        result = tests.u.Cli.atomic_read_binary_file_state(destination, required=True)
 
-        tm.ok(result)
-        tm.that(result.value.content, eq=b"owner")
-        tm.that(result.value.link_count, eq=2)
-        tm.that(owner.read_text(encoding="utf-8"), eq="owner")
+        tests.tm.ok(result)
+        tests.tm.that(result.value.content, eq=b"owner")
+        tests.tm.that(result.value.link_count, eq=2)
+        tests.tm.that(owner.read_text(encoding="utf-8"), eq="owner")
 
     @c.Tests.MARK.slow
     def test_unconditional_write_replaces_hardlinked_destination(
@@ -292,13 +301,13 @@ class TestsFlextCliAtomicFileContract:
         owner, destination = self._linked_destination(tmp_path, "hard")
         owner_inode = owner.lstat().st_ino
 
-        result = u.Cli.atomic_write_text_file(destination, "replacement")
+        result = tests.u.Cli.atomic_write_text_file(destination, "replacement")
 
-        tm.ok(result)
-        tm.that(owner.read_text(encoding="utf-8"), eq="owner")
-        tm.that(destination.read_text(encoding="utf-8"), eq="replacement")
-        tm.that(owner.lstat().st_ino, eq=owner_inode)
-        tm.that(destination.lstat().st_ino != owner_inode)
+        tests.tm.ok(result)
+        tests.tm.that(owner.read_text(encoding="utf-8"), eq="owner")
+        tests.tm.that(destination.read_text(encoding="utf-8"), eq="replacement")
+        tests.tm.that(owner.lstat().st_ino, eq=owner_inode)
+        tests.tm.that(destination.lstat().st_ino != owner_inode)
 
     @pytest.mark.slow
     @staticmethod
@@ -310,15 +319,15 @@ class TestsFlextCliAtomicFileContract:
         path = tmp_path / "atomic.txt"
         if os.name == "nt":
             path.write_text("before", encoding="utf-8")
-            before = u.Cli.atomic_read_binary_file_state(path, required=True)
-            tm.ok(before)
+            before = tests.u.Cli.atomic_read_binary_file_state(path, required=True)
+            tests.tm.ok(before)
             with path.open("rb"):
-                result = u.Cli.atomic_write_text_file_guarded(
+                result = tests.u.Cli.atomic_write_text_file_guarded(
                     before.value,
                     "replacement",
                 )
-            tm.fail(result)
-            tm.that(path.read_text(encoding="utf-8"), eq="before")
+            tests.tm.fail(result)
+            tests.tm.that(path.read_text(encoding="utf-8"), eq="before")
             return
         script = """
 import resource
@@ -335,18 +344,18 @@ if before.failure:
 result = u.Cli.atomic_write_text_file_guarded(before.value, "replacement")
 raise SystemExit(0 if result.failure else 2)
 """
-        completed = u.Cli.run(
+        completed = tests.u.Cli.run(
             (sys.executable, "-c", script, str(path)),
-            m.Cli.RunRequest(timeout=30, check=False),
+            tests.m.Cli.RunRequest(timeout=30, check=False),
         )
-        tm.ok(completed)
-        tm.that(
-            u.Cli.process_succeeded(completed.value.outcome),
+        tests.tm.ok(completed)
+        tests.tm.that(
+            tests.u.Cli.process_succeeded(completed.value.outcome),
             eq=True,
             msg=completed.value.stderr,
         )
-        tm.fail(path.exists())
-        tm.that(tuple(tmp_path.iterdir()), eq=())
+        tests.tm.fail(path.exists())
+        tests.tm.that(tuple(tmp_path.iterdir()), eq=())
 
     @staticmethod
     @c.Tests.MARK.slow
@@ -402,17 +411,20 @@ except AtomicDeadline as error:
 raise SystemExit(2)
 """
 
-        completed = u.Cli.run(
-            (sys.executable, "-c", script, str(tmp_path)), m.Cli.RunRequest(check=False)
+        completed = tests.u.Cli.run(
+            (sys.executable, "-c", script, str(tmp_path)),
+            tests.m.Cli.RunRequest(check=False),
         )
 
-        tm.ok(completed)
-        tm.that(
-            u.Cli.process_succeeded(completed.value.outcome),
+        tests.tm.ok(completed)
+        tests.tm.that(
+            tests.u.Cli.process_succeeded(completed.value.outcome),
             eq=True,
             msg=completed.value.stderr,
         )
-        tm.that(len(tuple(tmp_path.iterdir())), eq=int(completed.value.stdout.strip()))
+        tests.tm.that(
+            len(tuple(tmp_path.iterdir())), eq=int(completed.value.stdout.strip())
+        )
 
     @staticmethod
     @c.Tests.MARK.slow
@@ -483,14 +495,14 @@ except Interrupted as error:
     raise SystemExit(0)
 raise SystemExit(6)
 """
-        completed = tm.ok(
-            u.Cli.run(
+        completed = tests.tm.ok(
+            tests.u.Cli.run(
                 (sys.executable, "-c", script, str(tmp_path), phase),
-                m.Cli.RunRequest(check=False),
+                tests.m.Cli.RunRequest(check=False),
             ),
         )
-        tm.that(
-            u.Cli.process_succeeded(completed.outcome),
+        tests.tm.that(
+            tests.u.Cli.process_succeeded(completed.outcome),
             eq=True,
             msg=completed.stderr,
         )
@@ -506,10 +518,10 @@ raise SystemExit(6)
         blocker = tmp_path / "blocker"
         blocker.write_text("not a directory", encoding="utf-8")
 
-        result = u.Cli.atomic_write_text_file(blocker / "x" / "file.txt", "x")
+        result = tests.u.Cli.atomic_write_text_file(blocker / "x" / "file.txt", "x")
 
-        tm.fail(result)
-        tm.that(blocker.read_text(encoding="utf-8"), eq="not a directory")
+        tests.tm.fail(result)
+        tests.tm.that(blocker.read_text(encoding="utf-8"), eq="not a directory")
 
     @staticmethod
     def _linked_destination(tmp_path: Path, link_kind: str) -> tuple[Path, Path]:

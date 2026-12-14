@@ -19,7 +19,8 @@ from pathlib import Path
 import pytest
 from typing_extensions import TypeForm
 
-from tests import c, m, t, tm, u
+import tests
+from tests import c, t
 
 
 class TestsFlextCliTypings:
@@ -37,8 +38,8 @@ class TestsFlextCliTypings:
         expected: Sequence[str],
     ) -> None:
         """STR_SEQUENCE_ADAPTER validates string sequences to a list."""
-        result = u.Cli.STR_SEQUENCE_ADAPTER.validate_python(payload)
-        tm.that(list(result), eq=expected)
+        result = tests.u.Cli.STR_SEQUENCE_ADAPTER.validate_python(payload)
+        tests.tm.that(list(result), eq=expected)
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -49,8 +50,8 @@ class TestsFlextCliTypings:
         payload: t.JsonValue,
     ) -> None:
         """STR_SEQUENCE_ADAPTER raises ValidationError on invalid input."""
-        with u.Tests.raises(m.ValidationError):
-            u.Cli.STR_SEQUENCE_ADAPTER.validate_python(payload)
+        with tests.u.Tests.raises(tests.m.ValidationError):
+            tests.u.Cli.STR_SEQUENCE_ADAPTER.validate_python(payload)
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -61,8 +62,8 @@ class TestsFlextCliTypings:
         payload: Mapping[str, t.JsonValue],
     ) -> None:
         """JSON_MAPPING_ADAPTER validates JSON object mappings unchanged."""
-        result = u.Cli.JSON_MAPPING_ADAPTER.validate_python(payload)
-        tm.ok(result == payload)
+        result = tests.u.Cli.JSON_MAPPING_ADAPTER.validate_python(payload)
+        tests.tm.ok(result == payload)
 
     @staticmethod
     @pytest.mark.parametrize("payload", [["a", c.Action.LIST], "string", 42, True])
@@ -70,8 +71,8 @@ class TestsFlextCliTypings:
         payload: t.JsonValue,
     ) -> None:
         """JSON_MAPPING_ADAPTER raises ValidationError for non-object input."""
-        with u.Tests.raises(m.ValidationError):
-            u.Cli.JSON_MAPPING_ADAPTER.validate_python(payload)
+        with tests.u.Tests.raises(tests.m.ValidationError):
+            tests.u.Cli.JSON_MAPPING_ADAPTER.validate_python(payload)
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -82,8 +83,8 @@ class TestsFlextCliTypings:
         payload: Sequence[t.JsonValue],
     ) -> None:
         """JSON_LIST_ADAPTER validates JSON arrays unchanged."""
-        result = u.Cli.JSON_LIST_ADAPTER.validate_python(payload)
-        tm.ok(result == payload)
+        result = tests.u.Cli.JSON_LIST_ADAPTER.validate_python(payload)
+        tests.tm.ok(result == payload)
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -101,67 +102,73 @@ class TestsFlextCliTypings:
         expected: t.Cli.CliDefaultSource,
     ) -> None:
         """The CLI default-source adapter accepts scalars, sequences, and paths."""
-        result = u.Cli.CLI_DEFAULT_SOURCE_ADAPTER.validate_python(payload)
-        tm.ok(result == expected)
+        result = tests.u.Cli.CLI_DEFAULT_SOURCE_ADAPTER.validate_python(payload)
+        tests.tm.ok(result == expected)
 
     @staticmethod
     def test_json_value_adapter_round_trips_serialized_payload() -> None:
         """The utility adapter preserves nested JSON through its wire format."""
         payload: t.JsonValue = {"items": ["alpha", 7, True, None]}
-        encoded = u.Cli.JSON_VALUE_ADAPTER.dump_json(payload)
-        tm.that(u.Cli.JSON_VALUE_ADAPTER.validate_json(encoded), eq=payload)
+        encoded = tests.u.Cli.JSON_VALUE_ADAPTER.dump_json(payload)
+        tests.tm.that(tests.u.Cli.JSON_VALUE_ADAPTER.validate_json(encoded), eq=payload)
 
     @staticmethod
     def test_yaml_adapters_validate_mapping_and_sequence_payloads() -> None:
         """YAML utility adapters preserve JSON-compatible containers."""
         mapping: t.JsonDict = {"items": [1, "alpha", None]}
         sequence: t.JsonList = [mapping, False]
-        tm.that(u.Cli.YAML_DICT_ADAPTER.validate_python(mapping), eq=mapping)
-        tm.that(u.Cli.YAML_SEQ_ADAPTER.validate_python(sequence), eq=sequence)
+        tests.tm.that(
+            tests.u.Cli.YAML_DICT_ADAPTER.validate_python(mapping), eq=mapping
+        )
+        tests.tm.that(
+            tests.u.Cli.YAML_SEQ_ADAPTER.validate_python(sequence), eq=sequence
+        )
 
     # --- Published type-tuple ClassVars ---------------------------------
 
     @staticmethod
     def test_primitive_types_expose_scalar_primitives() -> None:
         """The primitives tuple publishes the four JSON scalar primitive types."""
-        tm.that(set(c.PRIMITIVES_TYPES), eq={str, int, float, bool})
+        tests.tm.that(set(c.PRIMITIVES_TYPES), eq={str, int, float, bool})
 
     @staticmethod
     def test_scalar_types_superset_primitive_types() -> None:
         """SCALAR_TYPES includes every primitive plus richer scalar types."""
         primitives = set(c.PRIMITIVES_TYPES)
         scalars = set(c.SCALAR_TYPES)
-        tm.ok(primitives.issubset(scalars))
-        tm.ok(len(scalars) > len(primitives))
+        tests.tm.ok(primitives.issubset(scalars))
+        tests.tm.ok(len(scalars) > len(primitives))
 
     # --- Published alias round-trips via TypeAdapter --------------------
 
     @staticmethod
     def test_scalar_alias_validates_each_primitive() -> None:
         """The Scalar alias round-trips every primitive value."""
-        adapter: t.ValueAdapter[t.Scalar] = u.type_adapter(TypeForm(t.Scalar))
-        tm.that(adapter.validate_python("value"), eq="value")
+        adapter: t.ValueAdapter[t.Scalar] = tests.u.type_adapter(TypeForm(t.Scalar))
+        tests.tm.that(adapter.validate_python("value"), eq="value")
         bool_input = True
-        tm.that(adapter.validate_python(bool_input), eq=bool_input)
-        tm.that(adapter.validate_python(3), eq=3)
+        tests.tm.that(adapter.validate_python(bool_input), eq=bool_input)
+        tests.tm.that(adapter.validate_python(3), eq=3)
 
     @staticmethod
     def test_optional_str_sequence_alias_accepts_value_and_none() -> None:
         """A ``Sequence[str] | None`` alias accepts both a sequence and None."""
-        adapter: t.ValueAdapter[Sequence[str] | None] = u.type_adapter(
+        adapter: t.ValueAdapter[Sequence[str] | None] = tests.u.type_adapter(
             TypeForm(Sequence[str] | None),
         )
-        tm.that(adapter.validate_python(["alpha", "beta"]), eq=["alpha", "beta"])
-        tm.that(adapter.validate_python(None), none=True)
+        tests.tm.that(adapter.validate_python(["alpha", "beta"]), eq=["alpha", "beta"])
+        tests.tm.that(adapter.validate_python(None), none=True)
 
     @staticmethod
     def test_mapping_alias_validates_sequence_of_typed_mappings() -> None:
         """Mapping composes into a validatable sequence-of-mappings alias."""
-        adapter: t.ValueAdapter[Sequence[Mapping[str, str | int]]] = u.type_adapter(
-            Sequence[Mapping[str, str | int]],
+        adapter: t.ValueAdapter[Sequence[Mapping[str, str | int]]] = (
+            tests.u.type_adapter(
+                Sequence[Mapping[str, str | int]],
+            )
         )
         validated = adapter.validate_python([{"name": "entry", c.Aggregation.COUNT: 1}])
         expected: list[Mapping[str, str | int]] = [
             {"name": "entry", c.Aggregation.COUNT: 1}
         ]
-        tm.that(validated, eq=expected)
+        tests.tm.that(validated, eq=expected)

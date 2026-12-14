@@ -26,10 +26,14 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from typing import TYPE_CHECKING
 
-from examples import c, m, p, r, t, u
-from flext_cli import cli
+import examples
+import flext_cli
+from examples import p, t
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 class ExamplesFlextCliPydanticDrivenCli:
@@ -63,7 +67,7 @@ class ExamplesFlextCliPydanticDrivenCli:
         def report(
             settings: p.Examples.AdvancedDatabaseConfig,
         ) -> p.Examples.AdvancedDatabaseConfig:
-            cli.print(message, style=c.Cli.MessageStyles.GREEN)
+            flext_cli.cli.print(message, style=examples.c.Cli.MessageStyles.GREEN)
             return settings
 
         return report
@@ -78,7 +82,7 @@ class ExamplesFlextCliPydanticDrivenCli:
             The resulting ``m.Examples.AdvancedDatabaseConfig``.
 
         """
-        u.display_success_summary("Database configuration")
+        examples.u.display_success_summary("Database configuration")
         return settings
 
     @classmethod
@@ -91,11 +95,11 @@ class ExamplesFlextCliPydanticDrivenCli:
             The resulting ``p.Result[p.Examples.AdvancedDatabaseConfig]``.
 
         """
-        cli.print(
+        flext_cli.cli.print(
             "\n🗄️  Database Configuration with Railway Pattern:",
-            style=c.Cli.MessageStyles.BOLD_CYAN,
+            style=examples.c.Cli.MessageStyles.BOLD_CYAN,
         )
-        cli_args = m.Examples.AdvancedDatabaseConfig(
+        cli_args = examples.m.Examples.AdvancedDatabaseConfig(
             host="db.example.com",
             port=cls._DEFAULT_POSTGRES_PORT,
             name="production_db",
@@ -105,7 +109,8 @@ class ExamplesFlextCliPydanticDrivenCli:
             connection_pool=20,
         )
         return (
-            r[p.Examples.AdvancedDatabaseConfig]
+            examples
+            .r[p.Examples.AdvancedDatabaseConfig]
             .ok(cli_args)
             .map(cls._step_reporter("✅ Required fields validated"))
             .map(cls._step_reporter("✅ Pydantic validation passed"))
@@ -128,12 +133,12 @@ class ExamplesFlextCliPydanticDrivenCli:
         """
         missing = [
             field
-            for field in c.EXAMPLE_DATABASE_REQUIRED_FIELDS
+            for field in examples.c.EXAMPLE_DATABASE_REQUIRED_FIELDS
             if field not in data or not data[field]
         ]
         if missing:
-            return r[t.JsonMapping].fail(f"Missing required fields: {missing}")
-        return r[t.JsonMapping].ok(data)
+            return examples.r[t.JsonMapping].fail(f"Missing required fields: {missing}")
+        return examples.r[t.JsonMapping].ok(data)
 
     @staticmethod
     def convert_and_validate_with_pydantic(
@@ -146,11 +151,11 @@ class ExamplesFlextCliPydanticDrivenCli:
 
         """
         try:
-            return r[p.Examples.AdvancedDatabaseConfig].ok(
-                m.Examples.AdvancedDatabaseConfig.model_validate(data),
+            return examples.r[p.Examples.AdvancedDatabaseConfig].ok(
+                examples.m.Examples.AdvancedDatabaseConfig.model_validate(data),
             )
-        except c.ValidationError as error:
-            return r[p.Examples.AdvancedDatabaseConfig].fail(
+        except examples.c.ValidationError as error:
+            return examples.r[p.Examples.AdvancedDatabaseConfig].fail(
                 f"Pydantic validation failed: {error}",
                 exception=error,
             )
@@ -172,8 +177,8 @@ class ExamplesFlextCliPydanticDrivenCli:
                     settings.model_dump()
                     | {"port": ExamplesFlextCliPydanticDrivenCli._SSL_POSTGRES_PORT},
                 )
-            except c.ValidationError as error:
-                return r[p.Examples.AdvancedDatabaseConfig].fail(
+            except examples.c.ValidationError as error:
+                return examples.r[p.Examples.AdvancedDatabaseConfig].fail(
                     f"Business rule validation failed: {error}",
                     exception=error,
                 )
@@ -182,10 +187,10 @@ class ExamplesFlextCliPydanticDrivenCli:
             > ExamplesFlextCliPydanticDrivenCli._MAX_LOCALHOST_CONNECTION_POOL
             and settings.host == "localhost"
         ):
-            return r[p.Examples.AdvancedDatabaseConfig].fail(
+            return examples.r[p.Examples.AdvancedDatabaseConfig].fail(
                 "Localhost cannot handle large connection pools",
             )
-        return r[p.Examples.AdvancedDatabaseConfig].ok(settings)
+        return examples.r[p.Examples.AdvancedDatabaseConfig].ok(settings)
 
     @staticmethod
     def perform_connection_test(
@@ -198,8 +203,10 @@ class ExamplesFlextCliPydanticDrivenCli:
 
         """
         if "fail" in settings.host:
-            return r[p.Examples.AdvancedDatabaseConfig].fail("Connection test failed")
-        return r[p.Examples.AdvancedDatabaseConfig].ok(settings)
+            return examples.r[p.Examples.AdvancedDatabaseConfig].fail(
+                "Connection test failed"
+            )
+        return examples.r[p.Examples.AdvancedDatabaseConfig].ok(settings)
 
 
 __all__: list[str] = ["ExamplesFlextCliPydanticDrivenCli"]

@@ -8,10 +8,15 @@ from __future__ import annotations
 
 from collections.abc import MutableSequence
 from inspect import Parameter, Signature
+from typing import TYPE_CHECKING
 
-from flext_cli import c, p, t
+import flext_cli
+from flext_cli import t
 from flext_cli.services import _cli
 from flext_cli.services._cli import FlextCliCliPart02
+
+if TYPE_CHECKING:
+    from flext_cli import p
 
 
 class FlextCliCliPart03(FlextCliCliPart02):
@@ -68,7 +73,7 @@ class FlextCliCliPart03(FlextCliCliPart02):
             if field_info.exclude is True:
                 if field_info.is_required():
                     raise TypeError(
-                        c.Cli.ERR_REQUIRED_EXCLUDED_FIELD_FMT.format(
+                        flext_cli.c.Cli.ERR_REQUIRED_EXCLUDED_FIELD_FMT.format(
                             model=model_cls.__name__,
                             field_name=field_name,
                         ),

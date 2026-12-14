@@ -7,15 +7,18 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from copy import copy
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from flext_core import r
-from openpyxl.styles import Alignment, Border, Color, Font, GradientFill
-from openpyxl.styles.borders import Side
+from openpyxl.styles import Alignment, Border, Font, GradientFill
 from openpyxl.styles.fills import Fill, PatternFill, Stop
-from openpyxl.styles.styleable import StyleableObject
 
 from flext_cli import m, p
+
+if TYPE_CHECKING:
+    from openpyxl.styles import Color
+    from openpyxl.styles.borders import Side
+    from openpyxl.styles.styleable import StyleableObject
 
 
 class FlextCliUtilitiesXlsxStyleReaders:

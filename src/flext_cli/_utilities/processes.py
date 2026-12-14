@@ -16,16 +16,22 @@ import select
 import shlex
 import signal
 import time
-from collections.abc import Mapping, Sequence
 from math import isfinite
 from pathlib import Path
 from types import MappingProxyType
-from typing import IO
+from typing import TYPE_CHECKING
 
 from flext_core import r
 
-from flext_cli import c, m, p, t
+import flext_cli
+from flext_cli import c, p
 from flext_cli._utilities import FlextCliUtilitiesRuntime
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+    from typing import IO
+
+    from flext_cli import t
 
 
 class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
@@ -115,7 +121,9 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
                 return self._signal_process_tree(
                     self._process,
                     0,
-                    m.Cli.ProcessTreeSignal(signal_number=signal_number, force=force),
+                    flext_cli.m.Cli.ProcessTreeSignal(
+                        signal_number=signal_number, force=force
+                    ),
                 )
             if self.poll() is not None:
                 return r[bool].ok(value=True)
@@ -347,7 +355,7 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
             The existing managed child through its public ``p.Cli`` contract.
 
         """
-        launch = options if options is not None else m.Cli.ProcessOptions()
+        launch = options if options is not None else flext_cli.m.Cli.ProcessOptions()
         forwarded_fds = tuple(launch.pass_fds)
         if any(
             isinstance(file_descriptor, bool) or file_descriptor < 0
@@ -367,9 +375,11 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
         )
         try:
             process = cls._spawn_streamed_process(
-                m.Cli.RuntimeSpawnCommand(cmd=tuple(cmd), cwd=cwd, env=resolved_env),
+                flext_cli.m.Cli.RuntimeSpawnCommand(
+                    cmd=tuple(cmd), cwd=cwd, env=resolved_env
+                ),
                 None,
-                options=m.Cli.RuntimeSpawnOptions(
+                options=flext_cli.m.Cli.RuntimeSpawnOptions(
                     capture_output=capture,
                     combine_output=False,
                     stdin_mode="pipe" if capture else "inherit",

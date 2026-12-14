@@ -14,7 +14,8 @@ from openpyxl.utils.cell import (
     range_boundaries,
 )
 
-from flext_cli import c, m, p
+import flext_cli
+from flext_cli import p
 
 
 class FlextCliUtilitiesXlsxAddresses:
@@ -67,7 +68,9 @@ class FlextCliUtilitiesXlsxAddresses:
 
     @staticmethod
     def _range_failure(detail: str) -> p.Result[p.Cli.XlsxCellRange]:
-        return r[p.Cli.XlsxCellRange].fail(f"{c.Cli.XlsxError.RANGE_INVALID}: {detail}")
+        return r[p.Cli.XlsxCellRange].fail(
+            f"{flext_cli.c.Cli.XlsxError.RANGE_INVALID}: {detail}"
+        )
 
     @classmethod
     def parse_cell_range(
@@ -87,7 +90,7 @@ class FlextCliUtilitiesXlsxAddresses:
         except (TypeError, ValueError) as exc:
             detail = str(exc).strip() or request.reference
             return r[p.Cli.XlsxCellRange].fail(
-                f"{c.Cli.XlsxError.RANGE_INVALID}: {detail}",
+                f"{flext_cli.c.Cli.XlsxError.RANGE_INVALID}: {detail}",
                 exception=exc,
             )
         if (
@@ -100,9 +103,11 @@ class FlextCliUtilitiesXlsxAddresses:
         if first_column > last_column or first_row > last_row:
             return cls._range_failure(request.reference)
         return r[p.Cli.XlsxCellRange].ok(
-            m.Cli.XlsxCellRange(
-                first=m.Cli.XlsxCellAddress(row=first_row, column=first_column),
-                last=m.Cli.XlsxCellAddress(row=last_row, column=last_column),
+            flext_cli.m.Cli.XlsxCellRange(
+                first=flext_cli.m.Cli.XlsxCellAddress(
+                    row=first_row, column=first_column
+                ),
+                last=flext_cli.m.Cli.XlsxCellAddress(row=last_row, column=last_column),
             ),
         )
 
@@ -123,9 +128,11 @@ class FlextCliUtilitiesXlsxAddresses:
         except (TypeError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.XlsxReference].fail(
-                f"{c.Cli.XlsxError.RANGE_INVALID}: {detail}",
+                f"{flext_cli.c.Cli.XlsxError.RANGE_INVALID}: {detail}",
             )
-        return r[p.Cli.XlsxReference].ok(m.Cli.XlsxReference(reference=reference))
+        return r[p.Cli.XlsxReference].ok(
+            flext_cli.m.Cli.XlsxReference(reference=reference)
+        )
 
 
 __all__: tuple[str, ...] = ("FlextCliUtilitiesXlsxAddresses",)

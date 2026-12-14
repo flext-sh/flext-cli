@@ -6,11 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from defusedxml import ElementTree as DefusedET
 from defusedxml.common import DefusedXmlException
 from flext_core import r
 
-from flext_cli import c, m, p, t
+import flext_cli
+from flext_cli import m, p
+
+if TYPE_CHECKING:
+    from flext_cli import t
 
 
 class FlextCliUtilitiesXlsxArchiveChecks:
@@ -106,7 +112,7 @@ class FlextCliUtilitiesXlsxArchiveChecks:
         for group in root.iter():
             if (
                 cls._local_name(group.tag)
-                not in c.Cli.XLSX_STYLE_GROUPS_WITH_PROTECTION
+                not in flext_cli.c.Cli.XLSX_STYLE_GROUPS_WITH_PROTECTION
             ):
                 continue
             for element in group.iter():

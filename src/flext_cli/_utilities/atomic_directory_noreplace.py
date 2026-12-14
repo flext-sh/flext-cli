@@ -10,10 +10,13 @@ import ctypes
 import errno
 import os
 import sys
-from pathlib import Path
-from typing import ClassVar, cast
+from typing import TYPE_CHECKING, cast
 
 from flext_cli.typings import RenameAt2
+
+if TYPE_CHECKING:
+    from pathlib import Path
+    from typing import ClassVar
 
 
 class FlextCliUtilitiesAtomicDirectoryNoreplace:

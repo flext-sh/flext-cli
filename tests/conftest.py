@@ -9,9 +9,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 import pytest
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
 
 pytest_plugins = ["tests.fixtures.logging_policy", "tests.fixtures.prompts"]
 

@@ -8,11 +8,16 @@ from __future__ import annotations
 
 import os
 import sys
-from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
-from flext_cli import m, p
+from flext_cli import m
 from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessIsolationInputs
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from flext_cli import p
+
 
 if sys.platform == "linux":
     import fcntl

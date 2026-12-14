@@ -23,12 +23,18 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from types import MappingProxyType
-from typing import Annotated, ClassVar
+from typing import TYPE_CHECKING, Annotated
 
 import pytest
 
-from flext_cli import cli
-from tests import c, m, p, t, tm, u
+import flext_cli
+import tests
+from tests import m, t
+
+if TYPE_CHECKING:
+    from typing import ClassVar
+
+    from tests import p
 
 
 class TestsFlextCliOptionsUtilsCov:
@@ -42,12 +48,12 @@ class TestsFlextCliOptionsUtilsCov:
             (self.BoolToggleModel, "debug", {"--debug", "--no-debug"}),
         )
         for model_cls, field_name, expected in cases:
-            spec, _ = cli.model_option_spec(
+            spec, _ = flext_cli.cli.model_option_spec(
                 field_name,
                 model_cls.model_fields[field_name],
                 None,
             )
-            tm.that(
+            tests.tm.that(
                 {
                     option
                     for declaration in spec.declarations
@@ -56,8 +62,8 @@ class TestsFlextCliOptionsUtilsCov:
                 == expected,
                 truth=True,
             )
-        tm.that(
-            set(c.Cli.CLI_GLOBAL_PARAM_FIELDS)
+        tests.tm.that(
+            set(tests.c.Cli.CLI_GLOBAL_PARAM_FIELDS)
             <= set(
                 m.Cli.CliParamsConfig.model_fields,
             ),
@@ -221,7 +227,7 @@ class TestsFlextCliOptionsUtilsCov:
             received.append(params)
             return True
 
-        outcome = u.Tests.invoke_model_command(
+        outcome = tests.u.Tests.invoke_model_command(
             model_cls,
             _capture,
             args,
@@ -234,10 +240,10 @@ class TestsFlextCliOptionsUtilsCov:
     def test_immutable_mapping_default_reaches_real_cli_handler(self) -> None:
         """Omitted JSON options validate immutable metadata through their schema."""
         outcome, received = self._run(self.ImmutableMappingDefaultModel, ())
-        tm.ok(u.Cli.process_succeeded(outcome.outcome))
-        tm.that(len(received), eq=1)
+        tests.tm.ok(tests.u.Cli.process_succeeded(outcome.outcome))
+        tests.tm.that(len(received), eq=1)
         expected = self.ImmutableMappingDefaultModel()
-        tm.that(received[0].bindings, eq=expected.bindings)
+        tests.tm.that(received[0].bindings, eq=expected.bindings)
 
     def test_immutable_mapping_option_accepts_explicit_json(self) -> None:
         """The same generated option parses an explicit payload normally."""
@@ -246,11 +252,11 @@ class TestsFlextCliOptionsUtilsCov:
             self.ImmutableMappingDefaultModel,
             ("--bindings", payload),
         )
-        tm.ok(u.Cli.process_succeeded(outcome.outcome))
+        tests.tm.ok(tests.u.Cli.process_succeeded(outcome.outcome))
         expected = self.ImmutableMappingDefaultModel.model_validate_json(
             '{"bindings":' + payload + "}",
         )
-        tm.that(received[0].bindings, eq=expected.bindings)
+        tests.tm.that(received[0].bindings, eq=expected.bindings)
 
     def test_mapping_settings_default_uses_the_same_field_contract(self) -> None:
         """Validated settings override metadata without changing serialization."""
@@ -262,26 +268,28 @@ class TestsFlextCliOptionsUtilsCov:
             (),
             settings=settings,
         )
-        tm.ok(u.Cli.process_succeeded(outcome.outcome))
-        tm.that(received[0].bindings, eq=settings.bindings)
+        tests.tm.ok(tests.u.Cli.process_succeeded(outcome.outcome))
+        tests.tm.that(received[0].bindings, eq=settings.bindings)
 
     def test_invalid_structured_default_keeps_field_validation_failure(self) -> None:
         """Default rendering cannot bypass the declared minimum mapping length."""
-        with u.Tests.raises(m.ValidationError, match="at least 1 item"):
-            cli.model_command(self.InvalidMappingDefaultModel, self._noop_handler)
+        with tests.u.Tests.raises(m.ValidationError, match="at least 1 item"):
+            flext_cli.cli.model_command(
+                self.InvalidMappingDefaultModel, self._noop_handler
+            )
 
     def test_model_command_uses_field_alias_as_option_name(self) -> None:
         """The field alias is the option name the CLI accepts."""
         invocation, received = self._run(self.AliasOptionsModel, ["--project", "p1"])
-        tm.ok(u.Cli.process_succeeded(invocation.outcome))
-        tm.that(received[0].project_name, eq="p1")
+        tests.tm.ok(tests.u.Cli.process_succeeded(invocation.outcome))
+        tests.tm.that(received[0].project_name, eq="p1")
 
     @pytest.mark.parametrize("option", ["--custom-name", "--projects"])
     def test_model_command_honors_custom_param_decls(self, option: str) -> None:
         """Every custom declaration is accepted as the field's option."""
         invocation, received = self._run(self.CustomDeclModel, [option, "v"])
-        tm.ok(u.Cli.process_succeeded(invocation.outcome))
-        tm.that(received[0].custom_name, eq="v")
+        tests.tm.ok(tests.u.Cli.process_succeeded(invocation.outcome))
+        tests.tm.that(received[0].custom_name, eq="v")
 
     @pytest.mark.parametrize(
         ("option", "expected"),
@@ -295,8 +303,8 @@ class TestsFlextCliOptionsUtilsCov:
     ) -> None:
         """A bool field is driven by an on/off toggle pair."""
         invocation, received = self._run(self.BoolToggleModel, [option])
-        tm.ok(u.Cli.process_succeeded(invocation.outcome))
-        tm.that(received[0].debug, eq=expected)
+        tests.tm.ok(tests.u.Cli.process_succeeded(invocation.outcome))
+        tests.tm.that(received[0].debug, eq=expected)
 
     @pytest.mark.parametrize(("args", "expected"), _INVOCATION_CASES)
     def test_model_command_parses_values_for_each_annotation(
@@ -306,25 +314,27 @@ class TestsFlextCliOptionsUtilsCov:
     ) -> None:
         """Command-line values build the same model as direct construction."""
         invocation, received = self._run(type(expected), args)
-        tm.ok(u.Cli.process_succeeded(invocation.outcome))
-        tm.that(received, eq=[expected])
+        tests.tm.ok(tests.u.Cli.process_succeeded(invocation.outcome))
+        tests.tm.that(received, eq=[expected])
 
     def test_model_command_rejects_missing_required_option(self) -> None:
         """A required field without its option is a usage failure; no handler call."""
         invocation, received = self._run(self.AliasOptionsModel, [])
-        tm.fail(u.Cli.process_succeeded(invocation.outcome))
-        tm.that(received, empty=True)
+        tests.tm.fail(tests.u.Cli.process_succeeded(invocation.outcome))
+        tests.tm.that(received, empty=True)
 
     def test_model_command_rejects_default_without_cli_form_at_build(self) -> None:
         """A validated default no option can carry fails the build, naming it."""
-        with u.Tests.raises(TypeError, match="counts"):
-            cli.model_command(self.IntSequenceDefaultModel, self._noop_handler)
+        with tests.u.Tests.raises(TypeError, match="counts"):
+            flext_cli.cli.model_command(
+                self.IntSequenceDefaultModel, self._noop_handler
+            )
 
     def test_model_command_propagates_invalid_default_source_at_build(self) -> None:
         """A settings value outside the default-source contract escapes unchanged."""
         settings = self.NestedListSettings()
-        with u.Tests.raises(m.ValidationError):
-            cli.model_command(
+        with tests.u.Tests.raises(m.ValidationError):
+            flext_cli.cli.model_command(
                 self.StrSequenceDefaultModel,
                 self._noop_handler,
                 settings=settings,
@@ -338,17 +348,17 @@ class TestsFlextCliOptionsUtilsCov:
             [],
             settings=settings,
         )
-        tm.ok(u.Cli.process_succeeded(invocation.outcome))
-        tm.that(received[0].name, eq="override-name")
+        tests.tm.ok(tests.u.Cli.process_succeeded(invocation.outcome))
+        tests.tm.that(received[0].name, eq="override-name")
 
     def test_field_defaults_reach_handler_when_options_omitted(self) -> None:
         """Omitted options deliver the model defaults to the handler."""
         invocation, received = self._run(self.OptionsDefaultsModel, [])
-        tm.ok(u.Cli.process_succeeded(invocation.outcome))
+        tests.tm.ok(tests.u.Cli.process_succeeded(invocation.outcome))
         expected = self.OptionsDefaultsModel()
-        tm.that(received[0].name, eq=expected.name)
-        tm.that(tuple(received[0].tags), eq=tuple(expected.tags))
-        tm.that(tuple(received[0].generated), eq=tuple(expected.generated))
+        tests.tm.that(received[0].name, eq=expected.name)
+        tests.tm.that(tuple(received[0].tags), eq=tuple(expected.tags))
+        tests.tm.that(tuple(received[0].generated), eq=tuple(expected.generated))
 
     # ---- end-to-end command invocation ----------------------------------
 
@@ -363,17 +373,17 @@ class TestsFlextCliOptionsUtilsCov:
             returned.append(result)
             return result
 
-        outcome = u.Tests.invoke_model_command(
+        outcome = tests.u.Tests.invoke_model_command(
             self.GreetModel,
             _capture,
             ["--name", "ada", "--shout"],
         )
 
-        tm.ok(u.Cli.process_succeeded(outcome.outcome))
-        tm.that(returned, eq=["handled:ada"])
-        tm.that(len(received), eq=1)
-        tm.that(received[0].name, eq="ada")
-        tm.ok(received[0].shout)
+        tests.tm.ok(tests.u.Cli.process_succeeded(outcome.outcome))
+        tests.tm.that(returned, eq=["handled:ada"])
+        tests.tm.that(len(received), eq=1)
+        tests.tm.that(received[0].name, eq="ada")
+        tests.tm.ok(received[0].shout)
 
     def test_invoking_command_turns_flag_token_into_model_bool(self) -> None:
         """The raw ``--shout`` argv token reaches the validated model as a bool."""
@@ -383,23 +393,23 @@ class TestsFlextCliOptionsUtilsCov:
             returned.append(params.shout)
             return params.shout
 
-        outcome = u.Tests.invoke_model_command(
+        outcome = tests.u.Tests.invoke_model_command(
             self.GreetModel,
             _handler,
             ["--name", "grace", "--shout"],
         )
 
-        tm.ok(u.Cli.process_succeeded(outcome.outcome))
-        tm.that(returned, eq=[True])
+        tests.tm.ok(tests.u.Cli.process_succeeded(outcome.outcome))
+        tests.tm.that(returned, eq=[True])
 
     def test_invoking_command_rejects_missing_required_field(self) -> None:
         """Verify that invoking command rejects missing required field."""
         outcome, received = self._run(self.GreetModel, ["--shout"])
 
-        tm.fail(u.Cli.process_succeeded(outcome.outcome))
-        tm.ok(u.Cli.cli_usage_error(outcome.stderr))
-        tm.that(outcome.stderr, has="--name")
-        tm.that(received, empty=True)
+        tests.tm.fail(tests.u.Cli.process_succeeded(outcome.outcome))
+        tests.tm.ok(tests.u.Cli.cli_usage_error(outcome.stderr))
+        tests.tm.that(outcome.stderr, has="--name")
+        tests.tm.that(received, empty=True)
 
     def test_invoking_command_uses_parsed_values_without_mutating_settings(
         self,
@@ -417,14 +427,14 @@ class TestsFlextCliOptionsUtilsCov:
             returned.append(params.name)
             return params.name
 
-        outcome = u.Tests.invoke_model_command(
+        outcome = tests.u.Tests.invoke_model_command(
             self.OptionsDefaultsModel,
             _capture,
             ["--name", "parsed-name"],
             settings=settings,
         )
 
-        tm.ok(u.Cli.process_succeeded(outcome.outcome))
-        tm.that(returned, eq=["parsed-name"])
-        tm.that(received[0].name, eq="parsed-name")
-        tm.that(settings.name, eq="start-name")
+        tests.tm.ok(tests.u.Cli.process_succeeded(outcome.outcome))
+        tests.tm.that(returned, eq=["parsed-name"])
+        tests.tm.that(received[0].name, eq="parsed-name")
+        tests.tm.that(settings.name, eq="start-name")

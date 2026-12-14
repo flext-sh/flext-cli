@@ -6,11 +6,15 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 from flext_core import r
 
-from flext_cli import c, m, p
+import flext_cli
+from flext_cli import p
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class FlextCliUtilitiesRuntimeProcessOutcome:
@@ -25,7 +29,7 @@ class FlextCliUtilitiesRuntimeProcessOutcome:
 
         """
         return (
-            outcome.raw_return_code == c.Cli.EXIT_CODE_SUCCESS
+            outcome.raw_return_code == flext_cli.c.Cli.EXIT_CODE_SUCCESS
             and not outcome.timed_out
             and outcome.forwarded_signal is None
         )
@@ -43,12 +47,14 @@ class FlextCliUtilitiesRuntimeProcessOutcome:
 
         """
         if result.failure and result.error_data is not None:
-            signum = result.error_data.get(c.Cli.PROCESS_FORWARDED_SIGNAL_KEY)
+            signum = result.error_data.get(flext_cli.c.Cli.PROCESS_FORWARDED_SIGNAL_KEY)
             if (
                 isinstance(signum, int)
                 and signum > 0
-                and result.error_data.get(c.Cli.PROCESS_TIMED_OUT_KEY) is False
-                and result.error_data.get(c.Cli.PROCESS_EXIT_CODE_KEY) == -signum
+                and result.error_data.get(flext_cli.c.Cli.PROCESS_TIMED_OUT_KEY)
+                is False
+                and result.error_data.get(flext_cli.c.Cli.PROCESS_EXIT_CODE_KEY)
+                == -signum
             ):
                 raise SystemExit(-signum) from (
                     result.exception or RuntimeError(result.error)
@@ -82,9 +88,9 @@ class FlextCliUtilitiesRuntimeProcessOutcome:
             return r[p.Cli.ProcessOutcome].fail(
                 "; ".join(diagnostics),
                 error_data={
-                    c.Cli.PROCESS_EXIT_CODE_KEY: primary_exit,
-                    c.Cli.PROCESS_TIMED_OUT_KEY: timed_out,
-                    c.Cli.PROCESS_FORWARDED_SIGNAL_KEY: forwarded_signal,
+                    flext_cli.c.Cli.PROCESS_EXIT_CODE_KEY: primary_exit,
+                    flext_cli.c.Cli.PROCESS_TIMED_OUT_KEY: timed_out,
+                    flext_cli.c.Cli.PROCESS_FORWARDED_SIGNAL_KEY: forwarded_signal,
                 },
             )
         if primary_exit is None:
@@ -92,7 +98,7 @@ class FlextCliUtilitiesRuntimeProcessOutcome:
                 "root process did not expose an exit status",
             )
         return r[p.Cli.ProcessOutcome].ok(
-            m.Cli.ProcessOutcome(
+            flext_cli.m.Cli.ProcessOutcome(
                 raw_return_code=primary_exit,
                 timed_out=timed_out,
                 forwarded_signal=forwarded_signal,
@@ -118,7 +124,7 @@ class FlextCliUtilitiesRuntimeProcessOutcome:
             timed_out=state.timed_out,
         ).flat_map(
             lambda outcome: r[p.Cli.CommandBytesOutput].ok(
-                m.Cli.CommandBytesOutput.model_validate({
+                flext_cli.m.Cli.CommandBytesOutput.model_validate({
                     "stdout": bytes(state.stdout_output),
                     "stderr": bytes(state.stderr_output),
                     "outcome": outcome,

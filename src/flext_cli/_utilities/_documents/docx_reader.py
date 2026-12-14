@@ -14,10 +14,14 @@ from zipfile import BadZipFile
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_UNDERLINE
-from docx.table import Table
 from flext_core import r
 
-from flext_cli import c, m, p, t
+import flext_cli
+from flext_cli import m, p, t
+
+if TYPE_CHECKING:
+    from docx.table import Table
+
 
 if TYPE_CHECKING:
     from docx.document import Document as DocumentType
@@ -52,7 +56,7 @@ class FlextCliUtilitiesDocxReader:
         except (OSError, ValueError, KeyError, BadZipFile) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.DocxDocumentPlan].fail(
-                f"{c.Cli.DocxError.DOCUMENT_LOAD_FAILED}: {detail}",
+                f"{flext_cli.c.Cli.DocxError.DOCUMENT_LOAD_FAILED}: {detail}",
                 exception=exc,
             )
         try:
@@ -60,7 +64,7 @@ class FlextCliUtilitiesDocxReader:
         except (TypeError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.DocxDocumentPlan].fail(
-                f"{c.Cli.DocxError.RENDER_FAILED}: {detail}",
+                f"{flext_cli.c.Cli.DocxError.RENDER_FAILED}: {detail}",
                 exception=exc,
             )
         return r[p.Cli.DocxDocumentPlan].ok(plan)

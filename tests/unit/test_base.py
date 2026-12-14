@@ -19,8 +19,10 @@ from pathlib import Path
 
 import pytest
 
-from flext_cli import FlextCli, cli, settings
-from tests import c, p, tm, u
+import flext_cli
+import tests
+from flext_cli import FlextCli
+from tests import u
 
 
 class TestsFlextCliBase:
@@ -35,13 +37,13 @@ class TestsFlextCliBase:
             A fresh instance of the public CLI facade type.
 
         """
-        return type(cli)()
+        return type(flext_cli.cli)()
 
     @staticmethod
     def test_canonical_settings_satisfies_cli_protocol() -> None:
         """The canonical ``settings`` singleton satisfies the Cli settings protocol."""
-        resolved_settings = tm.not_none(settings)
-        tm.that(resolved_settings, is_=p.Cli.Settings)
+        resolved_settings = tests.tm.not_none(flext_cli.settings)
+        tests.tm.that(resolved_settings, is_=tests.p.Cli.Settings)
 
     @staticmethod
     def test_settings_property_is_stable_within_instance(
@@ -50,52 +52,62 @@ class TestsFlextCliBase:
         """Repeated `settings` reads return the same singleton (idempotent access)."""
         first = facade.settings
         second = facade.settings
-        tm.ok(first is second)
+        tests.tm.ok(first is second)
 
     @staticmethod
     def test_settings_singleton_shared_across_instances() -> None:
         """Two independent facades observe the same shared settings singleton."""
-        service1 = type(cli)()
-        service2 = type(cli)()
-        tm.ok(service1.settings is service2.settings)
+        service1 = type(flext_cli.cli)()
+        service2 = type(flext_cli.cli)()
+        tests.tm.ok(service1.settings is service2.settings)
 
     @staticmethod
     def test_clone_returns_fresh_typed_instances() -> None:
         """``clone`` is the factory: each call yields a distinct typed instance."""
-        first = settings.clone()
-        second = settings.clone()
-        tm.that(first, is_=p.Cli.Settings)
-        tm.that(second, is_=p.Cli.Settings)
-        tm.ok(first is not second)
-        tm.ok(first is not settings)
+        first = flext_cli.settings.clone()
+        second = flext_cli.settings.clone()
+        tests.tm.that(first, is_=tests.p.Cli.Settings)
+        tests.tm.that(second, is_=tests.p.Cli.Settings)
+        tests.tm.ok(first is not second)
+        tests.tm.ok(first is not flext_cli.settings)
 
     @staticmethod
     def test_settings_structure_reports_current_paths() -> None:
         """Structure diagnostics describe the configured paths as they exist."""
-        base = settings.config_dir
+        base = flext_cli.settings.config_dir
         diagnostics = u.Cli.validate_settings_structure()
         symbol = (
-            c.Cli.SYMBOL_SUCCESS_MARK if base.exists() else c.Cli.SYMBOL_FAILURE_MARK
+            tests.c.Cli.SYMBOL_SUCCESS_MARK
+            if base.exists()
+            else tests.c.Cli.SYMBOL_FAILURE_MARK
         )
         state = "exists" if base.exists() else "missing"
-        tm.that(diagnostics[0], eq=f"{symbol} Settings directory {state}")
-        tm.that(len(diagnostics), eq=1 + len(c.Cli.STANDARD_SUBDIRS))
+        tests.tm.that(diagnostics[0], eq=f"{symbol} Settings directory {state}")
+        tests.tm.that(len(diagnostics), eq=1 + len(tests.c.Cli.STANDARD_SUBDIRS))
         for diagnostic, subdir in zip(
             diagnostics[1:],
-            c.Cli.STANDARD_SUBDIRS,
+            tests.c.Cli.STANDARD_SUBDIRS,
             strict=True,
         ):
             exists = (base / subdir).exists()
-            template = c.Cli.MSG_SUBDIR_EXISTS if exists else c.Cli.MSG_SUBDIR_MISSING
-            symbol = c.Cli.SYMBOL_SUCCESS_MARK if exists else c.Cli.SYMBOL_FAILURE_MARK
-            tm.that(diagnostic, eq=template.format(symbol=symbol, subdir=subdir))
+            template = (
+                tests.c.Cli.MSG_SUBDIR_EXISTS
+                if exists
+                else tests.c.Cli.MSG_SUBDIR_MISSING
+            )
+            symbol = (
+                tests.c.Cli.SYMBOL_SUCCESS_MARK
+                if exists
+                else tests.c.Cli.SYMBOL_FAILURE_MARK
+            )
+            tests.tm.that(diagnostic, eq=template.format(symbol=symbol, subdir=subdir))
 
     @staticmethod
     def test_settings_snapshot_exposes_public_state() -> None:
         """The public snapshot model exposes the current settings state."""
         snapshot = u.Cli.settings_snapshot_model()
         dumped = snapshot.model_dump()
-        tm.that(
+        tests.tm.that(
             set(dumped)
             >= {
                 "settings_dir",
@@ -106,9 +118,9 @@ class TestsFlextCliBase:
             },
             eq=True,
         )
-        tm.that(snapshot.settings_exists, is_=bool)
-        tm.that(snapshot.settings_dir, is_=str)
-        tm.that(snapshot.settings_dir, empty=False)
+        tests.tm.that(snapshot.settings_exists, is_=bool)
+        tests.tm.that(snapshot.settings_dir, is_=str)
+        tests.tm.that(snapshot.settings_dir, empty=False)
 
     @staticmethod
     def test_settings_directory_follows_xdg_config_home(
@@ -118,13 +130,13 @@ class TestsFlextCliBase:
         """The settings directory resolves under ``$XDG_CONFIG_HOME``."""
         monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
         snapshot = u.Cli.settings_snapshot_model()
-        tm.that(Path(snapshot.settings_dir).parent, eq=tmp_path)
-        tm.that(snapshot.settings_dir, eq=str(settings.config_dir))
+        tests.tm.that(Path(snapshot.settings_dir).parent, eq=tmp_path)
+        tests.tm.that(snapshot.settings_dir, eq=str(flext_cli.settings.config_dir))
 
     @staticmethod
     def test_snapshot_directory_matches_configured_path() -> None:
         """The snapshot identifies the canonical configured settings directory."""
         snapshot = u.Cli.settings_snapshot_model()
-        directory = settings.config_dir
-        tm.that(snapshot.settings_dir, eq=str(directory))
-        tm.that(snapshot.settings_exists, eq=directory.exists())
+        directory = flext_cli.settings.config_dir
+        tests.tm.that(snapshot.settings_dir, eq=str(directory))
+        tests.tm.that(snapshot.settings_exists, eq=directory.exists())

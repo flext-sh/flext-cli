@@ -9,13 +9,13 @@ from __future__ import annotations
 import gc
 import signal
 import sys
-from collections.abc import Callable, Mapping, MutableMapping, Sequence
+from collections.abc import Callable
 from contextlib import redirect_stdout
 from contextvars import ContextVar
 from inspect import Parameter
 from io import StringIO
-from types import EllipsisType, FrameType, GenericAlias
-from typing import ClassVar, Never, override
+from types import EllipsisType
+from typing import TYPE_CHECKING, override
 
 import click
 import typer
@@ -23,8 +23,15 @@ from flext_core import e, r, u
 from typer.core import TyperCommand, TyperGroup
 from typer.models import OptionInfo
 
-from flext_cli import _utilities, c, m, p, t
+from flext_cli import _utilities, c, p, t
 from flext_cli._utilities import _runtime
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, MutableMapping, Sequence
+    from types import FrameType, GenericAlias
+    from typing import ClassVar, Never
+
+    from flext_cli import m
 
 
 class FlextCliUtilitiesFramework:

@@ -6,15 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
-from openpyxl.worksheet.worksheet import Worksheet
-
-from flext_cli import m, p, r
+import flext_cli
+from flext_cli import m, p
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxSnapshotStructure,
     FlextCliUtilitiesXlsxSnapshotValues,
 )
+
+if TYPE_CHECKING:
+    from openpyxl.worksheet.worksheet import Worksheet
 
 
 class FlextCliUtilitiesXlsxSnapshotSheet(
@@ -31,12 +33,14 @@ class FlextCliUtilitiesXlsxSnapshotSheet(
     ) -> p.Result[Literal["visible", "hidden", "veryHidden"]]:
         sheet_state: str = worksheet.sheet_state
         if sheet_state == "visible":
-            return r[Literal["visible", "hidden", "veryHidden"]].ok("visible")
+            return flext_cli.r[Literal["visible", "hidden", "veryHidden"]].ok("visible")
         if sheet_state == "hidden":
-            return r[Literal["visible", "hidden", "veryHidden"]].ok("hidden")
+            return flext_cli.r[Literal["visible", "hidden", "veryHidden"]].ok("hidden")
         if sheet_state == "veryHidden":
-            return r[Literal["visible", "hidden", "veryHidden"]].ok("veryHidden")
-        return r[Literal["visible", "hidden", "veryHidden"]].fail(
+            return flext_cli.r[Literal["visible", "hidden", "veryHidden"]].ok(
+                "veryHidden"
+            )
+        return flext_cli.r[Literal["visible", "hidden", "veryHidden"]].fail(
             f"Unsupported worksheet state: {sheet_state}",
         )
 
@@ -55,11 +59,11 @@ class FlextCliUtilitiesXlsxSnapshotSheet(
                 position=position,
             )
         except (TypeError, m.ValidationError, ValueError) as exc:
-            return r[m.Cli.XlsxSheetSnapshot].fail(
+            return flext_cli.r[m.Cli.XlsxSheetSnapshot].fail(
                 f"Worksheet snapshot failed ({exc.__class__.__name__}): {exc}",
                 exception=exc,
             )
-        return r[m.Cli.XlsxSheetSnapshot].ok(snapshot)
+        return flext_cli.r[m.Cli.XlsxSheetSnapshot].ok(snapshot)
 
     @classmethod
     def _snapshot_sheet_unchecked(

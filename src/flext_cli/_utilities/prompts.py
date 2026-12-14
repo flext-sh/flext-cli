@@ -6,11 +6,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import MutableSequence, Sequence
+from collections.abc import MutableSequence
+from typing import TYPE_CHECKING
 
 from flext_core import r
 
-from flext_cli import c, p
+import flext_cli
+from flext_cli import p
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class FlextCliUtilitiesPrompts:
@@ -25,9 +30,9 @@ class FlextCliUtilitiesPrompts:
 
         """
         return (
-            f"{message}{c.Cli.PROMPT_CONFIRM_YES}"
+            f"{message}{flext_cli.c.Cli.PROMPT_CONFIRM_YES}"
             if default
-            else f"{message}{c.Cli.PROMPT_CONFIRM_NO}"
+            else f"{message}{flext_cli.c.Cli.PROMPT_CONFIRM_NO}"
         )
 
     @staticmethod
@@ -39,7 +44,9 @@ class FlextCliUtilitiesPrompts:
 
         """
         if default:
-            return f"{message}{c.Cli.PROMPT_DEFAULT_FMT.format(default=default)}"
+            return (
+                f"{message}{flext_cli.c.Cli.PROMPT_DEFAULT_FMT.format(default=default)}"
+            )
         return message
 
     @staticmethod
@@ -64,9 +71,9 @@ class FlextCliUtilitiesPrompts:
         normalized = text.strip().lower()
         if not normalized:
             return default
-        if normalized in c.Cli.PROMPT_YES_VALUES:
+        if normalized in flext_cli.c.Cli.PROMPT_YES_VALUES:
             return True
-        if normalized in c.Cli.PROMPT_NO_VALUES:
+        if normalized in flext_cli.c.Cli.PROMPT_NO_VALUES:
             return False
         return None
 
@@ -85,18 +92,22 @@ class FlextCliUtilitiesPrompts:
         """
         result: p.Result[str]
         if not choices:
-            result = r[str].fail(c.Cli.ERR_NO_CHOICES)
+            result = r[str].fail(flext_cli.c.Cli.ERR_NO_CHOICES)
         elif not interactive:
             if default and default in choices:
                 result = r[str].ok(default)
             else:
-                result = r[str].fail(c.Cli.ERR_INTERACTIVE_CHOICE_DISABLED)
+                result = r[str].fail(flext_cli.c.Cli.ERR_INTERACTIVE_CHOICE_DISABLED)
         elif default is None:
             result = r[str].fail(
-                c.Cli.ERR_CHOICE_REQUIRED_FMT.format(choices=", ".join(choices)),
+                flext_cli.c.Cli.ERR_CHOICE_REQUIRED_FMT.format(
+                    choices=", ".join(choices)
+                ),
             )
         elif default not in choices:
-            result = r[str].fail(c.Cli.ERR_INVALID_CHOICE_FMT.format(choice=default))
+            result = r[str].fail(
+                flext_cli.c.Cli.ERR_INVALID_CHOICE_FMT.format(choice=default)
+            )
         else:
             result = r[str].ok(default)
         return result
@@ -111,7 +122,7 @@ class FlextCliUtilitiesPrompts:
         """
         if len(password) < min_length:
             return r[str].fail(
-                c.Cli.ERR_TOO_SHORT_FMT.format(min_length=min_length),
+                flext_cli.c.Cli.ERR_TOO_SHORT_FMT.format(min_length=min_length),
             )
         return r[str].ok(password)
 

@@ -12,12 +12,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
-from flext_cli import cli
-from tests import c, m, t, tm, u
+import flext_cli
+import tests
+from tests import c, t
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class TestsFlextCliModelsUtilitiesExampleCov:
@@ -30,26 +34,26 @@ class TestsFlextCliModelsUtilitiesExampleCov:
     @staticmethod
     def test_my_app_settings_uses_canonical_defaults() -> None:
         """Build the pure model without reading ambient process state."""
-        settings = m.Examples.MyAppSettings()
+        settings = tests.m.Examples.MyAppSettings()
 
-        tm.that(settings.app_name, eq=c.EXAMPLE_DEFAULT_TOOL_NAME)
-        tm.that(settings.max_workers, eq=c.EXAMPLE_DEFAULT_MAX_WORKERS)
-        tm.that(settings.timeout, eq=c.EXAMPLE_DEFAULT_TIMEOUT_SECONDS)
+        tests.tm.that(settings.app_name, eq=c.EXAMPLE_DEFAULT_TOOL_NAME)
+        tests.tm.that(settings.max_workers, eq=c.EXAMPLE_DEFAULT_MAX_WORKERS)
+        tests.tm.that(settings.timeout, eq=c.EXAMPLE_DEFAULT_TIMEOUT_SECONDS)
 
     @staticmethod
     def test_my_app_settings_accepts_explicit_typed_values() -> None:
         """Explicit values cross the model boundary without ambient overrides."""
-        settings = m.Examples.MyAppSettings(
+        settings = tests.m.Examples.MyAppSettings(
             app_name="explicit-tool",
             api_key="k" + c.ParserBooleanToken.ZERO * 14,
             max_workers=9,
             timeout=45,
         )
 
-        tm.that(settings.app_name, eq="explicit-tool")
-        tm.that(settings.api_key, eq="k" + c.ParserBooleanToken.ZERO * 14)
-        tm.that(settings.max_workers, eq=9)
-        tm.that(settings.timeout, eq=45)
+        tests.tm.that(settings.app_name, eq="explicit-tool")
+        tests.tm.that(settings.api_key, eq="k" + c.ParserBooleanToken.ZERO * 14)
+        tests.tm.that(settings.max_workers, eq=9)
+        tests.tm.that(settings.timeout, eq=45)
 
     # ------------------------------------------------------------------
     # AppSettingsAdvanced.validate_to_mapping: r[T] outcomes
@@ -60,12 +64,12 @@ class TestsFlextCliModelsUtilitiesExampleCov:
         tmp_path: Path,
     ) -> None:
         """Verify that advanced settings fail when api key missing in production."""
-        outcome = m.Examples.AppSettingsAdvanced(
+        outcome = tests.m.Examples.AppSettingsAdvanced(
             environment=c.DeploymentEnvironment.PRODUCTION,
             temp_dir=tmp_path / "created-temp-dir",
         ).validate_to_mapping()
 
-        tm.fail(outcome, has="API_KEY is required in production")
+        tests.tm.fail(outcome, has="API_KEY is required in production")
 
     @staticmethod
     def test_advanced_settings_fail_when_temp_dir_is_a_file(
@@ -74,19 +78,19 @@ class TestsFlextCliModelsUtilitiesExampleCov:
         """Verify that advanced settings fail when temp dir is a file."""
         bad_temp_dir = tmp_path / "not-a-dir"
         bad_temp_dir.write_text("broken", encoding="utf-8")
-        outcome = m.Examples.AppSettingsAdvanced(
+        outcome = tests.m.Examples.AppSettingsAdvanced(
             api_key="k" + c.ParserBooleanToken.ONE * 14,
             temp_dir=bad_temp_dir,
         ).validate_to_mapping()
 
-        tm.fail(outcome, has="TEMP_DIR must be a directory")
+        tests.tm.fail(outcome, has="TEMP_DIR must be a directory")
 
     @staticmethod
     def test_advanced_settings_success_masks_api_key(tmp_path: Path) -> None:
         """Verify that advanced settings success masks api key."""
         good_temp_dir = tmp_path / "temp-ok"
-        mapping: t.JsonMapping = tm.ok(
-            m.Examples.AppSettingsAdvanced(
+        mapping: t.JsonMapping = tests.tm.ok(
+            tests.m.Examples.AppSettingsAdvanced(
                 api_key="k" + "2" * 14,
                 environment=c.DeploymentEnvironment.PRODUCTION,
                 temp_dir=good_temp_dir,
@@ -94,9 +98,9 @@ class TestsFlextCliModelsUtilitiesExampleCov:
         )
 
         # Success payload masks the secret and creates the temp directory.
-        tm.that(mapping["api_key"], eq="***")
-        tm.that(mapping["temp_dir"], eq=str(good_temp_dir))
-        tm.ok(good_temp_dir.is_dir())
+        tests.tm.that(mapping["api_key"], eq="***")
+        tests.tm.that(mapping["temp_dir"], eq=str(good_temp_dir))
+        tests.tm.ok(good_temp_dir.is_dir())
 
     # ------------------------------------------------------------------
     # Field validation raises from the model boundary
@@ -116,27 +120,27 @@ class TestsFlextCliModelsUtilitiesExampleCov:
         match: str,
     ) -> None:
         """Verify that advanced settings rejects invalid field."""
-        with u.Tests.raises(ValueError, match=match):
-            m.Examples.AppSettingsAdvanced.model_validate(kwargs)
+        with tests.u.Tests.raises(ValueError, match=match):
+            tests.m.Examples.AppSettingsAdvanced.model_validate(kwargs)
 
     @staticmethod
     @pytest.mark.parametrize("host", ["127.0.0.1", "localhost", "db.example.com"])
     def test_database_config_accepts_valid_host(host: str) -> None:
         """Verify that database config accepts valid host."""
-        config = m.Examples.AdvancedDatabaseConfig(
+        config = tests.m.Examples.AdvancedDatabaseConfig(
             host=host,
             name="production",
             username="db-user",
             password=c.Tests.CREDENTIAL_SAMPLE_VALUE,
         )
 
-        tm.that(config.host, eq=host)
+        tests.tm.that(config.host, eq=host)
 
     @staticmethod
     def test_database_config_rejects_invalid_host() -> None:
         """Verify that database config rejects invalid host."""
-        with u.Tests.raises(ValueError, match=c.EXAMPLE_ERR_INVALID_HOST):
-            m.Examples.AdvancedDatabaseConfig(
+        with tests.u.Tests.raises(ValueError, match=c.EXAMPLE_ERR_INVALID_HOST):
+            tests.m.Examples.AdvancedDatabaseConfig(
                 host="invalid-host",
                 name="production",
                 username="db-user",
@@ -167,14 +171,14 @@ class TestsFlextCliModelsUtilitiesExampleCov:
         expected: t.JsonValue,
     ) -> None:
         """Verify that to json dict preserves values."""
-        display = u.to_json_dict(payload)
+        display = tests.u.to_json_dict(payload)
 
-        tm.ok(display.data[key] == expected)
+        tests.tm.ok(display.data[key] == expected)
 
     @staticmethod
     def test_public_renderers_do_not_raise() -> None:
         """Verify that public renderers do not raise."""
-        settings = m.Examples.MyAppSettings(
+        settings = tests.m.Examples.MyAppSettings(
             app_name="demo",
             api_key="k" + "3" * 14,
             max_workers=4,
@@ -183,11 +187,14 @@ class TestsFlextCliModelsUtilitiesExampleCov:
 
         # Void public rendering helpers must complete through their public
         # signatures without raising.
-        settings.display(cli)
-        u.display_config_table(u.to_json_dict({"workers": 4}))
-        u.display_config_table(settings)
-        u.print_demo_completion("Demo", ("feature-a", "feature-b"))
-        u.display_success_summary(
+        settings.display(flext_cli.cli)
+        tests.u.display_config_table(tests.u.to_json_dict({"workers": 4}))
+        tests.u.display_config_table(settings)
+        tests.u.print_demo_completion("Demo", ("feature-a", "feature-b"))
+        tests.u.display_success_summary(
             "Database configuration",
-            m.Cli.SuccessSummaryDetails({"host": "db.example.com", "port": "5432"}),
+            tests.m.Cli.SuccessSummaryDetails({
+                "host": "db.example.com",
+                "port": "5432",
+            }),
         )

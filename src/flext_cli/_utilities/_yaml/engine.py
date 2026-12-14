@@ -27,16 +27,24 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import io
-from collections.abc import Callable, Sequence
-from typing import TYPE_CHECKING, ClassVar, TextIO, override
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, ClassVar, override
 
 import ruamel.yaml
 from flext_core import r
 from ruamel.yaml.comments import CommentedMap
 from ruamel.yaml.error import YAMLError
 
-from flext_cli import c, p, t
+import flext_cli
+from flext_cli import t
 from flext_cli._utilities._yaml import FlextCliUtilitiesYamlConvert
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from typing import TextIO
+
+    from flext_cli import p
+
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -100,11 +108,11 @@ class FlextCliUtilitiesYamlEngine(FlextCliUtilitiesYamlConvert):
         """
         if not path.is_file():
             return r[t.Cli.YamlNode].fail(
-                c.Cli.YAML_ERR_NOT_FOUND_FMT.format(path=path)
+                flext_cli.c.Cli.YAML_ERR_NOT_FOUND_FMT.format(path=path)
             )
 
         def produce() -> t.Cli.YamlValue:
-            with path.open("r", encoding=c.DEFAULT_ENCODING) as fh:
+            with path.open("r", encoding=flext_cli.c.DEFAULT_ENCODING) as fh:
                 return FlextCliUtilitiesYamlEngine._roundtrip_yaml().load(fh)
 
         try:

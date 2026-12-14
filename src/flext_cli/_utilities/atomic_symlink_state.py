@@ -9,10 +9,15 @@ from __future__ import annotations
 import errno
 import os
 import stat
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from flext_cli import m, p
+import flext_cli
 from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesAtomicSymlinkState:
@@ -42,7 +47,7 @@ class FlextCliUtilitiesAtomicSymlinkState:
             if required:
                 raise
             FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(parent)
-            return m.Cli.AtomicSymlinkState(
+            return flext_cli.m.Cli.AtomicSymlinkState(
                 path=path,
                 parent_device=parent.state.st_dev,
                 parent_inode=parent.state.st_ino,
@@ -61,12 +66,12 @@ class FlextCliUtilitiesAtomicSymlinkState:
             msg = f"atomic symlink changed during snapshot: {path}"
             raise OSError(errno.ESTALE, msg, path)
         FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(parent)
-        return m.Cli.AtomicSymlinkState(
+        return flext_cli.m.Cli.AtomicSymlinkState(
             path=path,
             parent_device=parent.state.st_dev,
             parent_inode=parent.state.st_ino,
             target=target,
-            identity=m.Cli.AtomicSymlinkIdentity.model_validate(
+            identity=flext_cli.m.Cli.AtomicSymlinkIdentity.model_validate(
                 FlextCliUtilitiesAtomicSymlinkState.symlink_identity(observed),
                 from_attributes=True,
             ),
@@ -80,7 +85,7 @@ class FlextCliUtilitiesAtomicSymlinkState:
             The resulting ``m.Cli.AtomicSymlinkIdentity``.
 
         """
-        return m.Cli.AtomicSymlinkIdentity(
+        return flext_cli.m.Cli.AtomicSymlinkIdentity(
             mode=stat.S_IMODE(observed.st_mode),
             device=observed.st_dev,
             inode=observed.st_ino,

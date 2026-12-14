@@ -23,7 +23,8 @@ from io import StringIO
 
 import pytest
 
-from tests import c, m, p, r, t, tm, u
+import tests
+from tests import c, p, t, u
 
 
 @c.Tests.MARK.usefixtures("synchronous_logging")
@@ -39,7 +40,7 @@ class TestsFlextCliCommands:
         original_settings = u.logging_settings()
         original_options = u.logging_options()
         u.configure_structlog(
-            settings=m.StructlogOptions(async_logging=False),
+            settings=tests.m.StructlogOptions(async_logging=False),
             runtime_settings=original_settings.clone(async_logging=False, trace=False),
         )
         try:
@@ -67,7 +68,7 @@ class TestsFlextCliCommands:
         )
 
         # Assert
-        tm.that(resolved, eq="14")
+        tests.tm.that(resolved, eq="14")
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -108,7 +109,7 @@ class TestsFlextCliCommands:
         )
 
         # Assert
-        tm.that(resolved, eq=expected)
+        tests.tm.that(resolved, eq=expected)
 
     @staticmethod
     def test_resolve_returns_none_fallback_when_message_is_none() -> None:
@@ -121,7 +122,7 @@ class TestsFlextCliCommands:
         )
 
         # Assert
-        tm.that(resolved, none=True)
+        tests.tm.that(resolved, none=True)
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -141,7 +142,7 @@ class TestsFlextCliCommands:
         u.Cli.commands_emit_success_message(payload, c.Cli.MessageTypes.SUCCESS)
 
         # Assert
-        tm.that(capsys.readouterr().out, eq=f"{payload}\n")
+        tests.tm.that(capsys.readouterr().out, eq=f"{payload}\n")
 
     @staticmethod
     def test_plain_success_text_is_styled_and_newline_terminated(
@@ -153,9 +154,9 @@ class TestsFlextCliCommands:
 
         # Assert
         out = capsys.readouterr().out
-        tm.that(out, has="all good")
-        tm.that(out, ne="all good\n")
-        tm.ok(out.endswith("\n"))
+        tests.tm.that(out, has="all good")
+        tests.tm.that(out, ne="all good\n")
+        tests.tm.ok(out.endswith("\n"))
 
     @staticmethod
     def test_error_message_is_styled_and_newline_terminated(
@@ -163,15 +164,15 @@ class TestsFlextCliCommands:
     ) -> None:
         # Act
         """Verify that error message is styled and newline terminated."""
-        u.Cli.commands_emit_result_error(r[str].fail("boom"))
+        u.Cli.commands_emit_result_error(tests.r[str].fail("boom"))
 
         # Assert
         captured = capsys.readouterr()
         out = captured.err
-        tm.that(out, has="boom")
-        tm.that(out, ne="boom\n")
-        tm.ok(out.endswith("\n"))
-        tm.that(captured.out, eq="")
+        tests.tm.that(out, has="boom")
+        tests.tm.that(out, ne="boom\n")
+        tests.tm.ok(out.endswith("\n"))
+        tests.tm.that(captured.out, eq="")
 
     @staticmethod
     def test_error_message_surfaces_code_without_traceback_in_normal_mode(
@@ -187,7 +188,7 @@ class TestsFlextCliCommands:
         with u.Tests.raises(FileNotFoundError) as caught:
             msg = "nope"
             raise FileNotFoundError(msg)
-        result = r[str].fail(
+        result = tests.r[str].fail(
             "proposal config ausente: /x.yaml",
             error_code="missing_config",
             exception=caught.value,
@@ -197,12 +198,12 @@ class TestsFlextCliCommands:
         # Assert
         captured = capsys.readouterr()
         out = captured.err
-        tm.that(out, has="proposal config ausente: /x.yaml")
-        tm.that(out, has="missing_config")
-        tm.that(out, has="FileNotFoundError: nope")
-        tm.ok("Traceback" not in out)
-        tm.ok("stack_trace" not in out)
-        tm.that(captured.out, eq="")
+        tests.tm.that(out, has="proposal config ausente: /x.yaml")
+        tests.tm.that(out, has="missing_config")
+        tests.tm.that(out, has="FileNotFoundError: nope")
+        tests.tm.ok("Traceback" not in out)
+        tests.tm.ok("stack_trace" not in out)
+        tests.tm.that(captured.out, eq="")
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -241,7 +242,7 @@ class TestsFlextCliCommands:
             records.append(event)
 
         u.configure_structlog(
-            settings=m.StructlogOptions(
+            settings=tests.m.StructlogOptions(
                 handlers=(u.create_logging_handler(stream=native_stream),),
                 observers=(observe,),
             ),
@@ -252,7 +253,7 @@ class TestsFlextCliCommands:
                 async_logging=False,
             ),
         )
-        result = r[str].fail(
+        result = tests.r[str].fail(
             "source read failed",
             error_code="missing_config",
             error_data={"path": "source.py"},
@@ -261,34 +262,34 @@ class TestsFlextCliCommands:
         u.Cli.commands_emit_result_error(result)
 
         captured = capsys.readouterr()
-        tm.that(captured.out, eq="")
-        tm.that(captured.err, eq="")
-        tm.that(len(records), eq=1)
+        tests.tm.that(captured.out, eq="")
+        tests.tm.that(captured.err, eq="")
+        tests.tm.that(len(records), eq=1)
         record = records[0]
-        tm.that(record.level, eq=c.LogLevel.CRITICAL.lower())
-        tm.that(record.message, eq=result.error)
-        tm.that(record.context["error_code"], eq=result.error_code)
-        tm.that(record.context["error_data"], eq=result.error_data)
-        tm.that(record.context["exception_type"], eq=exception_type.__name__)
-        tm.that(record.context["exception_message"], eq=message)
-        tm.ok(record.exception is original_exception)
-        tm.that("stack_trace" in record.context, eq=trace)
+        tests.tm.that(record.level, eq=c.LogLevel.CRITICAL.lower())
+        tests.tm.that(record.message, eq=result.error)
+        tests.tm.that(record.context["error_code"], eq=result.error_code)
+        tests.tm.that(record.context["error_data"], eq=result.error_data)
+        tests.tm.that(record.context["exception_type"], eq=exception_type.__name__)
+        tests.tm.that(record.context["exception_message"], eq=message)
+        tests.tm.ok(record.exception is original_exception)
+        tests.tm.that("stack_trace" in record.context, eq=trace)
         diagnostic = native_stream.getvalue()
-        tm.that(diagnostic.count("source read failed"), eq=1)
-        tm.that(diagnostic, has="missing_config")
-        tm.that(diagnostic, has=exception_type.__name__)
-        tm.that(diagnostic, has=message)
+        tests.tm.that(diagnostic.count("source read failed"), eq=1)
+        tests.tm.that(diagnostic, has="missing_config")
+        tests.tm.that(diagnostic, has=exception_type.__name__)
+        tests.tm.that(diagnostic, has=message)
         # The causal chain and notes are retained on the exception objects the
         # single terminal event carries; asserting them there keeps this test
         # independent of the process-wide renderer composition.
-        tm.ok("inner causal note" in tuple(getattr(cause, "__notes__", ())))
+        tests.tm.ok("inner causal note" in tuple(getattr(cause, "__notes__", ())))
         retained_notes = tuple(getattr(original_exception, "__notes__", ()))
         for note in notes:
-            tm.ok(note in retained_notes)
-        tm.ok(result.exception is original_exception)
-        tm.ok(original_exception.__cause__ is cause)
-        tm.ok(original_exception.__traceback__ is saved_traceback)
-        tm.that(result.error_data, eq={"path": "source.py"})
+            tests.tm.ok(note in retained_notes)
+        tests.tm.ok(result.exception is original_exception)
+        tests.tm.ok(original_exception.__cause__ is cause)
+        tests.tm.ok(original_exception.__traceback__ is saved_traceback)
+        tests.tm.that(result.error_data, eq={"path": "source.py"})
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -310,7 +311,7 @@ class TestsFlextCliCommands:
         records: list[p.LoggingRecord] = []
 
         u.configure_structlog(
-            settings=m.StructlogOptions(
+            settings=tests.m.StructlogOptions(
                 handlers=(u.create_logging_handler(stream=native_stream),),
                 observers=(records.append,),
             ),
@@ -334,32 +335,32 @@ class TestsFlextCliCommands:
             exception=original_exception,
         )
 
-        tm.ok(result)
-        tm.that(result.value, eq=True)
-        tm.that(len(records), eq=1)
+        tests.tm.ok(result)
+        tests.tm.that(result.value, eq=True)
+        tests.tm.that(len(records), eq=1)
         record = records[0]
-        tm.that(record.level, eq=expected_level.lower())
-        tm.that(record.message, eq="diagnostic event")
-        tm.that(record.context["operation"], eq="native-cli")
-        tm.that(record.context[c.ContextKey.LOGGER_NAME], eq=__name__)
-        tm.that(record.context["pathname"], eq=__file__)
-        tm.that(
+        tests.tm.that(record.level, eq=expected_level.lower())
+        tests.tm.that(record.message, eq="diagnostic event")
+        tests.tm.that(record.context["operation"], eq="native-cli")
+        tests.tm.that(record.context[c.ContextKey.LOGGER_NAME], eq=__name__)
+        tests.tm.that(record.context["pathname"], eq=__file__)
+        tests.tm.that(
             record.context["func_name"],
             eq="test_logging_preserves_native_event_and_caller",
         )
-        tm.ok(record.exception is original_exception)
-        tm.ok(original_exception.__traceback__ is original_traceback)
-        tm.that(native_stream.getvalue().count("diagnostic event"), eq=1)
+        tests.tm.ok(record.exception is original_exception)
+        tests.tm.ok(original_exception.__traceback__ is original_traceback)
+        tests.tm.that(native_stream.getvalue().count("diagnostic event"), eq=1)
         captured = capsys.readouterr()
-        tm.that(captured.out, eq="")
-        tm.that(captured.err, eq="")
+        tests.tm.that(captured.out, eq="")
+        tests.tm.that(captured.err, eq="")
 
     @staticmethod
     def test_logging_propagates_native_stream_failure() -> None:
         """A real closed stream remains a native failure through the CLI facade."""
         native_stream = StringIO()
         u.configure_structlog(
-            settings=m.StructlogOptions(
+            settings=tests.m.StructlogOptions(
                 handlers=(u.create_logging_handler(stream=native_stream),),
             ),
             runtime_settings=u.logging_settings().clone(
@@ -374,14 +375,14 @@ class TestsFlextCliCommands:
         with u.Tests.raises(ValueError, match="closed file") as caught:
             _ = u.Cli.logging("native stream failed", level=c.LogLevel.ERROR)
 
-        tm.ok(caught.value.__traceback__ is not None)
+        tests.tm.ok(caught.value.__traceback__ is not None)
 
     @staticmethod
     def test_terminal_failure_preserves_cause_when_native_sink_fails() -> None:
         """A failed terminal sink keeps the original business failure and its data."""
         native_stream = StringIO()
         u.configure_structlog(
-            settings=m.StructlogOptions(
+            settings=tests.m.StructlogOptions(
                 async_logging=False,
                 handlers=(u.create_logging_handler(stream=native_stream),),
             ),
@@ -395,7 +396,7 @@ class TestsFlextCliCommands:
         with u.Tests.raises(ValueError, match="invalid literal") as caught:
             _ = int("invalid business input")
         original_exception = caught.value
-        result = r[str].fail(
+        result = tests.r[str].fail(
             "business operation failed",
             error_code="selected_failure",
             error_data={"source": "terminal"},
@@ -406,11 +407,11 @@ class TestsFlextCliCommands:
         with u.Tests.raises(ValueError) as raised:
             u.Cli.commands_emit_result_error(result)
 
-        tm.ok(raised.value is original_exception)
-        tm.ok(result.exception is original_exception)
-        tm.that(
+        tests.tm.ok(raised.value is original_exception)
+        tests.tm.ok(result.exception is original_exception)
+        tests.tm.that(
             original_exception.__notes__,
             has="Logging also failed: ValueError",
         )
-        tm.that(result.error_code, eq="selected_failure")
-        tm.that(result.error_data, eq={"source": "terminal"})
+        tests.tm.that(result.error_code, eq="selected_failure")
+        tests.tm.that(result.error_data, eq={"source": "terminal"})
