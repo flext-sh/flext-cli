@@ -31,6 +31,7 @@ class TestsFlextCliConstantsCore:
         "docx",
         "pptx",
         "networkx",
+        "markdown_it",
     )
     ENV_READ_ABSENT_NAME: ClassVar[str] = "FLEXT_CLI_ENV_READ_ABSENT"
     ENV_READ_CASES: ClassVar[Mapping[str, str]] = MappingProxyType({

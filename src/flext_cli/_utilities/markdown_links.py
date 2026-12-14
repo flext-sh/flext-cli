@@ -10,8 +10,7 @@ from collections.abc import MutableMapping, MutableSequence
 from typing import TYPE_CHECKING
 
 import flext_cli
-from flext_cli import c, p
-from flext_cli._utilities import FlextCliUtilitiesMarkdownParsing
+from flext_cli import _utilities, c, p
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -21,7 +20,7 @@ if TYPE_CHECKING:
     from markdown_it.token import Token
 
 
-class FlextCliUtilitiesMarkdownLinks(FlextCliUtilitiesMarkdownParsing):
+class FlextCliUtilitiesMarkdownLinks:
     """Locate and rewrite inline link destinations without touching labels."""
 
     @staticmethod
@@ -53,7 +52,7 @@ class FlextCliUtilitiesMarkdownLinks(FlextCliUtilitiesMarkdownParsing):
                     ),
                 )
 
-        FlextCliUtilitiesMarkdownLinks._markdown_inline_walk(text, collect)
+        _utilities.FlextCliUtilitiesMarkdownParsing.markdown_inline_walk(text, collect)
         return tuple(links)
 
     @staticmethod
@@ -236,7 +235,7 @@ class FlextCliUtilitiesMarkdownLinks(FlextCliUtilitiesMarkdownParsing):
         """
         if touched is not None and not touched:
             return
-        for token in FlextCliUtilitiesMarkdownLinks._markdown_tokens(text):
+        for token in _utilities.FlextCliUtilitiesMarkdownParsing.markdown_tokens(text):
             if token.type != c.Cli.MarkdownTokenType.TABLE_OPEN or token.map is None:
                 continue
             start, end = token.map

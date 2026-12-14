@@ -69,6 +69,13 @@ class TestsFlextCliDocumentFacadesAreLazy:
         tests.tm.that(loaded, eq=frozenset[str]())
 
     @staticmethod
+    def test_markdown_parser_loads_on_first_fence_query() -> None:
+        loaded = _loaded_heavy_modules(
+            "from flext_cli import u\nu.Cli.markdown_fences('sample')",
+        )
+        tests.tm.ok("markdown_it" in loaded)
+
+    @staticmethod
     def test_dag_operation_still_resolves_through_the_utility_facade() -> None:
         loaded = _loaded_heavy_modules(
             "from flext_cli import u\nu.Cli.dag_closure({'a': frozenset()}, "

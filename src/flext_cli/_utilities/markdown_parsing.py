@@ -77,7 +77,7 @@ class FlextCliUtilitiesMarkdownParsing:
         return parser.enable(list(flext_cli.c.Cli.MARKDOWN_PARSER_RULES))
 
     @staticmethod
-    def _markdown_tokens(text: str) -> Sequence[Token]:
+    def markdown_tokens(text: str) -> Sequence[Token]:
         """Parse one Markdown document into its block token stream.
 
         Returns:
@@ -88,7 +88,7 @@ class FlextCliUtilitiesMarkdownParsing:
 
     @staticmethod
     @cache
-    def _markdown_block_parser() -> MarkdownIt:
+    def markdown_block_parser() -> MarkdownIt:
         """Return the shared parser restricted to the block structure.
 
         Fences are block tokens: the core ``inline`` stage never contributes
@@ -106,12 +106,12 @@ class FlextCliUtilitiesMarkdownParsing:
         return parser
 
     @staticmethod
-    def _markdown_inline_walk(
+    def markdown_inline_walk(
         text: str,
         visit: Callable[[Token, int, str], None],
     ) -> None:
         """Visit inline children with their source line and preceding line text."""
-        for block in FlextCliUtilitiesMarkdownParsing._markdown_tokens(text):
+        for block in FlextCliUtilitiesMarkdownParsing.markdown_tokens(text):
             if (
                 block.type != flext_cli.c.Cli.MarkdownTokenType.INLINE
                 or block.map is None

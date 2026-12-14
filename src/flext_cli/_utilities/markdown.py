@@ -11,7 +11,7 @@ import textwrap
 from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
-from flext_cli import c, m, p
+from flext_cli import _utilities, c, m, p
 from flext_cli._utilities import FlextCliUtilitiesMarkdownLinks
 
 if TYPE_CHECKING:
@@ -45,7 +45,9 @@ class FlextCliUtilitiesMarkdown(FlextCliUtilitiesMarkdownLinks):
                 closing_line=token.map[1],
                 nested=token.level > 0,
             )
-            for token in FlextCliUtilitiesMarkdown._markdown_block_parser().parse(text)
+            for token in (_utilities.FlextCliUtilitiesMarkdownParsing)
+            .markdown_block_parser()
+            .parse(text)
             if token.type == c.Cli.MarkdownTokenType.FENCE and token.map is not None
         )
 
@@ -69,7 +71,7 @@ class FlextCliUtilitiesMarkdown(FlextCliUtilitiesMarkdownLinks):
                     ),
                 )
 
-        FlextCliUtilitiesMarkdown._markdown_inline_walk(text, collect)
+        _utilities.FlextCliUtilitiesMarkdownParsing.markdown_inline_walk(text, collect)
         return tuple(spans)
 
     @staticmethod
@@ -80,7 +82,7 @@ class FlextCliUtilitiesMarkdown(FlextCliUtilitiesMarkdownLinks):
             The located headings.
 
         """
-        tokens = FlextCliUtilitiesMarkdown._markdown_tokens(text)
+        tokens = _utilities.FlextCliUtilitiesMarkdownParsing.markdown_tokens(text)
         return tuple(
             m.Cli.MarkdownHeading(
                 level=int(opening.tag[1:]),
