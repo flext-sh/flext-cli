@@ -8,7 +8,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar
 
-from flext_cli import _utilities, m, t
+from pydantic import ConfigDict
+
+from flext_cli import _utilities, t
 from flext_cli._utilities import (
     FlextCliUtilitiesAuth,
     FlextCliUtilitiesCmd,
@@ -82,7 +84,7 @@ class FlextCliUtilitiesCli(
 ):
     """Compose utilities; DOCX and PPTX owners load here, XLSX on its operation."""
 
-    model_config: ClassVar[t.ConfigDict] = m.ConfigDict(ignored_types=(type,))
+    model_config: ClassVar[t.ConfigDict] = ConfigDict(ignored_types=(type,))
 
     @staticmethod
     def config_decode[ModelT: t.BaseModelType](
