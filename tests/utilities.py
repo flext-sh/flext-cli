@@ -10,8 +10,6 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import MutableSequence
-from contextlib import redirect_stderr, redirect_stdout
-from io import StringIO
 from typing import TYPE_CHECKING
 
 import flext_infra
@@ -178,33 +176,12 @@ class TestsFlextCliUtilities(
                 Captured streams and the process outcome.
 
             """
-            stdout, stderr = StringIO(), StringIO()
-            env = {
-                "NO_COLOR": "1",
-                "GITHUB_ACTIONS": "",
-                "FORCE_COLOR": "",
-                "PY_COLORS": "",
-            }
-            code = 0
-            with (
-                tests.tm.scope(env=env),
-                redirect_stdout(stdout),
-                redirect_stderr(stderr),
-            ):
-                try:
-                    outcome = flext_cli.cli.execute_app(
-                        app, prog_name="tests-cli", args=args
-                    )
-                    code = flext_cli.cli.finalize_result(outcome)
-                except SystemExit as exc:
-                    code = int(exc.code or 0)
             return flext_cli.r[p.Cli.CommandOutput].ok(
-                tests.m.Cli.CommandOutput(
-                    stdout=stdout.getvalue(),
-                    stderr=stderr.getvalue(),
-                    outcome=tests.m.Cli.ProcessOutcome(
-                        raw_return_code=code, timed_out=False, forwarded_signal=None
+                tests.u.Tests.cli_in_process(
+                    lambda argv: flext_cli.cli.finalize_result(
+                        flext_cli.cli.execute_app(app, prog_name="tests-cli", args=argv)
                     ),
+                    args,
                 )
             )
 
