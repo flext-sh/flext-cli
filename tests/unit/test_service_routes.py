@@ -105,7 +105,9 @@ class TestsFlextCliServiceRoutes:
         app = self._app(self.Greeter)
 
         outcome = tm.ok(
-            cli.invoke_app(app, args=["greet-all", "--name", "ana", "--times", "2"]),
+            u.Tests.invoke_app(
+                app, args=["greet-all", "--name", "ana", "--times", "2"]
+            ),
         )
 
         tm.ok(u.Cli.process_succeeded(outcome.outcome))
@@ -125,7 +127,7 @@ class TestsFlextCliServiceRoutes:
         app = self._app(self.Greeter if provider_available else self._unconfigured)
 
         outcome = tm.ok(
-            cli.invoke_app(
+            u.Tests.invoke_app(
                 app,
                 args=[
                     "greet-all",
@@ -147,7 +149,7 @@ class TestsFlextCliServiceRoutes:
         """An operation without a request model runs with no options."""
         app = self._app(self.Greeter)
 
-        outcome = tm.ok(cli.invoke_app(app, args=["report"]))
+        outcome = tm.ok(u.Tests.invoke_app(app, args=["report"]))
 
         tm.ok(u.Cli.process_succeeded(outcome.outcome))
         tm.that(outcome.stdout, has='{"ready":1}')
@@ -155,7 +157,7 @@ class TestsFlextCliServiceRoutes:
     def test_execution_uses_catalogued_function_identity(self) -> None:
         """The provider supplies self, not a late replacement for the operation."""
         app = self._app(self.AlternateGreeter)
-        outcome = tm.ok(cli.invoke_app(app, args=["greet-all", "--name", "ana"]))
+        outcome = tm.ok(u.Tests.invoke_app(app, args=["greet-all", "--name", "ana"]))
         tm.ok(u.Cli.process_succeeded(outcome.outcome))
         tm.that(outcome.stdout, has="hello ana")
         tm.ok("replacement" not in outcome.stdout)
@@ -173,7 +175,7 @@ class TestsFlextCliServiceRoutes:
             ),
         )
 
-        outcome = tm.ok(cli.invoke_app(app, args=["all", "--name", "ana"]))
+        outcome = tm.ok(u.Tests.invoke_app(app, args=["all", "--name", "ana"]))
 
         tm.ok(u.Cli.process_succeeded(outcome.outcome))
         expected = tm.ok(
@@ -287,7 +289,7 @@ class TestsFlextCliServiceRoutes:
         """Help renders from the class; the unconfigured provider never runs."""
         app = self._app(self._unconfigured)
 
-        outcome = tm.ok(cli.invoke_app(app, args=args))
+        outcome = tm.ok(u.Tests.invoke_app(app, args=args))
 
         tm.ok(u.Cli.process_succeeded(outcome.outcome))
         tm.that(outcome.stdout, has="Usage")

@@ -23,7 +23,7 @@ class TestsFlextCliServicePart02:
             m.Tests.RepeatableInput,
             command_name="repeat",
         )
-        exec_result = cli.invoke_app(
+        exec_result = u.Tests.invoke_app(
             app,
             args=[
                 "sample",
@@ -65,7 +65,7 @@ class TestsFlextCliServicePart02:
             help_text="Run",
             command=cli.model_command(m.Tests.SampleInput, handle),
         )
-        invocation = cli.invoke_app(
+        invocation = u.Tests.invoke_app(
             app,
             args=[
                 "run",
@@ -108,7 +108,7 @@ class TestsFlextCliServicePart02:
             help_text="Run",
             command=cli.model_command(CustomDeclModel, lambda _params: True),
         )
-        help_result = cli.invoke_app(app, args=["run", "--help"])
+        help_result = u.Tests.invoke_app(app, args=["run", "--help"])
 
         tm.ok(help_result)
         tm.ok(u.Cli.process_succeeded(help_result.value.outcome))

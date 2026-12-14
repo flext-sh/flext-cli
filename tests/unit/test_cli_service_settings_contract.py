@@ -118,7 +118,7 @@ class TestsFlextCliServiceSettingsContract:
         (
             (native_json, native_console),
             _options,
-            service,
+            _service,
             app,
         ) = self._elected_native_composition(
             records,
@@ -126,9 +126,9 @@ class TestsFlextCliServiceSettingsContract:
             exception=original_exception,
         )
         with bound_contextvars(correlation_id="cli-contract"):
-            first = tm.ok(service.invoke_app(app, args=["--debug", "emit"]))
+            first = tm.ok(u.Tests.invoke_app(app, args=["--debug", "emit"]))
             second = tm.ok(
-                service.invoke_app(app, args=["--log-level", c.LogLevel.ERROR, "emit"]),
+                u.Tests.invoke_app(app, args=["--log-level", c.LogLevel.ERROR, "emit"]),
             )
 
         for invocation in (first, second):
@@ -188,7 +188,7 @@ class TestsFlextCliServiceSettingsContract:
         (
             (native_json, native_console),
             _options,
-            service,
+            _service,
             app,
         ) = self._elected_native_composition(
             records,
@@ -197,7 +197,7 @@ class TestsFlextCliServiceSettingsContract:
             level=level,
         )
         with bound_contextvars(correlation_id="native-caller"):
-            invocation = tm.ok(service.invoke_app(app, args=["--debug", "emit"]))
+            invocation = tm.ok(u.Tests.invoke_app(app, args=["--debug", "emit"]))
 
         tm.ok(u.Cli.process_succeeded(invocation.outcome))
         tm.that(
@@ -235,7 +235,7 @@ class TestsFlextCliServiceSettingsContract:
         _ = service.container.bind("application-provider", selected_provider)
         original_dispatcher = tm.ok(service.container.dispatcher())
         with bound_contextvars(correlation_id="cli-contract"):
-            invocation = tm.ok(service.invoke_app(app, args=["--debug", "emit"]))
+            invocation = tm.ok(u.Tests.invoke_app(app, args=["--debug", "emit"]))
 
         tm.ok(u.Cli.process_succeeded(invocation.outcome))
         tm.that(
@@ -457,7 +457,7 @@ class TestsFlextCliServiceSettingsContract:
             return True
 
         service.register_command(app, name="render", help_text="Render", command=render)
-        outcome = tm.ok(service.invoke_app(app, args=["render"]))
+        outcome = tm.ok(u.Tests.invoke_app(app, args=["render"]))
 
         tm.ok(u.Cli.process_succeeded(outcome.outcome))
         tm.ok(service.settings is provider)

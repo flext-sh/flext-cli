@@ -67,8 +67,10 @@ class TestsFlextCliServicePart05:
                 observers=(records.append,),
             ),
         )
-        ok_invocation = cli.invoke_app(app, args=["ok", "--name", "alice"])
-        fail_invocation = cli.invoke_app(app, args=["group", "fail", "--name", "alice"])
+        ok_invocation = u.Tests.invoke_app(app, args=["ok", "--name", "alice"])
+        fail_invocation = u.Tests.invoke_app(
+            app, args=["group", "fail", "--name", "alice"]
+        )
         tm.ok(ok_invocation)
         tm.ok(fail_invocation)
         ok_result = ok_invocation.value
@@ -126,17 +128,17 @@ class TestsFlextCliServicePart05:
             ],
         )
 
-        app_help = tm.ok(cli.invoke_app(app, args=["--help"]))
+        app_help = tm.ok(u.Tests.invoke_app(app, args=["--help"]))
         tm.that(app_help.exit_code, eq=c.Cli.EXIT_CODE_SUCCESS)
         tm.that(app_help.stdout, has=["First command", "Second command"])
         tm.that(resolved, eq=[])
 
-        route_help = tm.ok(cli.invoke_app(app, args=["first", "--help"]))
+        route_help = tm.ok(u.Tests.invoke_app(app, args=["first", "--help"]))
         tm.that(route_help.exit_code, eq=c.Cli.EXIT_CODE_SUCCESS)
         tm.that(route_help.stdout, has="--name")
         tm.that(resolved, eq=["first"])
 
-        run = tm.ok(cli.invoke_app(app, args=["first", "--name", "alice"]))
+        run = tm.ok(u.Tests.invoke_app(app, args=["first", "--name", "alice"]))
         tm.that(run.exit_code, eq=c.Cli.EXIT_CODE_SUCCESS)
         tm.that(run.stdout, has="processed alice")
         tm.that(resolved, eq=["first", "first"])
@@ -184,10 +186,10 @@ class TestsFlextCliServicePart05:
             ],
         )
 
-        app_help = tm.ok(cli.invoke_app(app, args=["--help"]))
+        app_help = tm.ok(u.Tests.invoke_app(app, args=["--help"]))
         tm.that(app_help.stdout, has="Broken command")
         with u.Tests.raises(TypeError, match="exclude=True"):
-            cli.invoke_app(app, args=["broken"])
+            u.Tests.invoke_app(app, args=["broken"])
 
     @staticmethod
     def test_register_result_routes_propagates_real_failure() -> None:

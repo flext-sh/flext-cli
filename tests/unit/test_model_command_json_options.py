@@ -3,7 +3,7 @@
 A model field without a native CLI form (a mapping, a nested model, or a
 collection of them) is exposed as one option carrying JSON text that Pydantic
 validates into the field's declared type. Every assertion registers the
-generated command in a real app and observes it through ``cli.invoke_app`` or
+generated command in a real app and observes it through ``u.Tests.invoke_app`` or
 ``cli.execute_app``; nothing is patched or introspected.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
@@ -86,10 +86,10 @@ class TestsFlextCliModelCommandJsonOptions:
         args: Sequence[str],
         *,
         settings: t.Cli.ModelLike | None = None,
-    ) -> tuple[p.Cli.InvocationResult, list[M]]:
+    ) -> tuple[p.Cli.CommandOutput, list[M]]:
         received: list[M] = []
         app = self._app(model_cls, received, settings=settings)
-        invocation = cli.invoke_app(app, args=["run", *args])
+        invocation = u.Tests.invoke_app(app, args=["run", *args])
         tm.ok(invocation)
         return invocation.value, received
 

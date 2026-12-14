@@ -10,13 +10,15 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import MutableSequence, Sequence
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 from typing import TYPE_CHECKING
 
 from examples import ExamplesFlextCliUtilities
 from flext_tests import FlextTestsUtilities
 
 from flext_cli import FlextCliUtilities, cli, r
-from tests import TestsFlextCliSettings, p, t, tm
+from tests import TestsFlextCliSettings, m, p, t, tm
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -116,7 +118,7 @@ class TestsFlextCliUtilities(
             args: Sequence[str],
             *,
             settings: t.Cli.ModelLike | None = None,
-        ) -> p.Cli.InvocationResult:
+        ) -> p.Cli.CommandOutput:
             """Register one model command as ``run`` in a real app and invoke it.
 
             A model command is a Typer command: it is exercised only through the
@@ -136,7 +138,7 @@ class TestsFlextCliUtilities(
                 help_text="Run",
                 command=cli.model_command(model_cls, handler, settings=settings),
             )
-            invocation = cli.invoke_app(app, args=["run", *args])
+            invocation = u.Tests.invoke_app(app, args=["run", *args])
             tm.ok(invocation)
             return invocation.value
 
@@ -153,6 +155,40 @@ class TestsFlextCliUtilities(
                     name="tests-cli",
                     help_text="Test CLI app",
                 ),
+            )
+
+        @staticmethod
+        def invoke_app(
+            app: p.Cli.Application, *, args: Sequence[str]
+        ) -> p.Result[p.Cli.CommandOutput]:
+            """Invoke the registered application with its native exit handling.
+
+            Returns:
+                Captured streams and the process outcome.
+
+            """
+            application = tm.instance(app, u.Cli.TyperApplication)
+            stdout, stderr = StringIO(), StringIO()
+            env = {
+                "NO_COLOR": "1",
+                "GITHUB_ACTIONS": "",
+                "FORCE_COLOR": "",
+                "PY_COLORS": "",
+            }
+            code = 0
+            with tm.scope(env=env), redirect_stdout(stdout), redirect_stderr(stderr):
+                try:
+                    application.backend(args=list(args), prog_name=app.name)
+                except SystemExit as exc:
+                    code = int(exc.code or 0)
+            return r[p.Cli.CommandOutput].ok(
+                m.Cli.CommandOutput(
+                    stdout=stdout.getvalue(),
+                    stderr=stderr.getvalue(),
+                    outcome=m.Cli.ProcessOutcome(
+                        raw_return_code=code, timed_out=False, forwarded_signal=None
+                    ),
+                )
             )
 
 

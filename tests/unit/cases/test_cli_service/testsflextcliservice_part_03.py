@@ -35,7 +35,7 @@ class TestsFlextCliServicePart03:
             help_text="Run",
             command=cli.model_command(ExcludedFieldModel, lambda _params: True),
         )
-        help_result = cli.invoke_app(app, args=["run", "--help"])
+        help_result = u.Tests.invoke_app(app, args=["run", "--help"])
 
         tm.ok(help_result)
         tm.ok(u.Cli.process_succeeded(help_result.value.outcome))
@@ -51,7 +51,7 @@ class TestsFlextCliServicePart03:
         )
         service.register_command(app, name="ok", help_text="OK", command=lambda: True)
 
-        invoke_result = service.invoke_app(app, args=["--trace", "ok"])
+        invoke_result = u.Tests.invoke_app(app, args=["--trace", "ok"])
 
         tm.ok(invoke_result)
         tm.ok(u.Cli.process_succeeded(invoke_result.value.outcome))
@@ -73,7 +73,7 @@ class TestsFlextCliServicePart03:
             if name in shared_flags
         }
 
-        invoke_result = cli.invoke_app(app, args=["ok"])
+        invoke_result = u.Tests.invoke_app(app, args=["ok"])
 
         tm.ok(invoke_result)
         tm.ok(u.Cli.process_succeeded(invoke_result.value.outcome))
