@@ -175,7 +175,6 @@ class TestsFlextCliUtilities(
                 Captured streams and the process outcome.
 
             """
-            application = tests.tm.instance(app, u.Cli.TyperApplication)
             stdout, stderr = StringIO(), StringIO()
             env = {
                 "NO_COLOR": "1",
@@ -190,7 +189,10 @@ class TestsFlextCliUtilities(
                 redirect_stderr(stderr),
             ):
                 try:
-                    application.backend(args=list(args), prog_name=app.name)
+                    outcome = flext_cli.cli.execute_app(
+                        app, prog_name="tests-cli", args=args
+                    )
+                    code = flext_cli.cli.finalize_result(outcome)
                 except SystemExit as exc:
                     code = int(exc.code or 0)
             return flext_cli.r[p.Cli.CommandOutput].ok(
