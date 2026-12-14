@@ -74,9 +74,9 @@ class TestsFlextCliModelCommandsCov:
         """Verify that model command applies field default for omitted optional."""
         returned: list[int] = []
 
-        def handler(model: p.Tests.ModelCommandSample) -> int:
+        def handler(model: p.Tests.ModelCommandSample) -> bool:
             returned.append(model.value)
-            return model.value
+            return True
 
         outcome = tests.u.Tests.invoke_model_command(
             tests.m.Tests.ModelCommandSample,
