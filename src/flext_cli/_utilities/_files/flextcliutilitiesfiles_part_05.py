@@ -11,7 +11,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 import flext_cli
-from flext_cli import _utilities, c, m
+from flext_cli import _utilities, c
 from flext_cli._utilities import _files
 
 if TYPE_CHECKING:
@@ -168,7 +168,7 @@ class FlextCliUtilitiesFilesPart05:
         ).merge_directory_query_receipts(
             inventories,
             topology,
-            m.Cli.AtomicDirectoryWorkingSelectors(
+            flext_cli.m.Cli.AtomicDirectoryWorkingSelectors(
                 queries=queries, membership_queries=membership_queries
             ),
         )
@@ -195,7 +195,7 @@ class FlextCliUtilitiesFilesPart05:
         topology: tuple[p.Cli.AtomicDirectoryChainPlan, ...],
         *,
         publications: tuple[tuple[p.Cli.AtomicFileState, p.Cli.AtomicFileState], ...]
-        | m.Cli.AtomicDirectoryQueryEffects = (),
+        | flext_cli.m.Cli.AtomicDirectoryQueryEffects = (),
         directory_publications: tuple[p.Cli.AtomicDirectoryState, ...] = (),
         observations: p.Cli.AtomicDirectoryObservations | None = None,
     ) -> p.Result[bool]:
@@ -210,20 +210,20 @@ class FlextCliUtilitiesFilesPart05:
             A successful result when all consumed native queries still agree.
 
         """
-        if isinstance(publications, m.Cli.AtomicDirectoryQueryEffects):
+        if isinstance(publications, flext_cli.m.Cli.AtomicDirectoryQueryEffects):
             files, policy = publications.files, publications.membership_policy
         else:
             files, policy = publications, None
         shared = (
             observations
-            if isinstance(observations, m.Cli.AtomicDirectoryObservations)
-            else m.Cli.AtomicDirectoryObservations()
+            if isinstance(observations, flext_cli.m.Cli.AtomicDirectoryObservations)
+            else flext_cli.m.Cli.AtomicDirectoryObservations()
         )
         return flext_cli.r[bool].ok(
             _utilities.FlextCliUtilitiesAtomicTreeInventory.verify_directory_queries(
                 inventories,
                 topology,
-                m.Cli.AtomicDirectoryQueryProof(
+                flext_cli.m.Cli.AtomicDirectoryQueryProof(
                     files=files,
                     membership_policy=policy,
                     directories=directory_publications,

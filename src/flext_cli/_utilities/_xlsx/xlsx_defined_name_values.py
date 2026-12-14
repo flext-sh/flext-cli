@@ -15,7 +15,7 @@ from openpyxl.cell.cell import Cell
 from openpyxl.workbook.defined_name import DefinedName
 
 import flext_cli
-from flext_cli import m, p
+from flext_cli import m
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxSnapshotValues,
     FlextCliUtilitiesXlsxWorkbookIo,
@@ -37,8 +37,8 @@ class FlextCliUtilitiesXlsxDefinedNameValues(
     @classmethod
     def resolve_defined_name_values(
         cls,
-        request: p.Cli.XlsxDefinedNameValuesRequest,
-    ) -> p.Result[p.Cli.XlsxDefinedNameValuesResult]:
+        request: flext_cli.p.Cli.XlsxDefinedNameValuesRequest,
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.XlsxDefinedNameValuesResult]:
         """Read cached values for a defined name from data-only workbook bytes.
 
         Returns:
@@ -49,19 +49,19 @@ class FlextCliUtilitiesXlsxDefinedNameValues(
             return cls._defined_name_values_unchecked(request)
         except (TypeError, m.ValidationError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[p.Cli.XlsxDefinedNameValuesResult].fail(
+            return r[flext_cli.p.Cli.XlsxDefinedNameValuesResult].fail(
                 f"{flext_cli.c.Cli.XlsxError.DEFINED_NAME_INVALID}: {detail}",
             )
 
     @classmethod
     def _defined_name_values_unchecked(
         cls,
-        request: p.Cli.XlsxDefinedNameValuesRequest,
-    ) -> p.Result[p.Cli.XlsxDefinedNameValuesResult]:
+        request: flext_cli.p.Cli.XlsxDefinedNameValuesRequest,
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.XlsxDefinedNameValuesResult]:
         loaded = cls._load_workbook(request.source, data_only=True)
         if loaded.failure:
             return (
-                r[p.Cli.XlsxDefinedNameValuesResult]
+                r[flext_cli.p.Cli.XlsxDefinedNameValuesResult]
                 .from_failure(loaded)
                 .map_error(
                     lambda error: (
@@ -73,21 +73,23 @@ class FlextCliUtilitiesXlsxDefinedNameValues(
         workbook = loaded.value
         defined_name = workbook.defined_names.get(request.name)
         if not isinstance(defined_name, DefinedName):
-            return r[p.Cli.XlsxDefinedNameValuesResult].fail(
+            return r[flext_cli.p.Cli.XlsxDefinedNameValuesResult].fail(
                 f"{flext_cli.c.Cli.XlsxError.DEFINED_NAME_MISSING}: {request.name}",
             )
         cells: tuple[m.Cli.XlsxDefinedNameCell, ...] = ()
         for sheet_title, coordinate in defined_name.destinations:
             resolved = cls._destination_cells(workbook[sheet_title], coordinate)
             if resolved.failure:
-                return r[p.Cli.XlsxDefinedNameValuesResult].from_failure(resolved)
+                return r[flext_cli.p.Cli.XlsxDefinedNameValuesResult].from_failure(
+                    resolved
+                )
             cells = (*cells, *resolved.value)
         if not cells:
-            return r[p.Cli.XlsxDefinedNameValuesResult].fail(
+            return r[flext_cli.p.Cli.XlsxDefinedNameValuesResult].fail(
                 f"{flext_cli.c.Cli.XlsxError.DEFINED_NAME_INVALID}: "
                 f"{request.name} resolves to no worksheet cells",
             )
-        return r[p.Cli.XlsxDefinedNameValuesResult].ok(
+        return r[flext_cli.p.Cli.XlsxDefinedNameValuesResult].ok(
             m.Cli.XlsxDefinedNameValuesResult(
                 name=request.name,
                 cells=tuple(
@@ -102,7 +104,7 @@ class FlextCliUtilitiesXlsxDefinedNameValues(
         cls,
         worksheet: Worksheet,
         coordinate: str,
-    ) -> p.Result[tuple[m.Cli.XlsxDefinedNameCell, ...]]:
+    ) -> flext_cli.p.Result[tuple[m.Cli.XlsxDefinedNameCell, ...]]:
         cells: tuple[m.Cli.XlsxDefinedNameCell, ...] = ()
         selection = worksheet[coordinate]
         for cell in cls._flatten_cells(selection):

@@ -12,7 +12,7 @@ import os
 from typing import TYPE_CHECKING
 
 import flext_cli
-from flext_cli import _utilities, m
+from flext_cli import _utilities
 from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
 
 if TYPE_CHECKING:
@@ -93,7 +93,7 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
         destination_parent: (FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor),
         destination: Path,
         staged_parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
-        staged: p.Cli.StagedFile | m.Cli.AtomicFileReceipt,
+        staged: p.Cli.StagedFile | flext_cli.m.Cli.AtomicFileReceipt,
     ) -> os.stat_result:
         """Prove replacement consumed the staged name and retained its exact state.
 
@@ -122,7 +122,7 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
         )
         staged_identity = (
             (staged.device, staged.inode)
-            if isinstance(staged, m.Cli.AtomicFileReceipt)
+            if isinstance(staged, flext_cli.m.Cli.AtomicFileReceipt)
             else staged.identity
         )
         if (
@@ -138,7 +138,7 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
             published,
             (
                 staged
-                if isinstance(staged, m.Cli.AtomicFileReceipt)
+                if isinstance(staged, flext_cli.m.Cli.AtomicFileReceipt)
                 else staged.content,
                 staged.mode,
             ),
@@ -150,7 +150,7 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
         parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
         path: Path,
         state: os.stat_result | None,
-        version: tuple[bytes | m.Cli.AtomicFileReceipt | None, int | None],
+        version: tuple[bytes | flext_cli.m.Cli.AtomicFileReceipt | None, int | None],
     ) -> None:
         """Authenticate one entry's exact payload and then its exact mode."""
         payload, mode = version
@@ -166,7 +166,7 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
         parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
         path: Path,
         state: os.stat_result | None,
-        expected: bytes | m.Cli.AtomicFileReceipt | None,
+        expected: bytes | flext_cli.m.Cli.AtomicFileReceipt | None,
     ) -> None:
         """Authenticate either exact owned bytes or a streamed content receipt.
 
@@ -174,7 +174,7 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
             OSError: If the receipt size or content bytes differ from the state.
 
         """
-        if not isinstance(expected, m.Cli.AtomicFileReceipt):
+        if not isinstance(expected, flext_cli.m.Cli.AtomicFileReceipt):
             _utilities.FlextCliUtilitiesAtomicFileState.validate_precondition(
                 path, state, expected, parent=parent
             )

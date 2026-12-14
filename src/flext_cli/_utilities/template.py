@@ -26,7 +26,7 @@ from jinja2.sandbox import SandboxedEnvironment
 from jinja2.utils import select_autoescape
 
 import flext_cli
-from flext_cli import _utilities, m, p
+from flext_cli import _utilities, p
 from flext_cli._utilities import _files
 
 if TYPE_CHECKING:
@@ -297,10 +297,10 @@ class FlextCliUtilitiesTemplate:
                 error_data=rendered.error_data,
             )
         return flext_cli.r[p.Cli.AuthenticatedTemplateRender].ok(
-            m.Cli.AuthenticatedTemplateRender(
+            flext_cli.m.Cli.AuthenticatedTemplateRender(
                 rendered=rendered.value,
                 source_states=tuple(
-                    m.Cli.AtomicFileState.model_validate(state)
+                    flext_cli.m.Cli.AtomicFileState.model_validate(state)
                     for state in loader.source_states.values()
                 ),
             ),
@@ -357,7 +357,7 @@ class FlextCliUtilitiesTemplate:
             return flext_cli.r[p.Cli.TemplateRenderReport].fail(
                 f"{flext_cli.c.Cli.ERR_TEMPLATE_NOT_FOUND}: {templates_root}",
             )
-        render_options = options or m.Cli.TemplateRenderOptions()
+        render_options = options or flext_cli.m.Cli.TemplateRenderOptions()
         root = output_root.resolve()
         created: list[Path] = []
         skipped: list[Path] = []
@@ -384,7 +384,7 @@ class FlextCliUtilitiesTemplate:
                     ))
                 else:
                     created.append(dest)
-        report = m.Cli.TemplateRenderReport(
+        report = flext_cli.m.Cli.TemplateRenderReport(
             created=tuple(created),
             skipped=tuple(skipped),
             failed=tuple(failed),

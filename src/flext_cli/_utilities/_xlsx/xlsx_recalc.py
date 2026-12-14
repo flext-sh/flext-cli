@@ -12,7 +12,7 @@ from pathlib import Path
 from flext_core import r
 
 import flext_cli
-from flext_cli import _utilities, p
+from flext_cli import _utilities
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxRecalcEvidence,
     FlextCliUtilitiesXlsxSnapshot,
@@ -31,8 +31,8 @@ class FlextCliUtilitiesXlsxRecalc(
     @classmethod
     def recalculate_workbook(
         cls,
-        request: p.Cli.XlsxRecalcRequest,
-    ) -> p.Result[p.Cli.XlsxRecalcResult]:
+        request: flext_cli.p.Cli.XlsxRecalcRequest,
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.XlsxRecalcResult]:
         """Recalculate every formula cache through the headless office engine.
 
         Returns:
@@ -43,14 +43,14 @@ class FlextCliUtilitiesXlsxRecalc(
             return cls._xlsx_recalc_unchecked(request)
         except (OSError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[p.Cli.XlsxRecalcResult].fail(
+            return r[flext_cli.p.Cli.XlsxRecalcResult].fail(
                 f"{flext_cli.c.Cli.XlsxError.RECALC_FAILED}: {detail}",
             )
 
     @staticmethod
     def _xlsx_recalc_unchecked(
-        request: p.Cli.XlsxRecalcRequest,
-    ) -> p.Result[p.Cli.XlsxRecalcResult]:
+        request: flext_cli.p.Cli.XlsxRecalcRequest,
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.XlsxRecalcResult]:
         with tempfile.TemporaryDirectory(
             prefix=flext_cli.c.Cli.XLSX_RECALC_TEMP_PREFIX,
         ) as workspace:
@@ -76,7 +76,7 @@ class FlextCliUtilitiesXlsxRecalc(
             )
             if started.failure:
                 return (
-                    r[p.Cli.XlsxRecalcResult]
+                    r[flext_cli.p.Cli.XlsxRecalcResult]
                     .from_failure(
                         started,
                     )
@@ -95,12 +95,12 @@ class FlextCliUtilitiesXlsxRecalc(
                 detail = completed.error or "process wait failed"
                 if killed.failure:
                     detail = f"{detail}; kill failed: {killed.error}"
-                return r[p.Cli.XlsxRecalcResult].fail(
+                return r[flext_cli.p.Cli.XlsxRecalcResult].fail(
                     f"{flext_cli.c.Cli.XlsxError.RECALC_FAILED}: {detail}",
                 )
             if completed.value != 0:
                 detail = process.stderr.strip() or process.stdout.strip()
-                return r[p.Cli.XlsxRecalcResult].fail(
+                return r[flext_cli.p.Cli.XlsxRecalcResult].fail(
                     f"{flext_cli.c.Cli.XlsxError.RECALC_FAILED}: "
                     f"exit={completed.value}:"
                     f" {detail}",
@@ -108,15 +108,15 @@ class FlextCliUtilitiesXlsxRecalc(
             content = (
                 output_dir / flext_cli.c.Cli.XLSX_RECALC_SOURCE_NAME
             ).read_bytes()
-        return r[p.Cli.XlsxRecalcResult].ok(
+        return r[flext_cli.p.Cli.XlsxRecalcResult].ok(
             flext_cli.m.Cli.XlsxRecalcResult(content=content)
         )
 
     @classmethod
     def verify_recalculation_parity(
         cls,
-        request: p.Cli.XlsxRecalcParityRequest,
-    ) -> p.Result[p.Cli.XlsxRecalcParityReport]:
+        request: flext_cli.p.Cli.XlsxRecalcParityRequest,
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.XlsxRecalcParityReport]:
         """Recalculate and compare cached values against source formulas.
 
         Returns:
@@ -128,7 +128,7 @@ class FlextCliUtilitiesXlsxRecalc(
         )
         if formula_snapshot.failure:
             return (
-                r[p.Cli.XlsxRecalcParityReport]
+                r[flext_cli.p.Cli.XlsxRecalcParityReport]
                 .from_failure(
                     formula_snapshot,
                 )
@@ -141,7 +141,7 @@ class FlextCliUtilitiesXlsxRecalc(
         )
         if recalculated.failure:
             return (
-                r[p.Cli.XlsxRecalcParityReport]
+                r[flext_cli.p.Cli.XlsxRecalcParityReport]
                 .from_failure(
                     recalculated,
                 )
@@ -156,12 +156,12 @@ class FlextCliUtilitiesXlsxRecalc(
             ),
         )
         if value_snapshot.failure:
-            return r[p.Cli.XlsxRecalcParityReport].fail(
+            return r[flext_cli.p.Cli.XlsxRecalcParityReport].fail(
                 f"{flext_cli.c.Cli.XlsxError.PARITY_FAILED}: {value_snapshot.error}",
             )
         cache_evidence = cls._formula_cache_evidence(recalculated.value.content)
         if cache_evidence.failure:
-            return r[p.Cli.XlsxRecalcParityReport].fail(
+            return r[flext_cli.p.Cli.XlsxRecalcParityReport].fail(
                 f"{flext_cli.c.Cli.XlsxError.PARITY_FAILED}: {cache_evidence.error}",
             )
         uncached_cells, empty_result_cells = cache_evidence.value
@@ -191,7 +191,7 @@ class FlextCliUtilitiesXlsxRecalc(
             empty_result_cells=empty_result_cells,
             ok=not error_cells and not uncached_cells and count_matches,
         )
-        return r[p.Cli.XlsxRecalcParityReport].ok(report)
+        return r[flext_cli.p.Cli.XlsxRecalcParityReport].ok(report)
 
 
 __all__: tuple[str, ...] = ("FlextCliUtilitiesXlsxRecalc",)

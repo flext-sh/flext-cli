@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from flext_core import r
 
 import flext_cli
-from flext_cli import _utilities, c, p
+from flext_cli import _utilities, p
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -80,7 +80,7 @@ class FlextCliUtilitiesPipeline:
                 completed,
             )
             failed = any(
-                completed[stage_id].status == c.Cli.PipelineStageStatus.FAILED
+                completed[stage_id].status == flext_cli.c.Cli.PipelineStageStatus.FAILED
                 for stage_id in wave
             )
 
@@ -117,7 +117,7 @@ class FlextCliUtilitiesPipeline:
         for stage_id in wave:
             completed[stage_id] = flext_cli.m.Cli.PipelineStageResult(
                 stage_id=stage_id,
-                status=c.Cli.PipelineStageStatus.SKIPPED,
+                status=flext_cli.c.Cli.PipelineStageStatus.SKIPPED,
                 error="skipped due to prior failure",
             )
 
@@ -173,7 +173,7 @@ class FlextCliUtilitiesPipeline:
             log.debug("stage_skipped", stage_id=spec.stage_id, reason="skip_if")
             return flext_cli.m.Cli.PipelineStageResult(
                 stage_id=spec.stage_id,
-                status=c.Cli.PipelineStageStatus.SKIPPED,
+                status=flext_cli.c.Cli.PipelineStageStatus.SKIPPED,
             )
 
         stage_start = time.monotonic()
@@ -188,7 +188,7 @@ class FlextCliUtilitiesPipeline:
         log.error("stage_failed", stage_id=spec.stage_id, error=error)
         return flext_cli.m.Cli.PipelineStageResult(
             stage_id=spec.stage_id,
-            status=c.Cli.PipelineStageStatus.FAILED,
+            status=flext_cli.c.Cli.PipelineStageStatus.FAILED,
             error=error,
             duration_ms=duration_ms,
         )

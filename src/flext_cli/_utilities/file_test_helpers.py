@@ -17,8 +17,7 @@ from typing import TYPE_CHECKING
 from flext_core import u
 
 import flext_cli
-from flext_cli import _utilities, t
-from flext_cli._models import FlextCliModelsFiles
+from flext_cli import _models, _utilities
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -35,7 +34,7 @@ class FlextCliUtilitiesFileTestHelpers:
     def files_assert_exists(
         path: Path,
         *,
-        options: FlextCliModelsFiles.FileAssertionOptions | None = None,
+        options: _models.FlextCliModelsFiles.FileAssertionOptions | None = None,
     ) -> Path:
         """Assert the requested file-system properties.
 
@@ -49,7 +48,7 @@ class FlextCliUtilitiesFileTestHelpers:
         predicates = (
             options
             if options is not None
-            else FlextCliModelsFiles.FileAssertionOptions()
+            else _models.FlextCliModelsFiles.FileAssertionOptions()
         )
         FlextCliUtilitiesFileTestHelpers._assert_path_kind(path, predicates)
         if predicates.not_empty is True:
@@ -70,7 +69,7 @@ class FlextCliUtilitiesFileTestHelpers:
     @staticmethod
     def _assert_path_kind(
         path: Path,
-        predicates: FlextCliModelsFiles.FileAssertionOptions,
+        predicates: _models.FlextCliModelsFiles.FileAssertionOptions,
     ) -> None:
         for required, matches, kind in (
             (predicates.is_file, path.is_file, "file"),
@@ -82,7 +81,7 @@ class FlextCliUtilitiesFileTestHelpers:
                 raise AssertionError(msg)
 
     @staticmethod
-    def files_parse_content(path: Path, fmt: str) -> p.Result[t.JsonMapping]:
+    def files_parse_content(path: Path, fmt: str) -> p.Result[flext_cli.t.JsonMapping]:
         """Parse JSON, YAML or TOML through the existing format owner.
 
         Returns:
@@ -97,7 +96,7 @@ class FlextCliUtilitiesFileTestHelpers:
             result = _utilities.FlextCliUtilitiesToml.toml_read_json(path)
         else:
             msg = f"Cannot parse format: {fmt}"
-            return flext_cli.r[t.JsonMapping].fail(msg)
+            return flext_cli.r[flext_cli.t.JsonMapping].fail(msg)
         return result
 
 

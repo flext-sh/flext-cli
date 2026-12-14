@@ -13,7 +13,7 @@ from defusedxml.common import DefusedXmlException
 from flext_core import r
 
 import flext_cli
-from flext_cli import m, p
+from flext_cli import m
 
 if TYPE_CHECKING:
     from flext_cli import t
@@ -45,9 +45,9 @@ class FlextCliUtilitiesXlsxArchiveChecks:
     @classmethod
     def _xml_root(
         cls,
-        archive: p.Cli.XlsxArchiveReader,
+        archive: flext_cli.p.Cli.XlsxArchiveReader,
         member: str,
-    ) -> p.Result[p.Cli.XlsxXmlElement]:
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.XlsxXmlElement]:
         """Read and safely parse one XML archive member.
 
         Returns:
@@ -63,19 +63,19 @@ class FlextCliUtilitiesXlsxArchiveChecks:
             )
         except (DefusedET.ParseError, DefusedXmlException, KeyError, OSError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[p.Cli.XlsxXmlElement].fail(
+            return r[flext_cli.p.Cli.XlsxXmlElement].fail(
                 f"Invalid OOXML member {member}: {detail}",
                 exception=exc,
             )
         # mro-j47u (codex): defusedxml's parsed Element implements the exact port.
-        return r[p.Cli.XlsxXmlElement].ok(raw_root)
+        return r[flext_cli.p.Cli.XlsxXmlElement].ok(raw_root)
 
     @classmethod
     def _worksheet_violations(
         cls,
-        root: p.Cli.XlsxXmlElement,
+        root: flext_cli.p.Cli.XlsxXmlElement,
         member: str,
-        policy: p.Cli.XlsxArchivePolicy,
+        policy: flext_cli.p.Cli.XlsxArchivePolicy,
     ) -> tuple[m.Cli.XlsxArchiveViolation, ...]:
         violations: tuple[m.Cli.XlsxArchiveViolation, ...] = ()
         for element in root.iter():
@@ -87,9 +87,9 @@ class FlextCliUtilitiesXlsxArchiveChecks:
     @classmethod
     def _workbook_violations(
         cls,
-        root: p.Cli.XlsxXmlElement,
+        root: flext_cli.p.Cli.XlsxXmlElement,
         member: str,
-        policy: p.Cli.XlsxArchivePolicy,
+        policy: flext_cli.p.Cli.XlsxArchivePolicy,
     ) -> tuple[m.Cli.XlsxArchiveViolation, ...]:
         if not policy.reject_defined_names:
             return ()
@@ -102,9 +102,9 @@ class FlextCliUtilitiesXlsxArchiveChecks:
     @classmethod
     def _style_violations(
         cls,
-        root: p.Cli.XlsxXmlElement,
+        root: flext_cli.p.Cli.XlsxXmlElement,
         member: str,
-        policy: p.Cli.XlsxArchivePolicy,
+        policy: flext_cli.p.Cli.XlsxArchivePolicy,
     ) -> tuple[m.Cli.XlsxArchiveViolation, ...]:
         if not policy.reject_style_protection:
             return ()

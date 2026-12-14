@@ -14,7 +14,7 @@ from tomlkit.exceptions import KeyAlreadyPresent, ParseError
 from tomlkit.toml_document import TOMLDocument
 
 import flext_cli
-from flext_cli import _utilities, t
+from flext_cli import _utilities
 from flext_cli._utilities import _toml
 
 if TYPE_CHECKING:
@@ -83,7 +83,7 @@ class FlextCliUtilitiesTomlPart06:
         return flext_cli.r[TOMLDocument].ok(doc)
 
     @staticmethod
-    def toml_read_json(path: Path) -> p.Result[t.JsonMapping]:
+    def toml_read_json(path: Path) -> p.Result[flext_cli.t.JsonMapping]:
         """Read TOML and return the unwrapped root table as ``JsonMapping``.
 
         Returns:
@@ -94,13 +94,13 @@ class FlextCliUtilitiesTomlPart06:
             return flext_cli.e.fail_not_found(
                 "TOML file",
                 str(path),
-                result_type=flext_cli.r[t.JsonMapping],
+                result_type=flext_cli.r[flext_cli.t.JsonMapping],
             )
         try:
             original_rendered = path.read_text(encoding=flext_cli.c.DEFAULT_ENCODING)
         except OSError as exc:
             return flext_cli.e.fail_operation(
-                "read TOML", exc, result_type=flext_cli.r[t.JsonMapping]
+                "read TOML", exc, result_type=flext_cli.r[flext_cli.t.JsonMapping]
             )
         mapping = (_toml.FlextCliUtilitiesTomlPart01).toml_mapping_from_text(
             original_rendered
@@ -108,9 +108,9 @@ class FlextCliUtilitiesTomlPart06:
         if mapping is None:
             return flext_cli.e.fail_validation(
                 f"TOML parse failed for: {path}",
-                result_type=flext_cli.r[t.JsonMapping],
+                result_type=flext_cli.r[flext_cli.t.JsonMapping],
             )
-        return flext_cli.r[t.JsonMapping].ok(mapping)
+        return flext_cli.r[flext_cli.t.JsonMapping].ok(mapping)
 
     @staticmethod
     def _resolve_taplo_config(path: Path) -> Path | None:

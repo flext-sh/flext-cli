@@ -15,7 +15,6 @@ from openpyxl.utils.cell import (
 )
 
 import flext_cli
-from flext_cli import p
 
 
 class FlextCliUtilitiesXlsxAddresses:
@@ -24,11 +23,11 @@ class FlextCliUtilitiesXlsxAddresses:
     # NOTE (multi-agent, mro-j2yt.1): address rendering is implementation
     # policy, shared by cells, layout, tables, names, and worksheet rules.
     @staticmethod
-    def _cell_ref(address: p.Cli.XlsxCellAddress) -> str:
+    def _cell_ref(address: flext_cli.p.Cli.XlsxCellAddress) -> str:
         return f"{get_column_letter(address.column)}{address.row}"
 
     @classmethod
-    def _range_ref(cls, area: p.Cli.XlsxCellRange) -> str:
+    def _range_ref(cls, area: flext_cli.p.Cli.XlsxCellRange) -> str:
         if area.first.row > area.last.row or area.first.column > area.last.column:
             msg = (
                 "XLSX range starts after it ends: "
@@ -38,7 +37,7 @@ class FlextCliUtilitiesXlsxAddresses:
         return f"{cls._cell_ref(area.first)}:{cls._cell_ref(area.last)}"
 
     @classmethod
-    def _absolute_range_ref(cls, area: p.Cli.XlsxCellRange) -> str:
+    def _absolute_range_ref(cls, area: flext_cli.p.Cli.XlsxCellRange) -> str:
         reference: str = absolute_coordinate(cls._range_ref(area))
         return reference
 
@@ -53,7 +52,9 @@ class FlextCliUtilitiesXlsxAddresses:
         return reference
 
     @classmethod
-    def _format_reference(cls, request: p.Cli.XlsxFormatReferenceRequest) -> str:
+    def _format_reference(
+        cls, request: flext_cli.p.Cli.XlsxFormatReferenceRequest
+    ) -> str:
         if request.collapse_single_cell and request.area.first == request.area.last:
             reference = cls._cell_ref(request.area.first)
             if request.absolute:
@@ -67,16 +68,18 @@ class FlextCliUtilitiesXlsxAddresses:
         return reference
 
     @staticmethod
-    def _range_failure(detail: str) -> p.Result[p.Cli.XlsxCellRange]:
-        return r[p.Cli.XlsxCellRange].fail(
+    def _range_failure(
+        detail: str,
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.XlsxCellRange]:
+        return r[flext_cli.p.Cli.XlsxCellRange].fail(
             f"{flext_cli.c.Cli.XlsxError.RANGE_INVALID}: {detail}"
         )
 
     @classmethod
     def parse_cell_range(
         cls,
-        request: p.Cli.XlsxParseRangeRequest,
-    ) -> p.Result[p.Cli.XlsxCellRange]:
+        request: flext_cli.p.Cli.XlsxParseRangeRequest,
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.XlsxCellRange]:
         """Parse one concrete A1 cell/range through the XLSX adapter.
 
         Returns:
@@ -89,7 +92,7 @@ class FlextCliUtilitiesXlsxAddresses:
             )
         except (TypeError, ValueError) as exc:
             detail = str(exc).strip() or request.reference
-            return r[p.Cli.XlsxCellRange].fail(
+            return r[flext_cli.p.Cli.XlsxCellRange].fail(
                 f"{flext_cli.c.Cli.XlsxError.RANGE_INVALID}: {detail}",
                 exception=exc,
             )
@@ -102,7 +105,7 @@ class FlextCliUtilitiesXlsxAddresses:
             return cls._range_failure(request.reference)
         if first_column > last_column or first_row > last_row:
             return cls._range_failure(request.reference)
-        return r[p.Cli.XlsxCellRange].ok(
+        return r[flext_cli.p.Cli.XlsxCellRange].ok(
             flext_cli.m.Cli.XlsxCellRange(
                 first=flext_cli.m.Cli.XlsxCellAddress(
                     row=first_row, column=first_column
@@ -115,8 +118,8 @@ class FlextCliUtilitiesXlsxAddresses:
     @classmethod
     def format_cell_reference(
         cls,
-        request: p.Cli.XlsxFormatReferenceRequest,
-    ) -> p.Result[p.Cli.XlsxReference]:
+        request: flext_cli.p.Cli.XlsxFormatReferenceRequest,
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.XlsxReference]:
         """Format one validated range as a canonical Excel reference.
 
         Returns:
@@ -127,10 +130,10 @@ class FlextCliUtilitiesXlsxAddresses:
             reference = cls._format_reference(request)
         except (TypeError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[p.Cli.XlsxReference].fail(
+            return r[flext_cli.p.Cli.XlsxReference].fail(
                 f"{flext_cli.c.Cli.XlsxError.RANGE_INVALID}: {detail}",
             )
-        return r[p.Cli.XlsxReference].ok(
+        return r[flext_cli.p.Cli.XlsxReference].ok(
             flext_cli.m.Cli.XlsxReference(reference=reference)
         )
 

@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import flext_cli
-from flext_cli import m, p
+from flext_cli import m
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxSnapshotSheet,
     FlextCliUtilitiesXlsxWorkbookIo,
@@ -25,8 +25,8 @@ class FlextCliUtilitiesXlsxSnapshot(
     @classmethod
     def snapshot_workbook(
         cls,
-        request: p.Cli.XlsxSnapshotRequest,
-    ) -> p.Result[p.Cli.XlsxWorkbookSnapshot]:
+        request: flext_cli.p.Cli.XlsxSnapshotRequest,
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.XlsxWorkbookSnapshot]:
         """Inspect workbook bytes into one immutable semantic snapshot.
 
         Returns:
@@ -36,7 +36,7 @@ class FlextCliUtilitiesXlsxSnapshot(
         try:
             snapshot = cls._snapshot_workbook(request)
         except (TypeError, m.ValidationError, ValueError) as exc:
-            return flext_cli.r[p.Cli.XlsxWorkbookSnapshot].fail(
+            return flext_cli.r[flext_cli.p.Cli.XlsxWorkbookSnapshot].fail(
                 f"Workbook snapshot failed ({exc.__class__.__name__}): {exc}",
                 exception=exc,
             )
@@ -47,17 +47,19 @@ class FlextCliUtilitiesXlsxSnapshot(
     @classmethod
     def _snapshot_workbook(
         cls,
-        request: p.Cli.XlsxSnapshotRequest,
-    ) -> p.Result[p.Cli.XlsxWorkbookSnapshot]:
+        request: flext_cli.p.Cli.XlsxSnapshotRequest,
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.XlsxWorkbookSnapshot]:
         formula_result = cls._load_workbook(request.source, data_only=False)
         if formula_result.failure:
-            return flext_cli.r[p.Cli.XlsxWorkbookSnapshot].from_failure(formula_result)
+            return flext_cli.r[flext_cli.p.Cli.XlsxWorkbookSnapshot].from_failure(
+                formula_result
+            )
         formula_workbook = formula_result.value
         value_workbook = formula_workbook
         if request.data_only:
             value_result = cls._load_workbook(request.source, data_only=True)
             if value_result.failure:
-                return flext_cli.r[p.Cli.XlsxWorkbookSnapshot].from_failure(
+                return flext_cli.r[flext_cli.p.Cli.XlsxWorkbookSnapshot].from_failure(
                     value_result
                 )
             value_workbook = value_result.value
@@ -88,7 +90,7 @@ class FlextCliUtilitiesXlsxSnapshot(
             formula_count=sum(item.formula_count for item in sheets),
             literal_count=sum(item.literal_count for item in sheets),
         )
-        return flext_cli.r[p.Cli.XlsxWorkbookSnapshot].ok(snapshot)
+        return flext_cli.r[flext_cli.p.Cli.XlsxWorkbookSnapshot].ok(snapshot)
 
 
 __all__: tuple[str, ...] = ("FlextCliUtilitiesXlsxSnapshot",)

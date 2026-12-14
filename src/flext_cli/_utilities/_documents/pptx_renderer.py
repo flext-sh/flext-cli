@@ -13,7 +13,6 @@ from pptx import Presentation
 from pptx.presentation import Presentation as PresentationType
 
 import flext_cli
-from flext_cli import p
 from flext_cli._utilities import _documents, _files
 
 if TYPE_CHECKING:
@@ -29,8 +28,8 @@ class FlextCliUtilitiesPptxRenderer:
     @classmethod
     def render_presentation(
         cls,
-        request: p.Cli.PptxRenderRequest,
-    ) -> p.Result[p.Cli.PptxRenderResult]:
+        request: flext_cli.p.Cli.PptxRenderRequest,
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.PptxRenderResult]:
         """Render typed slides into presentation bytes.
 
         Returns:
@@ -39,20 +38,22 @@ class FlextCliUtilitiesPptxRenderer:
         """
         presentation_result = cls._presentation_for_request(request)
         if presentation_result.failure:
-            return flext_cli.r[p.Cli.PptxRenderResult].from_failure(presentation_result)
+            return flext_cli.r[flext_cli.p.Cli.PptxRenderResult].from_failure(
+                presentation_result
+            )
         presentation = presentation_result.value
         try:
             cls._apply_presentation(presentation, request.plan)
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return flext_cli.r[p.Cli.PptxRenderResult].fail(
+            return flext_cli.r[flext_cli.p.Cli.PptxRenderResult].fail(
                 f"{flext_cli.c.Cli.PptxError.RENDER_FAILED}: {detail}",
                 exception=exc,
             )
         content = _documents.FlextCliUtilitiesPptxSerializer.pptx_save(presentation)
         if content.failure:
-            return flext_cli.r[p.Cli.PptxRenderResult].from_failure(content)
-        return flext_cli.r[p.Cli.PptxRenderResult].ok(
+            return flext_cli.r[flext_cli.p.Cli.PptxRenderResult].from_failure(content)
+        return flext_cli.r[flext_cli.p.Cli.PptxRenderResult].ok(
             flext_cli.m.Cli.PptxRenderResult.model_validate({
                 "content": content.value,
                 "plan": request.plan,
@@ -62,8 +63,8 @@ class FlextCliUtilitiesPptxRenderer:
     @classmethod
     def _presentation_for_request(
         cls,
-        request: p.Cli.PptxRenderRequest,
-    ) -> p.Result[PresentationType]:
+        request: flext_cli.p.Cli.PptxRenderRequest,
+    ) -> flext_cli.p.Result[PresentationType]:
         if request.template is None:
             return flext_cli.r[PresentationType].ok(Presentation())
         return _files.FlextCliUtilitiesFilesNativeResults.coded_result(
@@ -76,7 +77,7 @@ class FlextCliUtilitiesPptxRenderer:
     def _apply_presentation(
         cls,
         presentation: PresentationType,
-        plan: p.Cli.PptxPresentationPlan,
+        plan: flext_cli.p.Cli.PptxPresentationPlan,
     ) -> None:
         cls._apply_pptx_core_properties(presentation, plan.core_properties)
         for slide in plan.slides:
@@ -97,7 +98,7 @@ class FlextCliUtilitiesPptxRenderer:
     def _apply_slide(
         cls,
         presentation: PresentationType,
-        plan: p.Cli.PptxSlidePlan,
+        plan: flext_cli.p.Cli.PptxSlidePlan,
     ) -> None:
         layout = presentation.slide_layouts[0]
         new_slide = presentation.slides.add_slide(layout)

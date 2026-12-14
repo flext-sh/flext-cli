@@ -13,7 +13,7 @@ from flext_core import r, u
 from typing_extensions import TypeForm
 
 import flext_cli
-from flext_cli import p, t
+from flext_cli import t
 from flext_cli._utilities import _tables
 
 if TYPE_CHECKING:
@@ -53,9 +53,9 @@ class FlextCliUtilitiesTables:
 
     @staticmethod
     def tables_resolve_config(
-        settings: p.Cli.TableConfig | None = None,
+        settings: flext_cli.p.Cli.TableConfig | None = None,
         **settings_kwargs: t.Cli.TableConfigValue,
-    ) -> p.Result[p.Cli.TableConfig]:
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.TableConfig]:
         """Resolve table config via canonical Pydantic model contract.
 
         An override the model rejects is the declared failure outcome and the
@@ -66,7 +66,7 @@ class FlextCliUtilitiesTables:
 
         """
         if settings is not None and not settings_kwargs:
-            return r[p.Cli.TableConfig].ok(settings)
+            return r[flext_cli.p.Cli.TableConfig].ok(settings)
         base_data = (
             flext_cli.m.Cli.TableConfig.model_validate(settings).model_dump(
                 exclude_computed_fields=True
@@ -78,16 +78,16 @@ class FlextCliUtilitiesTables:
         try:
             resolved = flext_cli.m.Cli.TableConfig.model_validate(settings_data)
         except flext_cli.c.ValidationError as exc:
-            return r[p.Cli.TableConfig].fail(
+            return r[flext_cli.p.Cli.TableConfig].fail(
                 flext_cli.c.Cli.OUTPUT_TABLE_CONFIG_INVALID_FMT.format(error=exc),
                 exception=exc,
             )
-        return r[p.Cli.TableConfig].ok(resolved)
+        return r[flext_cli.p.Cli.TableConfig].ok(resolved)
 
     @staticmethod
     def tables_normalize_data(
         data: t.Cli.TableDataSource,
-    ) -> p.Result[Sequence[t.Cli.TableRow]]:
+    ) -> flext_cli.p.Result[Sequence[t.Cli.TableRow]]:
         """Validate and normalize mapping/sequence inputs to tabulate rows.
 
         Returns:
@@ -132,8 +132,8 @@ class FlextCliUtilitiesTables:
     @staticmethod
     def tables_render(
         rows: Sequence[t.Cli.TableRow],
-        settings: p.Cli.TableConfig,
-    ) -> p.Result[str]:
+        settings: flext_cli.p.Cli.TableConfig,
+    ) -> flext_cli.p.Result[str]:
         """Render normalized rows to a plain-text table string.
 
         Returns:

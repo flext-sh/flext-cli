@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_cli import c
+import flext_cli
 
 
 class FlextCliUtilitiesOutputPayloads:
@@ -14,8 +14,8 @@ class FlextCliUtilitiesOutputPayloads:
 
     @staticmethod
     def _output_resolve_message_type(
-        message_type: c.Cli.MessageTypes | None,
-    ) -> c.Cli.MessageTypes:
+        message_type: flext_cli.c.Cli.MessageTypes | None,
+    ) -> flext_cli.c.Cli.MessageTypes:
         """Resolve one message type to canonical enum value.
 
         Returns:
@@ -25,13 +25,13 @@ class FlextCliUtilitiesOutputPayloads:
         return (
             message_type
             if message_type is not None
-            else c.Cli.OUTPUT_DEFAULT_MESSAGE_TYPE
+            else flext_cli.c.Cli.OUTPUT_DEFAULT_MESSAGE_TYPE
         )
 
     @staticmethod
     def output_message_payload(
         message: str,
-        message_type: c.Cli.MessageTypes | None,
+        message_type: flext_cli.c.Cli.MessageTypes | None,
     ) -> tuple[str, str]:
         """Build one canonical display payload and style from message type.
 
@@ -42,14 +42,14 @@ class FlextCliUtilitiesOutputPayloads:
         final_type = FlextCliUtilitiesOutputPayloads._output_resolve_message_type(
             message_type,
         )
-        default_type = c.Cli.OUTPUT_DEFAULT_MESSAGE_TYPE
-        style = c.Cli.MESSAGE_STYLE_MAP.get(
+        default_type = flext_cli.c.Cli.OUTPUT_DEFAULT_MESSAGE_TYPE
+        style = flext_cli.c.Cli.MESSAGE_STYLE_MAP.get(
             final_type,
-            c.Cli.MESSAGE_STYLE_MAP[default_type],
+            flext_cli.c.Cli.MESSAGE_STYLE_MAP[default_type],
         )
-        emoji = c.Cli.MESSAGE_EMOJI_MAP.get(
+        emoji = flext_cli.c.Cli.MESSAGE_EMOJI_MAP.get(
             final_type,
-            c.Cli.MESSAGE_EMOJI_MAP[default_type],
+            flext_cli.c.Cli.MESSAGE_EMOJI_MAP[default_type],
         )
         return f"{emoji} {message}", style
 
@@ -97,7 +97,10 @@ class FlextCliUtilitiesOutputPayloads:
             The resulting ``tuple[str, str]``.
 
         """
-        return f"[{c.Cli.OUTPUT_LOG_LEVEL_DEBUG}] {message}", c.Cli.MessageStyles.DIM
+        return (
+            f"[{flext_cli.c.Cli.OUTPUT_LOG_LEVEL_DEBUG}] {message}",
+            flext_cli.c.Cli.MessageStyles.DIM,
+        )
 
     @staticmethod
     def output_table_error(error_message: str | None) -> tuple[str, str]:
@@ -107,8 +110,11 @@ class FlextCliUtilitiesOutputPayloads:
             The resulting ``tuple[str, str]``.
 
         """
-        error = error_message or c.Cli.ERR_UNKNOWN_ERROR
-        return f"{c.Cli.OUTPUT_TABLE_ERROR_LABEL} {error}", c.Cli.MessageStyles.BOLD_RED
+        error = error_message or flext_cli.c.Cli.ERR_UNKNOWN_ERROR
+        return (
+            f"{flext_cli.c.Cli.OUTPUT_TABLE_ERROR_LABEL} {error}",
+            flext_cli.c.Cli.MessageStyles.BOLD_RED,
+        )
 
     @staticmethod
     def output_status_line(
@@ -124,9 +130,15 @@ class FlextCliUtilitiesOutputPayloads:
             The resulting ``tuple[str, str]``.
 
         """
-        symbol = c.Cli.SYMBOL_SUCCESS_MARK if success else c.Cli.SYMBOL_FAILURE_MARK
+        symbol = (
+            flext_cli.c.Cli.SYMBOL_SUCCESS_MARK
+            if success
+            else flext_cli.c.Cli.SYMBOL_FAILURE_MARK
+        )
         style = (
-            c.Cli.MessageStyles.BOLD_GREEN if success else c.Cli.MessageStyles.BOLD_RED
+            flext_cli.c.Cli.MessageStyles.BOLD_GREEN
+            if success
+            else flext_cli.c.Cli.MessageStyles.BOLD_RED
         )
         timing = f"  ({elapsed:.2f}s)" if elapsed is not None else ""
         line = f"  {symbol} {label:<8} {detail:<24}{timing}"
@@ -140,9 +152,15 @@ class FlextCliUtilitiesOutputPayloads:
             The resulting ``tuple[str, str]``.
 
         """
-        symbol = c.Cli.SYMBOL_SUCCESS_MARK if passed else c.Cli.SYMBOL_FAILURE_MARK
+        symbol = (
+            flext_cli.c.Cli.SYMBOL_SUCCESS_MARK
+            if passed
+            else flext_cli.c.Cli.SYMBOL_FAILURE_MARK
+        )
         style = (
-            c.Cli.MessageStyles.BOLD_GREEN if passed else c.Cli.MessageStyles.BOLD_RED
+            flext_cli.c.Cli.MessageStyles.BOLD_GREEN
+            if passed
+            else flext_cli.c.Cli.MessageStyles.BOLD_RED
         )
         suffix = f"  {message}" if message else ""
         return f"    {symbol} {name:<10}{suffix}", style

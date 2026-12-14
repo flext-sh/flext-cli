@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING
 from flext_core import r
 
 import flext_cli
-from flext_cli import p
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -21,7 +20,7 @@ class FlextCliUtilitiesRuntimeProcessOutcome:
     """Map one completed lifecycle to its public result contract."""
 
     @staticmethod
-    def process_succeeded(outcome: p.Cli.ProcessOutcome) -> bool:
+    def process_succeeded(outcome: flext_cli.p.Cli.ProcessOutcome) -> bool:
         """Return whether every causal completion field describes success.
 
         Returns:
@@ -35,7 +34,7 @@ class FlextCliUtilitiesRuntimeProcessOutcome:
         )
 
     @staticmethod
-    def process_raise_if_interrupted[T](result: p.Result[T]) -> None:
+    def process_raise_if_interrupted[T](result: flext_cli.p.Result[T]) -> None:
         """Propagate an operator signal proven by a completed command result.
 
         Ordinary failures, timeouts and successful results remain untouched.
@@ -67,7 +66,7 @@ class FlextCliUtilitiesRuntimeProcessOutcome:
         diagnostics: tuple[str, ...],
         *,
         timed_out: bool,
-    ) -> p.Result[p.Cli.ProcessOutcome]:
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.ProcessOutcome]:
         """Preserve a primary exit while surfacing additive diagnostics.
 
         A lifecycle with diagnostics fails, and the failure still carries the
@@ -85,7 +84,7 @@ class FlextCliUtilitiesRuntimeProcessOutcome:
         else:
             primary_exit = return_code
         if diagnostics:
-            return r[p.Cli.ProcessOutcome].fail(
+            return r[flext_cli.p.Cli.ProcessOutcome].fail(
                 "; ".join(diagnostics),
                 error_data={
                     flext_cli.c.Cli.PROCESS_EXIT_CODE_KEY: primary_exit,
@@ -94,10 +93,10 @@ class FlextCliUtilitiesRuntimeProcessOutcome:
                 },
             )
         if primary_exit is None:
-            return r[p.Cli.ProcessOutcome].fail(
+            return r[flext_cli.p.Cli.ProcessOutcome].fail(
                 "root process did not expose an exit status",
             )
-        return r[p.Cli.ProcessOutcome].ok(
+        return r[flext_cli.p.Cli.ProcessOutcome].ok(
             flext_cli.m.Cli.ProcessOutcome(
                 raw_return_code=primary_exit,
                 timed_out=timed_out,
@@ -108,9 +107,9 @@ class FlextCliUtilitiesRuntimeProcessOutcome:
     @classmethod
     def _captured_process_result(
         cls,
-        state: p.Cli.RuntimeProcessState,
+        state: flext_cli.p.Cli.RuntimeProcessState,
         duration: float,
-    ) -> p.Result[p.Cli.CommandBytesOutput]:
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.CommandBytesOutput]:
         """Attach captured bytes only after the owned process boundary is empty.
 
         Returns:
@@ -123,7 +122,7 @@ class FlextCliUtilitiesRuntimeProcessOutcome:
             (*state.failures, *state.cleanup_errors),
             timed_out=state.timed_out,
         ).flat_map(
-            lambda outcome: r[p.Cli.CommandBytesOutput].ok(
+            lambda outcome: r[flext_cli.p.Cli.CommandBytesOutput].ok(
                 flext_cli.m.Cli.CommandBytesOutput.model_validate({
                     "stdout": bytes(state.stdout_output),
                     "stderr": bytes(state.stderr_output),

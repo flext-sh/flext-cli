@@ -11,7 +11,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import flext_cli
-from flext_cli import p
 from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessExecution
 
 if TYPE_CHECKING:
@@ -41,8 +40,8 @@ class FlextCliUtilitiesRuntimeCommands(
     def run(
         cls,
         cmd: Sequence[str],
-        request: p.Cli.RunRequest | None = None,
-    ) -> p.Result[p.Cli.CommandOutput]:
+        request: flext_cli.p.Cli.RunRequest | None = None,
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.CommandOutput]:
         """Shape one validated request around the unchanged streamed engine.
 
         The ``output`` mode selects capture, inherited streams or durable
@@ -72,11 +71,11 @@ class FlextCliUtilitiesRuntimeCommands(
         # pre-spawn signal capture; an iterable is never read before it.
 
         def shape(
-            output: p.Cli.CommandBytesOutput,
-        ) -> p.Result[p.Cli.CommandOutput]:
+            output: flext_cli.p.Cli.CommandBytesOutput,
+        ) -> flext_cli.p.Result[flext_cli.p.Cli.CommandOutput]:
             fields = {"outcome": output.outcome, "duration": output.duration}
             if mode == flext_cli.c.Cli.ProcessOutputMode.BYTES:
-                return flext_cli.r[p.Cli.CommandOutput].ok(
+                return flext_cli.r[flext_cli.p.Cli.CommandOutput].ok(
                     flext_cli.m.Cli.CommandOutput.model_validate({
                         **fields,
                         "stdout_bytes": output.stdout,
@@ -87,11 +86,11 @@ class FlextCliUtilitiesRuntimeCommands(
                 stdout = output.stdout.decode("utf-8")
                 stderr = output.stderr.decode("utf-8")
             except UnicodeDecodeError as exc:
-                return flext_cli.r[p.Cli.CommandOutput].fail(
+                return flext_cli.r[flext_cli.p.Cli.CommandOutput].fail(
                     f"non-UTF-8 output from {shlex.join(list(cmd))}: {exc}",
                     exception=exc,
                 )
-            return flext_cli.r[p.Cli.CommandOutput].ok(
+            return flext_cli.r[flext_cli.p.Cli.CommandOutput].ok(
                 flext_cli.m.Cli.CommandOutput.model_validate({
                     **fields,
                     "stdout": stdout,
@@ -100,10 +99,10 @@ class FlextCliUtilitiesRuntimeCommands(
             )
 
         def require_success(
-            output: p.Cli.CommandOutput,
-        ) -> p.Result[p.Cli.CommandOutput]:
+            output: flext_cli.p.Cli.CommandOutput,
+        ) -> flext_cli.p.Result[flext_cli.p.Cli.CommandOutput]:
             if not request.check or cls.process_succeeded(output.outcome):
-                return flext_cli.r[p.Cli.CommandOutput].ok(output)
+                return flext_cli.r[flext_cli.p.Cli.CommandOutput].ok(output)
             detail = "\n".join(
                 filter(
                     None,
@@ -118,7 +117,7 @@ class FlextCliUtilitiesRuntimeCommands(
                     ),
                 ),
             )
-            return flext_cli.r[p.Cli.CommandOutput].fail(
+            return flext_cli.r[flext_cli.p.Cli.CommandOutput].fail(
                 f"failed ({output.outcome.raw_return_code}): "
                 f"{shlex.join(list(cmd))}: "
                 f"timed_out={output.outcome.timed_out}, "

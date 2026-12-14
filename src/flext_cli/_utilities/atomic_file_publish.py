@@ -10,7 +10,8 @@ import errno
 import os
 from typing import TYPE_CHECKING
 
-from flext_cli import _utilities, m
+import flext_cli
+from flext_cli import _utilities
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -25,8 +26,8 @@ class FlextCliUtilitiesAtomicFilePublish:
 
     @staticmethod
     def publish_guarded_staged_file(
-        destination_before: p.Cli.AtomicFileState | m.Cli.AtomicFileReceipt,
-        staged: p.Cli.AtomicFileState | m.Cli.AtomicFileReceipt,
+        destination_before: p.Cli.AtomicFileState | flext_cli.m.Cli.AtomicFileReceipt,
+        staged: p.Cli.AtomicFileState | flext_cli.m.Cli.AtomicFileReceipt,
     ) -> os.stat_result:
         """Move one exact caller-owned staged file over an exact destination state.
 
@@ -100,13 +101,15 @@ class FlextCliUtilitiesAtomicFilePublish:
             (_utilities.FlextCliUtilitiesAtomicFileModel).require_observed(
                 staged, staged_state
             )
-            if isinstance(staged, m.Cli.AtomicFileReceipt) and staged.version_key != (
+            if isinstance(
+                staged, flext_cli.m.Cli.AtomicFileReceipt
+            ) and staged.version_key != (
                 _utilities.FlextCliUtilitiesAtomicFileRead
             ).state_key(staged_state):
                 message = f"atomic staged receipt version changed: {staged_path}"
                 raise OSError(errno.ESTALE, message, staged_path)
             if (
-                isinstance(destination_before, m.Cli.AtomicFileReceipt)
+                isinstance(destination_before, flext_cli.m.Cli.AtomicFileReceipt)
                 and destination_state is not None
                 and destination_before.version_key
                 != (_utilities.FlextCliUtilitiesAtomicFileRead).state_key(
@@ -124,7 +127,7 @@ class FlextCliUtilitiesAtomicFilePublish:
                 destination,
                 destination_parent,
                 staged_parent,
-                m.Cli.ObservedFile(path=staged_path, state=staged_state),
+                flext_cli.m.Cli.ObservedFile(path=staged_path, state=staged_state),
             )
             _utilities.FlextCliUtilitiesAtomicFilePublishChecks.validate_version(
                 staged_parent, staged_path, staged_state, (staged_payload, staged_mode)
@@ -166,8 +169,8 @@ class FlextCliUtilitiesAtomicFilePublish:
 
     @staticmethod
     def _validated_paths(
-        destination_before: p.Cli.AtomicFileState | m.Cli.AtomicFileReceipt,
-        staged: p.Cli.AtomicFileState | m.Cli.AtomicFileReceipt,
+        destination_before: p.Cli.AtomicFileState | flext_cli.m.Cli.AtomicFileReceipt,
+        staged: p.Cli.AtomicFileState | flext_cli.m.Cli.AtomicFileReceipt,
     ) -> tuple[Path, Path]:
         """Validate both atomic paths and require a distinct staged destination.
 
@@ -192,12 +195,12 @@ class FlextCliUtilitiesAtomicFilePublish:
     @staticmethod
     def _resolve_staged(
         staged_path: Path,
-        staged: p.Cli.AtomicFileState | m.Cli.AtomicFileReceipt,
+        staged: p.Cli.AtomicFileState | flext_cli.m.Cli.AtomicFileReceipt,
     ) -> tuple[
-        bytes | m.Cli.AtomicFileReceipt,
+        bytes | flext_cli.m.Cli.AtomicFileReceipt,
         int,
         tuple[int, int],
-        m.Cli.StagedFile | m.Cli.AtomicFileReceipt,
+        flext_cli.m.Cli.StagedFile | flext_cli.m.Cli.AtomicFileReceipt,
     ]:
         """Resolve the staged payload, mode, identity, and publication proof.
 
@@ -208,7 +211,7 @@ class FlextCliUtilitiesAtomicFilePublish:
             FileNotFoundError: If the staged receipt metadata is absent.
 
         """
-        if isinstance(staged, m.Cli.AtomicFileReceipt):
+        if isinstance(staged, flext_cli.m.Cli.AtomicFileReceipt):
             if staged.mode is None or staged.device is None or staged.inode is None:
                 raise FileNotFoundError(
                     errno.ENOENT, "staged receipt is absent", staged_path
@@ -224,7 +227,7 @@ class FlextCliUtilitiesAtomicFilePublish:
             staged_bytes,
             staged_mode,
             staged_identity,
-            m.Cli.StagedFile(
+            flext_cli.m.Cli.StagedFile(
                 path=staged_path,
                 content=staged_bytes,
                 mode=staged_mode,
@@ -234,15 +237,15 @@ class FlextCliUtilitiesAtomicFilePublish:
 
     @staticmethod
     def _resolve_destination_payload(
-        destination_before: p.Cli.AtomicFileState | m.Cli.AtomicFileReceipt,
-    ) -> bytes | m.Cli.AtomicFileReceipt | None:
+        destination_before: p.Cli.AtomicFileState | flext_cli.m.Cli.AtomicFileReceipt,
+    ) -> bytes | flext_cli.m.Cli.AtomicFileReceipt | None:
         """Resolve the guarded destination payload from the before-state.
 
         Returns:
             The destination payload bytes, receipt, or ``None`` when absent.
 
         """
-        if isinstance(destination_before, m.Cli.AtomicFileReceipt):
+        if isinstance(destination_before, flext_cli.m.Cli.AtomicFileReceipt):
             return destination_before if destination_before.device is not None else None
         return destination_before.content
 

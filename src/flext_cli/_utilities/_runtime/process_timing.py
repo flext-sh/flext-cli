@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING
 from flext_core import r
 
 import flext_cli
-from flext_cli import m
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -27,10 +26,10 @@ class FlextCliUtilitiesRuntimeProcessTiming:
         started: float,
         *,
         on_main_thread: bool,
-    ) -> p.Result[m.Cli.RuntimeProcessTiming]:
+    ) -> p.Result[flext_cli.m.Cli.RuntimeProcessTiming]:
         timeout, deadline = request.timeout, request.deadline
         if timeout is not None and deadline is not None:
-            return r[m.Cli.RuntimeProcessTiming].fail(
+            return r[flext_cli.m.Cli.RuntimeProcessTiming].fail(
                 "timeout and deadline are mutually exclusive",
             )
         output_error = (
@@ -40,7 +39,7 @@ class FlextCliUtilitiesRuntimeProcessTiming:
             )
         )
         if output_error is not None:
-            return r[m.Cli.RuntimeProcessTiming].fail(output_error)
+            return r[flext_cli.m.Cli.RuntimeProcessTiming].fail(output_error)
         absolute_deadline: float | None = None
         grace_seconds = 0.0
 
@@ -50,7 +49,7 @@ class FlextCliUtilitiesRuntimeProcessTiming:
 
         elif timeout is not None:
             if timeout <= 0:
-                return r[m.Cli.RuntimeProcessTiming].fail(
+                return r[flext_cli.m.Cli.RuntimeProcessTiming].fail(
                     f"timeout {timeout}s: {shlex.join(list(request.cmd))}",
                 )
             absolute_deadline = started + timeout
@@ -58,11 +57,11 @@ class FlextCliUtilitiesRuntimeProcessTiming:
         if absolute_deadline is not None:
             remaining = absolute_deadline - started
             if remaining <= 0 or grace_seconds <= 0 or grace_seconds >= remaining:
-                return r[m.Cli.RuntimeProcessTiming].fail(
+                return r[flext_cli.m.Cli.RuntimeProcessTiming].fail(
                     "process deadline must leave a positive grace reserve",
                 )
-        return r[m.Cli.RuntimeProcessTiming].ok(
-            m.Cli.RuntimeProcessTiming(
+        return r[flext_cli.m.Cli.RuntimeProcessTiming].ok(
+            flext_cli.m.Cli.RuntimeProcessTiming(
                 absolute_deadline=absolute_deadline,
                 grace_seconds=grace_seconds,
             ),
