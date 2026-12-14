@@ -350,7 +350,7 @@ class FlextCliUtilitiesRuntimeTyper:
 
         """
         context = options.pop(context_parameter)
-        if not isinstance(context, p.Cli.CommandContext):
+        if not isinstance(context, TyperCommand.context_class):
             msg = "Typer did not inject the command context"
             raise TypeError(msg)
         return {
