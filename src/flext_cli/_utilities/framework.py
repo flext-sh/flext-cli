@@ -6,8 +6,6 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import gc
-import signal
 import sys
 from collections.abc import Callable
 from contextlib import redirect_stdout
@@ -24,28 +22,17 @@ from typer.core import TyperCommand, TyperGroup
 from typer.models import OptionInfo
 
 from flext_cli import _utilities, c, p, t
-from flext_cli._utilities import _runtime
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, MutableMapping, Sequence
-    from types import FrameType, GenericAlias
+    from types import GenericAlias
     from typing import ClassVar, Never
 
     from flext_cli import m
 
 
-class FlextCliUtilitiesFramework:
+class FlextCliUtilitiesRuntimeTyper:
     """Single adapter owning all Click/Typer runtime interaction."""
-
-    # Typer injects its vendored click context, the base of typer.Context, so an
-    # isinstance check against typer.Context rejects every injected context. The
-    # issubclass filter proves at import time that this exact class satisfies the
-    # structural contract the supplied-options filter reads.
-    _TYPER_CLICK_CONTEXT: ClassVar[type[p.Cli.CommandContext]] = next(
-        base
-        for base in typer.Context.__mro__[1:]
-        if base.__name__ == "Context" and issubclass(base, p.Cli.CommandContext)
-    )
 
     class TyperApplication:
         """Private application implementation hidden behind ``p.Cli.Application``."""
@@ -98,7 +85,7 @@ class FlextCliUtilitiesFramework:
                 TypeError: If CLI group was not created by flext_cli.
 
             """
-            if not isinstance(group, FlextCliUtilitiesFramework.TyperApplication):
+            if not isinstance(group, FlextCliUtilitiesRuntimeTyper.TyperApplication):
                 msg = "CLI group was not created by flext_cli"
                 raise TypeError(msg)
             self._app.add_typer(group.backend, name=name)
@@ -177,7 +164,7 @@ class FlextCliUtilitiesFramework:
                 self.name,
                 help=self.help,
                 context_settings=dict(self.context_settings),
-                cls=FlextCliUtilitiesFramework.TypedContextCommand,
+                cls=FlextCliUtilitiesRuntimeTyper.TypedContextCommand,
             )(self.callback())
             command = typer.main.get_command(route)
             # Typer appends application-level parameters (shell completion) to a
@@ -244,7 +231,7 @@ class FlextCliUtilitiesFramework:
     @staticmethod
     def _unwrap(
         application: p.Cli.Application,
-    ) -> FlextCliUtilitiesFramework.TyperApplication:
+    ) -> FlextCliUtilitiesRuntimeTyper.TyperApplication:
         """Return the private application or fail on a foreign implementation.
 
         Returns:
@@ -254,7 +241,7 @@ class FlextCliUtilitiesFramework:
             TypeError: If CLI application was not created by flext_cli.
 
         """
-        if not isinstance(application, FlextCliUtilitiesFramework.TyperApplication):
+        if not isinstance(application, FlextCliUtilitiesRuntimeTyper.TyperApplication):
             msg = "CLI application was not created by flext_cli"
             raise TypeError(msg)
         return application
@@ -311,7 +298,7 @@ class FlextCliUtilitiesFramework:
             The created neutral application wrapper.
 
         """
-        return FlextCliUtilitiesFramework.TyperApplication(
+        return FlextCliUtilitiesRuntimeTyper.TyperApplication(
             typer.Typer(name=name, help=help_text, add_completion=add_completion),
             name=name,
         )
@@ -363,7 +350,7 @@ class FlextCliUtilitiesFramework:
 
         """
         context = options.pop(context_parameter)
-        if not isinstance(context, cls._TYPER_CLICK_CONTEXT):
+        if not isinstance(context, p.Cli.CommandContext):
             msg = "Typer did not inject the command context"
             raise TypeError(msg)
         return {
@@ -505,7 +492,7 @@ class FlextCliUtilitiesFramework:
         _ = cls._unwrap(application).backend.command(
             name,
             help=help_text,
-            cls=FlextCliUtilitiesFramework.RouteCommand,
+            cls=FlextCliUtilitiesRuntimeTyper.RouteCommand,
         )(build)
 
     @staticmethod
@@ -541,7 +528,7 @@ class FlextCliUtilitiesFramework:
             parser=(
                 None
                 if json_annotation is None
-                else FlextCliUtilitiesFramework._json_parser(json_annotation)
+                else FlextCliUtilitiesRuntimeTyper._json_parser(json_annotation)
             ),
             metavar=metavar
             if json_annotation is None
@@ -673,7 +660,7 @@ class FlextCliUtilitiesFramework:
             The resulting ``p.Cli.ExternalCommand``.
 
         """
-        return FlextCliUtilitiesFramework.ClickCommand(
+        return FlextCliUtilitiesRuntimeTyper.ClickCommand(
             typer.main.get_command(cls._unwrap(application).backend),
         )
 
@@ -721,31 +708,5 @@ class FlextCliUtilitiesFramework:
             raise typer.Exit(code=code)
         raise SystemExit(code)
 
-    @classmethod
-    def process_main(cls, entry: Callable[[], int]) -> Never:
-        """Run one CLI entry as the whole process and exit with its code.
 
-        The single process-only owner: in-process callers (tests, embedding
-        applications) call the entry itself, never this. An operator signal
-        (the supervisor's forwarded set: ``SIGINT``, ``SIGTERM``, ``SIGHUP``)
-        raises ``SystemExit(128 + signal)``, so every
-        context manager and ``finally`` of the entry runs and its temporary
-        files are removed; Python's default handlers would end the process
-        without them. After the entry returns, its heap moves to the permanent
-        generation, which interpreter finalization does not traverse;
-        ``framework_exit`` then ends the process with the entry's exit code.
-        """
-
-        def stop(signum: int, _frame: FrameType | None) -> Never:
-            raise SystemExit(c.Cli.SIGNAL_EXIT_OFFSET + signum)
-
-        for stopped in (
-            _runtime.FlextCliUtilitiesRuntimeProcessCleanup
-        ).process_forwarded_signals():
-            signal.signal(stopped, stop)
-        code = entry()
-        gc.freeze()
-        cls.framework_exit(code)
-
-
-__all__: list[str] = ["FlextCliUtilitiesFramework"]
+__all__: list[str] = ["FlextCliUtilitiesRuntimeTyper"]
