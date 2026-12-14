@@ -38,7 +38,7 @@ class TestsFlextCliBase:
             A fresh instance of the public CLI facade type.
 
         """
-        return type(flext_cli.cli)()
+        return flext_cli.FlextCli()
 
     @staticmethod
     def test_canonical_settings_satisfies_cli_protocol() -> None:
@@ -58,8 +58,8 @@ class TestsFlextCliBase:
     @staticmethod
     def test_settings_singleton_shared_across_instances() -> None:
         """Two independent facades observe the same shared settings singleton."""
-        service1 = type(flext_cli.cli)()
-        service2 = type(flext_cli.cli)()
+        service1 = flext_cli.FlextCli()
+        service2 = flext_cli.FlextCli()
         tests.tm.ok(service1.settings is service2.settings)
 
     @staticmethod

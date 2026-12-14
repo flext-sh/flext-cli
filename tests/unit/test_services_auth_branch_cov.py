@@ -39,7 +39,7 @@ class TestsFlextCliServicesAuth:
             Each ``FlextCli``.
 
         """
-        instance = type(flext_cli.cli)()
+        instance = FlextCli()
         # NOTE (multi-agent): flat cli_* settings (§2.6) — the auth service
         # reads the module-level ``settings`` object, so isolation mutates
         # that instance's ``cli_token_file`` and restores it afterwards.

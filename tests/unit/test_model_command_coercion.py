@@ -28,13 +28,17 @@ class TestsFlextCliModelCommandCoercion:
 
     @staticmethod
     def test_model_command_survives_entrypoint_import() -> None:
-        """Importing the entrypoint cannot hide the public model command builder."""
+        """Importing the entrypoint preserves the public model command operations."""
         code = """
 import flext_cli
 from flext_cli.cli import main
 
 class Request(flext_cli.m.BaseModel):
     count: int
+
+spec, _ = flext_cli.cli.model_option_spec("count", Request.model_fields["count"], None)
+assert "--count" in spec.declarations
+assert not hasattr(flext_cli.cli, "model_fields")
 
 def handler(request: Request) -> int:
     print(request.count)

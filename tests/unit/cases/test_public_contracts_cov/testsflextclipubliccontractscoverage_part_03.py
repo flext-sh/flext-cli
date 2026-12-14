@@ -61,7 +61,7 @@ class TestsFlextCliPublicContractsCoveragePart03:
             context=flext_cli.cli.stage_context(tmp_path, settings={"mode": "test"}),
         )
 
-        tests.tm.that(flext_cli.cli, is_=p.Cli.PipelineService)
+        tests.tm.that(flext_cli.FlextCli.fetch_global(), is_=p.Cli.PipelineService)
         tests.tm.that(context.settings, eq={"mode": "test"})
         tests.tm.fail(pipeline.success)
         tests.tm.that([stage.stage_id for stage in pipeline.failed_stages], eq=["fail"])
