@@ -54,10 +54,10 @@ def __getattr__(name: str) -> object:
         The resulting ``object``.
 
     Raises:
-        AttributeError: If ``name.startswith(('_', 'model_'))``.
+        AttributeError: For private or Pydantic model attributes.
 
     """
-    if name.startswith(("_", "model_")):
+    if name.startswith("_") or (name.startswith("model_") and name != "model_command"):
         raise AttributeError(name)
     return getattr(api.cli, name)
 

@@ -11,6 +11,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -24,6 +25,34 @@ if TYPE_CHECKING:
 
 class TestsFlextCliModelCommandCoercion:
     """Model command options run through a real application, in process."""
+
+    @staticmethod
+    def test_model_command_survives_entrypoint_import() -> None:
+        """Importing the entrypoint cannot hide the public model command builder."""
+        code = """
+import flext_cli
+from flext_cli.cli import main
+
+class Request(flext_cli.m.BaseModel):
+    count: int
+
+def handler(request: Request) -> int:
+    print(request.count)
+    return 0
+
+app = flext_cli.cli.create_app_with_common_params(name="import-app", help_text="Import")
+flext_cli.cli.register_command(
+    app, name="run", help_text="Run",
+    command=flext_cli.cli.model_command(Request, handler),
+)
+result = flext_cli.cli.execute_app(
+    app, prog_name="import-app", args=["run", "--count", "3"],
+)
+raise SystemExit(flext_cli.cli.finalize_result(result))
+"""
+        output = tests.tm.ok(tests.u.Cli.run([sys.executable, "-c", code]))
+        tests.tm.ok(tests.u.Cli.process_succeeded(output.outcome))
+        tests.tm.that(output.stdout, eq="3\n")
 
     @staticmethod
     def _entrypoint(
