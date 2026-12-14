@@ -7,10 +7,14 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import MutableSequence
+from typing import TYPE_CHECKING
 
 from flext_core import r
 
-from flext_cli import c, p, t
+import flext_cli
+
+if TYPE_CHECKING:
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesValidation:
@@ -30,13 +34,17 @@ class FlextCliUtilitiesValidation:
         """
         if val is None:
             return r[bool].fail(
-                c.Cli.VALIDATION_MSG_FIELD_CANNOT_BE_EMPTY.format(field_name=name),
+                flext_cli.c.Cli.VALIDATION_MSG_FIELD_CANNOT_BE_EMPTY.format(
+                    field_name=name
+                ),
             )
         if isinstance(val, str):
             stripped = val.strip()
             if not stripped:
                 return r[bool].fail(
-                    c.Cli.VALIDATION_MSG_FIELD_CANNOT_BE_EMPTY.format(field_name=name),
+                    flext_cli.c.Cli.VALIDATION_MSG_FIELD_CANNOT_BE_EMPTY.format(
+                        field_name=name
+                    ),
                 )
         return r[bool].ok(value=True)
 
@@ -50,9 +58,9 @@ class FlextCliUtilitiesValidation:
         """
         fmt = format_type.lower()
         valid = FlextCliUtilitiesValidation.validate_not_empty(fmt, name="format")
-        if valid.failure or fmt not in set(c.Cli.OUTPUT_FORMATS):
+        if valid.failure or fmt not in set(flext_cli.c.Cli.OUTPUT_FORMATS):
             return r[str].fail(
-                c.Cli.ERR_INVALID_OUTPUT_FORMAT.format(format=format_type),
+                flext_cli.c.Cli.ERR_INVALID_OUTPUT_FORMAT.format(format=format_type),
             )
         return r[str].ok(fmt)
 

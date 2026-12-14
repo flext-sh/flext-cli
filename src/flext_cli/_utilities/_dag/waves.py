@@ -12,11 +12,14 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from graphlib import CycleError, TopologicalSorter
+from typing import TYPE_CHECKING
 
 from flext_core import r
 
-from flext_cli import p, t
 from flext_cli._utilities import _dag
+
+if TYPE_CHECKING:
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesDagWaves:

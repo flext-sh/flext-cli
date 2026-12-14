@@ -10,7 +10,6 @@ import contextlib
 import threading
 from collections.abc import Callable, Mapping, MutableSequence, Sequence
 from pathlib import Path
-from types import FrameType
 from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
 from flext_core import FlextProtocols
@@ -20,6 +19,10 @@ from flext_cli._protocols._base import (
     FlextCliProtocolsBaseFlextclimodelsbasePart01,
     FlextCliProtocolsBasePart02,
 )
+
+if TYPE_CHECKING:
+    from types import FrameType
+
 
 if TYPE_CHECKING:
     from collections.abc import Buffer

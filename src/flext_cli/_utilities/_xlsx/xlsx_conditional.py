@@ -6,21 +6,25 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from openpyxl.cell.cell import Cell
 from openpyxl.formatting.rule import Rule
 from openpyxl.styles.differential import DifferentialStyle
 from openpyxl.styles.numbers import NumberFormat, builtin_format_id
-from openpyxl.worksheet.worksheet import Worksheet
 
-from flext_cli import c, m, p, r
+import flext_cli
+from flext_cli import p
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxAddresses,
     FlextCliUtilitiesXlsxFormulaCodec,
     FlextCliUtilitiesXlsxStyleCodec,
     FlextCliUtilitiesXlsxValidations,
 )
+
+if TYPE_CHECKING:
+    from openpyxl.worksheet.worksheet import Worksheet
+
 
 # mro-j47u (kimi): utilities consume local facades only, never private modules.
 
@@ -44,14 +48,14 @@ class FlextCliUtilitiesXlsxConditional(
             probe = Cell(worksheet, row=1, column=1)
             probe.style = name
         except (KeyError, ValueError):
-            return r[p.Cli.XlsxNamedStyleSpec].fail(
-                f"{c.Cli.XlsxError.NAMED_STYLE_MISSING}: {name}",
+            return flext_cli.r[p.Cli.XlsxNamedStyleSpec].fail(
+                f"{flext_cli.c.Cli.XlsxError.NAMED_STYLE_MISSING}: {name}",
             )
         visual = cls._visual_from_styleable(probe)
         if visual.failure:
-            return r[p.Cli.XlsxNamedStyleSpec].from_failure(visual)
-        return r[p.Cli.XlsxNamedStyleSpec].ok(
-            m.Cli.XlsxNamedStyleSpec.model_validate({
+            return flext_cli.r[p.Cli.XlsxNamedStyleSpec].from_failure(visual)
+        return flext_cli.r[p.Cli.XlsxNamedStyleSpec].ok(
+            flext_cli.m.Cli.XlsxNamedStyleSpec.model_validate({
                 "name": name,
                 "visual": visual.value,
             }),
@@ -124,7 +128,7 @@ class FlextCliUtilitiesXlsxConditional(
             for plan in plans:
                 style = cls._registered_style(worksheet, plan.style)
                 if style.failure:
-                    return r[bool].from_failure(style)
+                    return flext_cli.r[bool].from_failure(style)
                 cast(
                     "p.Cli.XlsxConditionalFormattingList",
                     worksheet.conditional_formatting,
@@ -134,8 +138,10 @@ class FlextCliUtilitiesXlsxConditional(
                 )
         except (TypeError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[bool].fail(f"{c.Cli.XlsxError.RENDER_FAILED}: {detail}")
-        return r[bool].ok(value=True)
+            return flext_cli.r[bool].fail(
+                f"{flext_cli.c.Cli.XlsxError.RENDER_FAILED}: {detail}"
+            )
+        return flext_cli.r[bool].ok(value=True)
 
 
 __all__: tuple[str, ...] = ("FlextCliUtilitiesXlsxConditional",)

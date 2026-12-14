@@ -7,11 +7,15 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import signal
-from typing import TYPE_CHECKING, BinaryIO
+from typing import TYPE_CHECKING
 
 from flext_core import r
 
-from flext_cli import m, p
+import flext_cli
+from flext_cli import p
+
+if TYPE_CHECKING:
+    from typing import BinaryIO
 
 
 class FlextCliUtilitiesRuntimeProcessStart:
@@ -79,7 +83,7 @@ class FlextCliUtilitiesRuntimeProcessStart:
         _ = cls._signal_process_tree(
             process,
             job_handle,
-            m.Cli.ProcessTreeSignal(signal_number=signal.SIGKILL, force=True),
+            flext_cli.m.Cli.ProcessTreeSignal(signal_number=signal.SIGKILL, force=True),
         )
         process.wait()
         _ = cls._windows_job_close(job_handle)

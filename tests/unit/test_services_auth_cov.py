@@ -17,9 +17,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from flext_cli import settings
+import flext_cli
+import tests
 from flext_cli.services import FlextCliAuth
-from tests import c, tm, u
+from tests import c, u
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -42,12 +43,12 @@ class TestsFlextCliServicesAuthCov:
         # ``settings`` object directly, so isolation must mutate that very
         # instance (update_global would only replace the class singleton,
         # which the service never re-reads); the original value is restored.
-        original_token_file = settings.cli_token_file
-        settings.cli_token_file = str(path)
+        original_token_file = flext_cli.settings.cli_token_file
+        flext_cli.settings.cli_token_file = str(path)
         try:
             yield path
         finally:
-            settings.cli_token_file = original_token_file
+            flext_cli.settings.cli_token_file = original_token_file
 
     @u.Tests.fixture
     @staticmethod
@@ -58,7 +59,7 @@ class TestsFlextCliServicesAuthCov:
             The resulting ``FlextCliAuth``.
 
         """
-        tm.that(str(token_file), eq=settings.cli_token_file)
+        tests.tm.that(str(token_file), eq=flext_cli.settings.cli_token_file)
         return FlextCliAuth()
 
     # ── validate_credentials ──────────────────────────────────────────
@@ -78,11 +79,11 @@ class TestsFlextCliServicesAuthCov:
         """Verify that validate credentials reports success per case."""
         result = auth.validate_credentials(username, password)
 
-        tm.ok(result.success is expect_ok)
+        tests.tm.ok(result.success is expect_ok)
         if expect_ok:
-            tm.that(result.value, empty=False)
+            tests.tm.that(result.value, empty=False)
         else:
-            tm.that(result.error, empty=False)
+            tests.tm.that(result.error, empty=False)
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -103,8 +104,8 @@ class TestsFlextCliServicesAuthCov:
         """Verify that validate credentials failure names the missing field."""
         result = auth.validate_credentials(username, password)
 
-        tm.fail(result)
-        tm.that((result.error or ""), has=message_fragment)
+        tests.tm.fail(result)
+        tests.tm.that((result.error or ""), has=message_fragment)
 
     # ── save_auth_token / fetch_auth_token roundtrip ──────────────────
 
@@ -115,19 +116,19 @@ class TestsFlextCliServicesAuthCov:
         """Verify that save then fetch returns persisted token."""
         save_result = auth.save_auth_token("valid-token-abc123")
 
-        tm.ok(save_result)
+        tests.tm.ok(save_result)
 
         fetch_result = auth.fetch_auth_token()
 
-        tm.ok(fetch_result, eq="valid-token-abc123")
+        tests.tm.ok(fetch_result, eq="valid-token-abc123")
 
     @staticmethod
     def test_save_overwrites_previous_token(auth: FlextCliAuth) -> None:
         """Verify that save overwrites previous token."""
-        tm.ok(auth.save_auth_token("first-token"))
-        tm.ok(auth.save_auth_token("second-token"))
+        tests.tm.ok(auth.save_auth_token("first-token"))
+        tests.tm.ok(auth.save_auth_token("second-token"))
 
-        tm.that(auth.fetch_auth_token().value, eq="second-token")
+        tests.tm.that(auth.fetch_auth_token().value, eq="second-token")
 
     @staticmethod
     @pytest.mark.parametrize("token", ["", "   ", "\t\n"])
@@ -138,8 +139,8 @@ class TestsFlextCliServicesAuthCov:
         """Verify that save auth token rejects blank token."""
         result = auth.save_auth_token(token)
 
-        tm.fail(result)
-        tm.that((result.error or "").lower(), has="token")
+        tests.tm.fail(result)
+        tests.tm.that((result.error or "").lower(), has="token")
 
     @staticmethod
     def test_blank_save_does_not_create_token_file(
@@ -149,7 +150,7 @@ class TestsFlextCliServicesAuthCov:
         """Verify that blank save does not create token file."""
         auth.save_auth_token("")
 
-        tm.fail(token_file.exists())
+        tests.tm.fail(token_file.exists())
 
     @staticmethod
     def test_fetch_without_saved_token_fails(
@@ -157,12 +158,12 @@ class TestsFlextCliServicesAuthCov:
         token_file: Path,
     ) -> None:
         """Verify that fetch without saved token fails."""
-        tm.fail(token_file.exists())
+        tests.tm.fail(token_file.exists())
 
         result = auth.fetch_auth_token()
 
-        tm.fail(result)
-        tm.that(result.error, empty=False)
+        tests.tm.fail(result)
+        tests.tm.that(result.error, empty=False)
 
     # ── authenticate ──────────────────────────────────────────────────
 
@@ -175,9 +176,9 @@ class TestsFlextCliServicesAuthCov:
 
         result = auth.authenticate(credentials)
 
-        tm.ok(result)
-        tm.that(result.value, eq="t" + "2" * 12)
-        tm.that(auth.fetch_auth_token().value, eq="t" + "2" * 12)
+        tests.tm.ok(result)
+        tests.tm.that(result.value, eq="t" + "2" * 12)
+        tests.tm.that(auth.fetch_auth_token().value, eq="t" + "2" * 12)
 
     @staticmethod
     def test_authenticate_with_valid_credentials_generates_persisted_token(
@@ -191,12 +192,12 @@ class TestsFlextCliServicesAuthCov:
 
         result = auth.authenticate(credentials)
 
-        tm.ok(result)
+        tests.tm.ok(result)
         generated = result.value
-        tm.that(generated, is_=str)
-        tm.that(generated, empty=False)
+        tests.tm.that(generated, is_=str)
+        tests.tm.that(generated, empty=False)
         # The generated token is the one persisted and later fetchable.
-        tm.that(auth.fetch_auth_token().value, eq=generated)
+        tests.tm.that(auth.fetch_auth_token().value, eq=generated)
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -214,8 +215,8 @@ class TestsFlextCliServicesAuthCov:
         """Verify that authenticate rejects incomplete credentials."""
         result = auth.authenticate(credentials)
 
-        tm.fail(result)
-        tm.that(result.error, empty=False)
+        tests.tm.fail(result)
+        tests.tm.that(result.error, empty=False)
 
     @staticmethod
     def test_authenticate_failure_does_not_persist_token(
@@ -225,4 +226,4 @@ class TestsFlextCliServicesAuthCov:
         """Verify that authenticate failure does not persist token."""
         auth.authenticate({})
 
-        tm.fail(token_file.exists())
+        tests.tm.fail(token_file.exists())

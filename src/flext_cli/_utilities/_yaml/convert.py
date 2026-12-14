@@ -15,19 +15,15 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import (
-    TYPE_CHECKING,
-    SupportsFloat,
-    SupportsIndex,
-    SupportsInt,
-    TypeGuard,
-    cast,
-    overload,
-)
+from typing import TYPE_CHECKING, cast, overload
 
 from flext_core import c
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.scalarstring import DoubleQuotedScalarString, LiteralScalarString
+
+if TYPE_CHECKING:
+    from typing import SupportsFloat, SupportsIndex, SupportsInt, TypeGuard
+
 
 if TYPE_CHECKING:
     from flext_cli import t

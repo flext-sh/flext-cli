@@ -8,14 +8,18 @@ from __future__ import annotations
 
 from io import BytesIO
 from types import MappingProxyType
+from typing import TYPE_CHECKING
 from zipfile import BadZipFile
 
 from flext_core import r
 from pptx import Presentation
 from pptx.exc import PackageNotFoundError
-from pptx.presentation import Presentation as PresentationType
 
-from flext_cli import c, m, p
+import flext_cli
+from flext_cli import m, p
+
+if TYPE_CHECKING:
+    from pptx.presentation import Presentation as PresentationType
 
 
 class FlextCliUtilitiesPptxReader:
@@ -37,7 +41,7 @@ class FlextCliUtilitiesPptxReader:
         except (OSError, ValueError, KeyError, BadZipFile, PackageNotFoundError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.PptxPresentationPlan].fail(
-                f"{c.Cli.PptxError.PRESENTATION_LOAD_FAILED}: {detail}",
+                f"{flext_cli.c.Cli.PptxError.PRESENTATION_LOAD_FAILED}: {detail}",
                 exception=exc,
             )
         try:
@@ -45,7 +49,7 @@ class FlextCliUtilitiesPptxReader:
         except (TypeError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.PptxPresentationPlan].fail(
-                f"{c.Cli.PptxError.RENDER_FAILED}: {detail}",
+                f"{flext_cli.c.Cli.PptxError.RENDER_FAILED}: {detail}",
                 exception=exc,
             )
         return r[p.Cli.PptxPresentationPlan].ok(plan)

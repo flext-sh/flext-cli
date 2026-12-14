@@ -12,8 +12,9 @@ from __future__ import annotations
 
 import pytest
 
-from flext_cli import cli
-from tests import c, p, tm, u
+import flext_cli
+import tests
+from tests import c, p, u
 
 
 @c.Tests.MARK.usefixtures("preserve_logging")
@@ -30,7 +31,7 @@ class TestsFlextCliCliParams:
 
         """
         result = u.Tests.create_test_settings()
-        tm.ok(result)
+        tests.tm.ok(result)
         return result.value
 
     # ── apply_to_config: success paths ───────────────────────────────
@@ -40,46 +41,48 @@ class TestsFlextCliCliParams:
         settings: p.Cli.Settings,
     ) -> None:
         """apply_to_config returns updated settings reflecting each applied value."""
-        result = cli.apply_to_config(
+        result = flext_cli.cli.apply_to_config(
             settings,
             verbose=True,
             debug=True,
             log_level=c.LogLevel.DEBUG,
         )
 
-        tm.ok(result)
+        tests.tm.ok(result)
         updated = result.value
-        tm.ok(updated.cli_verbose is True)
-        tm.ok(updated.debug is True)
-        tm.that(updated.log_level, eq=c.LogLevel.DEBUG)
+        tests.tm.ok(updated.cli_verbose is True)
+        tests.tm.ok(updated.debug is True)
+        tests.tm.that(updated.log_level, eq=c.LogLevel.DEBUG)
 
     @staticmethod
     def test_apply_to_config_trace_with_debug_enables_trace(
         settings: p.Cli.Settings,
     ) -> None:
         """Trace is accepted and applied when debug is also enabled."""
-        result = cli.apply_to_config(settings, debug=True, trace=True)
+        result = flext_cli.cli.apply_to_config(settings, debug=True, trace=True)
 
-        tm.ok(result)
+        tests.tm.ok(result)
         updated = result.value
-        tm.ok(updated.debug is True)
-        tm.ok(updated.trace is True)
+        tests.tm.ok(updated.debug is True)
+        tests.tm.ok(updated.trace is True)
 
     @staticmethod
     def test_apply_to_config_is_idempotent_for_same_values(
         settings: p.Cli.Settings,
     ) -> None:
         """Applying the same values twice yields the same observable state."""
-        first = cli.apply_to_config(settings, verbose=True, log_level=c.LogLevel.DEBUG)
-        tm.ok(first)
-        second = cli.apply_to_config(
+        first = flext_cli.cli.apply_to_config(
+            settings, verbose=True, log_level=c.LogLevel.DEBUG
+        )
+        tests.tm.ok(first)
+        second = flext_cli.cli.apply_to_config(
             first.value,
             verbose=True,
             log_level=c.LogLevel.DEBUG,
         )
-        tm.ok(second)
-        tm.ok(second.value.cli_verbose is True)
-        tm.that(second.value.log_level, eq=c.LogLevel.DEBUG)
+        tests.tm.ok(second)
+        tests.tm.ok(second.value.cli_verbose is True)
+        tests.tm.that(second.value.log_level, eq=c.LogLevel.DEBUG)
 
     # ── apply_to_config: failure paths ───────────────────────────────
 
@@ -89,23 +92,23 @@ class TestsFlextCliCliParams:
     ) -> None:
         """Diagnostic detail does not require debug or lower an explicit level."""
         current = settings.clone(log_level=c.LogLevel.ERROR, debug=False)
-        result = cli.apply_to_config(current, trace=True)
+        result = flext_cli.cli.apply_to_config(current, trace=True)
 
-        tm.ok(result)
-        tm.ok(result.value.trace)
-        tm.that(result.value.debug, eq=current.debug)
-        tm.that(result.value.log_level, eq=current.log_level)
+        tests.tm.ok(result)
+        tests.tm.ok(result.value.trace)
+        tests.tm.that(result.value.debug, eq=current.debug)
+        tests.tm.that(result.value.log_level, eq=current.log_level)
 
     @staticmethod
     def test_apply_to_config_unknown_parameter_fails_carrying_validation_error(
         settings: p.Cli.Settings,
     ) -> None:
         """A parameter the params model rejects fails and keeps its cause."""
-        result = cli.apply_to_config(settings, not_a_param=True)
+        result = flext_cli.cli.apply_to_config(settings, not_a_param=True)
 
-        tm.fail(result)
-        tm.that((result.error or ""), has="not_a_param")
-        tm.that(result.exception, is_=c.ValidationError)
+        tests.tm.fail(result)
+        tests.tm.that((result.error or ""), has="not_a_param")
+        tests.tm.that(result.exception, is_=c.ValidationError)
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -122,13 +125,15 @@ class TestsFlextCliCliParams:
         """Each choice-bound field rejects an out-of-domain value with a clear error."""
         match field_name:
             case "log_level":
-                result = cli.apply_to_config(settings, log_level="INVALID")
+                result = flext_cli.cli.apply_to_config(settings, log_level="INVALID")
             case "log_format":
-                result = cli.apply_to_config(settings, log_format="INVALID")
+                result = flext_cli.cli.apply_to_config(settings, log_format="INVALID")
             case _:
-                result = cli.apply_to_config(settings, output_format="INVALID")
+                result = flext_cli.cli.apply_to_config(
+                    settings, output_format="INVALID"
+                )
 
-        tm.fail(result)
+        tests.tm.fail(result)
         error_msg = (result.error or "").lower()
         for fragment in expected_fragments:
-            tm.that(error_msg, has=fragment)
+            tests.tm.that(error_msg, has=fragment)

@@ -9,11 +9,16 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 from types import MappingProxyType
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
 from flext_cli import settings
-from tests import c, m, t, tm, u
+from tests import c, m, tm, u
 from tests.fixtures import dag_report
+
+if TYPE_CHECKING:
+    from typing import ClassVar
+
+    from tests import t
 
 
 class TestsFlextCliDag:

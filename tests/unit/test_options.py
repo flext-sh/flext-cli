@@ -9,7 +9,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import cast
 
-from tests import t, tm, u
+import tests
+from tests import t
 
 
 class TestsFlextCliOptions:
@@ -18,8 +19,8 @@ class TestsFlextCliOptions:
     @staticmethod
     def test_tuple_field_becomes_repeated_typer_input() -> None:
         """Canonical tuple fields accept repeated CLI values through a list."""
-        resolved = u.Cli.resolve_typer_annotation(
+        resolved = tests.u.Cli.resolve_typer_annotation(
             cast("t.Cli.RuntimeAnnotation", tuple[Path, ...]),
         )
 
-        tm.that(resolved, eq=list[Path])
+        tests.tm.that(resolved, eq=list[Path])

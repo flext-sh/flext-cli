@@ -6,11 +6,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, MutableMapping, MutableSequence, Sequence
+from collections.abc import MutableMapping, MutableSequence
 from typing import TYPE_CHECKING
 
-from flext_cli import c, m, p
+import flext_cli
+from flext_cli import c, p
 from flext_cli._utilities import FlextCliUtilitiesMarkdownParsing
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
 
 if TYPE_CHECKING:
     from markdown_it.token import Token
@@ -35,11 +40,13 @@ class FlextCliUtilitiesMarkdownLinks(FlextCliUtilitiesMarkdownParsing):
                 c.Cli.MARKDOWN_LINKIFY_MARKUP,
             }:
                 links.append(
-                    m.Cli.MarkdownLink(target=str(child.attrs["href"]), line=line),
+                    flext_cli.m.Cli.MarkdownLink(
+                        target=str(child.attrs["href"]), line=line
+                    ),
                 )
             elif child.type == c.Cli.MarkdownTokenType.IMAGE:
                 links.append(
-                    m.Cli.MarkdownLink(
+                    flext_cli.m.Cli.MarkdownLink(
                         target=str(child.attrs["src"]),
                         line=line,
                         image=True,

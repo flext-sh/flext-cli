@@ -12,10 +12,11 @@ from pathlib import Path
 
 import pytest
 
+import tests
 from flext_cli import api
 from flext_cli.cli import main as flext_cli_main
 from flext_cli.report import report_command
-from tests import c, m, p, tm, u
+from tests import c
 
 
 def payload() -> dict[str, object]:
@@ -68,9 +69,11 @@ def test_report_fails_loud_on_invalid_json(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Invalid JSON retains its native cause in one FATAL and exits 1."""
-    records: list[p.LoggingRecord] = []
-    u.configure_structlog(
-        settings=m.StructlogOptions(async_logging=False, observers=(records.append,)),
+    records: list[tests.p.LoggingRecord] = []
+    tests.u.configure_structlog(
+        settings=tests.m.StructlogOptions(
+            async_logging=False, observers=(records.append,)
+        ),
     )
     source = tmp_path / "report.json"
     source.write_text("{", encoding="utf-8")
@@ -79,10 +82,10 @@ def test_report_fails_loud_on_invalid_json(
     terminal = [
         record for record in records if record.level == c.LogLevel.CRITICAL.lower()
     ]
-    tm.that(len(terminal), eq=1)
-    tm.that(terminal[0].exception, is_=c.ValidationError)
-    tm.ok(tm.not_none(terminal[0].exception).__traceback__ is not None)
-    tm.that(terminal[0].message, has="report: invalid JSON")
+    tests.tm.that(len(terminal), eq=1)
+    tests.tm.that(terminal[0].exception, is_=c.ValidationError)
+    tests.tm.ok(tests.tm.not_none(terminal[0].exception).__traceback__ is not None)
+    tests.tm.that(terminal[0].message, has="report: invalid JSON")
 
 
 @c.Tests.MARK.usefixtures("preserve_logging")
@@ -90,21 +93,23 @@ def test_report_fails_loud_on_an_invalid_payload(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Missing required columns retain the native validation failure."""
-    records: list[p.LoggingRecord] = []
-    u.configure_structlog(
-        settings=m.StructlogOptions(async_logging=False, observers=(records.append,)),
+    records: list[tests.p.LoggingRecord] = []
+    tests.u.configure_structlog(
+        settings=tests.m.StructlogOptions(
+            async_logging=False, observers=(records.append,)
+        ),
     )
     source = tmp_path / "report.json"
     source.write_text(json.dumps({"rows": []}), encoding="utf-8")
     assert flext_cli_main(["report", "--input-path", str(source)]) == 1
-    tm.that(capsys.readouterr().err, has="columns")
+    tests.tm.that(capsys.readouterr().err, has="columns")
     terminal = [
         record for record in records if record.level == c.LogLevel.CRITICAL.lower()
     ]
-    tm.that(len(terminal), eq=1)
-    tm.that(terminal[0].exception, is_=c.ValidationError)
-    tm.ok(tm.not_none(terminal[0].exception).__traceback__ is not None)
-    tm.that(terminal[0].message.count("columns"), eq=1)
+    tests.tm.that(len(terminal), eq=1)
+    tests.tm.that(terminal[0].exception, is_=c.ValidationError)
+    tests.tm.ok(tests.tm.not_none(terminal[0].exception).__traceback__ is not None)
+    tests.tm.that(terminal[0].message.count("columns"), eq=1)
 
 
 @c.Tests.MARK.usefixtures("preserve_logging")
@@ -112,9 +117,11 @@ def test_report_fails_loud_on_an_unwritable_output(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """An unwritable output retains the native I/O failure without effects."""
-    records: list[p.LoggingRecord] = []
-    u.configure_structlog(
-        settings=m.StructlogOptions(async_logging=False, observers=(records.append,)),
+    records: list[tests.p.LoggingRecord] = []
+    tests.u.configure_structlog(
+        settings=tests.m.StructlogOptions(
+            async_logging=False, observers=(records.append,)
+        ),
     )
     source = tmp_path / "report.json"
     source.write_text(json.dumps(payload()), encoding="utf-8")
@@ -129,15 +136,15 @@ def test_report_fails_loud_on_an_unwritable_output(
         ])
         == 1
     )
-    tm.that(capsys.readouterr().err, has="missing")
+    tests.tm.that(capsys.readouterr().err, has="missing")
     terminal = [
         record for record in records if record.level == c.LogLevel.CRITICAL.lower()
     ]
-    tm.that(len(terminal), eq=1)
-    tm.that(terminal[0].exception, is_=FileNotFoundError)
-    tm.ok(tm.not_none(terminal[0].exception).__traceback__ is not None)
-    tm.that(terminal[0].message.count("missing"), eq=1)
-    tm.fail((tmp_path / "missing").exists())
+    tests.tm.that(len(terminal), eq=1)
+    tests.tm.that(terminal[0].exception, is_=FileNotFoundError)
+    tests.tm.ok(tests.tm.not_none(terminal[0].exception).__traceback__ is not None)
+    tests.tm.that(terminal[0].message.count("missing"), eq=1)
+    tests.tm.fail((tmp_path / "missing").exists())
 
 
 def test_generic_app_does_not_gain_the_report_command() -> None:
@@ -181,9 +188,11 @@ def test_direct_report_command_call_fails_loud(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """A direct call emits one FATAL with its cause and exits non-zero."""
-    records: list[p.LoggingRecord] = []
-    u.configure_structlog(
-        settings=m.StructlogOptions(async_logging=False, observers=(records.append,)),
+    records: list[tests.p.LoggingRecord] = []
+    tests.u.configure_structlog(
+        settings=tests.m.StructlogOptions(
+            async_logging=False, observers=(records.append,)
+        ),
     )
     source = tmp_path / "report.json"
     source.write_text("{", encoding="utf-8")
@@ -194,7 +203,7 @@ def test_direct_report_command_call_fails_loud(
     terminal = [
         record for record in records if record.level == c.LogLevel.CRITICAL.lower()
     ]
-    tm.that(len(terminal), eq=1)
-    tm.that(terminal[0].exception, is_=c.ValidationError)
-    tm.ok(tm.not_none(terminal[0].exception).__traceback__ is not None)
-    tm.that(terminal[0].message, has="report: invalid JSON")
+    tests.tm.that(len(terminal), eq=1)
+    tests.tm.that(terminal[0].exception, is_=c.ValidationError)
+    tests.tm.ok(tests.tm.not_none(terminal[0].exception).__traceback__ is not None)
+    tests.tm.that(terminal[0].message, has="report: invalid JSON")

@@ -6,11 +6,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import r
-from openpyxl import Workbook
-from openpyxl.worksheet.worksheet import Worksheet
+from typing import TYPE_CHECKING
 
-from flext_cli import c, m, p
+from flext_core import r
+
+import flext_cli
+from flext_cli import p
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxCells,
     FlextCliUtilitiesXlsxLayout,
@@ -18,6 +19,10 @@ from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxTables,
     FlextCliUtilitiesXlsxWorkbookPlan,
 )
+
+if TYPE_CHECKING:
+    from openpyxl import Workbook
+    from openpyxl.worksheet.worksheet import Worksheet
 
 
 class FlextCliUtilitiesXlsxRenderer(
@@ -42,7 +47,7 @@ class FlextCliUtilitiesXlsxRenderer(
     ) -> p.Result[frozenset[str]]:
         if plan.name not in workbook.sheetnames:
             return r[frozenset[str]].fail(
-                f"{c.Cli.XlsxError.SHEET_MISSING}: {plan.name}",
+                f"{flext_cli.c.Cli.XlsxError.SHEET_MISSING}: {plan.name}",
             )
         # mro-j47u (codex): workbook planning creates only Worksheet instances.
         worksheet = workbook[plan.name]
@@ -108,7 +113,7 @@ class FlextCliUtilitiesXlsxRenderer(
         if content.failure:
             return r[p.Cli.XlsxRenderResult].from_failure(content)
         return r[p.Cli.XlsxRenderResult].ok(
-            m.Cli.XlsxRenderResult.model_validate({
+            flext_cli.m.Cli.XlsxRenderResult.model_validate({
                 "content": content.value,
                 "plan": request.plan,
             }),

@@ -8,11 +8,15 @@ from __future__ import annotations
 
 import itertools
 import textwrap
-from collections.abc import Mapping, MutableSequence, Sequence
+from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
 from flext_cli import c, m, p
 from flext_cli._utilities import FlextCliUtilitiesMarkdownLinks
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
 
 if TYPE_CHECKING:
     from markdown_it.token import Token

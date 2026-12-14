@@ -7,8 +7,12 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import MutableSequence
+from typing import TYPE_CHECKING
 
-from flext_cli import c, m, p, t
+import flext_cli
+
+if TYPE_CHECKING:
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesOptionBuilder:
@@ -29,10 +33,10 @@ class FlextCliUtilitiesOptionBuilder:
         if not field_meta_raw:
             msg = "Option registry metadata must support key lookup"
             raise TypeError(msg)
-        field_meta = m.Cli.OptionMetadata.model_validate(field_meta_raw)
+        field_meta = flext_cli.m.Cli.OptionMetadata.model_validate(field_meta_raw)
         help_text = field_meta.help
         short_flag = field_meta.short
-        has_default = c.Cli.CLI_PARAM_KEY_DEFAULT in field_meta_raw
+        has_default = flext_cli.c.Cli.CLI_PARAM_KEY_DEFAULT in field_meta_raw
 
         cli_param_name: str = (
             field_meta.field_name_override
@@ -48,7 +52,7 @@ class FlextCliUtilitiesOptionBuilder:
         if short_flag:
             option_args.append(f"-{short_flag}")
 
-        return m.Cli.OptionSpec(
+        return flext_cli.m.Cli.OptionSpec(
             declarations=tuple(option_args),
             help_text=help_text,
             default=field_meta.default if has_default else None,

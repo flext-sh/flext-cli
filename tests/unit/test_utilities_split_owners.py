@@ -17,7 +17,8 @@ from pathlib import Path
 from docx import Document
 from docx.enum.section import WD_ORIENT
 
-from tests import c, m, t, tm, u
+import tests
+from tests import c
 
 
 class TestsFlextCliUtilitiesSplitOwners:
@@ -27,7 +28,7 @@ class TestsFlextCliUtilitiesSplitOwners:
     @c.Tests.MARK.slow
     def test_unchecked_feeds_stdin_and_keeps_streams_and_exit_apart() -> None:
         """A non-zero child keeps its exit code, stdout, and stderr distinct."""
-        result = u.Cli.run(
+        result = tests.u.Cli.run(
             [
                 sys.executable,
                 "-c",
@@ -36,36 +37,38 @@ class TestsFlextCliUtilitiesSplitOwners:
                     "sys.stderr.write('warn'); sys.exit(3)"
                 ),
             ],
-            m.Cli.RunRequest(input_data="payload", check=False),
+            tests.m.Cli.RunRequest(input_data="payload", check=False),
         )
-        output = tm.ok(result)
-        tm.that(output.stdout, eq="PAYLOAD")
-        tm.that(output.stderr, eq="warn")
-        tm.that(output.outcome.raw_return_code, eq=3)
-        tm.that(output.outcome.timed_out, eq=False)
+        output = tests.tm.ok(result)
+        tests.tm.that(output.stdout, eq="PAYLOAD")
+        tests.tm.that(output.stderr, eq="warn")
+        tests.tm.that(output.outcome.raw_return_code, eq=3)
+        tests.tm.that(output.outcome.timed_out, eq=False)
 
     @staticmethod
     @c.Tests.MARK.slow
     def test_run_fails_with_the_typed_exit_outcome() -> None:
         """The checked runner carries the child exit in its error data."""
-        result = u.Cli.run([sys.executable, "-c", "raise SystemExit(4)"])
-        tm.fail(result)
-        error_data = tm.not_none(result.error_data)
-        tm.that(error_data[c.Cli.PROCESS_EXIT_CODE_KEY], eq=4)
-        tm.that(error_data[c.Cli.PROCESS_TIMED_OUT_KEY], eq=False)
+        result = tests.u.Cli.run([sys.executable, "-c", "raise SystemExit(4)"])
+        tests.tm.fail(result)
+        error_data = tests.tm.not_none(result.error_data)
+        tests.tm.that(error_data[c.Cli.PROCESS_EXIT_CODE_KEY], eq=4)
+        tests.tm.that(error_data[c.Cli.PROCESS_TIMED_OUT_KEY], eq=False)
 
     @staticmethod
     @c.Tests.MARK.slow
     def test_timeout_terminates_the_child_and_reports_it() -> None:
         """A child past its deadline is reaped and reported as timed out."""
         sleeper = [sys.executable, "-c", "import time; time.sleep(30)"]
-        raw = tm.ok(u.Cli.run(sleeper, m.Cli.RunRequest(timeout=1, check=False)))
-        tm.that(raw.outcome.timed_out, eq=True)
-        tm.that(raw.outcome.raw_return_code, ne=0)
-        checked = u.Cli.run(sleeper, m.Cli.RunRequest(timeout=1))
-        tm.fail(checked)
-        tm.that(
-            tm.not_none(checked.error_data)[c.Cli.PROCESS_TIMED_OUT_KEY],
+        raw = tests.tm.ok(
+            tests.u.Cli.run(sleeper, tests.m.Cli.RunRequest(timeout=1, check=False))
+        )
+        tests.tm.that(raw.outcome.timed_out, eq=True)
+        tests.tm.that(raw.outcome.raw_return_code, ne=0)
+        checked = tests.u.Cli.run(sleeper, tests.m.Cli.RunRequest(timeout=1))
+        tests.tm.fail(checked)
+        tests.tm.that(
+            tests.tm.not_none(checked.error_data)[c.Cli.PROCESS_TIMED_OUT_KEY],
             eq=True,
         )
 
@@ -73,15 +76,15 @@ class TestsFlextCliUtilitiesSplitOwners:
     @c.Tests.MARK.slow
     def test_bytes_output_preserves_undecodable_output() -> None:
         """Byte-exact capture keeps bytes that are not valid UTF-8."""
-        result = u.Cli.run(
+        result = tests.u.Cli.run(
             [
                 sys.executable,
                 "-c",
                 "import sys; sys.stdout.buffer.write(bytes([0, 255]))",
             ],
-            m.Cli.RunRequest(check=False, output=c.Cli.ProcessOutputMode.BYTES),
+            tests.m.Cli.RunRequest(check=False, output=c.Cli.ProcessOutputMode.BYTES),
         )
-        tm.that(tm.ok(result).stdout_bytes, eq=bytes([0, 255]))
+        tests.tm.that(tests.tm.ok(result).stdout_bytes, eq=bytes([0, 255]))
 
     @staticmethod
     @c.Tests.MARK.slow
@@ -93,26 +96,26 @@ class TestsFlextCliUtilitiesSplitOwners:
             "import sys; print('out', flush=True); print('err', file=sys.stderr)",
         ]
         combined = tmp_path / "combined.txt"
-        combined_outcome = tm.ok(
-            u.Cli.run(
+        combined_outcome = tests.tm.ok(
+            tests.u.Cli.run(
                 script,
-                m.Cli.RunRequest(
+                tests.m.Cli.RunRequest(
                     check=False,
                     output=c.Cli.ProcessOutputMode.FILE,
                     output_file=combined,
                 ),
             ).map(lambda output: output.outcome),
         )
-        tm.that(combined_outcome.raw_return_code, eq=0)
-        tm.that(combined.read_text(encoding=c.DEFAULT_ENCODING), has="out")
-        tm.that(combined.read_text(encoding=c.DEFAULT_ENCODING), has="err")
+        tests.tm.that(combined_outcome.raw_return_code, eq=0)
+        tests.tm.that(combined.read_text(encoding=c.DEFAULT_ENCODING), has="out")
+        tests.tm.that(combined.read_text(encoding=c.DEFAULT_ENCODING), has="err")
 
         stdout_file = tmp_path / "stdout.txt"
         stderr_file = tmp_path / "stderr.txt"
-        _ = tm.ok(
-            u.Cli.run(
+        _ = tests.tm.ok(
+            tests.u.Cli.run(
                 script,
-                m.Cli.RunRequest(
+                tests.m.Cli.RunRequest(
                     stderr_file=stderr_file,
                     check=False,
                     output=c.Cli.ProcessOutputMode.FILE,
@@ -120,8 +123,8 @@ class TestsFlextCliUtilitiesSplitOwners:
                 ),
             ).map(lambda output: output.outcome),
         )
-        tm.that(stdout_file.read_text(encoding=c.DEFAULT_ENCODING), eq="out\n")
-        tm.that(stderr_file.read_text(encoding=c.DEFAULT_ENCODING), eq="err\n")
+        tests.tm.that(stdout_file.read_text(encoding=c.DEFAULT_ENCODING), eq="out\n")
+        tests.tm.that(stderr_file.read_text(encoding=c.DEFAULT_ENCODING), eq="err\n")
 
     @staticmethod
     def test_directory_inventory_backs_query_verification(tmp_path: Path) -> None:
@@ -130,74 +133,78 @@ class TestsFlextCliUtilitiesSplitOwners:
         root.mkdir()
         (root / "leaf").write_text("data", encoding=c.DEFAULT_ENCODING)
         (root / "nested").mkdir()
-        inventory = tm.ok(u.Cli.atomic_inventory_physical_directory(root))
-        tm.that(
+        inventory = tests.tm.ok(tests.u.Cli.atomic_inventory_physical_directory(root))
+        tests.tm.that(
             tuple((entry.name, entry.kind) for entry in inventory.entries),
             eq=(("leaf", "file"), ("nested", "directory")),
         )
-        queried = m.Cli.AtomicDirectoryInventory.model_validate({
+        queried = tests.m.Cli.AtomicDirectoryInventory.model_validate({
             "root": inventory.root,
             "entries": inventory.entries,
             "queries": (("absent", "exists"), ("leaf", "isfile"), ("nested", "isdir")),
         })
-        tm.that(
-            tm.ok(u.Cli.atomic_verify_directory_queries((queried,), ())),
+        tests.tm.that(
+            tests.tm.ok(tests.u.Cli.atomic_verify_directory_queries((queried,), ())),
             eq=True,
         )
         (root / "absent").mkdir()
-        with u.Tests.raises(ValueError, match="source directory query changed"):
-            u.Cli.atomic_verify_directory_queries((queried,), ())
+        with tests.u.Tests.raises(ValueError, match="source directory query changed"):
+            tests.u.Cli.atomic_verify_directory_queries((queried,), ())
 
     @staticmethod
     def test_markdown_link_owner_rewrites_and_unlinks_one_line() -> None:
         """Link discovery, target rewrite, and unlink agree on one line."""
         text = "See [guide](a.md) and ![logo](b.png).\n"
-        links = u.Cli.markdown_links(text)
-        tm.that(
+        links = tests.u.Cli.markdown_links(text)
+        tests.tm.that(
             tuple((link.target, link.image) for link in links),
             eq=(("a.md", False), ("b.png", True)),
         )
-        rewritten, count = u.Cli.markdown_rewrite_link_targets(
+        rewritten, count = tests.u.Cli.markdown_rewrite_link_targets(
             text,
             lambda link: "c.md" if link.target == "a.md" else None,
         )
-        tm.that(count, eq=1)
-        tm.that(rewritten, eq="See [guide](c.md) and ![logo](b.png).\n")
-        tm.that(
-            u.Cli.markdown_unlink(rewritten, lambda link: not link.image),
+        tests.tm.that(count, eq=1)
+        tests.tm.that(rewritten, eq="See [guide](c.md) and ![logo](b.png).\n")
+        tests.tm.that(
+            tests.u.Cli.markdown_unlink(rewritten, lambda link: not link.image),
             eq="See guide and ![logo](b.png).\n",
         )
 
     @staticmethod
     def test_docx_render_applies_font_table_and_section_layout() -> None:
         """Formatting and layout owners both reach the rendered document."""
-        cell = m.Cli.DocxTableCellPlan(
-            paragraphs=(m.Cli.DocxParagraphPlan(runs=(m.Cli.DocxRunPlan(text="A1"),)),),
-        )
-        plan = m.Cli.DocxDocumentPlan(
+        cell = tests.m.Cli.DocxTableCellPlan(
             paragraphs=(
-                m.Cli.DocxParagraphPlan(
+                tests.m.Cli.DocxParagraphPlan(
+                    runs=(tests.m.Cli.DocxRunPlan(text="A1"),)
+                ),
+            ),
+        )
+        plan = tests.m.Cli.DocxDocumentPlan(
+            paragraphs=(
+                tests.m.Cli.DocxParagraphPlan(
                     runs=(
-                        m.Cli.DocxRunPlan(
+                        tests.m.Cli.DocxRunPlan(
                             text="Heading",
-                            style=m.Cli.DocxRunStyleSpec(
-                                font=m.Cli.DocxFontSpec(bold=True, size=14),
+                            style=tests.m.Cli.DocxRunStyleSpec(
+                                font=tests.m.Cli.DocxFontSpec(bold=True, size=14),
                             ),
                         ),
                     ),
                 ),
             ),
             tables=(
-                m.Cli.DocxTablePlan(
+                tests.m.Cli.DocxTablePlan(
                     rows=(
-                        m.Cli.DocxTableRowPlan(
-                            cells=(cell, m.Cli.DocxTableCellPlan()),
+                        tests.m.Cli.DocxTableRowPlan(
+                            cells=(cell, tests.m.Cli.DocxTableCellPlan()),
                         ),
                     ),
                 ),
             ),
             sections=(
-                m.Cli.DocxSectionPlan(
+                tests.m.Cli.DocxSectionPlan(
                     orientation="landscape",
                     width=10058400,
                     height=7772400,
@@ -205,21 +212,23 @@ class TestsFlextCliUtilitiesSplitOwners:
                 ),
             ),
         )
-        rendered = tm.ok(
-            u.Cli.docx_render(m.Cli.DocxRenderRequest(plan=plan, source_date_epoch=0)),
+        rendered = tests.tm.ok(
+            tests.u.Cli.docx_render(
+                tests.m.Cli.DocxRenderRequest(plan=plan, source_date_epoch=0)
+            ),
         )
         document = Document(BytesIO(rendered.content))
         run = document.paragraphs[0].runs[0]
-        tm.that(run.text, eq="Heading")
-        tm.that(run.font.bold, eq=True)
-        tm.that(tm.not_none(run.font.size).pt, eq=14.0)
+        tests.tm.that(run.text, eq="Heading")
+        tests.tm.that(run.font.bold, eq=True)
+        tests.tm.that(tests.tm.not_none(run.font.size).pt, eq=14.0)
         table = document.tables[0]
-        tm.that(len(table.columns), eq=2)
-        tm.that(table.cell(0, 0).text, eq="A1")
+        tests.tm.that(len(table.columns), eq=2)
+        tests.tm.that(table.cell(0, 0).text, eq="A1")
         section = document.sections[-1]
-        tm.that(section.orientation, eq=WD_ORIENT.LANDSCAPE)
-        tm.that(section.page_width, eq=10058400)
-        tm.that(section.left_margin, eq=457200)
+        tests.tm.that(section.orientation, eq=WD_ORIENT.LANDSCAPE)
+        tests.tm.that(section.page_width, eq=10058400)
+        tests.tm.that(section.left_margin, eq=457200)
 
     @staticmethod
     def test_supplied_options_reject_a_structural_look_alike_context() -> None:
@@ -235,9 +244,9 @@ class TestsFlextCliUtilitiesSplitOwners:
                 """Answer like a context without being one."""
                 del name
 
-        options: dict[str, t.Cli.CliValue] = {
+        options: dict[str, tests.t.Cli.CliValue] = {
             "ctx": LookAlikeContext(("ctx",)),
             "flag": True,
         }
-        with u.Tests.raises(TypeError, match="Typer did not inject"):
-            u.Cli.framework_supplied_options(options, "ctx")
+        with tests.u.Tests.raises(TypeError, match="Typer did not inject"):
+            tests.u.Cli.framework_supplied_options(options, "ctx")

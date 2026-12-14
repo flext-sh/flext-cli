@@ -6,11 +6,15 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
-from tests import c, m, t, tm, u
+import tests
+from tests import c, t
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class TestsFlextCliOutputPayloads:
@@ -21,8 +25,8 @@ class TestsFlextCliOutputPayloads:
     @staticmethod
     def test_resolve_message_type_none_falls_back_to_default() -> None:
         """Verify that resolve message type none falls back to default."""
-        tm.that(
-            u.Cli.output_resolve_message_type(None)
+        tests.tm.that(
+            tests.u.Cli.output_resolve_message_type(None)
             == c.Cli.OUTPUT_DEFAULT_MESSAGE_TYPE,
             eq=True,
         )
@@ -41,7 +45,7 @@ class TestsFlextCliOutputPayloads:
         msg_type: c.Cli.MessageTypes,
     ) -> None:
         """Verify that resolve message type preserves explicit value."""
-        tm.that(u.Cli.output_resolve_message_type(msg_type), eq=msg_type)
+        tests.tm.that(tests.u.Cli.output_resolve_message_type(msg_type), eq=msg_type)
 
     # ---- message payload ------------------------------------------------
 
@@ -60,100 +64,102 @@ class TestsFlextCliOutputPayloads:
         msg_type: c.Cli.MessageTypes | None,
     ) -> None:
         """Verify that message payload carries message and canonical style."""
-        text, style = u.Cli.output_message_payload("hello", msg_type)
-        resolved = u.Cli.output_resolve_message_type(msg_type)
+        text, style = tests.u.Cli.output_message_payload("hello", msg_type)
+        resolved = tests.u.Cli.output_resolve_message_type(msg_type)
         expected_style = c.Cli.MESSAGE_STYLE_MAP[resolved]
         expected_emoji = c.Cli.MESSAGE_EMOJI_MAP[resolved]
-        tm.that(text, eq=f"{expected_emoji} hello")
-        tm.that(style, eq=expected_style)
+        tests.tm.that(text, eq=f"{expected_emoji} hello")
+        tests.tm.that(style, eq=expected_style)
 
     # ---- progress line --------------------------------------------------
 
     @staticmethod
     def test_progress_line_zero_pads_and_appends_detail() -> None:
         """Verify that progress line zero pads and appends detail."""
-        line = u.Cli.output_progress_line(3, 10, "project-x", detail="building")
-        tm.that(line, eq="[03/10] project-x building")
+        line = tests.u.Cli.output_progress_line(3, 10, "project-x", detail="building")
+        tests.tm.that(line, eq="[03/10] project-x building")
 
     @staticmethod
     def test_progress_line_omits_detail_when_empty() -> None:
         """Verify that progress line omits detail when empty."""
-        line = u.Cli.output_progress_line(1, 5, "label", detail="")
-        tm.that(line, eq="[1/5] label")
+        line = tests.u.Cli.output_progress_line(1, 5, "label", detail="")
+        tests.tm.that(line, eq="[1/5] label")
 
     # ---- status line ----------------------------------------------------
 
     @staticmethod
     def test_status_line_success_includes_timing_and_green_style() -> None:
         """Verify that status line success includes timing and green style."""
-        line, style = u.Cli.output_status_line(
+        line, style = tests.u.Cli.output_status_line(
             "build",
             "flext-cli",
             success=True,
             elapsed=1.23,
         )
-        tm.that(line, has="(1.23s)")
-        tm.that(line, has=c.Cli.SYMBOL_SUCCESS_MARK)
-        tm.that(style, eq=c.Cli.MessageStyles.BOLD_GREEN)
+        tests.tm.that(line, has="(1.23s)")
+        tests.tm.that(line, has=c.Cli.SYMBOL_SUCCESS_MARK)
+        tests.tm.that(style, eq=c.Cli.MessageStyles.BOLD_GREEN)
 
     @staticmethod
     def test_status_line_failure_without_elapsed_omits_timing() -> None:
         """Verify that status line failure without elapsed omits timing."""
-        line, style = u.Cli.output_status_line(
+        line, style = tests.u.Cli.output_status_line(
             "test",
             "flext-core",
             success=False,
             elapsed=None,
         )
-        tm.that(line, lacks="s)")
-        tm.that(line, has=c.Cli.SYMBOL_FAILURE_MARK)
-        tm.that(style, eq=c.Cli.MessageStyles.BOLD_RED)
+        tests.tm.that(line, lacks="s)")
+        tests.tm.that(line, has=c.Cli.SYMBOL_FAILURE_MARK)
+        tests.tm.that(style, eq=c.Cli.MessageStyles.BOLD_RED)
 
     # ---- gate line ------------------------------------------------------
 
     @staticmethod
     def test_gate_line_passed_shows_name_message_and_green_style() -> None:
         """Verify that gate line passed shows name message and green style."""
-        line, style = u.Cli.output_gate_line("ruff", passed=True, message="clean")
-        tm.that(line, has="ruff")
-        tm.that(line, has="clean")
-        tm.that(style, eq=c.Cli.MessageStyles.BOLD_GREEN)
+        line, style = tests.u.Cli.output_gate_line("ruff", passed=True, message="clean")
+        tests.tm.that(line, has="ruff")
+        tests.tm.that(line, has="clean")
+        tests.tm.that(style, eq=c.Cli.MessageStyles.BOLD_GREEN)
 
     @staticmethod
     def test_gate_line_failed_without_message_shows_name_and_red_style() -> None:
         """Verify that gate line failed without message shows name and red style."""
-        line, style = u.Cli.output_gate_line("mypy", passed=False, message="")
-        tm.that(line, has="mypy")
-        tm.that(style, eq=c.Cli.MessageStyles.BOLD_RED)
+        line, style = tests.u.Cli.output_gate_line("mypy", passed=False, message="")
+        tests.tm.that(line, has="mypy")
+        tests.tm.that(style, eq=c.Cli.MessageStyles.BOLD_RED)
 
     # ---- summary / debug / table error ---------------------------------
 
     @staticmethod
     def test_summary_content_reports_all_counts() -> None:
         """Verify that summary content reports all counts."""
-        content = u.Cli.output_summary_content(total=10, success=8, failed=1, skipped=0)
-        tm.that(content, eq="Total: 10  Success: 8  Failed: 1  Skipped: 0")
+        content = tests.u.Cli.output_summary_content(
+            total=10, success=8, failed=1, skipped=0
+        )
+        tests.tm.that(content, eq="Total: 10  Success: 8  Failed: 1  Skipped: 0")
 
     @staticmethod
     def test_debug_line_labels_message_and_uses_dim_style() -> None:
         """Verify that debug line labels message and uses dim style."""
-        line, style = u.Cli.output_debug_line("hello debug")
-        tm.that(line, has="hello debug")
-        tm.that(line, has=c.Cli.OUTPUT_LOG_LEVEL_DEBUG)
-        tm.that(style, eq=c.Cli.MessageStyles.DIM)
+        line, style = tests.u.Cli.output_debug_line("hello debug")
+        tests.tm.that(line, has="hello debug")
+        tests.tm.that(line, has=c.Cli.OUTPUT_LOG_LEVEL_DEBUG)
+        tests.tm.that(style, eq=c.Cli.MessageStyles.DIM)
 
     @staticmethod
     def test_table_error_uses_given_message_with_red_style() -> None:
         """Verify that table error uses given message with red style."""
-        line, style = u.Cli.output_table_error("col mismatch")
-        tm.that(line, has="col mismatch")
-        tm.that(style, eq=c.Cli.MessageStyles.BOLD_RED)
+        line, style = tests.u.Cli.output_table_error("col mismatch")
+        tests.tm.that(line, has="col mismatch")
+        tests.tm.that(style, eq=c.Cli.MessageStyles.BOLD_RED)
 
     @staticmethod
     def test_table_error_falls_back_to_unknown_error() -> None:
         """Verify that table error falls back to unknown error."""
-        line, _style = u.Cli.output_table_error(None)
-        tm.that(line, has=c.Cli.ERR_UNKNOWN_ERROR)
+        line, _style = tests.u.Cli.output_table_error(None)
+        tests.tm.that(line, has=c.Cli.ERR_UNKNOWN_ERROR)
 
 
 class TestsFlextCliOutputEmission:
@@ -164,82 +170,82 @@ class TestsFlextCliOutputEmission:
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
         """Verify that emit raw writes text verbatim."""
-        u.Cli.emit_raw("hello test\n")
-        tm.that(capsys.readouterr().out, eq="hello test\n")
+        tests.u.Cli.emit_raw("hello test\n")
+        tests.tm.that(capsys.readouterr().out, eq="hello test\n")
 
     @staticmethod
     def test_info_emits_message_with_info_level(
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
         """Verify that info emits message with info level."""
-        u.Cli.info("test info")
+        tests.u.Cli.info("test info")
         out = capsys.readouterr().out
-        tm.that(out, has="test info")
-        tm.that(out, has=c.Cli.OUTPUT_LOG_LEVEL_INFO)
+        tests.tm.that(out, has="test info")
+        tests.tm.that(out, has=c.Cli.OUTPUT_LOG_LEVEL_INFO)
 
     @staticmethod
     def test_error_with_detail_emits_both_lines(
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
         """Verify that error with detail emits both lines."""
-        u.Cli.error("fail msg", detail="extra detail")
+        tests.u.Cli.error("fail msg", detail="extra detail")
         captured = capsys.readouterr()
         out = captured.err
-        tm.that(out, has="fail msg")
-        tm.that(out, has="extra detail")
-        tm.that(captured.out, eq="")
+        tests.tm.that(out, has="fail msg")
+        tests.tm.that(out, has="extra detail")
+        tests.tm.that(captured.out, eq="")
 
     @staticmethod
     def test_error_without_detail_omits_detail_indent(
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
         """Verify that error without detail omits detail indent."""
-        u.Cli.error("just error")
+        tests.u.Cli.error("just error")
         captured = capsys.readouterr()
         out = captured.err
-        tm.that(out, has="just error")
-        tm.fail(out.endswith("  \n"))
-        tm.that(captured.out, eq="")
+        tests.tm.that(out, has="just error")
+        tests.tm.fail(out.endswith("  \n"))
+        tests.tm.that(captured.out, eq="")
 
     @staticmethod
     def test_warning_emits_message_with_warning_level(
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
         """Verify that warning emits message with warning level."""
-        u.Cli.warning("be warned")
+        tests.u.Cli.warning("be warned")
         out = capsys.readouterr().out
-        tm.that(out, has="be warned")
-        tm.that(out, has=c.Cli.OUTPUT_LOG_LEVEL_WARNING)
+        tests.tm.that(out, has="be warned")
+        tests.tm.that(out, has=c.Cli.OUTPUT_LOG_LEVEL_WARNING)
 
     @staticmethod
     def test_debug_emits_message_with_debug_level(
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
         """Verify that debug emits message with debug level."""
-        u.Cli.debug("debug message")
+        tests.u.Cli.debug("debug message")
         out = capsys.readouterr().out
-        tm.that(out, has="debug message")
-        tm.that(out, has=c.Cli.OUTPUT_LOG_LEVEL_DEBUG)
+        tests.tm.that(out, has="debug message")
+        tests.tm.that(out, has=c.Cli.OUTPUT_LOG_LEVEL_DEBUG)
 
     @staticmethod
     def test_header_frames_title_with_rules(
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
         """Verify that header frames title with rules."""
-        u.Cli.header("My Title")
+        tests.u.Cli.header("My Title")
         out = capsys.readouterr().out
-        tm.that(out, has="My Title")
-        tm.that(out, has="=" * c.Cli.OUTPUT_HEADER_RULE_WIDTH)
+        tests.tm.that(out, has="My Title")
+        tests.tm.that(out, has="=" * c.Cli.OUTPUT_HEADER_RULE_WIDTH)
 
     @staticmethod
     def test_progress_emits_project_and_verb(
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
         """Verify that progress emits project and verb."""
-        u.Cli.progress(2, 5, "my-proj", "build")
+        tests.u.Cli.progress(2, 5, "my-proj", "build")
         out = capsys.readouterr().out
-        tm.that(out, has="my-proj")
-        tm.that(out, has="build")
+        tests.tm.that(out, has="my-proj")
+        tests.tm.that(out, has="build")
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -253,28 +259,28 @@ class TestsFlextCliOutputEmission:
         symbol: str,
     ) -> None:
         """Verify that status emits project and result symbol."""
-        u.Cli.status("build", "flext-cli", result=result, elapsed=0.5)
+        tests.u.Cli.status("build", "flext-cli", result=result, elapsed=0.5)
         out = capsys.readouterr().out
-        tm.that(out, has="flext-cli")
-        tm.that(out, has=symbol)
+        tests.tm.that(out, has="flext-cli")
+        tests.tm.that(out, has=symbol)
 
     @staticmethod
     def test_gate_result_emits_gate_name(
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
         """Verify that gate result emits gate name."""
-        u.Cli.gate_result("ruff", 0, passed=True, elapsed=0.2)
+        tests.u.Cli.gate_result("ruff", 0, passed=True, elapsed=0.2)
         out = capsys.readouterr().out
-        tm.that(out, has="ruff")
-        tm.that(out, has=c.Cli.OUTPUT_STATUS_OK)
+        tests.tm.that(out, has="ruff")
+        tests.tm.that(out, has=c.Cli.OUTPUT_STATUS_OK)
 
     @staticmethod
     def test_summary_emits_verb_and_counts(
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
         """Verify that summary emits verb and counts."""
-        u.Cli.summary(
-            m.Tests.SummaryStats(
+        tests.u.Cli.summary(
+            tests.m.Tests.SummaryStats(
                 verb="check",
                 total=5,
                 success=4,
@@ -284,8 +290,8 @@ class TestsFlextCliOutputEmission:
             ),
         )
         out = capsys.readouterr().out
-        tm.that(out, has="check")
-        tm.that(out, has="Total: 5")
+        tests.tm.that(out, has="check")
+        tests.tm.that(out, has="Total: 5")
 
     # ---- report path resolution ----------------------------------------
 
@@ -294,36 +300,36 @@ class TestsFlextCliOutputEmission:
         tmp_path: Path,
     ) -> None:
         """Verify that resolve report dir workspace scope includes scope and verb."""
-        result = u.Cli.resolve_report_dir(
+        result = tests.u.Cli.resolve_report_dir(
             tmp_path,
             c.Cli.OUTPUT_SCOPE_WORKSPACE,
             "check",
         )
-        tm.that(result.parent.name, eq=c.Cli.OUTPUT_SCOPE_WORKSPACE)
-        tm.that(result.name, eq="check")
+        tests.tm.that(result.parent.name, eq=c.Cli.OUTPUT_SCOPE_WORKSPACE)
+        tests.tm.that(result.name, eq="check")
 
     @staticmethod
     def test_resolve_report_dir_project_scope_ends_with_verb(
         tmp_path: Path,
     ) -> None:
         """Verify that resolve report dir project scope ends with verb."""
-        result = u.Cli.resolve_report_dir(tmp_path, "project", "test")
-        tm.that(result.name, eq="test")
-        tm.that(result.parent.name, eq=c.Cli.OUTPUT_REPORTS_DIR_NAME)
+        result = tests.u.Cli.resolve_report_dir(tmp_path, "project", "test")
+        tests.tm.that(result.name, eq="test")
+        tests.tm.that(result.parent.name, eq=c.Cli.OUTPUT_REPORTS_DIR_NAME)
 
     @staticmethod
     def test_resolve_report_path_appends_filename(tmp_path: Path) -> None:
         """Verify that resolve report path appends filename."""
-        result = u.Cli.resolve_report_path(
+        result = tests.u.Cli.resolve_report_path(
             str(tmp_path),
             c.Cli.OUTPUT_SCOPE_WORKSPACE,
             "check",
             "report.json",
         )
-        tm.that(result.name, eq="report.json")
-        tm.that(
+        tests.tm.that(result.name, eq="report.json")
+        tests.tm.that(
             result.parent,
-            eq=u.Cli.resolve_report_dir(
+            eq=tests.u.Cli.resolve_report_dir(
                 tmp_path,
                 c.Cli.OUTPUT_SCOPE_WORKSPACE,
                 "check",
