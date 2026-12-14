@@ -22,31 +22,6 @@ class TestsFlextCliOutputPayloads:
 
     # ---- pure resolvers -------------------------------------------------
 
-    @staticmethod
-    def test_resolve_message_type_none_falls_back_to_default() -> None:
-        """Verify that resolve message type none falls back to default."""
-        tests.tm.that(
-            tests.u.Cli._output_resolve_message_type(None)
-            == c.Cli.OUTPUT_DEFAULT_MESSAGE_TYPE,
-            eq=True,
-        )
-
-    @staticmethod
-    @pytest.mark.parametrize(
-        "msg_type",
-        [
-            c.Cli.MessageTypes.SUCCESS,
-            c.Cli.MessageTypes.ERROR,
-            c.Cli.MessageTypes.WARNING,
-            c.Cli.MessageTypes.INFO,
-        ],
-    )
-    def test_resolve_message_type_preserves_explicit_value(
-        msg_type: c.Cli.MessageTypes,
-    ) -> None:
-        """Verify that resolve message type preserves explicit value."""
-        tests.tm.that(tests.u.Cli._output_resolve_message_type(msg_type), eq=msg_type)
-
     # ---- message payload ------------------------------------------------
 
     @staticmethod
@@ -65,7 +40,9 @@ class TestsFlextCliOutputPayloads:
     ) -> None:
         """Verify that message payload carries message and canonical style."""
         text, style = tests.u.Cli.output_message_payload("hello", msg_type)
-        resolved = tests.u.Cli._output_resolve_message_type(msg_type)
+        resolved = (
+            msg_type if msg_type is not None else c.Cli.OUTPUT_DEFAULT_MESSAGE_TYPE
+        )
         expected_style = c.Cli.MESSAGE_STYLE_MAP[resolved]
         expected_emoji = c.Cli.MESSAGE_EMOJI_MAP[resolved]
         tests.tm.that(text, eq=f"{expected_emoji} hello")

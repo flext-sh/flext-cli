@@ -10,17 +10,14 @@ import os
 from collections.abc import Mapping, Sequence
 from typing import BinaryIO, override
 
-
 import flext_cli
-from flext_cli import p
-from flext_cli import _utilities
+from flext_cli import _utilities, p
 from flext_cli._utilities import spawn_streamed_process, streamed_creation_flags
 from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeCommands
 
 
 class FlextCliUtilitiesRuntime(FlextCliUtilitiesRuntimeCommands):
     """Connect typed process components to the native subprocess owner."""
-
 
     @staticmethod
     def process_env(

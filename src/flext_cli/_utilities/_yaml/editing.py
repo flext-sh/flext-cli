@@ -29,7 +29,6 @@ from flext_cli._utilities._yaml import FlextCliUtilitiesYamlEngine
 class FlextCliUtilitiesYamlEditing(FlextCliUtilitiesYamlEngine):
     """Comment/anchor-aware editing operations on parsed YAML trees."""
 
-
     @staticmethod
     def _yaml_has_anchor(value: t.Cli.YamlValue) -> bool:
         """Return True when a value exposes the ruamel anchor API.

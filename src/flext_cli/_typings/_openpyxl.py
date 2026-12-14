@@ -1,4 +1,9 @@
-"""Lazy imports for _openpyxl."""
+"""Lazy imports for _openpyxl.
+
+Copyright (c) 2026 FLEXT Team. All rights reserved.
+src/flext_cli/_typings/_openpyxl
+SPDX-License-Identifier: MIT
+"""
 
 from __future__ import annotations
 

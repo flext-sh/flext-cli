@@ -275,8 +275,15 @@ class TestsFlextCliConfigEngine:
         tpl = tmp_path / "t.j2"
         tpl.write_text("value={{ value }}", encoding="utf-8")
         dest = tmp_path / "out" / "rendered.txt"
-        result = tests.u.Cli._template_render_to(
-            tpl, dest, tests.m.Tests.TemplateValue(value=42)
+        result = tests.u.Cli.template_render_dir(
+            tmp_path,
+            dest.parent,
+            tests.m.Tests.TemplateValue(value=42),
+            [
+                tests.m.Cli.TemplateRenderEntry(
+                    relpath_template=Path(tpl.name), output_relpath=Path(dest.name)
+                )
+            ],
         )
         tests.tm.ok(result)
         tests.tm.that(dest.read_text(encoding="utf-8"), eq="value=42")

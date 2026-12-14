@@ -96,7 +96,7 @@ class TestsFlextCliYamlRoundtripLoad:
     @staticmethod
     def test_invalid_yaml_fails_loud() -> None:
         """Verify that invalid yaml fails loud."""
-        result = tests.u.Cli._yaml_roundtrip_load_text("a: [unclosed\n")
+        result = tests.u.Cli.yaml_roundtrip_load_map_text("a: [unclosed\n")
 
         tests.tm.fail(result)
         tests.tm.that(result.error, none=False)
@@ -127,7 +127,7 @@ class TestsFlextCliYamlRoundtripLoad:
     def test_load_text_empty_document_fails_without_exception() -> None:
         """Verify that load text empty document fails without exception."""
         for text in ("", "# only a comment\n", "---\n", "~\n"):
-            result = tests.u.Cli._yaml_roundtrip_load_text(text)
+            result = tests.u.Cli.yaml_roundtrip_load_map_text(text)
 
             tests.tm.fail(result)
             tests.tm.that(result.error, none=False)
@@ -182,7 +182,7 @@ class TestsFlextCliYamlRoundtripLoad:
         def parse_repeatedly(document: str) -> None:
             for _ in range(250):
                 try:
-                    result = tests.u.Cli._yaml_roundtrip_load_text(document)
+                    result = tests.u.Cli.yaml_roundtrip_load_map_text(document)
                     if result.failure:
                         failures.append(ValueError(result.error))
                         break
@@ -203,7 +203,7 @@ class TestsFlextCliYamlRoundtripLoad:
         ``glob.glob`` raises the ``glob.glob`` audit event for every scan, so
         the real directory scans are observed without replacing any owner.
         """
-        tests.tm.ok(tests.u.Cli._yaml_roundtrip_load_text("warm: up\n"))
+        tests.tm.ok(tests.u.Cli.yaml_roundtrip_load_map_text("warm: up\n"))
         scans: list[str] = []
         observing = [True]
 
@@ -282,8 +282,12 @@ class TestsFlextCliYamlRoundtripConvert:
     @staticmethod
     def test_is_sequence_keeps_strings_scalar() -> None:
         """Verify that is sequence keeps strings scalar."""
-        seq = tests.u.Cli._yaml_roundtrip_load_text("- 1\n").unwrap()
-        scalar = tests.u.Cli._yaml_roundtrip_load_text("abc\n").unwrap()
+        seq = tests.u.Cli.yaml_roundtrip_load_map_text(
+            "seq: [1]\nscalar: abc\n"
+        ).unwrap()["seq"]
+        scalar = tests.u.Cli.yaml_roundtrip_load_map_text(
+            "seq: [1]\nscalar: abc\n"
+        ).unwrap()["scalar"]
 
         tests.tm.ok(tests.u.Cli.yaml_is_sequence(seq))
         tests.tm.ok(tests.u.Cli.yaml_is_sequence(CommentedSeq([1])))
@@ -367,9 +371,10 @@ class TestsFlextCliYamlComments:
 
         tests.u.Cli.yaml_add_pre_key_comment(node, "a", "# hello")
 
-        tests.tm.ok(tests.u.Cli._yaml_has_key_comment(node, "a", "# hello"))
-        tests.tm.ok(tests.u.Cli._yaml_has_key_comment(node, "a", "# hello\n"))
-        tests.tm.fail(tests.u.Cli._yaml_has_key_comment(node, "a", "# other"))
+        tests.u.Cli.yaml_add_pre_key_comment(node, "a", "# hello\n")
+        dumped = tests.u.Cli.yaml_roundtrip_dump_text(node).unwrap()
+        tests.tm.that(dumped.count("# hello"), eq=1)
+        tests.tm.that(dumped.count("# other"), eq=0)
 
     @staticmethod
     def test_force_block_style_renders_block() -> None:
@@ -431,7 +436,7 @@ class TestsFlextCliYamlEdit:
         """Verify that update value inplace preserves comments."""
         node = tests.u.Cli.yaml_roundtrip_load_map_text("# note\na: 1\n").unwrap()
 
-        tests.u.Cli._yaml_update_value_inplace(node, "a", 99)
+        tests.u.Cli.yaml_overlay_preserving_order(node, {"a": 99})
         dumped = tests.u.Cli.yaml_roundtrip_dump_text(node).unwrap()
 
         tests.tm.that(dumped, has="# note")

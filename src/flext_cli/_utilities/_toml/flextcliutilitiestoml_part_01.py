@@ -30,7 +30,6 @@ if TYPE_CHECKING:
 class FlextCliUtilitiesTomlPart01:
     """Implementation part for FlextCliUtilitiesTomlPart01."""
 
-
     @staticmethod
     def toml_as_mapping(value: t.Cli.TomlMappingSource | None) -> t.JsonMapping | None:
         """Validate a TOML mapping once and retain its typed plain dictionary.

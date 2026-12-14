@@ -70,7 +70,7 @@ class FlextCliTypesDomain:
     type CliParamValue = bool | str
     type CliParamKwargs = Mapping[str, CliParamValue]
     type DefaultAtom = t.Scalar | Sequence[str]
-    type ProjectNamesValue = str | Sequence[str]
+
     type TableHeaders = str | Sequence[str]
     type IntTextValue = int | str
     type MessageType = _constants.FlextCliConstantsEnums.MessageTypes

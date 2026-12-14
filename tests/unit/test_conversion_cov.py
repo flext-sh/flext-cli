@@ -88,31 +88,31 @@ class TestsFlextCliConversion:
     @staticmethod
     def test_normalize_optional_text_path(tmp_path: Path) -> None:
         """Verify that normalize optional text path."""
-        result = tests.u.Cli._normalize_optional_text(tmp_path)
+        result = tests.u.Cli.normalize_required_text(tmp_path, default="fallback")
         tests.tm.that(result, eq=str(tmp_path))
 
     @staticmethod
     def test_normalize_optional_text_str() -> None:
         """Verify that normalize optional text str."""
-        result = tests.u.Cli._normalize_optional_text("  hello  ")
+        result = tests.u.Cli.normalize_required_text("  hello  ", default="fallback")
         tests.tm.that(result, eq="hello")
 
     @staticmethod
     def test_normalize_optional_text_empty_str() -> None:
         """Verify that normalize optional text empty str."""
-        result = tests.u.Cli._normalize_optional_text("   ")
-        tests.tm.that(result, eq=None)
+        result = tests.u.Cli.normalize_required_text("   ", default="fallback")
+        tests.tm.that(result, eq="fallback")
 
     @staticmethod
     def test_normalize_optional_text_none() -> None:
         """Verify that normalize optional text none."""
-        result = tests.u.Cli._normalize_optional_text(None)
-        tests.tm.that(result, eq=None)
+        result = tests.u.Cli.normalize_required_text(None, default="fallback")
+        tests.tm.that(result, eq="fallback")
 
     @staticmethod
     def test_normalize_optional_text_int() -> None:
         """Verify that normalize optional text int."""
-        result = tests.u.Cli._normalize_optional_text(42)
+        result = tests.u.Cli.normalize_required_text(42, default="fallback")
         tests.tm.that(result, eq="42")
 
     @staticmethod

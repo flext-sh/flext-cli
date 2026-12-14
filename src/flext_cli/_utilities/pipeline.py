@@ -139,7 +139,9 @@ class FlextCliUtilitiesPipeline:
             )
         elif known:
             with ThreadPoolExecutor(
-                max_workers=min(flext_cli.settings.cli_pipeline_max_workers, len(known)),
+                max_workers=min(
+                    flext_cli.settings.cli_pipeline_max_workers, len(known)
+                ),
                 thread_name_prefix="pipeline_",
             ) as executor:
                 futures = {

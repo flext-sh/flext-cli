@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING, overload
 from flext_core import u
 
 import flext_cli
-from flext_cli import t
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -51,7 +50,7 @@ class FlextCliUtilitiesSettings:
 
     @staticmethod
     def _project_names_from_values(
-        *values: t.Cli.ProjectNamesValue | None,
+        *values: str | Sequence[str] | None,
     ) -> MutableSequence[str] | None:
         """Normalize repeated or comma-separated CLI selector values.
 
@@ -74,20 +73,20 @@ class FlextCliUtilitiesSettings:
     @overload
     @staticmethod
     def project_numbers_from_values(
-        *values: t.Cli.ProjectNamesValue | None,
+        *values: str | Sequence[str] | None,
         default: Sequence[int],
     ) -> MutableSequence[int]: ...
 
     @overload
     @staticmethod
     def project_numbers_from_values(
-        *values: t.Cli.ProjectNamesValue | None,
+        *values: str | Sequence[str] | None,
         default: None = None,
     ) -> MutableSequence[int] | None: ...
 
     @staticmethod
     def project_numbers_from_values(
-        *values: t.Cli.ProjectNamesValue | None,
+        *values: str | Sequence[str] | None,
         default: Sequence[int] | None = None,
     ) -> MutableSequence[int] | None:
         """Normalize selector values into integers with optional default fallback.

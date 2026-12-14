@@ -57,15 +57,19 @@ class FlextCliUtilitiesAtomicDirectoryChain:
 
         """
         # Consumers retain the original plan; a fresh snapshot grants no authority.
-        owner = FlextCliUtilitiesAtomicDirectoryChain
+
         if tuple(state.path for state in created) != plan.directories:
             message = "directory-chain receipts differ from the original plan"
             raise OSError(errno.EINVAL, message, plan.target)
         parent = (plan.anchor_device, plan.anchor_inode)
         identities: list[tuple[int, int]] = []
         for state in created:
-            owner._require_planned_parent(state.path, state, parent)
-            parent = owner._require_created_identity(state)
+            FlextCliUtilitiesAtomicDirectoryChain._require_planned_parent(
+                state.path, state, parent
+            )
+            parent = FlextCliUtilitiesAtomicDirectoryChain._require_created_identity(
+                state
+            )
             identities.append(parent)
         descriptor = _utilities.FlextCliUtilitiesAtomicParentDescriptor
         expected = (*plan.anchor_ancestry, *identities)

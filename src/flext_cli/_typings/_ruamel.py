@@ -1,4 +1,9 @@
-"""Lazy imports for _ruamel."""
+"""Lazy imports for _ruamel.
+
+Copyright (c) 2026 FLEXT Team. All rights reserved.
+src/flext_cli/_typings/_ruamel
+SPDX-License-Identifier: MIT
+"""
 
 from __future__ import annotations
 

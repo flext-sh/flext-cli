@@ -37,7 +37,6 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
 ):
     """Forward signals, kill descendants, reap root, and drain output."""
 
-
     class SignalWave:
         """One wave of worker-thread lifecycles sharing main-thread signal forwarding.
 
