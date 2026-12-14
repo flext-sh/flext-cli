@@ -10,8 +10,8 @@ from collections.abc import MutableSequence
 
 from flext_core import r, u
 
-from flext_cli import c, m, p, t
-from flext_cli._utilities import FlextCliUtilitiesValidation
+import flext_cli
+from flext_cli import _utilities, p, t
 
 
 class FlextCliUtilitiesParams:
@@ -28,10 +28,10 @@ class FlextCliUtilitiesParams:
             The resulting ``m.Cli.CliParamsConfig``.
 
         """
-        kwargs_model = m.Cli.CliParamsConfig.model_validate(kwargs)
+        kwargs_model = flext_cli.m.Cli.CliParamsConfig.model_validate(kwargs)
         if params is None:
             return kwargs_model
-        if not isinstance(params, m.Cli.CliParamsConfig):
+        if not isinstance(params, flext_cli.m.Cli.CliParamsConfig):
             return kwargs_model
         return params.model_copy(update=kwargs_model.model_dump(exclude_none=True))
 
@@ -78,7 +78,7 @@ class FlextCliUtilitiesParams:
                 debug=params.debug,
                 trace=params.trace,
             )
-        except (c.ValidationError, ValueError) as exc:
+        except (flext_cli.c.ValidationError, ValueError) as exc:
             return r[p.Cli.Settings].fail(str(exc), exception=exc)
         if not isinstance(resolved, p.Cli.Settings):
             msg = "Resolved logging settings do not satisfy the CLI settings contract"
@@ -99,11 +99,11 @@ class FlextCliUtilitiesParams:
         next_config = settings
         if params.log_format is not None:
             try:
-                log_verbosity = c.Cli.LogVerbosity(params.log_format.lower())
+                log_verbosity = flext_cli.c.Cli.LogVerbosity(params.log_format.lower())
             except ValueError:
-                valid = ", ".join(c.Cli.CLI_VALID_LOG_FORMATS)
+                valid = ", ".join(flext_cli.c.Cli.CLI_VALID_LOG_FORMATS)
                 return r[p.Cli.Settings].fail(
-                    c.Cli.CLI_PARAM_ERR_INVALID_WITH_VALID_FMT.format(
+                    flext_cli.c.Cli.CLI_PARAM_ERR_INVALID_WITH_VALID_FMT.format(
                         field_label="log format",
                         field_value=params.log_format,
                         valid_values=valid,
@@ -111,13 +111,13 @@ class FlextCliUtilitiesParams:
                 )
             next_config = next_config.clone(cli_log_verbosity=str(log_verbosity))
         if params.output_format is not None:
-            validated_result = FlextCliUtilitiesValidation.validate_format(
+            validated_result = _utilities.FlextCliUtilitiesValidation.validate_format(
                 params.output_format,
             )
             if validated_result.failure:
-                valid = ", ".join(c.Cli.OUTPUT_FORMATS)
+                valid = ", ".join(flext_cli.c.Cli.OUTPUT_FORMATS)
                 return r[p.Cli.Settings].fail(
-                    c.Cli.CLI_PARAM_ERR_INVALID_WITH_VALID_FMT.format(
+                    flext_cli.c.Cli.CLI_PARAM_ERR_INVALID_WITH_VALID_FMT.format(
                         field_label="output format",
                         field_value=params.output_format,
                         valid_values=valid,

@@ -7,15 +7,13 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import os
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicFileDescriptor,
-    FlextCliUtilitiesAtomicFileDurability,
-    FlextCliUtilitiesAtomicFilePath,
-    FlextCliUtilitiesAtomicFileState,
-    FlextCliUtilitiesAtomicParentFailure,
-)
+from flext_cli import _utilities
+from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class FlextCliUtilitiesAtomicFileCleanup:
@@ -32,7 +30,7 @@ class FlextCliUtilitiesAtomicFileCleanup:
         cleanup_errors: list[OSError] = []
         try:
             # Publication adds a second link to this authenticated staging inode.
-            FlextCliUtilitiesAtomicFilePath.require_identity(
+            _utilities.FlextCliUtilitiesAtomicFilePath.require_identity(
                 temporary,
                 FlextCliUtilitiesAtomicFileDescriptor.entry_stat(parent, temporary),
                 identity,
@@ -43,11 +41,11 @@ class FlextCliUtilitiesAtomicFileCleanup:
         except OSError as cleanup_error:
             cleanup_errors.append(cleanup_error)
         try:
-            FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
+            _utilities.FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
         except OSError as cleanup_error:
             cleanup_errors.append(cleanup_error)
         if cleanup_errors:
-            FlextCliUtilitiesAtomicParentFailure.raise_combined_failure(
+            _utilities.FlextCliUtilitiesAtomicParentFailure.raise_combined_failure(
                 temporary,
                 operation_error,
                 cleanup_errors,
@@ -66,7 +64,7 @@ class FlextCliUtilitiesAtomicFileCleanup:
         cleanup_errors: list[OSError] = []
         if identity is None and descriptor is not None:
             try:
-                identity = FlextCliUtilitiesAtomicFilePath.path_identity(
+                identity = _utilities.FlextCliUtilitiesAtomicFilePath.path_identity(
                     os.fstat(descriptor),
                 )
             except OSError as cleanup_error:
@@ -80,17 +78,17 @@ class FlextCliUtilitiesAtomicFileCleanup:
         # Leave unknown artifacts untouched; the original operation still raises.
         if identity is not None:
             try:
-                FlextCliUtilitiesAtomicFileState.assert_temporary_owned(
+                _utilities.FlextCliUtilitiesAtomicFileState.assert_temporary_owned(
                     temporary,
                     identity,
                     parent=parent,
                 )
                 FlextCliUtilitiesAtomicFileDescriptor.unlink_entry(parent, temporary)
-                FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
+                _utilities.FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
             except OSError as cleanup_error:
                 cleanup_errors.append(cleanup_error)
         if cleanup_errors:
-            FlextCliUtilitiesAtomicParentFailure.raise_combined_failure(
+            _utilities.FlextCliUtilitiesAtomicParentFailure.raise_combined_failure(
                 temporary,
                 operation_error,
                 cleanup_errors,

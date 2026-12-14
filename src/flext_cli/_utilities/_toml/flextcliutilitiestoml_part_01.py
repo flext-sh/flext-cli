@@ -8,24 +8,28 @@ from __future__ import annotations
 
 import tomllib
 from collections.abc import Sequence
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
 import tomlkit
-from flext_core import r, u
+from flext_core import r
 from tomlkit.container import OutOfOrderTableProxy
 from tomlkit.exceptions import KeyAlreadyPresent
-from tomlkit.items import AoT, Array, Item, Table
+from tomlkit.items import Item
 from tomlkit.toml_document import TOMLDocument
 
-from flext_cli import c, p, t
-from flext_cli._utilities import FlextCliUtilitiesConversion
-from flext_cli._utilities._toml import FlextCliUtilitiesTomlPart02
+import flext_cli
+from flext_cli import _utilities, t
+from flext_cli._utilities import _toml
+
+if TYPE_CHECKING:
+    from tomlkit.items import AoT, Array, Table
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesTomlPart01:
     """Implementation part for FlextCliUtilitiesTomlPart01."""
 
-    _module_logger: ClassVar[p.Logger] = u.fetch_logger(__name__)
 
     @staticmethod
     def toml_as_mapping(value: t.Cli.TomlMappingSource | None) -> t.JsonMapping | None:
@@ -53,7 +57,9 @@ class FlextCliUtilitiesTomlPart01:
             The resulting JSON-compatible value.
 
         """
-        return FlextCliUtilitiesConversion.JSON_VALUE_ADAPTER.validate_python(
+        return (
+            _utilities.FlextCliUtilitiesConversion
+        ).JSON_VALUE_ADAPTER.validate_python(
             value.unwrap()
             if isinstance(value, TOMLDocument | Item | OutOfOrderTableProxy)
             else value,
@@ -152,7 +158,7 @@ class FlextCliUtilitiesTomlPart01:
         parsed: TOMLDocument | None
         try:
             parsed = tomlkit.parse(text)
-        except (KeyAlreadyPresent, *c.EXC_TYPE_VALIDATION):
+        except (KeyAlreadyPresent, *flext_cli.c.EXC_TYPE_VALIDATION):
             parsed = None
         return parsed
 
@@ -190,7 +196,9 @@ class FlextCliUtilitiesTomlPart01:
         except tomllib.TOMLDecodeError as exc:
             return r[t.JsonMapping].fail(str(exc), exception=exc)
         return r[t.JsonMapping].ok(
-            FlextCliUtilitiesConversion.JSON_MAPPING_ADAPTER.validate_python(loaded),
+            (
+                _utilities.FlextCliUtilitiesConversion
+            ).JSON_MAPPING_ADAPTER.validate_python(loaded),
         )
 
     @staticmethod
@@ -203,7 +211,9 @@ class FlextCliUtilitiesTomlPart01:
         """
         document = FlextCliUtilitiesTomlPart01.toml_document()
         for key, value in mapping.items():
-            document[key] = FlextCliUtilitiesTomlPart02.toml_item_from_json_value(value)
+            document[key] = (
+                _toml.FlextCliUtilitiesTomlPart02
+            ).toml_item_from_json_value(value)
         return document
 
 

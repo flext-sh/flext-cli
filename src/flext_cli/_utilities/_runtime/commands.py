@@ -7,13 +7,17 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import shlex
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, overload
 from warnings import deprecated
 
-from flext_cli import c, m, p, r, settings, t
+import flext_cli
+from flext_cli import m, p, t
 from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessExecution
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 
 class FlextCliUtilitiesRuntimeCommands(
@@ -54,7 +58,7 @@ class FlextCliUtilitiesRuntimeCommands(
 
         """
         mode = request.output
-        to_file = mode == c.Cli.ProcessOutputMode.FILE
+        to_file = mode == flext_cli.c.Cli.ProcessOutputMode.FILE
         # The command is materialized only after the engine ran, inside its
         # pre-spawn signal capture; an iterable is never read before it.
 
@@ -62,8 +66,8 @@ class FlextCliUtilitiesRuntimeCommands(
             output: p.Cli.CommandBytesOutput,
         ) -> p.Result[p.Cli.CommandOutput]:
             fields = {"outcome": output.outcome, "duration": output.duration}
-            if mode == c.Cli.ProcessOutputMode.BYTES:
-                return r[p.Cli.CommandOutput].ok(
+            if mode == flext_cli.c.Cli.ProcessOutputMode.BYTES:
+                return flext_cli.r[p.Cli.CommandOutput].ok(
                     m.Cli.CommandOutput.model_validate({
                         **fields,
                         "stdout_bytes": output.stdout,
@@ -74,11 +78,11 @@ class FlextCliUtilitiesRuntimeCommands(
                 stdout = output.stdout.decode("utf-8")
                 stderr = output.stderr.decode("utf-8")
             except UnicodeDecodeError as exc:
-                return r[p.Cli.CommandOutput].fail(
+                return flext_cli.r[p.Cli.CommandOutput].fail(
                     f"non-UTF-8 output from {shlex.join(list(cmd))}: {exc}",
                     exception=exc,
                 )
-            return r[p.Cli.CommandOutput].ok(
+            return flext_cli.r[p.Cli.CommandOutput].ok(
                 m.Cli.CommandOutput.model_validate({
                     **fields,
                     "stdout": stdout,
@@ -90,7 +94,7 @@ class FlextCliUtilitiesRuntimeCommands(
             output: p.Cli.CommandOutput,
         ) -> p.Result[p.Cli.CommandOutput]:
             if not request.check or cls.process_succeeded(output.outcome):
-                return r[p.Cli.CommandOutput].ok(output)
+                return flext_cli.r[p.Cli.CommandOutput].ok(output)
             detail = "\n".join(
                 filter(
                     None,
@@ -105,22 +109,25 @@ class FlextCliUtilitiesRuntimeCommands(
                     ),
                 ),
             )
-            return r[p.Cli.CommandOutput].fail(
+            return flext_cli.r[p.Cli.CommandOutput].fail(
                 f"failed ({output.outcome.raw_return_code}): "
                 f"{shlex.join(list(cmd))}: "
                 f"timed_out={output.outcome.timed_out}, "
                 f"elapsed={output.duration:.3f}s, "
                 f"forwarded_signal={output.outcome.forwarded_signal}: {detail}",
                 error_code=(
-                    c.Cli.ERROR_CODE_PROCESS_EXIT
-                    if output.outcome.raw_return_code != c.Cli.EXIT_CODE_SUCCESS
+                    flext_cli.c.Cli.ERROR_CODE_PROCESS_EXIT
+                    if output.outcome.raw_return_code
+                    != flext_cli.c.Cli.EXIT_CODE_SUCCESS
                     and not output.outcome.timed_out
                     else None
                 ),
                 error_data={
-                    c.Cli.PROCESS_EXIT_CODE_KEY: output.outcome.raw_return_code,
-                    c.Cli.PROCESS_TIMED_OUT_KEY: output.outcome.timed_out,
-                    c.Cli.PROCESS_FORWARDED_SIGNAL_KEY: (
+                    flext_cli.c.Cli.PROCESS_EXIT_CODE_KEY: (
+                        output.outcome
+                    ).raw_return_code,
+                    flext_cli.c.Cli.PROCESS_TIMED_OUT_KEY: output.outcome.timed_out,
+                    flext_cli.c.Cli.PROCESS_FORWARDED_SIGNAL_KEY: (
                         output.outcome.forwarded_signal
                     ),
                 },
@@ -143,7 +150,7 @@ class FlextCliUtilitiesRuntimeCommands(
                     "deadline": request.deadline,
                     "live": request.live,
                     "heartbeat_seconds": (
-                        settings.cli_process_heartbeat_seconds
+                        flext_cli.settings.cli_process_heartbeat_seconds
                         if to_file
                         and request.live
                         and request.heartbeat_seconds is None
@@ -153,7 +160,10 @@ class FlextCliUtilitiesRuntimeCommands(
                     "pass_fds": tuple(request.pass_fds),
                     "signal_wave": request.signal_wave,
                     "capture_output": mode
-                    in {c.Cli.ProcessOutputMode.TEXT, c.Cli.ProcessOutputMode.BYTES},
+                    in {
+                        flext_cli.c.Cli.ProcessOutputMode.TEXT,
+                        flext_cli.c.Cli.ProcessOutputMode.BYTES,
+                    },
                     "output_path": (
                         Path(request.output_file)
                         if to_file and request.output_file is not None
@@ -227,10 +237,12 @@ class FlextCliUtilitiesRuntimeCommands(
         """
 
         def refused(detail: str) -> p.Result[p.Cli.CommandOutput]:
-            return r[p.Cli.CommandOutput].fail(
+            return flext_cli.r[p.Cli.CommandOutput].fail(
                 f"u.Cli.run: {detail}",
-                error_code=c.Cli.ERROR_CODE_RUN_LEGACY_KEYWORDS,
-                error_data={c.Cli.RUN_LEGACY_KEYWORDS_KEY: ", ".join(sorted(legacy))},
+                error_code=flext_cli.c.Cli.ERROR_CODE_RUN_LEGACY_KEYWORDS,
+                error_data={
+                    flext_cli.c.Cli.RUN_LEGACY_KEYWORDS_KEY: ", ".join(sorted(legacy))
+                },
             )
 
         if request is not None:
@@ -242,7 +254,7 @@ class FlextCliUtilitiesRuntimeCommands(
                     m.Cli.RunRequest.model_validate(request, from_attributes=True),
                 )
             )
-        return r.create_from_callable(
+        return flext_cli.r.create_from_callable(
             lambda: m.Cli.RunLegacyKeywords.model_validate(legacy),
         ).fold(
             refused,
@@ -270,9 +282,9 @@ class FlextCliUtilitiesRuntimeCommands(
             "cwd": keywords.cwd,
             "timeout": keywords.timeout,
             "output": (
-                c.Cli.ProcessOutputMode.TEXT
+                flext_cli.c.Cli.ProcessOutputMode.TEXT
                 if keywords.capture
-                else c.Cli.ProcessOutputMode.INHERIT
+                else flext_cli.c.Cli.ProcessOutputMode.INHERIT
             ),
         })
 
@@ -329,9 +341,9 @@ class FlextCliUtilitiesRuntimeCommands(
                     timeout=timeout,
                     check=False,
                     output=(
-                        c.Cli.ProcessOutputMode.TEXT
+                        flext_cli.c.Cli.ProcessOutputMode.TEXT
                         if capture
-                        else c.Cli.ProcessOutputMode.INHERIT
+                        else flext_cli.c.Cli.ProcessOutputMode.INHERIT
                     ),
                 ),
             ),
@@ -366,9 +378,9 @@ class FlextCliUtilitiesRuntimeCommands(
                     timeout=timeout,
                     check=True,
                     output=(
-                        c.Cli.ProcessOutputMode.TEXT
+                        flext_cli.c.Cli.ProcessOutputMode.TEXT
                         if capture
-                        else c.Cli.ProcessOutputMode.INHERIT
+                        else flext_cli.c.Cli.ProcessOutputMode.INHERIT
                     ),
                 ),
             ),
@@ -401,7 +413,7 @@ class FlextCliUtilitiesRuntimeCommands(
                     cwd=cwd,
                     timeout=timeout,
                     check=True,
-                    output=c.Cli.ProcessOutputMode.INHERIT,
+                    output=flext_cli.c.Cli.ProcessOutputMode.INHERIT,
                 ),
             ),
         )
@@ -433,7 +445,7 @@ class FlextCliUtilitiesRuntimeCommands(
                     cwd=cwd,
                     timeout=timeout,
                     check=True,
-                    output=c.Cli.ProcessOutputMode.TEXT,
+                    output=flext_cli.c.Cli.ProcessOutputMode.TEXT,
                 ),
             ),
         ).map(lambda output: output.stdout.strip())
@@ -466,7 +478,7 @@ class FlextCliUtilitiesRuntimeCommands(
                     cwd=cwd,
                     timeout=timeout,
                     check=False,
-                    output=c.Cli.ProcessOutputMode.BYTES,
+                    output=flext_cli.c.Cli.ProcessOutputMode.BYTES,
                 ),
             ),
         ).map(
@@ -507,7 +519,7 @@ class FlextCliUtilitiesRuntimeCommands(
                     cwd=cwd,
                     timeout=timeout,
                     check=False,
-                    output=c.Cli.ProcessOutputMode.FILE,
+                    output=flext_cli.c.Cli.ProcessOutputMode.FILE,
                     output_file=output_file,
                 ),
             ),

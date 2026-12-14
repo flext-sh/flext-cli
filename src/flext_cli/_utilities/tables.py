@@ -7,13 +7,17 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping, MutableSequence, Sequence
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
 from flext_core import r, u
 from typing_extensions import TypeForm
 
-from flext_cli import c, m, p, t
-from flext_cli._utilities._tables import FlextCliUtilitiesTablesRenderer
+import flext_cli
+from flext_cli import p, t
+from flext_cli._utilities import _tables
+
+if TYPE_CHECKING:
+    from typing import ClassVar
 
 
 class FlextCliUtilitiesTables:
@@ -64,7 +68,7 @@ class FlextCliUtilitiesTables:
         if settings is not None and not settings_kwargs:
             return r[p.Cli.TableConfig].ok(settings)
         base_data = (
-            m.Cli.TableConfig.model_validate(settings).model_dump(
+            flext_cli.m.Cli.TableConfig.model_validate(settings).model_dump(
                 exclude_computed_fields=True
             )
             if settings is not None
@@ -72,10 +76,10 @@ class FlextCliUtilitiesTables:
         )
         settings_data = {**base_data, **settings_kwargs}
         try:
-            resolved = m.Cli.TableConfig.model_validate(settings_data)
-        except c.ValidationError as exc:
+            resolved = flext_cli.m.Cli.TableConfig.model_validate(settings_data)
+        except flext_cli.c.ValidationError as exc:
             return r[p.Cli.TableConfig].fail(
-                c.Cli.OUTPUT_TABLE_CONFIG_INVALID_FMT.format(error=exc),
+                flext_cli.c.Cli.OUTPUT_TABLE_CONFIG_INVALID_FMT.format(error=exc),
                 exception=exc,
             )
         return r[p.Cli.TableConfig].ok(resolved)
@@ -94,9 +98,9 @@ class FlextCliUtilitiesTables:
             validated_data = FlextCliUtilitiesTables.TABLE_DATA_ADAPTER.validate_python(
                 data,
             )
-        except c.ValidationError as exc:
+        except flext_cli.c.ValidationError as exc:
             return r[Sequence[t.Cli.TableRow]].fail(
-                c.Cli.OUTPUT_TABLE_DATA_INVALID_FMT.format(error=exc),
+                flext_cli.c.Cli.OUTPUT_TABLE_DATA_INVALID_FMT.format(error=exc),
                 exception=exc,
             )
 
@@ -119,7 +123,9 @@ class FlextCliUtilitiesTables:
                     FlextCliUtilitiesTables.tables_normalize_sequence_row(row),
                 )
                 continue
-            return r[Sequence[t.Cli.TableRow]].fail(c.Cli.OUTPUT_TABLE_ROW_INVALID)
+            return r[Sequence[t.Cli.TableRow]].fail(
+                flext_cli.c.Cli.OUTPUT_TABLE_ROW_INVALID
+            )
 
         return r[Sequence[t.Cli.TableRow]].ok(normalized_rows)
 
@@ -157,9 +163,11 @@ class FlextCliUtilitiesTables:
         if colalign is not None and column_count > 0 and len(colalign) > column_count:
             colalign = colalign[:column_count]
 
-        rendered_table = FlextCliUtilitiesTablesRenderer.render(
+        rendered_table = _tables.FlextCliUtilitiesTablesRenderer.render(
             rows,
-            m.Cli.TableColumnPolicy(headers=headers, colalign=tuple(colalign or ())),
+            flext_cli.m.Cli.TableColumnPolicy(
+                headers=headers, colalign=tuple(colalign or ())
+            ),
             settings,
         )
         return r[str].ok(rendered_table)

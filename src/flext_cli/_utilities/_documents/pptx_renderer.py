@@ -7,13 +7,17 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from io import BytesIO
+from typing import TYPE_CHECKING
 
 from pptx import Presentation
 from pptx.presentation import Presentation as PresentationType
 
-from flext_cli import c, m, p, r, t
-from flext_cli._utilities._documents import FlextCliUtilitiesPptxSerializer
-from flext_cli._utilities._files import FlextCliUtilitiesFilesNativeResults
+import flext_cli
+from flext_cli import p
+from flext_cli._utilities import _documents, _files
+
+if TYPE_CHECKING:
+    from flext_cli import t
 
 
 class FlextCliUtilitiesPptxRenderer:
@@ -35,21 +39,21 @@ class FlextCliUtilitiesPptxRenderer:
         """
         presentation_result = cls._presentation_for_request(request)
         if presentation_result.failure:
-            return r[p.Cli.PptxRenderResult].from_failure(presentation_result)
+            return flext_cli.r[p.Cli.PptxRenderResult].from_failure(presentation_result)
         presentation = presentation_result.value
         try:
             cls._apply_presentation(presentation, request.plan)
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[p.Cli.PptxRenderResult].fail(
-                f"{c.Cli.PptxError.RENDER_FAILED}: {detail}",
+            return flext_cli.r[p.Cli.PptxRenderResult].fail(
+                f"{flext_cli.c.Cli.PptxError.RENDER_FAILED}: {detail}",
                 exception=exc,
             )
-        content = FlextCliUtilitiesPptxSerializer.pptx_save(presentation)
+        content = _documents.FlextCliUtilitiesPptxSerializer.pptx_save(presentation)
         if content.failure:
-            return r[p.Cli.PptxRenderResult].from_failure(content)
-        return r[p.Cli.PptxRenderResult].ok(
-            m.Cli.PptxRenderResult.model_validate({
+            return flext_cli.r[p.Cli.PptxRenderResult].from_failure(content)
+        return flext_cli.r[p.Cli.PptxRenderResult].ok(
+            flext_cli.m.Cli.PptxRenderResult.model_validate({
                 "content": content.value,
                 "plan": request.plan,
             }),
@@ -61,10 +65,10 @@ class FlextCliUtilitiesPptxRenderer:
         request: p.Cli.PptxRenderRequest,
     ) -> p.Result[PresentationType]:
         if request.template is None:
-            return r[PresentationType].ok(Presentation())
-        return FlextCliUtilitiesFilesNativeResults.coded_result(
+            return flext_cli.r[PresentationType].ok(Presentation())
+        return _files.FlextCliUtilitiesFilesNativeResults.coded_result(
             Presentation,
-            c.Cli.PptxError.PRESENTATION_LOAD_FAILED,
+            flext_cli.c.Cli.PptxError.PRESENTATION_LOAD_FAILED,
             (OSError, ValueError, KeyError),
         )(BytesIO(request.template))
 

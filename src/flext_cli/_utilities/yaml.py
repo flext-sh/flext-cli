@@ -7,13 +7,19 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from flext_core import r, u
 
-from flext_cli import c, p, t
-from flext_cli._utilities import FlextCliUtilitiesConversion, FlextCliUtilitiesJson
+import flext_cli
+from flext_cli import _utilities, t
+from flext_cli._utilities import FlextCliUtilitiesConversion
 from flext_cli._utilities._yaml import FlextCliUtilitiesYamlEditing
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesYaml(
@@ -30,9 +36,11 @@ class FlextCliUtilitiesYaml(
 
         """
         if not path.is_file():
-            return r[t.JsonMapping].fail(c.Cli.YAML_ERR_NOT_FOUND_FMT.format(path=path))
+            return r[t.JsonMapping].fail(
+                flext_cli.c.Cli.YAML_ERR_NOT_FOUND_FMT.format(path=path)
+            )
         return FlextCliUtilitiesYaml.yaml_parse(
-            path.read_text(encoding=c.DEFAULT_ENCODING)
+            path.read_text(encoding=flext_cli.c.DEFAULT_ENCODING)
         ).map_error(lambda error: f"{path}: {error}")
 
     @staticmethod
@@ -46,10 +54,10 @@ class FlextCliUtilitiesYaml(
         """
         if not path.is_file():
             return r[Sequence[t.JsonMapping]].fail(
-                c.Cli.YAML_ERR_NOT_FOUND_FMT.format(path=path)
+                flext_cli.c.Cli.YAML_ERR_NOT_FOUND_FMT.format(path=path)
             )
         return FlextCliUtilitiesYaml.yaml_parse_documents(
-            path.read_text(encoding=c.DEFAULT_ENCODING)
+            path.read_text(encoding=flext_cli.c.DEFAULT_ENCODING)
         ).map_error(lambda error: f"{path}: {error}")
 
     @staticmethod
@@ -95,9 +103,9 @@ class FlextCliUtilitiesYaml(
                 FlextCliUtilitiesConversion.YAML_DICT_ADAPTER.validate_python(value)
                 for value in loaded.value
             )
-        except c.ValidationError as exc:
+        except flext_cli.c.ValidationError as exc:
             return r[Sequence[t.JsonMapping]].fail(
-                c.Cli.YAML_ERR_VALIDATION_FMT.format(error=exc), exception=exc
+                flext_cli.c.Cli.YAML_ERR_VALIDATION_FMT.format(error=exc), exception=exc
             )
         return r[Sequence[t.JsonMapping]].ok(documents)
 
@@ -129,7 +137,7 @@ class FlextCliUtilitiesYaml(
             data, sort_keys=sort_keys, indent=indent
         )
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(serialized, encoding=c.DEFAULT_ENCODING)
+        path.write_text(serialized, encoding=flext_cli.c.DEFAULT_ENCODING)
         return r[bool].ok(value=True)
 
     @staticmethod
@@ -150,7 +158,7 @@ class FlextCliUtilitiesYaml(
 
         """
         return u.Yaml.safe_dump(
-            FlextCliUtilitiesJson.normalize_json_value(data),
+            _utilities.FlextCliUtilitiesJson.normalize_json_value(data),
             default_flow_style=False,
             sort_keys=sort_keys,
             allow_unicode=allow_unicode,

@@ -6,16 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from openpyxl.worksheet.datavalidation import DataValidation
-from openpyxl.worksheet.worksheet import Worksheet
 
-from flext_cli import c, m, p, r, t
-from flext_cli._utilities._xlsx import (
-    FlextCliUtilitiesXlsxAddresses,
-    FlextCliUtilitiesXlsxFormulaCodec,
-)
+import flext_cli
+from flext_cli import p, t
+from flext_cli._utilities import _xlsx
+from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxAddresses
+
+if TYPE_CHECKING:
+    from openpyxl.worksheet.worksheet import Worksheet
 
 
 class FlextCliUtilitiesXlsxValidations(FlextCliUtilitiesXlsxAddresses):
@@ -64,7 +65,7 @@ class FlextCliUtilitiesXlsxValidations(FlextCliUtilitiesXlsxAddresses):
             raise ValueError(msg)
         escaped = tuple(value.replace('"', '""') for value in values)
         formula = f'"{",".join(escaped)}"'
-        if len(formula) > c.Cli.XLSX_INLINE_VALIDATION_FORMULA_LIMIT:
+        if len(formula) > flext_cli.c.Cli.XLSX_INLINE_VALIDATION_FORMULA_LIMIT:
             msg = "Inline validation formula exceeds 255 characters"
             raise ValueError(msg)
         return formula
@@ -79,26 +80,26 @@ class FlextCliUtilitiesXlsxValidations(FlextCliUtilitiesXlsxAddresses):
             formula1 = (
                 cls._inline_formula(plan.source.values)
                 if plan.source.kind == "values"
-                else FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
+                else _xlsx.FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
                     plan.source.expression,
                 )
             )
         elif plan.kind == "custom":
-            formula1 = FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
+            formula1 = _xlsx.FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
                 plan.expression,
             )
         else:
             comparison = plan.comparison
             operator = cls._comparison_operator(comparison.mode)
-            if isinstance(comparison, m.Cli.XlsxRangeComparison):
-                formula1 = FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
+            if isinstance(comparison, flext_cli.m.Cli.XlsxRangeComparison):
+                formula1 = _xlsx.FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
                     comparison.minimum,
                 )
-                formula2 = FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
+                formula2 = _xlsx.FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
                     comparison.maximum,
                 )
-            elif isinstance(comparison, m.Cli.XlsxUnaryComparison):
-                formula1 = FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
+            elif isinstance(comparison, flext_cli.m.Cli.XlsxUnaryComparison):
+                formula1 = _xlsx.FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
                     comparison.expression,
                 )
         return DataValidation(
@@ -132,8 +133,10 @@ class FlextCliUtilitiesXlsxValidations(FlextCliUtilitiesXlsxAddresses):
                 )
         except (TypeError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[bool].fail(f"{c.Cli.XlsxError.RENDER_FAILED}: {detail}")
-        return r[bool].ok(value=True)
+            return flext_cli.r[bool].fail(
+                f"{flext_cli.c.Cli.XlsxError.RENDER_FAILED}: {detail}"
+            )
+        return flext_cli.r[bool].ok(value=True)
 
 
 __all__: tuple[str, ...] = ("FlextCliUtilitiesXlsxValidations",)

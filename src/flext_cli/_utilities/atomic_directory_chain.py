@@ -7,17 +7,16 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import errno
-from collections.abc import MutableSequence, Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from flext_cli import m, p, t
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicDirectoryCreate,
-    FlextCliUtilitiesAtomicDirectoryDescriptor,
-    FlextCliUtilitiesAtomicDirectorySnapshot,
-    FlextCliUtilitiesAtomicFileMode,
-    FlextCliUtilitiesAtomicParentDescriptor,
-)
+import flext_cli
+from flext_cli import _utilities
+
+if TYPE_CHECKING:
+    from collections.abc import MutableSequence, Sequence
+
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesAtomicDirectoryChain:
@@ -33,11 +32,11 @@ class FlextCliUtilitiesAtomicDirectoryChain:
         """
         path = Path(target)
         anchor, state, ancestry, missing = (
-            FlextCliUtilitiesAtomicParentDescriptor.inspect_directory_chain(
+            _utilities.FlextCliUtilitiesAtomicParentDescriptor.inspect_directory_chain(
                 path,
             )
         )
-        return m.Cli.AtomicDirectoryChainPlan(
+        return flext_cli.m.Cli.AtomicDirectoryChainPlan(
             target=path,
             anchor_path=anchor,
             anchor_device=state.st_dev,
@@ -68,7 +67,7 @@ class FlextCliUtilitiesAtomicDirectoryChain:
             owner.require_planned_parent(state.path, state, parent)
             parent = owner.require_created_identity(state)
             identities.append(parent)
-        descriptor = FlextCliUtilitiesAtomicParentDescriptor
+        descriptor = _utilities.FlextCliUtilitiesAtomicParentDescriptor
         expected = (*plan.anchor_ancestry, *identities)
         with descriptor.physical_directory(plan.target) as observed:
             if observed.ancestry != expected:
@@ -97,14 +96,16 @@ class FlextCliUtilitiesAtomicDirectoryChain:
             OSError: If ``mode is None``.
 
         """
-        mode = FlextCliUtilitiesAtomicFileMode.validate_mode(
+        mode = _utilities.FlextCliUtilitiesAtomicFileMode.validate_mode(
             permission_mode,
             label="permission_mode",
         )
         if mode is None:
             message = "permission_mode is required for directory-chain creation"
             raise OSError(errno.EINVAL, message, plan.target)
-        FlextCliUtilitiesAtomicDirectoryDescriptor.require_directory_create_capabilities(
+        (
+            _utilities.FlextCliUtilitiesAtomicDirectoryDescriptor
+        ).require_directory_create_capabilities(
             plan.target,
         )
         FlextCliUtilitiesAtomicDirectoryChain.require_anchor(plan)
@@ -141,7 +142,7 @@ class FlextCliUtilitiesAtomicDirectoryChain:
 
         """
         for directory in plan.directories:
-            snapshot = FlextCliUtilitiesAtomicDirectorySnapshot
+            snapshot = _utilities.FlextCliUtilitiesAtomicDirectorySnapshot
             before = snapshot.read_authenticated_empty_directory(
                 directory,
                 required=False,
@@ -151,7 +152,7 @@ class FlextCliUtilitiesAtomicDirectoryChain:
                 before,
                 expected_parent,
             )
-            create = FlextCliUtilitiesAtomicDirectoryCreate
+            create = _utilities.FlextCliUtilitiesAtomicDirectoryCreate
             state = create.create_guarded_empty_directory(
                 before,
                 permission_mode=mode,
@@ -167,7 +168,7 @@ class FlextCliUtilitiesAtomicDirectoryChain:
 
     @staticmethod
     def require_anchor(plan: p.Cli.AtomicDirectoryChainPlan) -> None:
-        with FlextCliUtilitiesAtomicParentDescriptor.physical_directory(
+        with _utilities.FlextCliUtilitiesAtomicParentDescriptor.physical_directory(
             plan.anchor_path,
         ) as current:
             if (current.state.st_dev, current.state.st_ino) != (
