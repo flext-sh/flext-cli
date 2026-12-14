@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 
 import tests
@@ -66,7 +67,7 @@ class TestsFlextCliPromptsCov:
     ) -> None:
         """An input-port failure escapes ``prompt`` with its original cause."""
         prompts = make_prompts(error=ValueError("boom"))
-        with tests.u.Tests.raises(ValueError, match="boom"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match="boom"):
             prompts.prompt("message", default="default")
 
     @staticmethod
@@ -139,7 +140,7 @@ class TestsFlextCliPromptsCov:
     ) -> None:
         """Any other input-port failure escapes ``confirm`` unchanged."""
         prompts = make_prompts(error=ValueError("bad"))
-        with tests.u.Tests.raises(ValueError, match="bad"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match="bad"):
             prompts.confirm("message", default=False)
 
     @staticmethod
@@ -179,5 +180,5 @@ class TestsFlextCliPromptsCov:
     ) -> None:
         """A password-port failure escapes ``prompt_password`` unchanged."""
         prompts = make_prompts(error=ValueError("no tty"))
-        with tests.u.Tests.raises(ValueError, match="no tty"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match="no tty"):
             prompts.prompt_password("Password:")

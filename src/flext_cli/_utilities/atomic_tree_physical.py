@@ -9,13 +9,18 @@ from __future__ import annotations
 import errno
 import os
 import stat
-from collections.abc import Generator, Mapping, MutableMapping
+from collections.abc import Generator
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
-from typing import Literal, Never
+from typing import TYPE_CHECKING, Literal
 
-from flext_cli import _utilities, m, p
+import flext_cli
+from flext_cli import _utilities, p
 from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, MutableMapping
+    from typing import Never
 
 
 class FlextCliUtilitiesAtomicTreePhysical:
@@ -81,7 +86,7 @@ class FlextCliUtilitiesAtomicTreePhysical:
                 else:
                     kind = "other"
                 entries.append(
-                    m.Cli.AtomicDirectoryName(
+                    flext_cli.m.Cli.AtomicDirectoryName(
                         name=name,
                         kind=kind,
                         version_key=(
@@ -99,7 +104,7 @@ class FlextCliUtilitiesAtomicTreePhysical:
                 parent.descriptor
             ):
                 FlextCliUtilitiesAtomicTreePhysical._raise_inventory_changed(root.path)
-        return m.Cli.AtomicDirectoryInventory.model_validate({
+        return flext_cli.m.Cli.AtomicDirectoryInventory.model_validate({
             "root": root,
             "entries": tuple(entries),
         })
@@ -181,7 +186,7 @@ class FlextCliUtilitiesAtomicTreePhysical:
             parent, root.mount_id, entries, {(root.device, root.inode)}, proven
         )
         cls._require_contained_hard_links(entries)
-        return m.Cli.AtomicPhysicalTreeManifest(
+        return flext_cli.m.Cli.AtomicPhysicalTreeManifest(
             root=root,
             entries=tuple(sorted(entries, key=cls._entry_path_key)),
         )
@@ -265,7 +270,7 @@ class FlextCliUtilitiesAtomicTreePhysical:
                 root_path,
                 parent_state,
                 opened.state,
-                m.Cli.TreeEntryDetails(
+                flext_cli.m.Cli.TreeEntryDetails(
                     kind="directory",
                     parent_mount_id=parent_mount_id,
                     mount_id=root_mount_id,
@@ -361,7 +366,7 @@ class FlextCliUtilitiesAtomicTreePhysical:
                             path,
                             parent.state,
                             observed,
-                            m.Cli.TreeEntryDetails(
+                            flext_cli.m.Cli.TreeEntryDetails(
                                 kind="directory",
                                 parent_mount_id=parent_mount_id,
                                 mount_id=mount_id,
@@ -427,7 +432,7 @@ class FlextCliUtilitiesAtomicTreePhysical:
                         path,
                         parent.state,
                         authenticated,
-                        m.Cli.TreeEntryDetails(
+                        flext_cli.m.Cli.TreeEntryDetails(
                             kind="file",
                             parent_mount_id=parent_mount_id,
                             size=size,
@@ -455,7 +460,7 @@ class FlextCliUtilitiesAtomicTreePhysical:
                         path,
                         parent.state,
                         observed,
-                        m.Cli.TreeEntryDetails(
+                        flext_cli.m.Cli.TreeEntryDetails(
                             kind="symlink",
                             parent_mount_id=parent_mount_id,
                             mount_id=parent_mount_id,
@@ -568,7 +573,7 @@ class FlextCliUtilitiesAtomicTreePhysical:
         observed: os.stat_result,
         details: p.Cli.TreeEntryDetails,
     ) -> p.Cli.AtomicPhysicalTreeEntry:
-        return m.Cli.AtomicPhysicalTreeEntry(
+        return flext_cli.m.Cli.AtomicPhysicalTreeEntry(
             path=path,
             kind=details.kind,
             parent_device=parent.st_dev,

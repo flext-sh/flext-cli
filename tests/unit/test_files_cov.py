@@ -1,7 +1,7 @@
 """Behavioral tests for filesystem helpers exposed via ``cli`` and ``u.Cli``.
 
 Exercises the public file-IO contract (text/json round-trips, typed JSON model
-reads, file copy/delete, directory creation, and Git-aware file matching)
+reads, file copy/delete, and directory creation)
 through the published ``cli`` service functions and ``u.Cli`` utility surface.
 Every assertion checks observable behavior: returned values, the ``r[T]``
 success/failure outcome, and on-disk state read back through the public API.
@@ -14,11 +14,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 
 import flext_cli
 import tests
-from tests import c, t
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -99,7 +99,9 @@ class TestsFlextCliFilesCov:
             )
         else:
             tests.tm.that(result.exception, is_=tests.m.ValidationError)
-            with tests.u.Tests.raises(tests.m.ValidationError) as raised:
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                tests.m.ValidationError
+            ) as raised:
                 _ = result.value
             tests.tm.ok(raised.value is result.exception)
 
@@ -113,12 +115,14 @@ class TestsFlextCliFilesCov:
         tests.tm.that(exception, is_=FileNotFoundError)
         if isinstance(exception, FileNotFoundError):
             tests.tm.that(exception.filename, eq=str(path))
-        with tests.u.Tests.raises(FileNotFoundError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(FileNotFoundError) as raised:
             _ = result.value
         tests.tm.ok(raised.value is exception)
 
     @staticmethod
-    @c.Tests.MARK.parametrize("line_break", ["\n", "\r\n"], ids=["lf", "crlf"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "line_break", ["\n", "\r\n"], ids=["lf", "crlf"]
+    )
     def test_csv_round_trip_preserves_multiline_cells(line_break: str) -> None:
         """Preserve embedded line endings through the public CSV contract."""
         rows = [["name", "value"], ["item", f"first{line_break}second"]]
@@ -159,9 +163,13 @@ class TestsFlextCliFilesCov:
         tests.tm.that(
             tests.u.Cli.files_assert_exists(tmp_path, options=directory), eq=tmp_path
         )
-        with tests.u.Tests.raises(AssertionError, match="^Expected non-file: "):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="^Expected non-file: "
+        ):
             tests.u.Cli.files_assert_exists(path, options=directory)
-        with tests.u.Tests.raises(AssertionError, match="^Expected file: "):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="^Expected file: "
+        ):
             tests.u.Cli.files_assert_exists(tmp_path, options=regular)
 
     @staticmethod
@@ -172,9 +180,13 @@ class TestsFlextCliFilesCov:
         required = tests.m.Cli.FileAssertionOptions(is_dir=True)
         forbidden = tests.m.Cli.FileAssertionOptions(is_dir=False)
 
-        with tests.u.Tests.raises(AssertionError, match="^Expected directory: "):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="^Expected directory: "
+        ):
             tests.u.Cli.files_assert_exists(path, options=required)
-        with tests.u.Tests.raises(AssertionError, match="^Expected non-directory: "):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="^Expected non-directory: "
+        ):
             tests.u.Cli.files_assert_exists(tmp_path, options=forbidden)
 
     @staticmethod
@@ -183,82 +195,3 @@ class TestsFlextCliFilesCov:
         target = tmp_path / "new" / "subdir"
         tests.tm.ok(tests.u.Cli.ensure_dir(target))
         tests.tm.ok(target.is_dir())
-
-    @staticmethod
-    @pytest.mark.parametrize("inside_git", [True, False], ids=["git", "plain"])
-    def test_files_matching_selects_visible_files_by_pattern(
-        tmp_path: Path,
-        monkeypatch: t.Tests.MonkeyPatch,
-        *,
-        inside_git: bool,
-    ) -> None:
-        """Git-ignored files are never selected; patterns filter the rest."""
-        # The redirected make-test TMPDIR can sit inside the superproject
-        # worktree; ceiling the discovery at the case root so the plain case
-        # exercises the documented outside-a-worktree path.
-        monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
-        for name in c.Cli.GIT_REPOSITORY_ENV_KEYS:
-            monkeypatch.delenv(name, raising=False)
-        if inside_git:
-            tests.tm.ok(
-                tests.u.Cli.run(
-                    ["git", "init", "--quiet"],
-                    tests.m.Cli.RunRequest(
-                        cwd=tmp_path, check=False, output=c.Cli.ProcessOutputMode.BYTES
-                    ),
-                )
-            )
-        for relative in ("pkg/mod.py", "pkg/notes.txt", "build/gen.py", "tests/t.py"):
-            tests.tm.ok(tests.u.Cli.ensure_dir((tmp_path / relative).parent))
-            tests.tm.ok(tests.u.Cli.files_write_text(tmp_path / relative, ""))
-        tests.tm.ok(tests.u.Cli.files_write_text(tmp_path / ".gitignore", "build/\n"))
-
-        result = tests.u.Cli.files_matching(
-            tmp_path, includes=["*.py"], excludes=["tests/*"]
-        )
-
-        tests.tm.ok(result)
-        visible = ["pkg/mod.py"] if inside_git else ["build/gen.py", "pkg/mod.py"]
-        tests.tm.that(
-            [path.relative_to(tmp_path.resolve()).as_posix() for path in result.value],
-            eq=visible,
-        )
-
-    @staticmethod
-    def test_files_matching_root_ignores_a_foreign_repository(
-        tmp_path: Path,
-        monkeypatch: t.Tests.MonkeyPatch,
-    ) -> None:
-        """A foreign GIT_DIR cannot redirect a root-scoped selection."""
-        foreign = tmp_path / "foreign"
-        tests.tm.ok(tests.u.Cli.ensure_dir(foreign))
-        tests.tm.ok(
-            tests.u.Cli.run(
-                ["git", "init", "--quiet"],
-                tests.m.Cli.RunRequest(
-                    cwd=foreign, check=False, output=c.Cli.ProcessOutputMode.BYTES
-                ),
-            )
-        )
-        tests.tm.ok(tests.u.Cli.files_write_text(foreign / "only.py", ""))
-        root = tmp_path / "root"
-        tests.tm.ok(tests.u.Cli.ensure_dir(root / "pkg"))
-        tests.tm.ok(tests.u.Cli.files_write_text(root / "pkg" / "mod.py", ""))
-        monkeypatch.setenv("GIT_DIR", str(foreign / ".git"))
-        monkeypatch.setenv("GIT_WORK_TREE", str(foreign))
-        monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(root.parent))
-
-        result = tests.u.Cli.files_matching(root, includes=["*.py"])
-
-        tests.tm.ok(result)
-        tests.tm.that(
-            [path.relative_to(root.resolve()).as_posix() for path in result.value],
-            eq=["pkg/mod.py"],
-        )
-
-    @staticmethod
-    def test_files_matching_fails_for_missing_root(tmp_path: Path) -> None:
-        """A root that is not a directory fails instead of selecting nothing."""
-        tests.tm.fail(
-            tests.u.Cli.files_matching(tmp_path / "missing", includes=["*.py"])
-        )

@@ -11,7 +11,8 @@ from typing import TYPE_CHECKING
 
 from flext_core import r, u
 
-from flext_cli import _utilities, c, t
+import flext_cli
+from flext_cli import _utilities, t
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -46,7 +47,7 @@ class FlextCliUtilitiesCommands:
             return formatted
         normalized_value: t.JsonValue = u.normalize_to_json_value(result_value)
         match normalized_value:
-            case {c.Cli.DICT_KEY_MESSAGE: str() as candidate} if candidate:
+            case {flext_cli.c.Cli.DICT_KEY_MESSAGE: str() as candidate} if candidate:
                 return candidate
             case str() as candidate if candidate:
                 return candidate
@@ -56,7 +57,7 @@ class FlextCliUtilitiesCommands:
     @staticmethod
     def commands_emit_success_message(
         message: str,
-        success_type: c.Cli.MessageTypes,
+        success_type: flext_cli.c.Cli.MessageTypes,
     ) -> None:
         """Emit success output as raw payload or styled CLI message.
 
@@ -87,7 +88,7 @@ class FlextCliUtilitiesCommands:
             "{}\n".format(
                 _utilities.FlextCliUtilitiesOutput.output_message_payload(
                     error,
-                    c.Cli.MessageTypes.ERROR,
+                    flext_cli.c.Cli.MessageTypes.ERROR,
                 )[0],
             ),
             error=True,

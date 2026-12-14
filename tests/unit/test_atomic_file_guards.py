@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 
 import tests
@@ -100,7 +101,7 @@ class TestsFlextCliAtomicFileGuards:
             os.close(descriptor)
         else:
             os.lseek(descriptor, 0, os.SEEK_END)
-        with u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             OSError,
             match=(
                 "descriptor close"

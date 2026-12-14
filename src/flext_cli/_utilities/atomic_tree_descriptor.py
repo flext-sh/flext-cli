@@ -12,10 +12,14 @@ import os
 import stat
 import sys
 from pathlib import Path
-from typing import Never
+from typing import TYPE_CHECKING
 
-from flext_cli import _utilities, c
+import flext_cli
+from flext_cli import _utilities
 from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+
+if TYPE_CHECKING:
+    from typing import Never
 
 
 class FlextCliUtilitiesAtomicTreeDescriptor:
@@ -40,7 +44,7 @@ class FlextCliUtilitiesAtomicTreeDescriptor:
         with FlextCliUtilitiesAtomicFileDescriptor.entry_descriptor(
             parent,
             path,
-            c.Cli.READ_FLAGS,
+            flext_cli.c.Cli.READ_FLAGS,
         ) as descriptor:
             FlextCliUtilitiesAtomicTreeDescriptor.require_mount(
                 path,

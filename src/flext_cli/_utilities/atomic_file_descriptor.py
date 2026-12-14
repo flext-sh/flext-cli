@@ -8,14 +8,18 @@ from __future__ import annotations
 
 import errno
 import os
-from collections.abc import Callable, Generator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from flext_core import c
 
 from flext_cli import _utilities
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 class FlextCliUtilitiesAtomicFileDescriptor:

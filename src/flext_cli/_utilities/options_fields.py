@@ -6,12 +6,18 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 from flext_core import u
 
-from flext_cli import _utilities, c, p, t
+import flext_cli
+from flext_cli import _utilities
 from flext_cli._utilities import FlextCliUtilitiesOptionsAnnotations
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesOptionsFields(FlextCliUtilitiesOptionsAnnotations):
@@ -34,7 +40,9 @@ class FlextCliUtilitiesOptionsFields(FlextCliUtilitiesOptionsAnnotations):
         annotation = field_info.annotation
         if annotation is None:
             raise TypeError(
-                c.Cli.ERR_FIELD_WITHOUT_ANNOTATION_FMT.format(field_name=field_name),
+                flext_cli.c.Cli.ERR_FIELD_WITHOUT_ANNOTATION_FMT.format(
+                    field_name=field_name
+                ),
             )
         return annotation
 
@@ -72,7 +80,7 @@ class FlextCliUtilitiesOptionsFields(FlextCliUtilitiesOptionsAnnotations):
             adapter = u.type_adapter(field_info.rebuild_annotation())
             validated = adapter.validate_python(source_value)
             return adapter.dump_json(validated, warnings="error").decode(
-                c.DEFAULT_ENCODING,
+                flext_cli.c.DEFAULT_ENCODING,
             )
         normalized_atom = cls.normalize_cli_atom(
             (
@@ -81,7 +89,7 @@ class FlextCliUtilitiesOptionsFields(FlextCliUtilitiesOptionsAnnotations):
         )
         if normalized_atom is None:
             raise TypeError(
-                c.Cli.ERR_FIELD_DEFAULT_NOT_CLI_VALUE_FMT.format(
+                flext_cli.c.Cli.ERR_FIELD_DEFAULT_NOT_CLI_VALUE_FMT.format(
                     field_name=field_name,
                     value=source_value,
                 ),

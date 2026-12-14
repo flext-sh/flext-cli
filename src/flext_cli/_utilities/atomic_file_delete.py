@@ -7,10 +7,15 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import errno
-from collections.abc import MutableSequence
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from flext_cli import _utilities, p
+from flext_cli import _utilities
+
+if TYPE_CHECKING:
+    from collections.abc import MutableSequence
+    from pathlib import Path
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesAtomicFileDelete:

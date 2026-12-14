@@ -8,21 +8,27 @@ from __future__ import annotations
 
 import tomllib
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 import tomlkit
 from flext_core import r
 from tomlkit.container import OutOfOrderTableProxy
 from tomlkit.exceptions import KeyAlreadyPresent
-from tomlkit.items import AoT, Array, Item, Table
+from tomlkit.items import Item
 from tomlkit.toml_document import TOMLDocument
 
-from flext_cli import _utilities, c, p, t
+import flext_cli
+from flext_cli import _utilities, t
 from flext_cli._utilities import _toml
+
+if TYPE_CHECKING:
+    from tomlkit.items import AoT, Array, Table
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesTomlPart01:
     """Implementation part for FlextCliUtilitiesTomlPart01."""
-
 
     @staticmethod
     def toml_as_mapping(value: t.Cli.TomlMappingSource | None) -> t.JsonMapping | None:
@@ -151,7 +157,7 @@ class FlextCliUtilitiesTomlPart01:
         parsed: TOMLDocument | None
         try:
             parsed = tomlkit.parse(text)
-        except (KeyAlreadyPresent, *c.EXC_TYPE_VALIDATION):
+        except (KeyAlreadyPresent, *flext_cli.c.EXC_TYPE_VALIDATION):
             parsed = None
         return parsed
 

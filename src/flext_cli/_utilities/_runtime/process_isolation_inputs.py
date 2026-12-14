@@ -9,13 +9,17 @@ from __future__ import annotations
 import os
 import platform
 import sys
-from collections.abc import Mapping, MutableMapping
+from collections.abc import MutableMapping
 from pathlib import Path
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
-from flext_cli import _utilities, m, p
+import flext_cli
+from flext_cli import _utilities, p
 from flext_cli._utilities import _files
 from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessNativeTools
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 
 class FlextCliUtilitiesRuntimeProcessIsolationInputs(
@@ -118,7 +122,7 @@ class FlextCliUtilitiesRuntimeProcessIsolationInputs(
         """
         roots = tuple(tree.root.path for tree in isolation.runtime_trees)
         if (
-            isinstance(isolation, m.Cli.ProcessFixtureIsolation)
+            isinstance(isolation, flext_cli.m.Cli.ProcessFixtureIsolation)
             and isolation.runtime_tree_roots
         ):
             if roots:
@@ -262,7 +266,7 @@ class FlextCliUtilitiesRuntimeProcessIsolationInputs(
                 data is outside the working directory.
 
         """
-        if not isinstance(isolation, m.Cli.ProcessFixtureIsolation):
+        if not isinstance(isolation, flext_cli.m.Cli.ProcessFixtureIsolation):
             return ()
         for private_path in cls._fixture_private_paths:
             if any(

@@ -11,10 +11,13 @@ import os
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
 from flext_cli import _utilities
 from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+
+if TYPE_CHECKING:
+    from typing import ClassVar
 
 
 class FlextCliUtilitiesAtomicDirectoryState:

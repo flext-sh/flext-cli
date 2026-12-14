@@ -12,10 +12,9 @@ from typing import TYPE_CHECKING
 from flext_core import r
 
 import flext_cli
-from flext_cli import p
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from flext_cli import p
 
 
 class FlextCliUtilitiesPrompts:
@@ -76,41 +75,6 @@ class FlextCliUtilitiesPrompts:
         if normalized in flext_cli.c.Cli.PROMPT_NO_VALUES:
             return False
         return None
-
-    @staticmethod
-    def prompts_choice_result(
-        *,
-        interactive: bool,
-        choices: Sequence[str],
-        default: str | None,
-    ) -> p.Result[str]:
-        """Validate one choice prompt contract and return one canonical result.
-
-        Returns:
-            The resulting ``p.Result[str]``.
-
-        """
-        result: p.Result[str]
-        if not choices:
-            result = r[str].fail(flext_cli.c.Cli.ERR_NO_CHOICES)
-        elif not interactive:
-            if default and default in choices:
-                result = r[str].ok(default)
-            else:
-                result = r[str].fail(flext_cli.c.Cli.ERR_INTERACTIVE_CHOICE_DISABLED)
-        elif default is None:
-            result = r[str].fail(
-                flext_cli.c.Cli.ERR_CHOICE_REQUIRED_FMT.format(
-                    choices=", ".join(choices)
-                ),
-            )
-        elif default not in choices:
-            result = r[str].fail(
-                flext_cli.c.Cli.ERR_INVALID_CHOICE_FMT.format(choice=default)
-            )
-        else:
-            result = r[str].ok(default)
-        return result
 
     @staticmethod
     def prompts_password_result(password: str, *, min_length: int) -> p.Result[str]:

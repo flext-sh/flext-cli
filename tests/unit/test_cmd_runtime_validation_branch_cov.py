@@ -14,7 +14,7 @@ from __future__ import annotations
 import pytest
 
 import tests
-from tests import c, t
+from tests import c
 
 
 class TestsFlextCliCmdRuntimeValidationBranchCov:
@@ -75,25 +75,3 @@ class TestsFlextCliCmdRuntimeValidationBranchCov:
 
         tests.tm.fail(result)
         tests.tm.that((result.error or ""), has="BAD")
-
-    @staticmethod
-    @pytest.mark.parametrize("value", ["ok", "  padded  ", 0, 1])
-    def test_validate_not_empty_accepts_meaningful_values(
-        value: t.Cli.CliValue,
-    ) -> None:
-        """Verify that validate not empty accepts meaningful values."""
-        result = tests.u.Cli.validate_not_empty(value, name="field")
-
-        tests.tm.ok(result)
-        tests.tm.ok(result.unwrap())
-
-    @staticmethod
-    @pytest.mark.parametrize("value", [None, "", "   "])
-    def test_validate_not_empty_rejects_empty_and_names_the_field(
-        value: t.Cli.CliValue | None,
-    ) -> None:
-        """Verify that validate not empty rejects empty and names the field."""
-        result = tests.u.Cli.validate_not_empty(value, name="myfield")
-
-        tests.tm.fail(result)
-        tests.tm.that((result.error or ""), has="myfield")

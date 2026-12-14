@@ -10,11 +10,17 @@ import errno
 import os
 import signal
 import stat
-from collections.abc import MutableSequence
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from flext_cli import _utilities, c, m, p
+import flext_cli
+from flext_cli import _utilities
 from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+
+if TYPE_CHECKING:
+    from collections.abc import MutableSequence
+    from pathlib import Path
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesAtomicFile:
@@ -40,7 +46,7 @@ class FlextCliUtilitiesAtomicFile:
             The original bytes and descriptor-authenticated published state.
 
         """
-        opts = options or m.Cli.AtomicWriteOptions()
+        opts = options or flext_cli.m.Cli.AtomicWriteOptions()
         path = _utilities.FlextCliUtilitiesAtomicFilePath.validate_atomic_path(path)
         planned = FlextCliUtilitiesAtomicFile._parse_precondition(
             path, opts.expected_state
@@ -92,7 +98,7 @@ class FlextCliUtilitiesAtomicFile:
             published = FlextCliUtilitiesAtomicFile._stage_and_publish(
                 FlextCliUtilitiesAtomicFile._AtomicStage(
                     parent,
-                    durable=opts.durability is c.Cli.WriteDurability.DURABLE,
+                    durable=opts.durability is flext_cli.c.Cli.WriteDurability.DURABLE,
                     published_paths=published_paths,
                 ),
                 path,
@@ -107,7 +113,7 @@ class FlextCliUtilitiesAtomicFile:
                 _utilities.FlextCliUtilitiesAtomicFileState.require_owner(
                     path, published, opts.owner_uid
                 )
-            return m.Cli.AtomicFileState(
+            return flext_cli.m.Cli.AtomicFileState(
                 path=path,
                 content=content,
                 parent_device=parent.state.st_dev,
@@ -258,7 +264,7 @@ class FlextCliUtilitiesAtomicFile:
             if self.identity is None or self.mode is None:
                 message = "atomic staging must be written before publication"
                 raise RuntimeError(message)
-            staged = m.Cli.StagedFile(
+            staged = flext_cli.m.Cli.StagedFile(
                 path=self.temporary,
                 content=content,
                 mode=self.mode,
@@ -374,7 +380,7 @@ class FlextCliUtilitiesAtomicFile:
             destination,
             parent,
             parent,
-            m.Cli.ObservedFile(path=staged.path, state=staged_state),
+            flext_cli.m.Cli.ObservedFile(path=staged.path, state=staged_state),
         )
         _utilities.FlextCliUtilitiesAtomicFileState.assert_destination_unchanged(
             destination,

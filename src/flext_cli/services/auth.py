@@ -13,11 +13,14 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import secrets
-from collections.abc import Mapping, MutableSequence
+from collections.abc import MutableSequence
+from typing import TYPE_CHECKING
 
 import flext_cli
-from flext_cli import c, m, p, r, s, u
-from flext_cli.services import FlextCliFileTools
+from flext_cli import p, s, services
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 
 class FlextCliAuth(s[p.Cli.RuntimeStatus]):
@@ -38,7 +41,7 @@ class FlextCliAuth(s[p.Cli.RuntimeStatus]):
             The resulting ``p.Result[bool]``.
 
         """
-        return u.Cli.auth_validate_credentials(username, password)
+        return flext_cli.u.Cli.auth_validate_credentials(username, password)
 
     @staticmethod
     def save_auth_token(token: str) -> p.Result[bool]:
@@ -52,13 +55,17 @@ class FlextCliAuth(s[p.Cli.RuntimeStatus]):
 
         """
         if not token.strip():
-            return r[bool].fail(
-                c.Cli.VALIDATION_MSG_FIELD_CANNOT_BE_EMPTY.format(field_name="token"),
+            return flext_cli.r[bool].fail(
+                flext_cli.c.Cli.VALIDATION_MSG_FIELD_CANNOT_BE_EMPTY.format(
+                    field_name="token"
+                ),
             )
-        token_file_path = u.Cli.auth_token_file_path(flext_cli.settings.cli_token_file)
-        return FlextCliFileTools.write_json_file(
+        token_file_path = flext_cli.u.Cli.auth_token_file_path(
+            flext_cli.settings.cli_token_file
+        )
+        return services.FlextCliFileTools.write_json_file(
             token_file_path,
-            {c.Cli.DICT_KEY_LOGIN_FIELD: token},
+            {flext_cli.c.Cli.DICT_KEY_LOGIN_FIELD: token},
         )
 
     @staticmethod
@@ -69,9 +76,11 @@ class FlextCliAuth(s[p.Cli.RuntimeStatus]):
             The resulting ``p.Result[str]``.
 
         """
-        token_file_path = u.Cli.auth_token_file_path(flext_cli.settings.cli_token_file)
-        return FlextCliFileTools.read_json_file(token_file_path).flat_map(
-            u.Cli.auth_extract_token,
+        token_file_path = flext_cli.u.Cli.auth_token_file_path(
+            flext_cli.settings.cli_token_file
+        )
+        return services.FlextCliFileTools.read_json_file(token_file_path).flat_map(
+            flext_cli.u.Cli.auth_extract_token,
         )
 
     def authenticate(self, credentials: Mapping[str, str]) -> p.Result[str]:
@@ -85,18 +94,18 @@ class FlextCliAuth(s[p.Cli.RuntimeStatus]):
 
         """
         try:
-            payload = m.Cli.AuthCredentialsPayload.model_validate(credentials)
-        except c.ValidationError:
-            return r[str].fail(c.Cli.ERR_INVALID_CREDENTIALS)
+            payload = flext_cli.m.Cli.AuthCredentialsPayload.model_validate(credentials)
+        except flext_cli.c.ValidationError:
+            return flext_cli.r[str].fail(flext_cli.c.Cli.ERR_INVALID_CREDENTIALS)
         return self._resolve_token(payload).flat_map(self._persist_token)
 
     def _resolve_token(self, payload: p.Cli.AuthCredentialsPayload) -> p.Result[str]:
         if payload.token:
-            return r[str].ok(payload.token)
+            return flext_cli.r[str].ok(payload.token)
         return (
             self
             .validate_credentials(payload.username, payload.password)
-            .map_error(lambda err: err or c.Cli.ERR_INVALID_CREDENTIALS)
+            .map_error(lambda err: err or flext_cli.c.Cli.ERR_INVALID_CREDENTIALS)
             .map(lambda _ok: secrets.token_urlsafe(32))
         )
 
@@ -107,7 +116,9 @@ class FlextCliAuth(s[p.Cli.RuntimeStatus]):
             .map_error(
                 lambda err: (
                     err
-                    or c.Cli.ERR_AUTH_SAVE_FAILED.format(error=c.Cli.ERR_UNKNOWN_ERROR)
+                    or flext_cli.c.Cli.ERR_AUTH_SAVE_FAILED.format(
+                        error=flext_cli.c.Cli.ERR_UNKNOWN_ERROR
+                    )
                 ),
             )
             .map(lambda _ok: token)

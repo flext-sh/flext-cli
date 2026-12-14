@@ -9,12 +9,18 @@ from __future__ import annotations
 import errno
 import hashlib
 import struct
-from typing import ClassVar, Literal
+from typing import TYPE_CHECKING, ClassVar
 
 from flext_core import u
 
-from flext_cli import FlextCliConfig, _utilities, m, p, t
+import flext_cli
+from flext_cli import _utilities
 from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessOutcome
+
+if TYPE_CHECKING:
+    from typing import Literal
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesRuntimeProcessNativeTools(
@@ -45,7 +51,7 @@ class FlextCliUtilitiesRuntimeProcessNativeTools(
         cls._ensure_native_tool_policy(
             qualification,
             isolation.architecture,
-            fixture=isinstance(isolation, m.Cli.ProcessFixtureIsolation),
+            fixture=isinstance(isolation, flext_cli.m.Cli.ProcessFixtureIsolation),
         )
         cls._ensure_native_tool_declaration(qualification, declaration)
         cls._ensure_native_tool_artifact(qualification)
@@ -68,12 +74,14 @@ class FlextCliUtilitiesRuntimeProcessNativeTools(
         if qualification.issuer_receipt.content is None:
             msg = "native policy compiler has no original bootstrap issuer bytes"
             raise ValueError(msg)
-        report = m.Cli.ProcessNativeQualificationReport[
-            t.JsonValue, t.JsonValue, t.JsonValue
+        report = flext_cli.m.Cli.ProcessNativeQualificationReport[
+            flext_cli.t.JsonValue, flext_cli.t.JsonValue, flext_cli.t.JsonValue
         ].model_validate_json(qualification.issuer_receipt.content)
         evidence = u.dump(
             qualification,
-            options=m.ModelDumpOptions(exclude={"issuer_receipt", "artifact"}),
+            options=flext_cli.m.ModelDumpOptions(
+                exclude={"issuer_receipt", "artifact"}
+            ),
         )
         matches = tuple(
             item
@@ -230,7 +238,9 @@ class FlextCliUtilitiesRuntimeProcessNativeTools(
         ``config`` attribute, so that attribute is not the root in every
         import order.
         """
-        denied = FlextCliConfig.fetch_global().ProcessIsolation.denied_syscalls
+        denied = (
+            flext_cli.FlextCliConfig.fetch_global().ProcessIsolation.denied_syscalls
+        )
         return ("--fixture-policy", *denied) if fixture else denied
 
     @staticmethod
@@ -241,7 +251,9 @@ class FlextCliUtilitiesRuntimeProcessNativeTools(
             Required observations keyed by the native probe identifier.
 
         """
-        denied = FlextCliConfig.fetch_global().ProcessIsolation.denied_syscalls
+        denied = (
+            flext_cli.FlextCliConfig.fetch_global().ProcessIsolation.denied_syscalls
+        )
         if fixture:
             return {
                 **{
@@ -284,7 +296,7 @@ class FlextCliUtilitiesRuntimeProcessNativeTools(
         elf_class, encoding, machine = cls._native_elf_header_identity(content)
         if require_static:
             cls._reject_native_elf_interpreters(
-                m.Cli.NativeElfLayout(
+                flext_cli.m.Cli.NativeElfLayout(
                     order="<" if encoding == 1 else ">",
                     wide=elf_class == cls._ELFCLASS64,
                 ),

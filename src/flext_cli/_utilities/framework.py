@@ -350,7 +350,7 @@ class FlextCliUtilitiesRuntimeTyper:
 
         """
         context = options.pop(context_parameter)
-        if not isinstance(context, p.Cli.CommandContext):
+        if not isinstance(context, TyperCommand.context_class):
             msg = "Typer did not inject the command context"
             raise TypeError(msg)
         return {
@@ -648,21 +648,6 @@ class FlextCliUtilitiesRuntimeTyper:
         except click.ClickException as exc:
             return e.fail_validation(error=exc, result_type=r[bool])
         return cls._exit_code_result(exit_result)
-
-    @classmethod
-    def framework_external_command(
-        cls,
-        application: p.Cli.Application,
-    ) -> p.Cli.ExternalCommand:
-        """Expose an adapter-owned application through the command protocol.
-
-        Returns:
-            The resulting ``p.Cli.ExternalCommand``.
-
-        """
-        return FlextCliUtilitiesRuntimeTyper.ClickCommand(
-            typer.main.get_command(cls._unwrap(application).backend),
-        )
 
     @classmethod
     def framework_help_projection(

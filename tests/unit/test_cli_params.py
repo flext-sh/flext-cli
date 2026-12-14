@@ -10,6 +10,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import flext_infra
 import pytest
 
 import flext_cli
@@ -17,11 +18,11 @@ import tests
 from tests import c, p, u
 
 
-@c.Tests.MARK.usefixtures("preserve_logging")
+@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
 class TestsFlextCliCliParams:
     """Behavioral tests for FlextCliCommonParams public contract."""
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def settings() -> p.Cli.Settings:
         """Fresh CLI settings instance built through the public factory.

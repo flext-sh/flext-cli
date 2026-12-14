@@ -12,13 +12,14 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import flext_infra
 import pytest
 
 import tests
 from tests import c, m, p, t, u
 
 
-@c.Tests.MARK.usefixtures("preserve_logging")
+@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
 class TestsFlextCliUsageErrorExitContract:
     """Usage errors and domain failures exit with distinct native codes."""
 
@@ -75,9 +76,13 @@ class TestsFlextCliUsageErrorExitContract:
     @pytest.mark.parametrize(
         ("args", "fragment"),
         [
-            u.Tests.param([], "--folder", id="missing-required-option"),
-            u.Tests.param(["--folder", "x", "--nope"], "--nope", id="unknown-option"),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                [], "--folder", id="missing-required-option"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                ["--folder", "x", "--nope"], "--nope", id="unknown-option"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 ["--folder", "x", "--block", "0"], "--block", id="model-validation"
             ),
         ],
@@ -146,13 +151,13 @@ class TestsFlextCliUsageErrorExitContract:
     @pytest.mark.parametrize(
         ("exit_code", "expected_exit", "critical"),
         [
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 c.Cli.EXIT_CODE_FAILURE,
                 c.Cli.EXIT_CODE_FAILURE,
                 1,
                 id="click-failure-exit-1",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 c.Cli.EXIT_CODE_USAGE,
                 c.Cli.EXIT_CODE_USAGE,
                 0,

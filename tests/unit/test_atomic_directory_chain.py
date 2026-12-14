@@ -9,6 +9,8 @@ from __future__ import annotations
 import stat
 from typing import TYPE_CHECKING
 
+import flext_infra
+
 import tests
 
 if TYPE_CHECKING:
@@ -137,5 +139,7 @@ class TestsFlextCliAtomicDirectoryChain:
         anchor.mkdir()
         (original / target.name).rename(target)
 
-        with tests.u.Tests.raises(OSError, match="ancestry changed"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            OSError, match="ancestry changed"
+        ):
             tests.u.Cli.verify_guarded_directory_chain(plan, created)

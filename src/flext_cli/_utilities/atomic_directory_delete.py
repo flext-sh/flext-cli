@@ -7,8 +7,12 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import errno
+from typing import TYPE_CHECKING
 
-from flext_cli import _utilities, p
+from flext_cli import _utilities
+
+if TYPE_CHECKING:
+    from flext_cli import p
 
 
 class FlextCliUtilitiesAtomicDirectoryDelete:

@@ -300,21 +300,6 @@ class FlextCliUtilitiesFramework:
         )
 
     @classmethod
-    def framework_external_command(
-        cls,
-        application: p.Cli.Application,
-    ) -> p.Cli.ExternalCommand:
-        """Expose an adapter-owned application through the command protocol.
-
-        Returns:
-            The resulting ``p.Cli.ExternalCommand``.
-
-        """
-        return _utilities.FlextCliUtilitiesRuntimeTyper.framework_external_command(
-            application
-        )
-
-    @classmethod
     def framework_help_projection(
         cls, application: p.Cli.Application, *, prog_name: str
     ) -> dict[str, str]:

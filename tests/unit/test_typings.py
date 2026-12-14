@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+import flext_infra
 import pytest
 from typing_extensions import TypeForm
 
@@ -50,7 +51,7 @@ class TestsFlextCliTypings:
         payload: t.JsonValue,
     ) -> None:
         """STR_SEQUENCE_ADAPTER raises ValidationError on invalid input."""
-        with tests.u.Tests.raises(tests.m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(tests.m.ValidationError):
             tests.u.Cli.STR_SEQUENCE_ADAPTER.validate_python(payload)
 
     @staticmethod
@@ -71,7 +72,7 @@ class TestsFlextCliTypings:
         payload: t.JsonValue,
     ) -> None:
         """JSON_MAPPING_ADAPTER raises ValidationError for non-object input."""
-        with tests.u.Tests.raises(tests.m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(tests.m.ValidationError):
             tests.u.Cli.JSON_MAPPING_ADAPTER.validate_python(payload)
 
     @staticmethod

@@ -6,16 +6,21 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from itertools import starmap
+from typing import TYPE_CHECKING
 
 from flext_core import u
 from tomlkit.container import OutOfOrderTableProxy
 from tomlkit.items import Array, InlineTable, Table
-from tomlkit.toml_document import TOMLDocument
 
 from flext_cli import _utilities, t
 from flext_cli._utilities import _toml
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from tomlkit.toml_document import TOMLDocument
 
 
 class FlextCliUtilitiesTomlPart04:

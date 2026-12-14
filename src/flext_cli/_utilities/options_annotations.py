@@ -10,16 +10,20 @@ from collections.abc import Mapping, MutableSequence, Sequence
 from enum import Enum
 from pathlib import Path
 from types import GenericAlias, NoneType, UnionType
-from typing import Annotated, TypeAliasType, get_args, get_origin
+from typing import TYPE_CHECKING, Annotated, TypeAliasType, get_args, get_origin
 
-from flext_cli import _utilities, c, m, p, t
+import flext_cli
+from flext_cli import _utilities
+
+if TYPE_CHECKING:
+    from flext_cli import t
 
 
 class FlextCliUtilitiesOptionsAnnotations:
     """Interpret declared CLI field annotations at their typed owner."""
 
     @staticmethod
-    def unwrap_annotation(
+    def _unwrap_annotation(
         annotation: t.Cli.RuntimeAnnotation,
     ) -> t.Cli.RuntimeAnnotation:
         """Strip type aliases and ``Annotated`` metadata down to the carried type.
@@ -54,7 +58,7 @@ class FlextCliUtilitiesOptionsAnnotations:
             True when a field has no native CLI form and travels as JSON.
 
         """
-        resolved = cls.unwrap_annotation(annotation)
+        resolved = cls._unwrap_annotation(annotation)
         origin = get_origin(resolved)
         if origin is UnionType:
             return any(cls.json_option(arg) for arg in get_args(resolved))
@@ -62,9 +66,9 @@ class FlextCliUtilitiesOptionsAnnotations:
             origin = get_origin(origin.__value__)
         carrier = resolved if origin is None else origin
         if isinstance(carrier, type) and (
-            issubclass(carrier, m.BaseModel)
+            issubclass(carrier, flext_cli.m.BaseModel)
             or issubclass(carrier, Mapping)
-            or p.BaseModel in carrier.__mro__
+            or flext_cli.p.BaseModel in carrier.__mro__
         ):
             return True
         return origin is not None and any(
@@ -105,7 +109,7 @@ class FlextCliUtilitiesOptionsAnnotations:
                 ],
             ),
         )
-        resolved_annotation_input = cls.unwrap_annotation(annotation)
+        resolved_annotation_input = cls._unwrap_annotation(annotation)
         origin = get_origin(resolved_annotation_input)
 
         # ``X | None`` is a runtime ``UnionType`` the static ``TypeForm``
@@ -118,7 +122,7 @@ class FlextCliUtilitiesOptionsAnnotations:
             )
             non_none_args = tuple(arg for arg in resolved_args if arg is not NoneType)
             if (
-                len(resolved_args) == c.Cli.OPTIONAL_UNION_ARG_COUNT
+                len(resolved_args) == flext_cli.c.Cli.OPTIONAL_UNION_ARG_COUNT
                 and len(non_none_args) == 1
             ):
                 return non_none_args[0]
@@ -207,7 +211,7 @@ class FlextCliUtilitiesOptionsAnnotations:
             The resulting ``t.Cli.DefaultAtom | None``.
 
         """
-        if isinstance(value, c.PRIMITIVES_TYPES):
+        if isinstance(value, flext_cli.c.PRIMITIVES_TYPES):
             return value
         if isinstance(value, Path):
             return str(value)

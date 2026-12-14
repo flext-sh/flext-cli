@@ -8,11 +8,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping, MutableSequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from flext_core import r
 
 import flext_cli
-from flext_cli import c, m, p, t
+
+if TYPE_CHECKING:
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesAuth:
@@ -28,7 +31,7 @@ class FlextCliUtilitiesAuth:
         """
         if isinstance(token_file, str) and token_file.strip():
             return Path(token_file)
-        return flext_cli.settings.state_dir / c.Cli.AUTH_CREDENTIAL_FILE_NAME
+        return flext_cli.settings.state_dir / flext_cli.c.Cli.AUTH_CREDENTIAL_FILE_NAME
 
     @staticmethod
     def auth_validate_credentials(username: str, password: str) -> p.Result[bool]:
@@ -55,8 +58,10 @@ class FlextCliUtilitiesAuth:
         if not isinstance(payload, Mapping):
             return r[str].fail("Token file must contain a mapping")
         try:
-            token_payload = m.Cli.AuthCredentialsPayload.model_validate(payload)
-        except c.ValidationError:
+            token_payload = flext_cli.m.Cli.AuthCredentialsPayload.model_validate(
+                payload
+            )
+        except flext_cli.c.ValidationError:
             return r[str].fail("Token file does not contain a valid token")
         if not token_payload.token:
             return r[str].fail("Token file does not contain a valid token")

@@ -21,17 +21,18 @@ from __future__ import annotations
 from collections.abc import Iterator, MutableSequence
 from io import StringIO
 
+import flext_infra
 import pytest
 
 import tests
 from tests import c, p, t, u
 
 
-@c.Tests.MARK.usefixtures("synchronous_logging")
+@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("synchronous_logging")
 class TestsFlextCliCommands:
     """Behavioral contract for the ``u.Cli`` command messaging helpers."""
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def synchronous_logging(
         capsys: t.Tests.CaptureFixture[str],
@@ -74,26 +75,36 @@ class TestsFlextCliCommands:
     @pytest.mark.parametrize(
         ("result_value", "expected"),
         [
-            u.Tests.param("direct", "direct", id="string-value-returned"),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                "direct", "direct", id="string-value-returned"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {c.Cli.DICT_KEY_MESSAGE: "mapped"},
                 "mapped",
                 id="mapping-message-key",
             ),
-            u.Tests.param(False, "fallback", id="bool-falls-back"),
-            u.Tests.param("", "fallback", id="empty-string-falls-back"),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                False, "fallback", id="bool-falls-back"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                "", "fallback", id="empty-string-falls-back"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {c.Cli.DICT_KEY_MESSAGE: ""},
                 "fallback",
                 id="empty-mapping-message-falls-back",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {"other": "x"},
                 "fallback",
                 id="mapping-without-message-key-falls-back",
             ),
-            u.Tests.param([1, 2, 3], "fallback", id="list-falls-back"),
-            u.Tests.param(0, "fallback", id="zero-falls-back"),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                [1, 2, 3], "fallback", id="list-falls-back"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                0, "fallback", id="zero-falls-back"
+            ),
         ],
     )
     def test_resolve_without_formatter_follows_value_then_fallback_order(
@@ -128,9 +139,13 @@ class TestsFlextCliCommands:
     @pytest.mark.parametrize(
         "payload",
         [
-            u.Tests.param('{"ok": true}', id="json-object"),
-            u.Tests.param("[1, 2, 3]", id="json-array"),
-            u.Tests.param('   {"spaced": 1}', id="leading-whitespace-json"),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                '{"ok": true}', id="json-object"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param("[1, 2, 3]", id="json-array"),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                '   {"spaced": 1}', id="leading-whitespace-json"
+            ),
         ],
     )
     def test_structured_payload_is_emitted_verbatim_with_newline(
@@ -185,7 +200,7 @@ class TestsFlextCliCommands:
             FileNotFoundError: Raised and captured to retain its real traceback.
 
         """
-        with u.Tests.raises(FileNotFoundError) as caught:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(FileNotFoundError) as caught:
             msg = "nope"
             raise FileNotFoundError(msg)
         result = tests.r[str].fail(
@@ -209,8 +224,12 @@ class TestsFlextCliCommands:
     @pytest.mark.parametrize(
         ("exception_type", "message"),
         [
-            u.Tests.param(FileNotFoundError, "missing source.py", id="read-failure"),
-            u.Tests.param(KeyboardInterrupt, "cancelled", id="interrupt"),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                FileNotFoundError, "missing source.py", id="read-failure"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                KeyboardInterrupt, "cancelled", id="interrupt"
+            ),
         ],
     )
     @pytest.mark.parametrize("trace", [False, True])
@@ -228,7 +247,7 @@ class TestsFlextCliCommands:
         notes = tuple(f"outer causal note {index}" for index in range(6))
         for note in notes:
             original_exception.add_note(note)
-        with u.Tests.raises(exception_type) as caught:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(exception_type) as caught:
             try:
                 raise cause
             except ValueError:
@@ -295,10 +314,18 @@ class TestsFlextCliCommands:
     @pytest.mark.parametrize(
         ("level", "expected_level"),
         [
-            u.Tests.param(c.LogLevel.WARNING, c.LogLevel.WARNING, id="warning"),
-            u.Tests.param(c.LogLevel.ERROR, c.LogLevel.ERROR, id="error"),
-            u.Tests.param(c.LogLevel.CRITICAL, c.LogLevel.CRITICAL, id="critical"),
-            u.Tests.param("FATAL", c.LogLevel.CRITICAL, id="fatal"),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                c.LogLevel.WARNING, c.LogLevel.WARNING, id="warning"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                c.LogLevel.ERROR, c.LogLevel.ERROR, id="error"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                c.LogLevel.CRITICAL, c.LogLevel.CRITICAL, id="critical"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                "FATAL", c.LogLevel.CRITICAL, id="fatal"
+            ),
         ],
     )
     def test_logging_preserves_native_event_and_caller(
@@ -322,7 +349,7 @@ class TestsFlextCliCommands:
                 async_logging=False,
             ),
         )
-        with u.Tests.raises(ValueError) as caught:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError) as caught:
             _ = int("invalid log input")
         original_exception = caught.value
         original_traceback = original_exception.__traceback__
@@ -372,7 +399,9 @@ class TestsFlextCliCommands:
         )
         native_stream.close()
 
-        with u.Tests.raises(ValueError, match="closed file") as caught:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="closed file"
+        ) as caught:
             _ = u.Cli.logging("native stream failed", level=c.LogLevel.ERROR)
 
         tests.tm.ok(caught.value.__traceback__ is not None)
@@ -393,7 +422,9 @@ class TestsFlextCliCommands:
                 async_logging=False,
             ),
         )
-        with u.Tests.raises(ValueError, match="invalid literal") as caught:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="invalid literal"
+        ) as caught:
             _ = int("invalid business input")
         original_exception = caught.value
         result = tests.r[str].fail(
@@ -404,7 +435,7 @@ class TestsFlextCliCommands:
         )
         native_stream.close()
 
-        with u.Tests.raises(ValueError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError) as raised:
             u.Cli.commands_emit_result_error(result)
 
         tests.tm.ok(raised.value is original_exception)

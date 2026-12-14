@@ -10,16 +10,14 @@ import os
 from collections.abc import Mapping, Sequence
 from typing import BinaryIO, override
 
-
-from flext_cli import c, m, p, r
-from flext_cli import _utilities
+import flext_cli
+from flext_cli import _utilities, p
 from flext_cli._utilities import spawn_streamed_process, streamed_creation_flags
 from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeCommands
 
 
 class FlextCliUtilitiesRuntime(FlextCliUtilitiesRuntimeCommands):
     """Connect typed process components to the native subprocess owner."""
-
 
     @staticmethod
     def process_env(
@@ -33,7 +31,7 @@ class FlextCliUtilitiesRuntime(FlextCliUtilitiesRuntimeCommands):
             The resulting ``dict[str, str]``.
 
         """
-        return m.Cli.ProcessEnvironmentSpec.model_validate({
+        return flext_cli.m.Cli.ProcessEnvironmentSpec.model_validate({
             "base_env": dict(os.environ),
             "overrides": overrides if overrides is not None else {},
             "remove_keys": tuple(remove_keys),
@@ -102,14 +100,14 @@ class FlextCliUtilitiesRuntime(FlextCliUtilitiesRuntimeCommands):
         try:
             stdout, stderr = process.communicate(timeout=timeout)
         except _utilities.TimeoutExpired as exc:
-            return r[tuple[bytes, bytes]].fail(
+            return flext_cli.r[tuple[bytes, bytes]].fail(
                 f"timeout {exc.timeout}s: pid {process.pid}",
             )
-        except c.EXC_OS_VALUE as exc:
-            return r[tuple[bytes, bytes]].fail(
+        except flext_cli.c.EXC_OS_VALUE as exc:
+            return flext_cli.r[tuple[bytes, bytes]].fail(
                 f"process wait error: {exc}", exception=exc
             )
-        return r[tuple[bytes, bytes]].ok((stdout or b"", stderr or b""))
+        return flext_cli.r[tuple[bytes, bytes]].ok((stdout or b"", stderr or b""))
 
     @staticmethod
     @override

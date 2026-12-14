@@ -16,7 +16,6 @@ from pptx import Presentation
 from pptx.exc import PackageNotFoundError
 
 import flext_cli
-from flext_cli import m, p
 
 if TYPE_CHECKING:
     from pptx.presentation import Presentation as PresentationType
@@ -29,7 +28,9 @@ class FlextCliUtilitiesPptxReader:
     # module; consumers receive only validated plans.
 
     @classmethod
-    def read_presentation(cls, source: bytes) -> p.Result[p.Cli.PptxPresentationPlan]:
+    def read_presentation(
+        cls, source: bytes
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.PptxPresentationPlan]:
         """Read presentation bytes into a validated plan.
 
         Returns:
@@ -40,7 +41,7 @@ class FlextCliUtilitiesPptxReader:
             presentation = Presentation(BytesIO(source))
         except (OSError, ValueError, KeyError, BadZipFile, PackageNotFoundError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[p.Cli.PptxPresentationPlan].fail(
+            return r[flext_cli.p.Cli.PptxPresentationPlan].fail(
                 f"{flext_cli.c.Cli.PptxError.PRESENTATION_LOAD_FAILED}: {detail}",
                 exception=exc,
             )
@@ -48,19 +49,19 @@ class FlextCliUtilitiesPptxReader:
             plan = cls._snapshot_presentation(presentation)
         except (TypeError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[p.Cli.PptxPresentationPlan].fail(
+            return r[flext_cli.p.Cli.PptxPresentationPlan].fail(
                 f"{flext_cli.c.Cli.PptxError.RENDER_FAILED}: {detail}",
                 exception=exc,
             )
-        return r[p.Cli.PptxPresentationPlan].ok(plan)
+        return r[flext_cli.p.Cli.PptxPresentationPlan].ok(plan)
 
     @classmethod
     def _snapshot_presentation(
         cls,
         presentation: PresentationType,
-    ) -> p.Cli.PptxPresentationPlan:
+    ) -> flext_cli.p.Cli.PptxPresentationPlan:
         slides = tuple(
-            m.Cli.PptxSlidePlan(
+            flext_cli.m.Cli.PptxSlidePlan(
                 title=slide.shapes.title.text if slide.shapes.title else "",
             )
             for slide in presentation.slides
@@ -71,7 +72,7 @@ class FlextCliUtilitiesPptxReader:
             value = getattr(core_props, key, None)
             if value:
                 properties[key] = str(value)
-        return m.Cli.PptxPresentationPlan(
+        return flext_cli.m.Cli.PptxPresentationPlan(
             slides=slides,
             core_properties=MappingProxyType(properties),
         )

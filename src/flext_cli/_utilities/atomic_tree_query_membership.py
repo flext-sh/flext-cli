@@ -6,15 +6,20 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableMapping
-from pathlib import Path
-from typing import Literal, Never
+from typing import TYPE_CHECKING
 
-from flext_cli import _utilities, p, t
+from flext_cli import _utilities
 from flext_cli._utilities import (
     FlextCliUtilitiesAtomicTreePhysical,
     FlextCliUtilitiesAtomicTreeQueryReceipts,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, MutableMapping
+    from pathlib import Path
+    from typing import Literal, Never
+
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesAtomicTreeQueryMembership(

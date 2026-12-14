@@ -12,11 +12,13 @@ import time
 from pathlib import Path
 from typing import ClassVar, override
 
+import flext_infra
+
 import tests
 from flext_cli import FlextCliUtilitiesCli
 from tests import c, p
 
-pytestmark = [c.Tests.MARK.slow]
+pytestmark = [flext_infra.FlextInfraTestRunner.nodes.mark.slow]
 
 
 class TestsFlextCliObservedWindowsCli(FlextCliUtilitiesCli):
@@ -118,7 +120,7 @@ class TestsFlextCliRuntimeProcessDescendants:
             return
         tests.tm.fail(_process_exists(child_pid))
         if os.name != "nt":
-            with tests.u.Tests.raises(ProcessLookupError):
+            with flext_infra.FlextInfraTestRunner.nodes.raises(ProcessLookupError):
                 os.killpg(process_group, 0)
 
     @staticmethod

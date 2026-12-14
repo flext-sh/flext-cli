@@ -7,12 +7,18 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import shutil
-from collections.abc import Callable, MutableSequence
 from io import BytesIO
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from flext_cli import _utilities, c, m, p, r, t
+import flext_cli
+from flext_cli import _utilities, c
 from flext_cli._utilities import _files
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, MutableSequence
+
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesFilesPart02:
@@ -40,9 +46,13 @@ class FlextCliUtilitiesFilesPart02:
             save(target)
         except catch as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[bytes].fail(f"{error}: {detail}", exception=exc)
+            return flext_cli.r[bytes].fail(f"{error}: {detail}", exception=exc)
         content = target.getvalue()
-        return r[bytes].ok(content) if content else r[bytes].fail(error)
+        return (
+            flext_cli.r[bytes].ok(content)
+            if content
+            else flext_cli.r[bytes].fail(error)
+        )
 
     @staticmethod
     def files_write_binary(
@@ -112,13 +122,15 @@ class FlextCliUtilitiesFilesPart02:
         try:
             _utilities.FlextCliUtilitiesAtomicFilePath.validate_atomic_path(path)
         except OSError as exc:
-            return r[bool].fail(error_template.format(error=exc), exception=exc)
+            return flext_cli.r[bool].fail(
+                error_template.format(error=exc), exception=exc
+            )
         ensure_result = FlextCliUtilitiesFilesPart02.ensure_dir(path.parent)
         if ensure_result.failure:
-            return r[bool].from_failure(ensure_result)
+            return flext_cli.r[bool].from_failure(ensure_result)
         return _files.FlextCliUtilitiesFilesNativeResults.native_result(
             _utilities.FlextCliUtilitiesAtomicFile.write_atomic_state, error_template
-        )(path, data, m.Cli.AtomicWriteOptions(durability=durability)).map(
+        )(path, data, flext_cli.m.Cli.AtomicWriteOptions(durability=durability)).map(
             lambda _published: True
         )
 
@@ -144,8 +156,8 @@ class FlextCliUtilitiesFilesPart02:
         )(
             before.path,
             content.encode(c.DEFAULT_ENCODING),
-            m.Cli.AtomicWriteOptions(
-                expected_state=m.Cli.AtomicFileState.model_validate(before),
+            flext_cli.m.Cli.AtomicWriteOptions(
+                expected_state=flext_cli.m.Cli.AtomicFileState.model_validate(before),
             ),
         ).map(lambda _published: True)
 
@@ -176,8 +188,8 @@ class FlextCliUtilitiesFilesPart02:
         )(
             before.path,
             data,
-            m.Cli.AtomicWriteOptions(
-                expected_state=m.Cli.AtomicFileState.model_validate(before),
+            flext_cli.m.Cli.AtomicWriteOptions(
+                expected_state=flext_cli.m.Cli.AtomicFileState.model_validate(before),
                 permission_mode=permission_mode,
                 durability=durability,
             ),
@@ -207,11 +219,11 @@ class FlextCliUtilitiesFilesPart02:
                 state, published_paths=published_paths, durable=durable
             )
         except OSError as exc:
-            return r[bool].fail(
+            return flext_cli.r[bool].fail(
                 c.Cli.ERR_FILE_DELETION_FAILED.format(error=exc),
                 exception=exc,
             )
-        return r[bool].ok(value=True)
+        return flext_cli.r[bool].ok(value=True)
 
     @staticmethod
     def files_copy(
@@ -247,9 +259,9 @@ class FlextCliUtilitiesFilesPart02:
 
         """
         try:
-            return r[T].ok(operation_func())
+            return flext_cli.r[T].ok(operation_func())
         except c.EXC_BROAD_RUNTIME_OS as exc:
-            return r[T].fail(
+            return flext_cli.r[T].fail(
                 error_template.format(error=exc, **format_kwargs),
                 exception=exc,
             )
@@ -289,11 +301,11 @@ class FlextCliUtilitiesFilesPart02:
         try:
             target.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
-            return r[Path].fail(
+            return flext_cli.r[Path].fail(
                 c.Cli.ERR_ENSURE_DIR_FAILED.format(error=exc),
                 exception=exc,
             )
-        return r[Path].ok(target)
+        return flext_cli.r[Path].ok(target)
 
 
 __all__: list[str] = ["FlextCliUtilitiesFilesPart02"]

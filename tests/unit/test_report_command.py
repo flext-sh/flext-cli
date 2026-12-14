@@ -10,6 +10,7 @@ import io
 import json
 from pathlib import Path
 
+import flext_infra
 import pytest
 
 import tests
@@ -64,7 +65,7 @@ def test_report_writes_the_output_file(
     assert "gc init" in target.read_text(encoding="utf-8")
 
 
-@c.Tests.MARK.usefixtures("preserve_logging")
+@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
 def test_report_fails_loud_on_invalid_json(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -88,7 +89,7 @@ def test_report_fails_loud_on_invalid_json(
     tests.tm.that(terminal[0].message, has="report: invalid JSON")
 
 
-@c.Tests.MARK.usefixtures("preserve_logging")
+@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
 def test_report_fails_loud_on_an_invalid_payload(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -112,7 +113,7 @@ def test_report_fails_loud_on_an_invalid_payload(
     tests.tm.that(terminal[0].message.count("columns"), eq=1)
 
 
-@c.Tests.MARK.usefixtures("preserve_logging")
+@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
 def test_report_fails_loud_on_an_unwritable_output(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -183,7 +184,7 @@ def test_report_rejects_a_multiline_value(
     assert field in capsys.readouterr().err
 
 
-@c.Tests.MARK.usefixtures("preserve_logging")
+@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
 def test_direct_report_command_call_fails_loud(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

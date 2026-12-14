@@ -25,6 +25,7 @@ from collections.abc import Mapping, Sequence
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Annotated
 
+import flext_infra
 import pytest
 
 import flext_cli
@@ -273,7 +274,9 @@ class TestsFlextCliOptionsUtilsCov:
 
     def test_invalid_structured_default_keeps_field_validation_failure(self) -> None:
         """Default rendering cannot bypass the declared minimum mapping length."""
-        with tests.u.Tests.raises(m.ValidationError, match="at least 1 item"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            m.ValidationError, match="at least 1 item"
+        ):
             flext_cli.cli.model_command(
                 self.InvalidMappingDefaultModel, self._noop_handler
             )
@@ -325,7 +328,7 @@ class TestsFlextCliOptionsUtilsCov:
 
     def test_model_command_rejects_default_without_cli_form_at_build(self) -> None:
         """A validated default no option can carry fails the build, naming it."""
-        with tests.u.Tests.raises(TypeError, match="counts"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError, match="counts"):
             flext_cli.cli.model_command(
                 self.IntSequenceDefaultModel, self._noop_handler
             )
@@ -333,7 +336,7 @@ class TestsFlextCliOptionsUtilsCov:
     def test_model_command_propagates_invalid_default_source_at_build(self) -> None:
         """A settings value outside the default-source contract escapes unchanged."""
         settings = self.NestedListSettings()
-        with tests.u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             flext_cli.cli.model_command(
                 self.StrSequenceDefaultModel,
                 self._noop_handler,

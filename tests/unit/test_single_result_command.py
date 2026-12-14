@@ -11,6 +11,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import flext_infra
+
 import tests
 from tests import c, m, p, t, u
 
@@ -110,12 +112,14 @@ class TestsFlextCliSingleResultCommand:
         tests.tm.that(captured.err.count("fontes and base must differ"), eq=1)
         tests.tm.that(captured.err.strip().count("\n"), eq=0)
 
-    @c.Tests.MARK.usefixtures("restore_logging")
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("restore_logging")
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("args", "fragment"),
         [
-            u.Tests.param(["--fontes", "a"], "--base", id="missing-option"),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                ["--fontes", "a"], "--base", id="missing-option"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 ["copy-fontes", "--fontes", "a", "--base", "b"],
                 "copy-fontes",
                 id="subcommand-token-is-unexpected",

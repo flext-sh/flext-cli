@@ -9,10 +9,16 @@ from __future__ import annotations
 import errno
 import os
 import stat
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from flext_cli import _utilities, m, p
-from flext_cli.typings import DirectoryPhysicalState
+import flext_cli
+from flext_cli import _utilities
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from flext_cli import p
+    from flext_cli.typings import DirectoryPhysicalState
 
 
 class FlextCliUtilitiesAtomicDirectoryModel:
@@ -30,7 +36,7 @@ class FlextCliUtilitiesAtomicDirectoryModel:
             The resulting ``m.Cli.AtomicDirectoryState``.
 
         """
-        return m.Cli.AtomicDirectoryState(
+        return flext_cli.m.Cli.AtomicDirectoryState(
             path=path,
             exists=observed is not None,
             parent_device=None if parent is None else parent.st_dev,
@@ -91,12 +97,12 @@ class FlextCliUtilitiesAtomicDirectoryModel:
         )
         if current is not None and FlextCliUtilitiesAtomicDirectoryModel._planned_state(
             planned,
-        ) != FlextCliUtilitiesAtomicDirectoryModel.directory_physical_state(current):
+        ) != FlextCliUtilitiesAtomicDirectoryModel._directory_physical_state(current):
             message = f"atomic directory physical state changed: {planned.path}"
             raise OSError(errno.ESTALE, message, planned.path)
 
     @staticmethod
-    def directory_physical_state(state: os.stat_result) -> DirectoryPhysicalState:
+    def _directory_physical_state(state: os.stat_result) -> DirectoryPhysicalState:
         """Return every caller-visible directory identity field.
 
         Returns:

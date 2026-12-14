@@ -9,6 +9,8 @@ from __future__ import annotations
 from io import BytesIO
 from zipfile import BadZipFile, ZipFile
 
+import flext_infra
+
 import tests
 
 
@@ -33,7 +35,7 @@ class TestsFlextCliPptxRender:
         )
         exception = tests.tm.instance(result.exception, KeyError)
         tests.tm.that(exception.__traceback__, none=False)
-        with tests.u.Tests.raises(KeyError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(KeyError) as raised:
             _ = result.value
         tests.tm.ok(raised.value is exception)
 

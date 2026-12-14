@@ -14,13 +14,14 @@ import time
 from pathlib import Path
 from typing import cast
 
+import flext_infra
 import pytest
 
 import tests
 from flext_cli import FlextCliUtilitiesCli
 from tests import c, m, p, u
 
-_OUTPUT_CASES = c.Tests.MARK.parametrize(
+_OUTPUT_CASES = flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
     "case",
     m.Tests.RuntimeCommandCase.output_cases(),
     ids=m.Tests.RuntimeCommandCase.id_for,
@@ -79,7 +80,7 @@ def _start_session_descendant(
     return process, descendant_pid
 
 
-@u.Tests.fixture
+@flext_infra.FlextInfraTestRunner.nodes.fixture
 def runner() -> FlextCliUtilitiesCli:
     """Provide the public process facade to synchronous and managed consumers.
 
@@ -236,7 +237,7 @@ class TestsFlextCliUtilitiesRuntimeCore:
             tests.tm.that(output.stdout_bytes, eq=expected)
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_default_options_match_omitted_options(
         runner: FlextCliUtilitiesCli,
     ) -> None:
@@ -270,7 +271,7 @@ class TestsFlextCliUtilitiesRuntimeCore:
         tests.tm.that(explicit_bytes.outcome, eq=implicit_bytes.outcome)
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_checked_rejects_a_real_timeout(runner: FlextCliUtilitiesCli) -> None:
         """A terminated child cannot become a successful boolean receipt."""
         result = runner.run(
@@ -328,7 +329,7 @@ class TestsFlextCliUtilitiesRuntimeCore:
         )
 
 
-@c.Tests.MARK.slow
+@flext_infra.FlextInfraTestRunner.nodes.mark.slow
 class TestsFlextCliManagedProcesses:
     """Managed process streams, descriptor inheritance and lifecycle operations."""
 

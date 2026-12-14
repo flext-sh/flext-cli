@@ -10,10 +10,10 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 
 import tests
-from tests import c
 
 if TYPE_CHECKING:
     from tests import p
@@ -23,7 +23,7 @@ class TestsFlextCliAtomicFileGuarded:
     """Observable guarded-write behavior through public Flext CLI surfaces."""
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     @pytest.mark.parametrize("scenario", ["unlink-failure", "competing-creation"])
     def test_audit_boundary_preserves_publication_contract(
         tmp_path: Path, scenario: str

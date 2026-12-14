@@ -19,13 +19,14 @@ from __future__ import annotations
 
 import sys
 
+import flext_infra
 import pytest
 
 import flext_cli
 import tests
 from tests import c
 
-pytestmark = [c.Tests.MARK.slow]
+pytestmark = [flext_infra.FlextInfraTestRunner.nodes.mark.slow]
 
 
 def _loaded_heavy_modules(import_statement: str) -> frozenset[str]:
@@ -67,6 +68,13 @@ class TestsFlextCliDocumentFacadesAreLazy:
     def test_cli_entry_import_loads_no_heavy_engine() -> None:
         loaded = _loaded_heavy_modules("from flext_cli import cli\n_ = cli")
         tests.tm.that(loaded, eq=frozenset[str]())
+
+    @staticmethod
+    def test_markdown_parser_loads_on_first_fence_query() -> None:
+        loaded = _loaded_heavy_modules(
+            "from flext_cli import u\nu.Cli.markdown_fences('sample')",
+        )
+        tests.tm.ok("markdown_it" in loaded)
 
     @staticmethod
     def test_dag_operation_still_resolves_through_the_utility_facade() -> None:

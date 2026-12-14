@@ -12,6 +12,7 @@ from traceback import extract_tb
 from typing import cast
 from zipfile import BadZipFile, ZipFile
 
+import flext_infra
 import pytest
 from docx import Document
 
@@ -42,7 +43,7 @@ class TestsFlextCliDocxRender:
         tests.tm.that(
             extract_tb(exception.__traceback__)[-1].filename, eq=getfile(ZipFile)
         )
-        with tests.u.Tests.raises(KeyError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(KeyError) as raised:
             _ = result.value
         tests.tm.ok(raised.value is exception)
 

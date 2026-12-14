@@ -8,7 +8,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from flext_cli import _utilities, c, p
+import flext_cli
+from flext_cli import _utilities
+
+if TYPE_CHECKING:
+    from flext_cli import p
+
 
 if TYPE_CHECKING:
     from pptx.presentation import Presentation as PresentationType
@@ -29,7 +34,7 @@ class FlextCliUtilitiesPptxSerializer:
 
         """
         return _utilities.FlextCliUtilitiesFiles.files_save_bytes(
-            presentation.save, str(c.Cli.PptxError.SERIALIZE_FAILED)
+            presentation.save, str(flext_cli.c.Cli.PptxError.SERIALIZE_FAILED)
         )
 
 

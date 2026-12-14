@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from flext_cli import api
+from flext_cli import api, m
 from flext_cli.report import report_command
 
 if TYPE_CHECKING:
@@ -54,10 +54,10 @@ def __getattr__(name: str) -> object:
         The resulting ``object``.
 
     Raises:
-        AttributeError: If ``name.startswith(('_', 'model_'))``.
+        AttributeError: For private or Pydantic model attributes.
 
     """
-    if name.startswith(("_", "model_")):
+    if name.startswith("_") or name in dir(m.BaseModel):
         raise AttributeError(name)
     return getattr(api.cli, name)
 

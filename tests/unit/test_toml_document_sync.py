@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 
+import flext_infra
 import pytest
 from tomlkit.items import Array, Float, InlineTable, Integer, Table
 
@@ -161,7 +162,9 @@ class TestsFlextCliTomlDocumentSync:
         source = 'name = "old" # name\nretained = true\n'
         document = tests.tm.not_none(tests.u.Cli.toml_parse_text(source))
 
-        with tests.u.Tests.raises(TypeError, match="TOML does not support null values"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            TypeError, match="TOML does not support null values"
+        ):
             tests.u.Cli.toml_sync_document_values(
                 document,
                 {"name": "new", "invalid": None},
@@ -179,7 +182,9 @@ class TestsFlextCliTomlDocumentSync:
         payload_source = 'name = "new"\nstamp = 2026-01-01T00:00:00\n'
         payload = tests.tm.not_none(tests.u.Cli.toml_parse_text(payload_source))
 
-        with tests.u.Tests.raises(tests.m.ValidationError) as error:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            tests.m.ValidationError
+        ) as error:
             tests.u.Cli.toml_sync_document_values(document, payload, prune=prune)
 
         tests.tm.that(error.value.errors()[0]["loc"], eq=("stamp",))

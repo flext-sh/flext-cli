@@ -12,10 +12,10 @@ import sys
 import tempfile
 from pathlib import Path
 
+import flext_infra
 import pytest
 
 import tests
-from tests import c
 
 
 class TestsFlextCliAtomicFileContract:
@@ -179,7 +179,7 @@ class TestsFlextCliAtomicFileContract:
         tests.tm.that(target.read_bytes(), eq=b"original")
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_text_write_persists_content(tmp_path: Path) -> None:
         """Keep the unconditional text facade on the strict atomic owner."""
         path = tmp_path / "atomic.txt"
@@ -189,7 +189,7 @@ class TestsFlextCliAtomicFileContract:
         tests.tm.that(path.read_text(encoding="utf-8"), eq="hello atomic")
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_new_file_matches_host_secure_temporary_mode(tmp_path: Path) -> None:
         """Use the host's canonical secure temporary-file permission mode."""
         descriptor, reference_name = tempfile.mkstemp(dir=tmp_path)
@@ -204,7 +204,7 @@ class TestsFlextCliAtomicFileContract:
         tests.tm.that(stat.S_IMODE(path.stat().st_mode), eq=expected_mode)
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     @pytest.mark.parametrize("requested_mode", [0o640, 0o750])
     def test_text_write_preserves_host_permission_mode(
         tmp_path: Path,
@@ -222,7 +222,7 @@ class TestsFlextCliAtomicFileContract:
         tests.tm.that(stat.S_IMODE(path.stat().st_mode), eq=expected_mode)
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_binary_write_preserves_host_permission_mode(tmp_path: Path) -> None:
         """Apply the same permission-mode contract through the binary API."""
         path = tmp_path / "atomic.bin"
@@ -288,7 +288,7 @@ class TestsFlextCliAtomicFileContract:
         tests.tm.that(result.value.link_count, eq=2)
         tests.tm.that(owner.read_text(encoding="utf-8"), eq="owner")
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_unconditional_write_replaces_hardlinked_destination(
         self,
         tmp_path: Path,
@@ -311,7 +311,7 @@ class TestsFlextCliAtomicFileContract:
 
     @pytest.mark.slow
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_write_failure_after_staging_leaves_no_partial_file(
         tmp_path: Path,
     ) -> None:
@@ -358,7 +358,7 @@ raise SystemExit(0 if result.failure else 2)
         tests.tm.that(tuple(tmp_path.iterdir()), eq=())
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_timer_interrupt_preserves_cause_and_removes_authenticated_stage(
         tmp_path: Path,
     ) -> None:
@@ -427,7 +427,7 @@ raise SystemExit(2)
         )
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     @pytest.mark.parametrize("phase", ["before-registration", "authenticated"])
     def test_interrupt_cleanup_requires_captured_inode_identity(
         tmp_path: Path,

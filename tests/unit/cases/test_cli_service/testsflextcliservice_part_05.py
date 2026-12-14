@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from io import StringIO
 
+import flext_infra
+
 import flext_cli
 
 # NOTE (multi-agent, mro-wkii.19.4): app creation owns the settings singleton.
@@ -19,7 +21,7 @@ class TestsFlextCliServicePart05:
     """Implementation part for TestsFlextCliServicePart05."""
 
     @staticmethod
-    @c.Tests.MARK.usefixtures("preserve_logging")
+    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
     def test_register_result_command_renders_success_and_failure() -> None:
         """Verify that register result command renders success and failure."""
         app = flext_cli.cli.create_app_with_common_params(
@@ -193,7 +195,9 @@ class TestsFlextCliServicePart05:
 
         app_help = tests.tm.ok(tests.u.Tests.invoke_app(app, args=["--help"]))
         tests.tm.that(app_help.stdout, has="Broken command")
-        with tests.u.Tests.raises(TypeError, match="exclude=True"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            TypeError, match="exclude=True"
+        ):
             tests.u.Tests.invoke_app(app, args=["broken"])
 
     @staticmethod

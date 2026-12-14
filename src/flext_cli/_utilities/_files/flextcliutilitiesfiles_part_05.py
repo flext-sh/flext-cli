@@ -6,13 +6,19 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableSequence, Sequence
 from pathlib import Path
 from types import MappingProxyType
-from typing import Literal
+from typing import TYPE_CHECKING
 
-from flext_cli import _utilities, c, m, p, r, t
+import flext_cli
+from flext_cli import _utilities, c
 from flext_cli._utilities import _files
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, MutableSequence, Sequence
+    from typing import Literal
+
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesFilesPart05:
@@ -133,10 +139,10 @@ class FlextCliUtilitiesFilesPart05:
                 _utilities.FlextCliUtilitiesAtomicDirectoryDelete
             ).remove_guarded_empty_directory(state, durable=durable)
         except OSError as exc:
-            return r[bool].fail(
+            return flext_cli.r[bool].fail(
                 c.Cli.ERR_ATOMIC_DIRECTORY_DELETE_FAILED.format(error=exc),
             )
-        return r[bool].ok(value=True)
+        return flext_cli.r[bool].ok(value=True)
 
     @staticmethod
     def atomic_merge_directory_query_receipts(
@@ -162,25 +168,10 @@ class FlextCliUtilitiesFilesPart05:
         ).merge_directory_query_receipts(
             inventories,
             topology,
-            m.Cli.AtomicDirectoryWorkingSelectors(
+            flext_cli.m.Cli.AtomicDirectoryWorkingSelectors(
                 queries=queries, membership_queries=membership_queries
             ),
         )
-
-    @staticmethod
-    def atomic_directory_membership_value(
-        inventory: p.Cli.AtomicDirectoryInventory,
-        excluded_names: t.StrTuple,
-    ) -> Mapping[str, Literal["directory", "file", "symlink", "other"]]:
-        """Evaluate a declared membership selection on its physical receipt.
-
-        Returns:
-            Selected child names and physical kinds.
-
-        """
-        return (
-            _utilities.FlextCliUtilitiesAtomicTreeInventory
-        ).directory_membership_value(inventory, excluded_names)
 
     @staticmethod
     def atomic_directory_query_value(
@@ -204,7 +195,7 @@ class FlextCliUtilitiesFilesPart05:
         topology: tuple[p.Cli.AtomicDirectoryChainPlan, ...],
         *,
         publications: tuple[tuple[p.Cli.AtomicFileState, p.Cli.AtomicFileState], ...]
-        | m.Cli.AtomicDirectoryQueryEffects = (),
+        | flext_cli.m.Cli.AtomicDirectoryQueryEffects = (),
         directory_publications: tuple[p.Cli.AtomicDirectoryState, ...] = (),
         observations: p.Cli.AtomicDirectoryObservations | None = None,
     ) -> p.Result[bool]:
@@ -219,20 +210,20 @@ class FlextCliUtilitiesFilesPart05:
             A successful result when all consumed native queries still agree.
 
         """
-        if isinstance(publications, m.Cli.AtomicDirectoryQueryEffects):
+        if isinstance(publications, flext_cli.m.Cli.AtomicDirectoryQueryEffects):
             files, policy = publications.files, publications.membership_policy
         else:
             files, policy = publications, None
         shared = (
             observations
-            if isinstance(observations, m.Cli.AtomicDirectoryObservations)
-            else m.Cli.AtomicDirectoryObservations()
+            if isinstance(observations, flext_cli.m.Cli.AtomicDirectoryObservations)
+            else flext_cli.m.Cli.AtomicDirectoryObservations()
         )
-        return r[bool].ok(
+        return flext_cli.r[bool].ok(
             _utilities.FlextCliUtilitiesAtomicTreeInventory.verify_directory_queries(
                 inventories,
                 topology,
-                m.Cli.AtomicDirectoryQueryProof(
+                flext_cli.m.Cli.AtomicDirectoryQueryProof(
                     files=files,
                     membership_policy=policy,
                     directories=directory_publications,
@@ -304,11 +295,11 @@ class FlextCliUtilitiesFilesPart05:
                 _utilities.FlextCliUtilitiesAtomicTreeCleanup
             ).cleanup_physical_tree_guarded(manifest)
         except OSError as exc:
-            return r[bool].fail(
+            return flext_cli.r[bool].fail(
                 c.Cli.ERR_ATOMIC_PHYSICAL_TREE_CLEANUP_FAILED.format(error=exc),
                 exception=exc,
             )
-        return r[bool].ok(value=True)
+        return flext_cli.r[bool].ok(value=True)
 
 
 __all__: list[str] = ["FlextCliUtilitiesFilesPart05"]

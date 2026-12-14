@@ -15,9 +15,9 @@ from openpyxl.styles.numbers import NumberFormat, builtin_format_id
 
 import flext_cli
 from flext_cli import p
+from flext_cli._utilities import _xlsx
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxAddresses,
-    FlextCliUtilitiesXlsxFormulaCodec,
     FlextCliUtilitiesXlsxStyleCodec,
     FlextCliUtilitiesXlsxValidations,
 )
@@ -99,7 +99,7 @@ class FlextCliUtilitiesXlsxConditional(
             return Rule(
                 type="expression",
                 formula=tuple(
-                    FlextCliUtilitiesXlsxFormulaCodec.storage_formula(expression)
+                    _xlsx.FlextCliUtilitiesXlsxFormulaCodec.storage_formula(expression)
                     for expression in plan.expressions
                 ),
                 stopIfTrue=plan.stop_if_true,

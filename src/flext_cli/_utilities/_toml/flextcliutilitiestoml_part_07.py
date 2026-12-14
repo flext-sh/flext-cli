@@ -10,8 +10,12 @@ from typing import TYPE_CHECKING
 
 from flext_core import e, r
 
-from flext_cli import c, p, t
+import flext_cli
 from flext_cli._utilities import _toml
+
+if TYPE_CHECKING:
+    from flext_cli import p, t
+
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -32,7 +36,7 @@ class FlextCliUtilitiesTomlPart07:
             document = (_toml.FlextCliUtilitiesTomlPart01).toml_document_from_mapping(
                 mapping
             )
-        except c.EXC_TYPE_VALIDATION as exc:
+        except flext_cli.c.EXC_TYPE_VALIDATION as exc:
             return e.fail_validation("TOML build", error=exc, result_type=r[bool])
         return _toml.FlextCliUtilitiesTomlPart06.toml_write_document(path, document)
 

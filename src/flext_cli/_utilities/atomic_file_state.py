@@ -43,7 +43,7 @@ class FlextCliUtilitiesAtomicFileState:
         ) as (parent, state):
             if parent is None or state is None:
                 return None if parent is None else parent.state, None, None
-            content = FlextCliUtilitiesAtomicFileState.read_authenticated_bytes(
+            content = FlextCliUtilitiesAtomicFileState._read_authenticated_bytes(
                 path, state, parent=parent
             )
             FlextCliUtilitiesAtomicFileState._require_size(
@@ -228,7 +228,7 @@ class FlextCliUtilitiesAtomicFileState:
             message = f"atomic destination is missing: {path}"
             raise FileNotFoundError(errno.ENOENT, message, path)
         if (
-            FlextCliUtilitiesAtomicFileState.read_authenticated_bytes(
+            FlextCliUtilitiesAtomicFileState._read_authenticated_bytes(
                 path,
                 state,
                 parent=parent,
@@ -321,7 +321,7 @@ class FlextCliUtilitiesAtomicFileState:
         FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(parent)
 
     @staticmethod
-    def read_authenticated_bytes(
+    def _read_authenticated_bytes(
         path: Path,
         expected: os.stat_result,
         *,
@@ -337,7 +337,7 @@ class FlextCliUtilitiesAtomicFileState:
             with FlextCliUtilitiesAtomicFileDescriptor.parent_descriptor(
                 path,
             ) as opened:
-                return FlextCliUtilitiesAtomicFileState.read_authenticated_bytes(
+                return FlextCliUtilitiesAtomicFileState._read_authenticated_bytes(
                     path,
                     expected,
                     parent=opened,

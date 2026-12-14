@@ -12,10 +12,11 @@ from __future__ import annotations
 
 import sys
 
-import tests
-from tests import c
+import flext_infra
 
-pytestmark = [c.Tests.MARK.slow]
+import tests
+
+pytestmark = [flext_infra.FlextInfraTestRunner.nodes.mark.slow]
 
 _ECHO_ARGV = "import sys; sys.stdout.write(repr(sys.argv[1:]))"
 

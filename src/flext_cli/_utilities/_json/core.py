@@ -16,13 +16,19 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, MutableMapping, Sequence
-from pathlib import Path
 from types import MappingProxyType
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
 from flext_core import r, u
 
-from flext_cli import _utilities, c, m, p, t
+import flext_cli
+from flext_cli import _utilities, t
+
+if TYPE_CHECKING:
+    from pathlib import Path
+    from typing import ClassVar
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesJsonCore:
@@ -48,8 +54,8 @@ class FlextCliUtilitiesJsonCore:
             lambda: _utilities.FlextCliUtilitiesConversion.JSON_VALUE_ADAPTER.dump_json(
                 FlextCliUtilitiesJsonCore.json_sort_keys(value) if sort_keys else value,
                 indent=indent,
-            ).decode(c.DEFAULT_ENCODING),
-            catch=(c.ValidationError, ValueError, TypeError),
+            ).decode(flext_cli.c.DEFAULT_ENCODING),
+            catch=(flext_cli.c.ValidationError, ValueError, TypeError),
             op_name="json_dumps",
         )
 
@@ -95,7 +101,7 @@ class FlextCliUtilitiesJsonCore:
                 _utilities.FlextCliUtilitiesConversion
             ).JSON_VALUE_ADAPTER.validate_json(raw)
 
-        return u.try_(_parse, catch=c.EXC_VALIDATION_VALUE, op_name=op_name)
+        return u.try_(_parse, catch=flext_cli.c.EXC_VALIDATION_VALUE, op_name=op_name)
 
     @staticmethod
     def _reject_duplicate_json_keys(raw: str | bytes) -> None:
@@ -207,7 +213,7 @@ class FlextCliUtilitiesJsonCore:
             indent=options.indent,
             ensure_ascii=options.ensure_ascii,
         )
-        return payload_bytes.decode(c.DEFAULT_ENCODING) + "\n"
+        return payload_bytes.decode(flext_cli.c.DEFAULT_ENCODING) + "\n"
 
     @staticmethod
     def json_read(path: Path) -> p.Result[t.JsonMapping]:
@@ -225,9 +231,9 @@ class FlextCliUtilitiesJsonCore:
             lambda: (
                 _utilities.FlextCliUtilitiesConversion
             ).JSON_VALUE_ADAPTER.validate_json(
-                path.read_text(encoding=c.DEFAULT_ENCODING),
+                path.read_text(encoding=flext_cli.c.DEFAULT_ENCODING),
             ),
-            catch=(c.ValidationError, OSError),
+            catch=(flext_cli.c.ValidationError, OSError),
             op_name="json_read",
         )
         if loaded.failure:
@@ -252,7 +258,7 @@ class FlextCliUtilitiesJsonCore:
             The resulting ``p.Result[bool]``.
 
         """
-        opts = options or m.Cli.JsonWriteOptions()
+        opts = options or flext_cli.m.Cli.JsonWriteOptions()
 
         def _write() -> bool:
             content = FlextCliUtilitiesJsonCore._json_write_content(payload, opts)
@@ -267,16 +273,18 @@ class FlextCliUtilitiesJsonCore:
             destination.parent.mkdir(parents=True, exist_ok=True)
             _utilities.FlextCliUtilitiesAtomicFile.write_atomic_state(
                 destination,
-                content.encode(c.DEFAULT_ENCODING),
-                m.Cli.AtomicWriteOptions(durability=opts.durability),
+                content.encode(flext_cli.c.DEFAULT_ENCODING),
+                flext_cli.m.Cli.AtomicWriteOptions(durability=opts.durability),
             )
             return True
 
-        written = u.try_(_write, catch=c.EXC_OS_VALIDATION, op_name="json_write")
+        written = u.try_(
+            _write, catch=flext_cli.c.EXC_OS_VALIDATION, op_name="json_write"
+        )
         if written.failure:
             _utilities.FlextCliUtilitiesOutput.logging(
                 "json_write failed",
-                level=c.LogLevel.DEBUG,
+                level=flext_cli.c.LogLevel.DEBUG,
                 error=written.error,
                 exc_info=False,
             )

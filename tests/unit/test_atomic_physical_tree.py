@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 
 import tests
@@ -99,7 +100,9 @@ class TestsFlextCliAtomicPhysicalTree:
             update={"path": tmp_path / "tree-sibling" / "payload.txt"},
         )
 
-        with tests.u.Tests.raises(tests.m.ValidationError, match="outside its root"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            tests.m.ValidationError, match="outside its root"
+        ):
             tests.m.Cli.AtomicPhysicalTreeManifest(
                 root=manifest.root, entries=(forged,)
             )
@@ -342,7 +345,7 @@ class TestsFlextCliAtomicPhysicalTree:
             {"device": entry.device + 1},
         ):
             forged = entry.model_copy(update=update)
-            with tests.u.Tests.raises(tests.m.ValidationError):
+            with flext_infra.FlextInfraTestRunner.nodes.raises(tests.m.ValidationError):
                 tests.m.Cli.AtomicPhysicalTreeManifest(
                     root=manifest.root, entries=(forged,)
                 )

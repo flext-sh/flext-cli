@@ -6,13 +6,20 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from flext_core import r
 from openpyxl.cell.cell import Cell
 from openpyxl.utils.exceptions import IllegalCharacterError
-from openpyxl.worksheet.worksheet import Worksheet
 
-from flext_cli import c, p, t
+import flext_cli
 from flext_cli._utilities import _xlsx
+
+if TYPE_CHECKING:
+    from openpyxl.worksheet.worksheet import Worksheet
+
+    from flext_cli import p, t
+
 
 # mro-j47u (kimi): utilities consume local facades only, never private modules.
 
@@ -42,7 +49,8 @@ class FlextCliUtilitiesXlsxCells:
             for plan in plans:
                 if plan.style not in named_styles:
                     return r[bool].fail(
-                        f"{c.Cli.XlsxError.NAMED_STYLE_MISSING}: {plan.style}",
+                        f"{flext_cli.c.Cli.XlsxError.NAMED_STYLE_MISSING}: "
+                        f"{plan.style}",
                     )
                 cell = worksheet.cell(row=plan.at.row, column=plan.at.column)
                 if not isinstance(cell, Cell):
@@ -54,7 +62,7 @@ class FlextCliUtilitiesXlsxCells:
                 cell.style = plan.style
         except (IllegalCharacterError, TypeError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[bool].fail(f"{c.Cli.XlsxError.RENDER_FAILED}: {detail}")
+            return r[bool].fail(f"{flext_cli.c.Cli.XlsxError.RENDER_FAILED}: {detail}")
         return r[bool].ok(value=True)
 
 

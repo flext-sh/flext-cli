@@ -7,13 +7,17 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping, MutableSequence, Sequence
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
 from flext_core import r, u
 from typing_extensions import TypeForm
 
-from flext_cli import c, m, p, t
+import flext_cli
+from flext_cli import t
 from flext_cli._utilities import _tables
+
+if TYPE_CHECKING:
+    from typing import ClassVar
 
 
 class FlextCliUtilitiesTables:
@@ -24,7 +28,7 @@ class FlextCliUtilitiesTables:
     )
 
     @staticmethod
-    def tables_normalize_mapping_row(
+    def _tables_normalize_mapping_row(
         row: t.Cli.TableMappingRow,
     ) -> t.Cli.TableMappingRow:
         """Normalize one mapping row to JSON-compatible values.
@@ -36,7 +40,7 @@ class FlextCliUtilitiesTables:
         return {key: u.normalize_to_json_value(value) for key, value in row.items()}
 
     @staticmethod
-    def tables_normalize_sequence_row(
+    def _tables_normalize_sequence_row(
         row: t.Cli.TableSequenceRow,
     ) -> t.Cli.TableSequenceRow:
         """Normalize one sequence row to JSON-compatible values.
@@ -49,9 +53,9 @@ class FlextCliUtilitiesTables:
 
     @staticmethod
     def tables_resolve_config(
-        settings: p.Cli.TableConfig | None = None,
+        settings: flext_cli.p.Cli.TableConfig | None = None,
         **settings_kwargs: t.Cli.TableConfigValue,
-    ) -> p.Result[p.Cli.TableConfig]:
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.TableConfig]:
         """Resolve table config via canonical Pydantic model contract.
 
         An override the model rejects is the declared failure outcome and the
@@ -62,9 +66,9 @@ class FlextCliUtilitiesTables:
 
         """
         if settings is not None and not settings_kwargs:
-            return r[p.Cli.TableConfig].ok(settings)
+            return r[flext_cli.p.Cli.TableConfig].ok(settings)
         base_data = (
-            m.Cli.TableConfig.model_validate(settings).model_dump(
+            flext_cli.m.Cli.TableConfig.model_validate(settings).model_dump(
                 exclude_computed_fields=True
             )
             if settings is not None
@@ -72,18 +76,18 @@ class FlextCliUtilitiesTables:
         )
         settings_data = {**base_data, **settings_kwargs}
         try:
-            resolved = m.Cli.TableConfig.model_validate(settings_data)
-        except c.ValidationError as exc:
-            return r[p.Cli.TableConfig].fail(
-                c.Cli.OUTPUT_TABLE_CONFIG_INVALID_FMT.format(error=exc),
+            resolved = flext_cli.m.Cli.TableConfig.model_validate(settings_data)
+        except flext_cli.c.ValidationError as exc:
+            return r[flext_cli.p.Cli.TableConfig].fail(
+                flext_cli.c.Cli.OUTPUT_TABLE_CONFIG_INVALID_FMT.format(error=exc),
                 exception=exc,
             )
-        return r[p.Cli.TableConfig].ok(resolved)
+        return r[flext_cli.p.Cli.TableConfig].ok(resolved)
 
     @staticmethod
     def tables_normalize_data(
         data: t.Cli.TableDataSource,
-    ) -> p.Result[Sequence[t.Cli.TableRow]]:
+    ) -> flext_cli.p.Result[Sequence[t.Cli.TableRow]]:
         """Validate and normalize mapping/sequence inputs to tabulate rows.
 
         Returns:
@@ -94,9 +98,9 @@ class FlextCliUtilitiesTables:
             validated_data = FlextCliUtilitiesTables.TABLE_DATA_ADAPTER.validate_python(
                 data,
             )
-        except c.ValidationError as exc:
+        except flext_cli.c.ValidationError as exc:
             return r[Sequence[t.Cli.TableRow]].fail(
-                c.Cli.OUTPUT_TABLE_DATA_INVALID_FMT.format(error=exc),
+                flext_cli.c.Cli.OUTPUT_TABLE_DATA_INVALID_FMT.format(error=exc),
                 exception=exc,
             )
 
@@ -111,23 +115,25 @@ class FlextCliUtilitiesTables:
         for row in validated_data:
             if isinstance(row, Mapping):
                 normalized_rows.append(
-                    FlextCliUtilitiesTables.tables_normalize_mapping_row(row),
+                    FlextCliUtilitiesTables._tables_normalize_mapping_row(row),
                 )
                 continue
             if not isinstance(row, str):
                 normalized_rows.append(
-                    FlextCliUtilitiesTables.tables_normalize_sequence_row(row),
+                    FlextCliUtilitiesTables._tables_normalize_sequence_row(row),
                 )
                 continue
-            return r[Sequence[t.Cli.TableRow]].fail(c.Cli.OUTPUT_TABLE_ROW_INVALID)
+            return r[Sequence[t.Cli.TableRow]].fail(
+                flext_cli.c.Cli.OUTPUT_TABLE_ROW_INVALID
+            )
 
         return r[Sequence[t.Cli.TableRow]].ok(normalized_rows)
 
     @staticmethod
     def tables_render(
         rows: Sequence[t.Cli.TableRow],
-        settings: p.Cli.TableConfig,
-    ) -> p.Result[str]:
+        settings: flext_cli.p.Cli.TableConfig,
+    ) -> flext_cli.p.Result[str]:
         """Render normalized rows to a plain-text table string.
 
         Returns:
@@ -159,7 +165,9 @@ class FlextCliUtilitiesTables:
 
         rendered_table = _tables.FlextCliUtilitiesTablesRenderer.render(
             rows,
-            m.Cli.TableColumnPolicy(headers=headers, colalign=tuple(colalign or ())),
+            flext_cli.m.Cli.TableColumnPolicy(
+                headers=headers, colalign=tuple(colalign or ())
+            ),
             settings,
         )
         return r[str].ok(rendered_table)

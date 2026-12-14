@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING
 from flext_core import r
 
 import flext_cli
-from flext_cli import p
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxCells,
     FlextCliUtilitiesXlsxLayout,
@@ -42,9 +41,9 @@ class FlextCliUtilitiesXlsxRenderer(
     def _render_sheet(
         cls,
         workbook: Workbook,
-        plan: p.Cli.XlsxSheetPlan,
+        plan: flext_cli.p.Cli.XlsxSheetPlan,
         table_names: frozenset[str],
-    ) -> p.Result[frozenset[str]]:
+    ) -> flext_cli.p.Result[frozenset[str]]:
         if plan.name not in workbook.sheetnames:
             return r[frozenset[str]].fail(
                 f"{flext_cli.c.Cli.XlsxError.SHEET_MISSING}: {plan.name}",
@@ -67,9 +66,9 @@ class FlextCliUtilitiesXlsxRenderer(
     def _finish_sheet(
         cls,
         worksheet: Worksheet,
-        plan: p.Cli.XlsxSheetPlan,
+        plan: flext_cli.p.Cli.XlsxSheetPlan,
         table_names: frozenset[str],
-    ) -> p.Result[frozenset[str]]:
+    ) -> flext_cli.p.Result[frozenset[str]]:
         """Apply the layout and then the rules stage of one rendered sheet.
 
         Returns:
@@ -88,8 +87,8 @@ class FlextCliUtilitiesXlsxRenderer(
     @classmethod
     def render_workbook(
         cls,
-        request: p.Cli.XlsxRenderRequest,
-    ) -> p.Result[p.Cli.XlsxRenderResult]:
+        request: flext_cli.p.Cli.XlsxRenderRequest,
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.XlsxRenderResult]:
         """Render typed sheets, names, styles, and rules into workbook bytes.
 
         Returns:
@@ -98,21 +97,21 @@ class FlextCliUtilitiesXlsxRenderer(
         """
         workbook_result = cls._workbook_for_request(request)
         if workbook_result.failure:
-            return r[p.Cli.XlsxRenderResult].from_failure(workbook_result)
+            return r[flext_cli.p.Cli.XlsxRenderResult].from_failure(workbook_result)
         workbook = workbook_result.value
         table_names: frozenset[str] = frozenset()
         for sheet in request.plan.sheets:
             rendered = cls._render_sheet(workbook, sheet, table_names)
             if rendered.failure:
-                return r[p.Cli.XlsxRenderResult].from_failure(rendered)
+                return r[flext_cli.p.Cli.XlsxRenderResult].from_failure(rendered)
             table_names = rendered.value
         names = cls._apply_defined_names(workbook, request.plan.defined_names)
         if names.failure:
-            return r[p.Cli.XlsxRenderResult].from_failure(names)
+            return r[flext_cli.p.Cli.XlsxRenderResult].from_failure(names)
         content = cls._serialize_workbook(workbook)
         if content.failure:
-            return r[p.Cli.XlsxRenderResult].from_failure(content)
-        return r[p.Cli.XlsxRenderResult].ok(
+            return r[flext_cli.p.Cli.XlsxRenderResult].from_failure(content)
+        return r[flext_cli.p.Cli.XlsxRenderResult].ok(
             flext_cli.m.Cli.XlsxRenderResult.model_validate({
                 "content": content.value,
                 "plan": request.plan,

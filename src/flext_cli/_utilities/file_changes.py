@@ -7,15 +7,22 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import os
-from collections.abc import MutableSequence, Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from filelock import BaseFileLock, FileLock
+from filelock import FileLock
 
 import flext_cli
-from flext_cli import _utilities, c, p, r
+from flext_cli import _utilities, c
 from flext_cli._utilities import _files
 from flext_cli._utilities._files import FlextCliUtilitiesFilesPart03
+
+if TYPE_CHECKING:
+    from collections.abc import MutableSequence, Sequence
+
+    from filelock import BaseFileLock
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesFileChanges:
@@ -77,7 +84,7 @@ class FlextCliUtilitiesFileChanges:
             The completed paths, or the first failure with its completed-path receipt.
 
         """
-        result_type = r[tuple[Path, ...]]
+        result_type = flext_cli.r[tuple[Path, ...]]
         with FlextCliUtilitiesFileChanges.file_changes_lock(lock_path):
             _utilities.FlextCliUtilitiesOutput.debug(
                 f"file_changes: verify pid={os.getpid()} "
@@ -174,14 +181,14 @@ class FlextCliUtilitiesFileChanges:
                     directory.mkdir(mode=directory_mode)
                     directory.chmod(directory_mode)
             except OSError as exc:
-                return r[bool].fail(
+                return flext_cli.r[bool].fail(
                     c.Cli.ERR_ENSURE_DIR_FAILED.format(error=exc), exception=exc
                 )
             observed = FlextCliUtilitiesFilesPart03.atomic_read_binary_file_state(
                 change.path,
             )
             if observed.failure:
-                return r[bool].from_failure(observed)
+                return flext_cli.r[bool].from_failure(observed)
             before = observed.value
         return _files.FlextCliUtilitiesFilesPart02.atomic_write_binary_file_guarded(
             before,

@@ -6,14 +6,20 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from openpyxl import Workbook
+from typing import TYPE_CHECKING
+
 from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.worksheet.table import Table, TableStyleInfo
-from openpyxl.worksheet.worksheet import Worksheet
 
-from flext_cli import c, p, r
+import flext_cli
 from flext_cli._utilities import _xlsx
 from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxAddresses
+
+if TYPE_CHECKING:
+    from openpyxl import Workbook
+    from openpyxl.worksheet.worksheet import Worksheet
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesXlsxTables(FlextCliUtilitiesXlsxAddresses):
@@ -32,7 +38,9 @@ class FlextCliUtilitiesXlsxTables(FlextCliUtilitiesXlsxAddresses):
             return cls._apply_tables_unchecked(worksheet, plans, used_names)
         except (KeyError, TypeError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[frozenset[str]].fail(f"{c.Cli.XlsxError.RENDER_FAILED}: {detail}")
+            return flext_cli.r[frozenset[str]].fail(
+                f"{flext_cli.c.Cli.XlsxError.RENDER_FAILED}: {detail}"
+            )
 
     @classmethod
     def _apply_tables_unchecked(
@@ -44,13 +52,13 @@ class FlextCliUtilitiesXlsxTables(FlextCliUtilitiesXlsxAddresses):
         names = used_names
         for plan in plans:
             if plan.name in names:
-                return r[frozenset[str]].fail(
-                    f"{c.Cli.XlsxError.DUPLICATE_TABLE}: {plan.name}",
+                return flext_cli.r[frozenset[str]].fail(
+                    f"{flext_cli.c.Cli.XlsxError.DUPLICATE_TABLE}: {plan.name}",
                 )
             for column in range(plan.area.first.column, plan.area.last.column + 1):
                 header = worksheet.cell(plan.area.first.row, column).value
                 if not isinstance(header, str) or not header:
-                    return r[frozenset[str]].fail(
+                    return flext_cli.r[frozenset[str]].fail(
                         f"Invalid table header: {plan.name} column {column}",
                     )
             table = Table(displayName=plan.name, ref=cls._range_ref(plan.area))
@@ -63,7 +71,7 @@ class FlextCliUtilitiesXlsxTables(FlextCliUtilitiesXlsxAddresses):
             )
             worksheet.add_table(table)
             names = names.union((plan.name,))
-        return r[frozenset[str]].ok(names)
+        return flext_cli.r[frozenset[str]].ok(names)
 
     @classmethod
     def _apply_defined_names(
@@ -74,13 +82,13 @@ class FlextCliUtilitiesXlsxTables(FlextCliUtilitiesXlsxAddresses):
         names: frozenset[str] = frozenset()
         for plan in plans:
             if plan.name in names or plan.name in workbook.defined_names:
-                return r[bool].fail(
-                    f"{c.Cli.XlsxError.DUPLICATE_DEFINED_NAME}: {plan.name}",
+                return flext_cli.r[bool].fail(
+                    f"{flext_cli.c.Cli.XlsxError.DUPLICATE_DEFINED_NAME}: {plan.name}",
                 )
             if plan.kind == "range":
                 if plan.sheet not in workbook.sheetnames:
-                    return r[bool].fail(
-                        f"{c.Cli.XlsxError.SHEET_MISSING}: {plan.sheet}",
+                    return flext_cli.r[bool].fail(
+                        f"{flext_cli.c.Cli.XlsxError.SHEET_MISSING}: {plan.sheet}",
                     )
                 expression = (
                     f"{cls._sheet_ref(plan.sheet)}!{cls._absolute_range_ref(plan.area)}"
@@ -93,7 +101,7 @@ class FlextCliUtilitiesXlsxTables(FlextCliUtilitiesXlsxAddresses):
                 DefinedName(name=plan.name, attr_text=expression),
             )
             names = names.union((plan.name,))
-        return r[bool].ok(value=True)
+        return flext_cli.r[bool].ok(value=True)
 
 
 __all__: tuple[str, ...] = ("FlextCliUtilitiesXlsxTables",)

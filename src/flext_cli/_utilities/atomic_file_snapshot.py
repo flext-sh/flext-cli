@@ -12,9 +12,13 @@ import os
 import stat
 from collections.abc import Generator
 from contextlib import contextmanager
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from flext_cli import _utilities, m, p
+import flext_cli
+from flext_cli import _utilities, p
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class FlextCliUtilitiesAtomicFileSnapshot:
@@ -39,7 +43,7 @@ class FlextCliUtilitiesAtomicFileSnapshot:
             path, required=required, owner_uid=owner_uid, max_bytes=max_bytes
         ) as (parent, state):
             if parent is None or state is None:
-                return m.Cli.AtomicFileReceipt(
+                return flext_cli.m.Cli.AtomicFileReceipt(
                     path=path,
                     parent_device=None if parent is None else parent.state.st_dev,
                     parent_inode=None if parent is None else parent.state.st_ino,
@@ -54,7 +58,7 @@ class FlextCliUtilitiesAtomicFileSnapshot:
                 ).descriptor_chunks(descriptor, path, state):
                     digest.update(chunk)
                     size += len(chunk)
-                return m.Cli.AtomicFileReceipt(
+                return flext_cli.m.Cli.AtomicFileReceipt(
                     path=path,
                     parent_device=parent.state.st_dev,
                     parent_inode=parent.state.st_ino,

@@ -231,7 +231,7 @@ class TestsFlextCliTomlConstruction:
     def test_array_constructor_round_trips_to_string_list() -> None:
         """Verify that array constructor round trips to string list."""
         arr = tests.u.Cli.toml_array(["a", "b", "c"])
-        tests.tm.ok(tests.u.Cli.toml_is_item(arr))
+
         tests.tm.that(list(tests.u.Cli.toml_as_string_list(arr)), eq=["a", "b", "c"])
 
     @staticmethod
@@ -239,7 +239,6 @@ class TestsFlextCliTomlConstruction:
         """Verify that predicates reject non toml values."""
         tests.tm.fail(tests.u.Cli.toml_is_table("not a toml value"))
         tests.tm.fail(tests.u.Cli.toml_is_aot("not a toml value"))
-        tests.tm.fail(tests.u.Cli.toml_is_item("not a toml value"))
 
     @staticmethod
     def test_table_child_reads_out_of_order_fragmented_table() -> None:

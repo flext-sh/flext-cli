@@ -16,6 +16,7 @@ import traceback
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 
 import tests
@@ -25,7 +26,7 @@ if TYPE_CHECKING:
     from types import FrameType
 
 
-pytestmark = [c.Tests.MARK.slow]
+pytestmark = [flext_infra.FlextInfraTestRunner.nodes.mark.slow]
 
 
 class TestsFlextCliRuntimeProcessCompletion:
@@ -83,7 +84,9 @@ class TestsFlextCliRuntimeProcessCompletion:
         return root_pid, group, child_pid
 
     @staticmethod
-    @c.Tests.MARK.skipif(os.name == "nt", reason="Requires native POSIX user signals")
+    @flext_infra.FlextInfraTestRunner.nodes.mark.skipif(
+        os.name == "nt", reason="Requires native POSIX user signals"
+    )
     @pytest.mark.parametrize("durable", [False, True])
     @pytest.mark.parametrize("before_waiter", [False, True])
     def test_cancellation_reaps_owned_children_and_preserves_cleanup_notes(
@@ -147,7 +150,7 @@ class TestsFlextCliRuntimeProcessCompletion:
         try:
             if before_waiter:
                 sys.setprofile(release_child)
-            with tests.u.Tests.raises(
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
                 pytest.fail.Exception, match="original process"
             ) as raised:
                 tests.u.Cli.run(
@@ -187,9 +190,9 @@ class TestsFlextCliRuntimeProcessCompletion:
         else:
             tests.tm.that(raised.value.__notes__, eq=["original caller note"])
         for pid in (root_pid, child_pid):
-            with tests.u.Tests.raises(ProcessLookupError):
+            with flext_infra.FlextInfraTestRunner.nodes.raises(ProcessLookupError):
                 os.kill(pid, 0)
-        with tests.u.Tests.raises(ProcessLookupError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ProcessLookupError):
             os.killpg(group, 0)
         tests.tm.that(tuple(threading.enumerate()), eq=threads)
         tests.tm.that(
@@ -230,7 +233,9 @@ class TestsFlextCliRuntimeProcessCompletion:
         previous_profile = sys.getprofile()
         try:
             sys.setprofile(interrupt_cleanup)
-            with tests.u.Tests.raises(type(interrupted)) as raised:
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                type(interrupted)
+            ) as raised:
                 tests.u.Cli.run(
                     [sys.executable, "-I", "-S", "-c", "pass"],
                     tests.m.Cli.RunRequest(

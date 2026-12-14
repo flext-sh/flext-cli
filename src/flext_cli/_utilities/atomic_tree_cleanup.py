@@ -12,10 +12,13 @@ import stat
 from collections.abc import Generator, MutableMapping
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Never
+from typing import TYPE_CHECKING
 
 from flext_cli import _utilities, p
 from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+
+if TYPE_CHECKING:
+    from typing import Never
 
 
 class FlextCliUtilitiesAtomicTreeCleanup:

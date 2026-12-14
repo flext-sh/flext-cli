@@ -13,11 +13,12 @@ from __future__ import annotations
 
 from typing import Literal
 
+import flext_infra
 import pytest
 
 import flext_cli
 import tests
-from tests import c, t, u
+from tests import c, t
 
 
 class TestsFlextCliTables:
@@ -27,27 +28,27 @@ class TestsFlextCliTables:
     @pytest.mark.parametrize(
         ("data", "cells"),
         [
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {"name": "Alice", "age": 30},
                 ("name", "Alice", "age", "30"),
                 id="single-record-return-type",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {"name": "Alice", "age": 30},
                 ("name", "Alice", "age", "30"),
                 id="single-record-cells",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 [{"col": "val1"}, {"col": "val2"}],
                 ("col", "val1", "val2"),
                 id="mapping-rows",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {"a": 1, "b": 2},
                 ("a", c.ParserBooleanToken.ONE, "b", "2"),
                 id="mapping",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 [["col1", "col2"], ["a", "b"]],
                 ("col1", "col2", "a", "b"),
                 id="header-and-value-rows",
@@ -131,10 +132,12 @@ class TestsFlextCliTables:
     @pytest.mark.parametrize(
         "empty_data",
         [
-            u.Tests.param([], id="table-empty-list"),
-            u.Tests.param({}, id="table-empty-mapping"),
-            u.Tests.param([], id="service-empty-list"),
-            u.Tests.param({}, id="service-empty-mapping"),
+            flext_infra.FlextInfraTestRunner.nodes.param([], id="table-empty-list"),
+            flext_infra.FlextInfraTestRunner.nodes.param({}, id="table-empty-mapping"),
+            flext_infra.FlextInfraTestRunner.nodes.param([], id="service-empty-list"),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                {}, id="service-empty-mapping"
+            ),
         ],
     )
     def test_format_table_returns_empty_string_for_empty_data(
@@ -148,13 +151,17 @@ class TestsFlextCliTables:
     @pytest.mark.parametrize(
         ("rows", "table_format"),
         [
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 [{"name": "Alice", "status": "active"}],
                 c.Cli.TabularFormat.GRID,
                 id="explicit-grid-rows",
             ),
-            u.Tests.param({"name": "Alice", "age": 30}, None, id="single-record"),
-            u.Tests.param({"a": 1, "b": 2}, None, id="mapping"),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                {"name": "Alice", "age": 30}, None, id="single-record"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                {"a": 1, "b": 2}, None, id="mapping"
+            ),
         ],
     )
     def test_format_table_is_idempotent_for_identical_input(
@@ -175,15 +182,19 @@ class TestsFlextCliTables:
     @pytest.mark.parametrize(
         ("data", "table_format", "marker", "route"),
         [
-            u.Tests.param({"a": 1, "b": 2}, c.Cli.TabularFormat.GRID, "+", "settings"),
-            u.Tests.param({"a": 1, "b": 2}, c.Cli.TabularFormat.PIPE, "|", "settings"),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                {"a": 1, "b": 2}, c.Cli.TabularFormat.GRID, "+", "settings"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                {"a": 1, "b": 2}, c.Cli.TabularFormat.PIPE, "|", "settings"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {"name": "Alice", "age": 30}, c.Cli.TabularFormat.GRID, "+", "model"
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {"name": "Alice", "age": 30}, c.Cli.TabularFormat.PIPE, "|", "model"
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {"name": "Alice", "age": 30}, c.Cli.TabularFormat.RST, "=", "model"
             ),
         ],
@@ -284,38 +295,38 @@ class TestsFlextCliTables:
     @pytest.mark.parametrize(
         ("data", "title", "route", "cells"),
         [
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {"name": "Alice", "age": 30}, None, "keyword", (), id="return-none"
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 [{"col": "val1"}, {"col": "val2"}],
                 None,
                 "keyword",
                 ("val1", "val2"),
                 id="mapping-row-output",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {"name": "Alice", "age": 30},
                 "Quarterly Numbers",
                 "model",
                 ("Quarterly Numbers", "Alice"),
                 id="configured-title",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {"a": 1, "b": 2},
                 None,
                 "keyword",
                 ("a", c.ParserBooleanToken.ONE),
                 id="mapping-output",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {"a": 1, "b": 2},
                 "My Title",
                 "keyword",
                 ("My Title", "a", c.ParserBooleanToken.ONE),
                 id="keyword-title",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 [["col1", "col2"], ["a", "b"]],
                 None,
                 "keyword",

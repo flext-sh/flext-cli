@@ -11,7 +11,8 @@ import textwrap
 from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
-from flext_cli import c, m, p
+import flext_cli
+from flext_cli import _utilities, c, p
 from flext_cli._utilities import FlextCliUtilitiesMarkdownLinks
 
 if TYPE_CHECKING:
@@ -37,7 +38,7 @@ class FlextCliUtilitiesMarkdown(FlextCliUtilitiesMarkdownLinks):
 
         """
         return tuple(
-            m.Cli.MarkdownFence(
+            flext_cli.m.Cli.MarkdownFence(
                 info=token.info,
                 language=token.info.strip().partition(" ")[0].lower(),
                 code=token.content,
@@ -45,7 +46,9 @@ class FlextCliUtilitiesMarkdown(FlextCliUtilitiesMarkdownLinks):
                 closing_line=token.map[1],
                 nested=token.level > 0,
             )
-            for token in FlextCliUtilitiesMarkdown._markdown_block_parser().parse(text)
+            for token in (_utilities.FlextCliUtilitiesMarkdownParsing)
+            .markdown_block_parser()
+            .parse(text)
             if token.type == c.Cli.MarkdownTokenType.FENCE and token.map is not None
         )
 
@@ -62,14 +65,14 @@ class FlextCliUtilitiesMarkdown(FlextCliUtilitiesMarkdownLinks):
         def collect(child: Token, line: int, prefix: str) -> None:
             if child.type == c.Cli.MarkdownTokenType.CODE_INLINE:
                 spans.append(
-                    m.Cli.MarkdownCodeSpan(
+                    flext_cli.m.Cli.MarkdownCodeSpan(
                         content=child.content,
                         prefix=prefix,
                         line=line,
                     ),
                 )
 
-        FlextCliUtilitiesMarkdown._markdown_inline_walk(text, collect)
+        _utilities.FlextCliUtilitiesMarkdownParsing.markdown_inline_walk(text, collect)
         return tuple(spans)
 
     @staticmethod
@@ -80,9 +83,9 @@ class FlextCliUtilitiesMarkdown(FlextCliUtilitiesMarkdownLinks):
             The located headings.
 
         """
-        tokens = FlextCliUtilitiesMarkdown._markdown_tokens(text)
+        tokens = _utilities.FlextCliUtilitiesMarkdownParsing.markdown_tokens(text)
         return tuple(
-            m.Cli.MarkdownHeading(
+            flext_cli.m.Cli.MarkdownHeading(
                 level=int(opening.tag[1:]),
                 text=inline.content.strip(),
                 line=opening.map[0] + 1,
