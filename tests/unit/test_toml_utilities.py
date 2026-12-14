@@ -17,6 +17,7 @@ from copy import deepcopy
 from datetime import UTC, datetime
 from pathlib import Path
 
+import flext_infra
 import pytest
 from tomlkit.exceptions import ParseError, TOMLKitError
 
@@ -51,7 +52,9 @@ class TestsFlextCliUtilitiesToml:
     def test_array_item_comments_reject_non_array_fields(source: str) -> None:
         """Missing and scalar fields cannot masquerade as dependency arrays."""
         document = tests.tm.not_none(tests.u.Cli.toml_parse_text(source))
-        with tests.u.Tests.raises(TypeError, match="must be an array"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            TypeError, match="must be an array"
+        ):
             tests.u.Cli.toml_array_item_comments(document, "dependencies")
 
     # ------------------------------------------------------------------ read
@@ -84,13 +87,13 @@ class TestsFlextCliUtilitiesToml:
         toml_file = tmp_path / "invalid.toml"
         toml_file.write_text(tests.c.Tests.TOML_INVALID_CONTENT, encoding="utf-8")
 
-        with tests.u.Tests.raises(ParseError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ParseError):
             tests.u.Cli.toml_read(toml_file)
 
     @staticmethod
     def test_read_raises_os_error_for_unreadable_path(tmp_path: Path) -> None:
         """An existing path that cannot be read propagates the native error."""
-        with tests.u.Tests.raises(IsADirectoryError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(IsADirectoryError):
             tests.u.Cli.toml_read(tmp_path)
 
     @staticmethod
@@ -435,7 +438,9 @@ class TestsFlextCliTomlValues:
     @staticmethod
     def test_native_item_rejects_null() -> None:
         """A null cannot silently disappear from native TOML output."""
-        with tests.u.Tests.raises(TypeError, match="TOML does not support null values"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            TypeError, match="TOML does not support null values"
+        ):
             tests.u.Cli.toml_item_from_json_value(None)
 
     @staticmethod
@@ -455,7 +460,7 @@ class TestsFlextCliTomlValues:
         value: Mapping[str, t.Scalar],
     ) -> None:
         """Unsupported scalars cannot become strings at the JSON boundary."""
-        with tests.u.Tests.raises(tests.m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(tests.m.ValidationError):
             tests.u.Cli.toml_unwrap_item(value)
 
     @staticmethod
@@ -464,5 +469,5 @@ class TestsFlextCliTomlValues:
         document = tests.tm.not_none(
             tests.u.Cli.toml_parse_text("stamp = 2026-01-01T00:00:00\n")
         )
-        with tests.u.Tests.raises(tests.m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(tests.m.ValidationError):
             tests.u.Cli.toml_as_mapping(document)

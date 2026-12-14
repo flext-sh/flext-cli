@@ -15,12 +15,13 @@ from __future__ import annotations
 from collections.abc import Iterator, Mapping
 from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 
 import flext_cli
 import tests
 from flext_cli.services import FlextCliAuth
-from tests import c, u
+from tests import c
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -29,7 +30,7 @@ if TYPE_CHECKING:
 class TestsFlextCliServicesAuthCov:
     """Behavioral tests for the FlextCliAuth authentication service."""
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def token_file(tmp_path: Path) -> Iterator[Path]:
         """Isolate the auth token file inside the test's tmp dir.
@@ -50,7 +51,7 @@ class TestsFlextCliServicesAuthCov:
         finally:
             flext_cli.settings.cli_token_file = original_token_file
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def auth(token_file: Path) -> FlextCliAuth:
         """Fresh auth service bound to the isolated token file.

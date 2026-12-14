@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 
 import tests
@@ -83,7 +84,7 @@ class TestsFlextCliConfigDocumentIngress:
         """Native source decoding cannot admit invalid members, items or arity."""
         parsed = tests.tm.ok(tests.u.Cli.yaml_parse(tests.u.Cli.yaml_dump_str(source)))
 
-        with tests.u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             tests.u.Cli.config_decode(
                 parsed, TestsFlextCliConfigDocumentIngress.Contract
             )
@@ -99,7 +100,7 @@ class TestsFlextCliConfigDocumentIngress:
             {"kind": c.DEFAULT_HANDLER_TYPE.value},
             {"kinds": [c.DEFAULT_HANDLER_TYPE]},
         ):
-            with tests.u.Tests.raises(m.ValidationError):
+            with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
                 domain.model_validate(source)
 
     @staticmethod
@@ -107,7 +108,7 @@ class TestsFlextCliConfigDocumentIngress:
         """The entry owner adds provenance without replacing the native failure."""
         source = tmp_path / "policy.yaml"
 
-        with tests.u.Tests.raises(m.ValidationError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as raised:
             tests.u.Cli.config_decode(
                 {"kind": None},
                 TestsFlextCliConfigDocumentIngress.Contract,

@@ -11,6 +11,8 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import flext_infra
+
 import tests
 from tests import c
 
@@ -18,7 +20,7 @@ if TYPE_CHECKING:
     from typing import ClassVar
 
 
-pytestmark = [c.Tests.MARK.slow]
+pytestmark = [flext_infra.FlextInfraTestRunner.nodes.mark.slow]
 
 
 class TestsFlextCliRuntimeProcessDeadlineScope:

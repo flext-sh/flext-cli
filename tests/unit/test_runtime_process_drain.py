@@ -15,6 +15,7 @@ from collections.abc import MutableSequence
 from io import StringIO
 from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 
 import tests
@@ -24,7 +25,7 @@ if TYPE_CHECKING:
     from typing import ClassVar
 
 
-pytestmark = [c.Tests.MARK.slow]
+pytestmark = [flext_infra.FlextInfraTestRunner.nodes.mark.slow]
 
 
 class TestsFlextCliRuntimeProcessDrain:

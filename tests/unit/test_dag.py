@@ -11,8 +11,10 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
+import flext_infra
+
 from flext_cli import settings
-from tests import c, m, tm, u
+from tests import m, tm, u
 from tests.fixtures import dag_report
 
 if TYPE_CHECKING:
@@ -82,7 +84,7 @@ class TestsFlextCliDag:
     # budget with the stack inside that import traced by coverage, while idle
     # runs measured 0.28 s call/0.57 s wall uncovered and 0.43-0.73 s call
     # under coverage.
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_strongly_connected_components_are_sorted() -> None:
         """Components are frozensets ordered by their sorted members."""
         components = u.Cli.dag_strongly_connected({
@@ -116,7 +118,7 @@ class TestsFlextCliDag:
     # Measured 2026-11-18: two fresh interpreter subprocesses with distinct
     # hash seeds cost 3.18 s call under coverage, above the 2 s ordinary
     # budget; the probe contract requires a cold interpreter per seed.
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_results_do_not_depend_on_hash_seed() -> None:
         """Fresh interpreters with different hash seeds report identical results."""
         project = Path(__file__).resolve().parents[2]

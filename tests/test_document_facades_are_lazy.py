@@ -19,13 +19,14 @@ from __future__ import annotations
 
 import sys
 
+import flext_infra
 import pytest
 
 import flext_cli
 import tests
 from tests import c
 
-pytestmark = [c.Tests.MARK.slow]
+pytestmark = [flext_infra.FlextInfraTestRunner.nodes.mark.slow]
 
 
 def _loaded_heavy_modules(import_statement: str) -> frozenset[str]:

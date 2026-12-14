@@ -15,6 +15,7 @@ import signal
 import sys
 from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 
 import tests
@@ -100,7 +101,7 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         )
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("stdout", "stderr", "expected"),
         [
             (
@@ -114,7 +115,7 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         ],
         ids=("both", "stdout", "stderr", "blank-stderr"),
     )
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_run_failure_preserves_captured_diagnostics(
         tmp_path: Path,
         stdout: str,
@@ -143,7 +144,7 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         tests.tm.that(outcome[c.Cli.PROCESS_FORWARDED_SIGNAL_KEY], eq=None)
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     @pytest.mark.parametrize("checked", [False, True])
     @pytest.mark.parametrize(
         ("script", "exception_type", "error"),
@@ -184,8 +185,10 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         tests.tm.that(cause.__traceback__, ne=None)
 
     @staticmethod
-    @c.Tests.MARK.slow
-    @c.Tests.MARK.skipif(os.name == "nt", reason="Requires native POSIX signals")
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.skipif(
+        os.name == "nt", reason="Requires native POSIX signals"
+    )
     def test_completed_signal_differs_from_failed_flush() -> None:
         """Identical SIGTERM facts distinguish child completion from failed cleanup."""
         command = (

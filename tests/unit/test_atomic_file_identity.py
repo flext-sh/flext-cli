@@ -12,6 +12,7 @@ import os
 import sys
 from pathlib import Path
 
+import flext_infra
 import pytest
 
 import tests
@@ -170,7 +171,7 @@ class TestsFlextCliAtomicFileIdentity:
                     replacement.write_bytes(payload)
                     replacement.replace(path)
 
-        with tests.u.Tests.raises(OSError, match="changed"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(OSError, match="changed"):
             mutate_during_consumption()
 
     @staticmethod
@@ -209,19 +210,21 @@ class TestsFlextCliAtomicFileIdentity:
             replacement = tmp_path / "replacement.bin"
             replacement.write_bytes(b"another inode")
             replacement.replace(path)
-        with tests.u.Tests.raises(OSError, match="changed"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(OSError, match="changed"):
             tuple(stream)
 
     @staticmethod
     def test_authenticated_stream_rejects_absence_and_symlink(tmp_path: Path) -> None:
         """Required streamed input cannot be missing or alias a foreign leaf."""
         path = tmp_path / "stream.bin"
-        with tests.u.Tests.raises(FileNotFoundError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(FileNotFoundError):
             tuple(tests.u.Cli.atomic_iter_binary_file(path))
         target = tmp_path / "target.bin"
         target.write_bytes(b"foreign input")
         path.symlink_to(target)
-        with tests.u.Tests.raises(OSError, match="not a regular file") as rejected:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            OSError, match="not a regular file"
+        ) as rejected:
             tuple(tests.u.Cli.atomic_iter_binary_file(path))
         tests.tm.that(rejected.value.errno, eq=errno.EINVAL)
         tests.tm.ok(path.is_symlink())
@@ -263,7 +266,9 @@ class TestsFlextCliAtomicFileIdentity:
         tests.tm.that(target.read_bytes(), eq=original)
         tests.tm.that(target.stat().st_mtime_ns, eq=modified_ns)
         tests.tm.that(result.exception, is_=OSError)
-        with tests.u.Tests.raises(OSError, match="not a regular file") as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            OSError, match="not a regular file"
+        ) as raised:
             result.unwrap()
         tests.tm.ok(raised.value is result.exception)
 
@@ -303,7 +308,7 @@ class TestsFlextCliAtomicFileIdentity:
         tests.tm.that(destination.read_bytes(), eq=b"before")
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_relative_write_fails_before_parent_creation(tmp_path: Path) -> None:
         """Reject a relative identity without creating its directory tree."""
         destination = Path("relative") / "atomic.txt"
@@ -537,7 +542,9 @@ class TestsFlextCliAtomicReadRefusal:
         os.utime(path, ns=(prior.st_atime_ns, prior.st_mtime_ns))
 
         with (
-            tests.u.Tests.raises(OSError, match="changed during authenticated read"),
+            flext_infra.FlextInfraTestRunner.nodes.raises(
+                OSError, match="changed during authenticated read"
+            ),
             tests.u.Cli.atomic_binary_file_reader(receipt),
         ):
             pass
@@ -557,7 +564,9 @@ class TestsFlextCliAtomicReadRefusal:
         replacement.replace(path)
 
         with (
-            tests.u.Tests.raises(OSError, match=r"changed: .*st_ino "),
+            flext_infra.FlextInfraTestRunner.nodes.raises(
+                OSError, match=r"changed: .*st_ino "
+            ),
             tests.u.Cli.atomic_binary_file_reader(receipt),
         ):
             pass

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, override
 
+import flext_infra
 import pytest
 
 import flext_cli
@@ -22,7 +23,7 @@ if TYPE_CHECKING:
     from tests import t
 
 
-@c.Tests.MARK.usefixtures("preserve_logging")
+@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
 class TestsFlextCliServiceRoutes:
     """Behavioral contract of service-derived CLI routes."""
 
@@ -124,8 +125,12 @@ class TestsFlextCliServiceRoutes:
     @pytest.mark.parametrize(
         "provider_available",
         [
-            u.Tests.param(True, id="configured-provider"),
-            u.Tests.param(False, id="unavailable-provider-never-constructed"),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                True, id="configured-provider"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                False, id="unavailable-provider-never-constructed"
+            ),
         ],
     )
     def test_invalid_input_exits_with_usage_code_naming_the_option(
@@ -286,7 +291,7 @@ class TestsFlextCliServiceRoutes:
             success_formatter=render,
         )
 
-        with u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             ValueError, match=f"^{origin} rejected execution$"
         ) as captured:
             route.handler(m.Tests.ServiceGreeting(name="ana"))
@@ -310,7 +315,9 @@ class TestsFlextCliServiceRoutes:
         """Executing a command builds the service through the provider."""
         app = self._app(self._unconfigured)
 
-        with u.Tests.raises(RuntimeError, match="not configured"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            RuntimeError, match="not configured"
+        ):
             flext_cli.cli.execute_app(app, prog_name="greeter", args=["report"])
 
     @staticmethod
@@ -320,5 +327,5 @@ class TestsFlextCliServiceRoutes:
         class Hidden(m.BaseModel):
             token: str = m.Field(exclude=True)
 
-        with u.Tests.raises(TypeError, match="token"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError, match="token"):
             flext_cli.cli.model_command(Hidden, lambda _params: True)

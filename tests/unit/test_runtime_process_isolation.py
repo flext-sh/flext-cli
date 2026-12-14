@@ -10,13 +10,14 @@ import platform
 import sys
 from pathlib import Path
 
+import flext_infra
 import pytest
 
 import flext_cli
 import tests
 from tests import c, m
 
-pytestmark = [c.Tests.MARK.slow]
+pytestmark = [flext_infra.FlextInfraTestRunner.nodes.mark.slow]
 
 
 class TestsFlextCliRuntimeProcessIsolation:
@@ -535,7 +536,9 @@ class TestsFlextCliRuntimeProcessIsolation:
         """Native reference imports cannot weaken the external syscall contract."""
         policy = flext_cli.config.ProcessIsolation.denied_syscalls
 
-        with tests.u.Tests.raises(ValueError, match="denied_syscalls"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="denied_syscalls"
+        ):
             m.Cli.ProcessIsolation.model_validate({
                 "compiler_resource_parts": (
                     flext_cli.config.ProcessIsolation.compiler_resource_parts
@@ -558,7 +561,7 @@ class TestsFlextCliRuntimeProcessIsolation:
         else:
             payload[field] = ()
 
-        with tests.u.Tests.raises(ValueError, match=field):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match=field):
             m.Cli.ProcessIsolation.model_validate(payload)
 
     @staticmethod
@@ -593,7 +596,9 @@ class TestsFlextCliRuntimeProcessIsolation:
     @staticmethod
     def test_resource_declaration_refuses_parent_escape() -> None:
         """The source locator must remain inside the selected installed package."""
-        with tests.u.Tests.raises(ValueError, match="compiler_resource_parts"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="compiler_resource_parts"
+        ):
             m.Cli.ProcessIsolation.model_validate({
                 "compiler_resource_parts": ("..",),
                 "denied_syscalls": flext_cli.config.ProcessIsolation.denied_syscalls,
@@ -609,5 +614,7 @@ class TestsFlextCliRuntimeProcessIsolation:
         payload: dict[str, object] = dict(isolation.model_dump())
         payload["seccomp_filter"] = isolation.sources[0]
 
-        with tests.u.Tests.raises(ValueError, match="seccomp_filter"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="seccomp_filter"
+        ):
             m.Cli.ProcessReadOnlyIsolation.model_validate(payload)

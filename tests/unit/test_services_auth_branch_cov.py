@@ -15,12 +15,13 @@ from __future__ import annotations
 from collections.abc import Iterator, Mapping
 from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 
 import flext_cli
 import tests
 from flext_cli import FlextCli
-from tests import c, u
+from tests import c
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -29,7 +30,7 @@ if TYPE_CHECKING:
 class TestsFlextCliServicesAuth:
     """Public authentication behavior of the FlextCli facade."""
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def service() -> Iterator[FlextCli]:
         """Fresh facade whose global token_file is restored after each test.
@@ -98,8 +99,10 @@ class TestsFlextCliServicesAuth:
     @pytest.mark.parametrize(
         "credentials",
         [
-            u.Tests.param({"unrelated": "value"}, id="unknown-keys"),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                {"unrelated": "value"}, id="unknown-keys"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {c.Cli.DICT_KEY_LOGIN_FIELD: "tok", "extra": "x"},
                 id="token-plus-unknown-key",
             ),
@@ -126,13 +129,15 @@ class TestsFlextCliServicesAuth:
     @pytest.mark.parametrize(
         ("credentials", "missing_field"),
         [
-            u.Tests.param({}, "username", id="empty-payload"),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                {}, "username", id="empty-payload"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {c.Cli.DICT_KEY_USERNAME: c.ContextScope.USER},
                 "password",
                 id="username-only",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {c.Cli.DICT_KEY_LOGIN_VALUE: "s" + c.ParserBooleanToken.ZERO * 9},
                 "username",
                 id="secret-only",
@@ -161,11 +166,11 @@ class TestsFlextCliServicesAuth:
     @pytest.mark.parametrize(
         "credentials",
         [
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {c.Cli.DICT_KEY_LOGIN_FIELD: "t" + c.ParserBooleanToken.ZERO * 9},
                 id="token",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {
                     c.Cli.DICT_KEY_USERNAME: c.ContextScope.USER,
                     c.Cli.DICT_KEY_LOGIN_VALUE: "s" + c.ParserBooleanToken.ZERO * 9,

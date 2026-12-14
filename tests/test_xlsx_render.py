@@ -12,6 +12,7 @@ from io import BytesIO
 from typing import TYPE_CHECKING
 from zipfile import ZipFile
 
+import flext_infra
 import pytest
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font
@@ -97,7 +98,7 @@ class TestsFlextCliXlsxRender:
         exception = tests.tm.instance(result.exception, KeyError)
         tests.tm.that(str(exception), has=missing_member)
         tests.tm.that(exception.__traceback__, none=False)
-        with tests.u.Tests.raises(KeyError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(KeyError) as raised:
             _ = result.value
         tests.tm.ok(raised.value is exception)
 
@@ -266,7 +267,7 @@ class TestsFlextCliXlsxRender:
     @staticmethod
     def test_xlsx_datetime_rejects_unrepresentable_timezone() -> None:
         """XLSX ingress fails before vendor serialization for aware datetimes."""
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             ValueError, match="Input should not have timezone info"
         ):
             tests.m.Cli.XlsxDateTimeValue(value=dt.datetime(2026, 7, 13, tzinfo=dt.UTC))

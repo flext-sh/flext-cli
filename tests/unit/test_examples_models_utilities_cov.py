@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 
 import flext_cli
@@ -120,7 +121,7 @@ class TestsFlextCliModelsUtilitiesExampleCov:
         match: str,
     ) -> None:
         """Verify that advanced settings rejects invalid field."""
-        with tests.u.Tests.raises(ValueError, match=match):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match=match):
             tests.m.Examples.AppSettingsAdvanced.model_validate(kwargs)
 
     @staticmethod
@@ -139,7 +140,9 @@ class TestsFlextCliModelsUtilitiesExampleCov:
     @staticmethod
     def test_database_config_rejects_invalid_host() -> None:
         """Verify that database config rejects invalid host."""
-        with tests.u.Tests.raises(ValueError, match=c.EXAMPLE_ERR_INVALID_HOST):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match=c.EXAMPLE_ERR_INVALID_HOST
+        ):
             tests.m.Examples.AdvancedDatabaseConfig(
                 host="invalid-host",
                 name="production",

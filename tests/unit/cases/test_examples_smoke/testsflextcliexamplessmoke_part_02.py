@@ -10,10 +10,11 @@ from collections.abc import Iterator, Mapping
 from typing import TYPE_CHECKING
 
 import examples
+import flext_infra
 
 import flext_cli
 import tests
-from tests import c, u
+from tests import c
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -22,7 +23,7 @@ if TYPE_CHECKING:
 class TestsFlextCliExamplesSmokePart02:
     """Implementation part for TestsFlextCliExamplesSmokePart02."""
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def restore_token_file() -> Iterator[None]:
         """Restore the canonical token file setting after an example mutates it."""
@@ -94,7 +95,7 @@ class TestsFlextCliExamplesSmokePart02:
         tests.tm.fail(incomplete_import)
 
     @staticmethod
-    @c.Tests.MARK.usefixtures("restore_token_file")
+    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("restore_token_file")
     def test_authentication_and_settings_examples(tmp_path: Path) -> None:
         """Auth and settings examples must work through settings and cli auth APIs."""
         flext_cli.settings.cli_token_file = str(tmp_path / "auth_token.json")

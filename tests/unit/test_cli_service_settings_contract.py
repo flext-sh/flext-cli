@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import MutableSequence, Sequence
 from io import StringIO
 
+import flext_infra
 import pytest
 from flext_core import FlextContext
 from structlog.contextvars import bound_contextvars
@@ -19,7 +20,7 @@ from flext_cli import FlextCli
 from tests import c, m, p, t
 
 
-@c.Tests.MARK.usefixtures("preserve_logging")
+@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
 class TestsFlextCliServiceSettingsContract:
     """A real CLI elects its injected Core policy without losing DI bindings."""
 
@@ -192,7 +193,7 @@ class TestsFlextCliServiceSettingsContract:
         records: MutableSequence[p.LoggingRecord] = []
         stages: MutableSequence[str] = []
         original_exception = ValueError("native diagnostic cause")
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             ValueError, match="native diagnostic cause"
         ) as caught:
             raise original_exception
@@ -291,7 +292,7 @@ class TestsFlextCliServiceSettingsContract:
     @staticmethod
     def test_public_constructor_rejects_nonconforming_logging_port() -> None:
         """The model-owned native collaborator is validated at the API boundary."""
-        with tests.u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             _ = FlextCli.model_validate({"structlog_options": "not a logging port"})
 
     @staticmethod
@@ -334,7 +335,9 @@ class TestsFlextCliServiceSettingsContract:
             runtime_settings=service.settings,
         )
         original_cause = ValueError("original CLI cause")
-        with tests.u.Tests.raises(ValueError, match="original CLI cause") as caught:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="original CLI cause"
+        ) as caught:
             raise original_cause
         failed = tests.r[t.JsonPayload].fail(
             "cli-original-failure",

@@ -10,16 +10,17 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import examples
+import flext_infra
 
 import flext_cli
 import tests
-from tests import c, u
+from tests import c
 
 
 class TestsFlextCliExamplesSmokePart03:
     """Implementation part for TestsFlextCliExamplesSmokePart03."""
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def restore_token_file() -> Iterator[None]:
         """Restore the canonical token file setting after an example mutates it."""
@@ -30,7 +31,7 @@ class TestsFlextCliExamplesSmokePart03:
             flext_cli.settings.cli_token_file = original_token_file
 
     @staticmethod
-    @c.Tests.MARK.usefixtures("restore_token_file")
+    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("restore_token_file")
     def test_authentication_example_surfaces_missing_invalid_and_failed_login(
         tmp_path: Path,
     ) -> None:
@@ -69,7 +70,7 @@ class TestsFlextCliExamplesSmokePart03:
         tests.tm.ok(broken_token_path.exists())
 
     @staticmethod
-    @c.Tests.MARK.usefixtures("restore_token_file")
+    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("restore_token_file")
     def test_authentication_example_surfaces_logout_unlink_failure(
         tmp_path: Path,
     ) -> None:
@@ -119,7 +120,7 @@ class TestsFlextCliExamplesSmokePart03:
         tests.tm.that(testing_settings["max_workers"], eq=1)
         tests.tm.that(testing_settings["enable_metrics"], eq=False)
 
-        with u.Tests.raises(TypeError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError):
             examples.ExamplesFlextCliSettings.apply_environment_overrides(
                 {"max_workers": "bad", "enable_metrics": False},
                 c.DeploymentEnvironment.PRODUCTION,

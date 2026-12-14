@@ -17,6 +17,7 @@ from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, cast
 
+import flext_infra
 import pytest
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.error import YAMLError
@@ -162,7 +163,7 @@ class TestsFlextCliYamlRoundtripLoad:
         tests.tm.that(result.error, none=False)
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_roundtrip_load_text_is_thread_safe() -> None:
         """Verify that roundtrip load text is thread safe."""
         documents = [
@@ -326,7 +327,7 @@ class TestsFlextCliYamlScalars:
 
         tests.tm.that(plain_int, eq=3)
         tests.tm.ok(type(plain_int) is int)
-        tests.tm.ok(plain_float == tests.u.Tests.approx(1.5))
+        tests.tm.ok(plain_float == flext_infra.FlextInfraTestRunner.nodes.approx(1.5))
         tests.tm.ok(plain_bool)
 
 

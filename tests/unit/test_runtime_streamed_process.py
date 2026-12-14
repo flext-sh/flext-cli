@@ -13,6 +13,7 @@ import threading
 import time
 from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 
 import tests
@@ -53,7 +54,7 @@ class TestsFlextCliRuntimeStreamedProcess:
         return frozenset(threading.enumerate())
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_command_arguments_are_not_shell_interpreted(tmp_path: Path) -> None:
         """Shell syntax stays one literal argument at the public process boundary."""
         marker = tmp_path / "must-not-exist"
@@ -70,7 +71,7 @@ class TestsFlextCliRuntimeStreamedProcess:
         tests.tm.fail(marker.exists())
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_combined_output_is_byte_exact_and_live(
         tmp_path: Path,
         capfd: t.Tests.CaptureFixture[str],
@@ -116,7 +117,7 @@ class TestsFlextCliRuntimeStreamedProcess:
         )
 
     @pytest.mark.parametrize("live", [False, True])
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_separate_output_drains_parallel_binary_streams(
         self,
         tmp_path: Path,
@@ -218,7 +219,7 @@ class TestsFlextCliRuntimeStreamedProcess:
         tests.tm.fail(marker.exists())
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_separate_output_preserves_nonzero_exit(tmp_path: Path) -> None:
         """Transport success retains the child's nonzero outcome and both streams."""
         stdout_file = tmp_path / "stdout.bin"
@@ -249,7 +250,7 @@ class TestsFlextCliRuntimeStreamedProcess:
         tests.tm.that(stdout_file.read_bytes(), eq=b"out\x00")
         tests.tm.that(stderr_file.read_bytes(), eq=b"err\xff")
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_separate_output_timeout_drains_both_streams(self, tmp_path: Path) -> None:
         """A deadline stops the child and retains its already-emitted native bytes."""
         stdout_file = tmp_path / "stdout.bin"
@@ -320,7 +321,7 @@ class TestsFlextCliRuntimeStreamedProcess:
         stdout_file.unlink()
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_silent_live_process_emits_progress_only_to_stderr(
         tmp_path: Path,
         capfd: t.Tests.CaptureFixture[str],
@@ -352,7 +353,7 @@ class TestsFlextCliRuntimeStreamedProcess:
         tests.tm.that(captured.err, has=c.Cli.CLI_PROCESS_HEARTBEAT_MESSAGE)
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_completed_nonzero_exit_is_returned_exactly(tmp_path: Path) -> None:
         """Keep a completed nonzero status in the success channel."""
         result = (
@@ -373,7 +374,7 @@ class TestsFlextCliRuntimeStreamedProcess:
         tests.tm.that(result.value.raw_return_code, eq=37)
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_existing_input_data_contract_is_preserved(tmp_path: Path) -> None:
         """Feed binary stdin through the same canonical run-to-file path."""
         output_file = tmp_path / "stdin.log"
@@ -405,11 +406,15 @@ class TestsFlextCliRuntimeStreamedProcess:
     @pytest.mark.parametrize(
         "payload",
         [
-            u.Tests.param(b"binary-pipe\x00" * 131_072, id="binary"),
-            u.Tests.param("texto-pipe-á" * 131_072, id="text"),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                b"binary-pipe\x00" * 131_072, id="binary"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                "texto-pipe-á" * 131_072, id="text"
+            ),
         ],
     )
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_input_larger_than_pipe_capacity_is_streamed_without_deadlock(
         self,
         tmp_path: Path,
@@ -449,7 +454,7 @@ class TestsFlextCliRuntimeStreamedProcess:
         tests.tm.that(output_file.read_bytes(), eq=expected_bytes)
         tests.tm.that(self._live_threads() - threads_before, empty=True)
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_zero_length_input_publishes_eof(self, tmp_path: Path) -> None:
         """An explicitly empty payload still owns a pipe and closes its writer."""
         output_file = tmp_path / "empty-stdin.log"
@@ -480,7 +485,7 @@ class TestsFlextCliRuntimeStreamedProcess:
         )
         tests.tm.that(self._live_threads() - threads_before, empty=True)
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_child_early_exit_preserves_its_exact_status(self, tmp_path: Path) -> None:
         """A secondary broken input pipe cannot replace the child's real exit."""
         threads_before = self._live_threads()
@@ -503,7 +508,7 @@ class TestsFlextCliRuntimeStreamedProcess:
         tests.tm.that(result.value.raw_return_code, eq=23)
         tests.tm.that(self._live_threads() - threads_before, empty=True)
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_nonreading_child_timeout_unblocks_the_input_writer(
         self,
         tmp_path: Path,
@@ -531,7 +536,7 @@ class TestsFlextCliRuntimeStreamedProcess:
         tests.tm.that(self._live_threads() - threads_before, empty=True)
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_deadline_timeout_reports_causal_outcome(tmp_path: Path) -> None:
         """Deadline expiry reports its causal outcome instead of failing."""
         result = (
@@ -612,7 +617,7 @@ class TestsFlextCliRuntimeStreamedProcess:
         tests.tm.fail(marker.exists())
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_broken_live_sink_fails_after_complete_durable_log(
         tmp_path: Path,
     ) -> None:

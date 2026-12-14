@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import Annotated
 
+import flext_infra
+
 import flext_cli
 import tests
 from tests import m
@@ -106,5 +108,5 @@ class TestsFlextCliServicePart03:
             command=lambda: (_ for _ in ()).throw(ValueError("boom")),
         )
 
-        with tests.u.Tests.raises(ValueError, match="boom"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match="boom"):
             flext_cli.cli.execute_app(app, prog_name="error-app", args=["boom"])

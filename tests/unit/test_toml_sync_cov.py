@@ -18,6 +18,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import flext_infra
 from tomlkit.items import Table
 
 import tests
@@ -27,7 +28,7 @@ from tests import t, u
 class TestsFlextCliTomlSyncCoverage:
     """Public-contract behavior of the ``u.Cli.toml_*`` synchronizers."""
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def project_table() -> Table:
         """Fresh ``[project]`` table inside an empty document.
@@ -163,7 +164,7 @@ class TestsFlextCliTomlSyncCoverage:
 
     # -- plain-mapping helpers ------------------------------------------
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def payload() -> t.JsonDict:
         """Fresh plain pyproject-style mapping.

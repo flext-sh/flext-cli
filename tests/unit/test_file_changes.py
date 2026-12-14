@@ -9,8 +9,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import flext_infra
+
 import tests
-from tests import c
 
 if TYPE_CHECKING:
     from tests import p
@@ -29,7 +30,7 @@ class TestsFlextCliFileChanges:
         )
 
     @staticmethod
-    @c.Tests.MARK.parametrize("durable", [True, False])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("durable", [True, False])
     def test_create_replace_skip_and_delete(tmp_path: Path, *, durable: bool) -> None:
         """Both declared durabilities publish, skip and delete the same bytes."""
         tests.FlextCliSettings.update_global(cli_publish_durable=durable)

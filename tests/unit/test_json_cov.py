@@ -10,6 +10,7 @@ from collections.abc import MutableSequence, Sequence
 from io import StringIO
 from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 
 import tests
@@ -47,9 +48,9 @@ class TestsFlextCliJsonCov:
     @pytest.mark.parametrize("source", [None, "invalid", ["not", "an object"]])
     def test_json_object_adapters_reject_non_mapping_input(source: t.JsonValue) -> None:
         """Object admission does not widen into an arbitrary JSON value schema."""
-        with tests.u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             tests.u.Cli.JSON_MAPPING_ADAPTER.validate_python(source)
-        with tests.u.Tests.raises(m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
             tests.u.json_dict_adapter().validate_python(source)
 
     # ----- json_read (fallible, r[JsonMapping]) ----------------------------

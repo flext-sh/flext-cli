@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import flext_infra
+
 import flext_cli
 import tests
 from tests.unit.cases.test_pipeline.testsflextclipipelinehandlers import (
@@ -92,7 +94,9 @@ class TestsFlextCliPipelinePart02(TestsFlextCliPipelineHandlers):
             call_count += 1
             raise ValueError(error_message)
 
-        with tests.u.Tests.raises(ValueError, match=error_message):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match=error_message
+        ):
             flext_cli.cli.pipeline(
                 [flext_cli.cli.stage("boom", handler=exploding)],
                 context=flext_cli.cli.stage_context(tmp_path),
@@ -131,7 +135,9 @@ class TestsFlextCliPipelinePart02(TestsFlextCliPipelineHandlers):
             _ = ctx
             raise ValueError(error_message)
 
-        with tests.u.Tests.raises(ValueError, match=error_message):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match=error_message
+        ):
             flext_cli.cli.pipeline(
                 [flext_cli.cli.stage("boom", handler=exploding)],
                 context=flext_cli.cli.stage_context(tmp_path),

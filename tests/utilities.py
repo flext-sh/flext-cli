@@ -14,6 +14,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from typing import TYPE_CHECKING
 
+import flext_infra
 from examples import ExamplesFlextCliUtilities
 from flext_tests import FlextTestsUtilities
 
@@ -67,7 +68,9 @@ class TestsFlextCliUtilities(
             tests.tm.that(tests.tm.fail(result), has=error_code)
             exception = tests.tm.instance(result.exception, exception_type)
             tests.tm.that(exception.__traceback__, none=False)
-            with u.Tests.raises(exception_type) as raised:
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                exception_type
+            ) as raised:
                 _ = result.value
             tests.tm.ok(raised.value is exception)
 

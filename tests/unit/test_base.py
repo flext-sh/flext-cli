@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import flext_infra
 import pytest
 
 import flext_cli
@@ -28,7 +29,7 @@ from tests import u
 class TestsFlextCliBase:
     """Verify base-service public guarantees through the CLI facade."""
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def facade() -> FlextCli:
         """Return a fresh instance of the public CLI facade type.

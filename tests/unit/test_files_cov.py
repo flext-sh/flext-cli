@@ -14,11 +14,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 
 import flext_cli
 import tests
-from tests import c
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -99,7 +99,9 @@ class TestsFlextCliFilesCov:
             )
         else:
             tests.tm.that(result.exception, is_=tests.m.ValidationError)
-            with tests.u.Tests.raises(tests.m.ValidationError) as raised:
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                tests.m.ValidationError
+            ) as raised:
                 _ = result.value
             tests.tm.ok(raised.value is result.exception)
 
@@ -113,12 +115,14 @@ class TestsFlextCliFilesCov:
         tests.tm.that(exception, is_=FileNotFoundError)
         if isinstance(exception, FileNotFoundError):
             tests.tm.that(exception.filename, eq=str(path))
-        with tests.u.Tests.raises(FileNotFoundError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(FileNotFoundError) as raised:
             _ = result.value
         tests.tm.ok(raised.value is exception)
 
     @staticmethod
-    @c.Tests.MARK.parametrize("line_break", ["\n", "\r\n"], ids=["lf", "crlf"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "line_break", ["\n", "\r\n"], ids=["lf", "crlf"]
+    )
     def test_csv_round_trip_preserves_multiline_cells(line_break: str) -> None:
         """Preserve embedded line endings through the public CSV contract."""
         rows = [["name", "value"], ["item", f"first{line_break}second"]]
@@ -159,9 +163,13 @@ class TestsFlextCliFilesCov:
         tests.tm.that(
             tests.u.Cli.files_assert_exists(tmp_path, options=directory), eq=tmp_path
         )
-        with tests.u.Tests.raises(AssertionError, match="^Expected non-file: "):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="^Expected non-file: "
+        ):
             tests.u.Cli.files_assert_exists(path, options=directory)
-        with tests.u.Tests.raises(AssertionError, match="^Expected file: "):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="^Expected file: "
+        ):
             tests.u.Cli.files_assert_exists(tmp_path, options=regular)
 
     @staticmethod
@@ -172,9 +180,13 @@ class TestsFlextCliFilesCov:
         required = tests.m.Cli.FileAssertionOptions(is_dir=True)
         forbidden = tests.m.Cli.FileAssertionOptions(is_dir=False)
 
-        with tests.u.Tests.raises(AssertionError, match="^Expected directory: "):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="^Expected directory: "
+        ):
             tests.u.Cli.files_assert_exists(path, options=required)
-        with tests.u.Tests.raises(AssertionError, match="^Expected non-directory: "):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="^Expected non-directory: "
+        ):
             tests.u.Cli.files_assert_exists(tmp_path, options=forbidden)
 
     @staticmethod

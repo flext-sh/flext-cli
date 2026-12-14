@@ -12,6 +12,7 @@ from pathlib import Path
 from pstats import Stats
 from typing import Literal
 
+import flext_infra
 import pytest
 
 import tests
@@ -69,7 +70,9 @@ class TestsFlextCliAtomicDirectoryQueries:
         (roots[-1] / names[-1]).mkdir()
         with (
             Profile() as second,
-            tests.u.Tests.raises(ValueError, match="source directory query changed"),
+            flext_infra.FlextInfraTestRunner.nodes.raises(
+                ValueError, match="source directory query changed"
+            ),
         ):
             tests.u.Cli.atomic_verify_directory_queries(tuple(fragments), ())
         tests.tm.that(
@@ -164,7 +167,7 @@ class TestsFlextCliAtomicDirectoryQueries:
             eq=True,
         )
         fresh = m.Cli.AtomicDirectoryObservations()
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             ValueError, match="source directory membership changed"
         ):
             tests.u.Cli.atomic_verify_directory_queries(
@@ -186,13 +189,13 @@ class TestsFlextCliAtomicDirectoryQueries:
         )
         (tmp_path / name).mkdir()
         shared = m.Cli.AtomicDirectoryObservations()
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             ValueError, match="source directory membership changed"
         ):
             tests.u.Cli.atomic_verify_directory_queries(
                 (fragment,), (), observations=shared
             )
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             ValueError, match="source directory membership changed"
         ):
             tests.u.Cli.atomic_verify_directory_queries((fragment,), ())
@@ -209,13 +212,13 @@ class TestsFlextCliAtomicDirectoryQueries:
         root.mkdir()
         (root / "candidate").mkdir()
         shared = m.Cli.AtomicDirectoryObservations()
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             ValueError, match="source directory physical identity changed"
         ):
             tests.u.Cli.atomic_verify_directory_queries(
                 (fragment,), (), observations=shared
             )
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             ValueError, match="source directory physical identity changed"
         ):
             tests.u.Cli.atomic_verify_directory_queries((fragment,), ())
@@ -230,11 +233,15 @@ class TestsFlextCliAtomicDirectoryQueries:
         )
         fragment = original.model_copy(update={"queries": (("alias", "isdir"),)})
         shared = m.Cli.AtomicDirectoryObservations()
-        with tests.u.Tests.raises(OSError, match="physical alias"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            OSError, match="physical alias"
+        ):
             tests.u.Cli.atomic_verify_directory_queries(
                 (fragment,), (), observations=shared
             )
-        with tests.u.Tests.raises(OSError, match="physical alias"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            OSError, match="physical alias"
+        ):
             tests.u.Cli.atomic_verify_directory_queries((fragment,), ())
 
     @staticmethod
@@ -298,7 +305,9 @@ class TestsFlextCliAtomicDirectoryQueries:
             "queries": ((name, "isdir"),),
         })
 
-        with tests.u.Tests.raises(ValueError, match="source directory query changed"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="source directory query changed"
+        ):
             tests.u.Cli.atomic_verify_directory_queries(
                 (positive, positive, negative), ()
             )
@@ -357,7 +366,9 @@ class TestsFlextCliAtomicDirectoryQueries:
         incoming = tests.tm.ok(
             tests.u.Cli.atomic_inventory_physical_directory(tmp_path)
         )
-        with tests.u.Tests.raises(ValueError, match="query epochs disagree"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="query epochs disagree"
+        ):
             tests.u.Cli.atomic_merge_directory_query_receipts(
                 (first, second, incoming), ()
             )
@@ -397,7 +408,9 @@ class TestsFlextCliAtomicDirectoryQueries:
             eq=True,
         )
         (tmp_path / queries[-1][0]).mkdir()
-        with tests.u.Tests.raises(ValueError, match="source directory query changed"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="source directory query changed"
+        ):
             tests.u.Cli.atomic_verify_directory_queries(directories, topology)
 
     @staticmethod
@@ -445,7 +458,9 @@ class TestsFlextCliAtomicDirectoryQueries:
         incoming = tests.tm.ok(
             tests.u.Cli.atomic_inventory_physical_directory(tmp_path)
         )
-        with tests.u.Tests.raises(ValueError, match="membership epochs disagree"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="membership epochs disagree"
+        ):
             tests.u.Cli.atomic_merge_directory_query_receipts(
                 (previous, previous, incoming),
                 (),
@@ -460,7 +475,9 @@ class TestsFlextCliAtomicDirectoryQueries:
             tests.u.Cli.atomic_inventory_physical_directory(tmp_path)
         )
         queried = original.model_copy(update={"queries": (("alias", "isdir"),)})
-        with tests.u.Tests.raises(OSError, match="physical alias"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            OSError, match="physical alias"
+        ):
             tests.u.Cli.atomic_merge_directory_query_receipts((queried, queried), ())
 
 
@@ -490,7 +507,9 @@ class TestsFlextCliAtomicDirectoryPhysicalBoundaries:
             eq=True,
         )
         tests.tm.ok(tests.u.Cli.atomic_inventory_physical_tree(root).failure)
-        with tests.u.Tests.raises(ValueError, match="manifest root path"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="manifest root path"
+        ):
             m.Cli.AtomicPhysicalTreeManifest(root=inventory.root)
 
     @staticmethod
@@ -502,7 +521,7 @@ class TestsFlextCliAtomicDirectoryPhysicalBoundaries:
         inventory = tests.tm.ok(
             tests.u.Cli.atomic_inventory_physical_directory(Path(tmp_path.anchor))
         )
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             ValueError, match="path must be absolute and normalized"
         ):
             m.Cli.AtomicPhysicalTreeEntry.model_validate(
@@ -550,11 +569,13 @@ class TestsFlextCliAtomicDirectoryPhysicalBoundaries:
         tests.tm.that(
             m.Cli.AtomicDirectoryInventory.model_validate({"root": root}).root, eq=root
         )
-        with tests.u.Tests.raises(ValueError, match=f"parent {boundary}"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match=f"parent {boundary}"
+        ):
             m.Cli.AtomicPhysicalTreeManifest(root=root)
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     @pytest.mark.parametrize("failure", ["io", "interrupt"])
     def test_inventory_and_lineage_failures_keep_their_causes(
         tmp_path: Path, failure: Literal["io", "interrupt"]
@@ -608,9 +629,13 @@ class TestsFlextCliAtomicDirectoryPublicationQueries:
                 merged, (), publications=authority
             )
         )
-        with tests.u.Tests.raises(ValueError, match="differs from admitted policy"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="differs from admitted policy"
+        ):
             tests.u.Cli.atomic_verify_directory_queries(merged, ())
-        with tests.u.Tests.raises(ValueError, match="differs from admitted policy"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="differs from admitted policy"
+        ):
             tests.u.Cli.atomic_verify_directory_queries(
                 (
                     selected.model_copy(
@@ -620,7 +645,9 @@ class TestsFlextCliAtomicDirectoryPublicationQueries:
                 (),
                 publications=authority,
             )
-        with tests.u.Tests.raises(ValueError, match="membership epochs disagree"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="membership epochs disagree"
+        ):
             tests.u.Cli.atomic_merge_directory_query_receipts(
                 (
                     physical.model_copy(update={"membership_queried": True}),
@@ -628,14 +655,18 @@ class TestsFlextCliAtomicDirectoryPublicationQueries:
                 ),
                 (),
             )
-        with tests.u.Tests.raises(ValueError, match="membership changed"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="membership changed"
+        ):
             tests.u.Cli.atomic_verify_directory_queries(
                 (selected.model_copy(update={"membership_queried": True}),),
                 (),
                 publications=authority,
             )
         (tmp_path / "admitted.py").write_text("", encoding=c.DEFAULT_ENCODING)
-        with tests.u.Tests.raises(ValueError, match="membership changed"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="membership changed"
+        ):
             tests.u.Cli.atomic_verify_directory_queries(
                 merged, (), publications=authority
             )
@@ -704,7 +735,9 @@ class TestsFlextCliAtomicDirectoryPublicationQueries:
         fresh.mkdir()
         publication = self._publish(fresh / "module.py")
 
-        with tests.u.Tests.raises(ValueError, match="lacks its original publication"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="lacks its original publication"
+        ):
             tests.u.Cli.atomic_verify_directory_queries(
                 (inventory,),
                 (),
@@ -751,7 +784,9 @@ class TestsFlextCliAtomicDirectoryPublicationQueries:
         fresh.mkdir()
         publication = self._publish(fresh / "module.py")
 
-        with tests.u.Tests.raises(ValueError, match="lacks its original publication"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="lacks its original publication"
+        ):
             tests.u.Cli.atomic_verify_directory_queries(
                 (inventory,),
                 (),
@@ -770,7 +805,9 @@ class TestsFlextCliAtomicDirectoryPublicationQueries:
         source.rename(tmp_path / "retired")
         source.write_text("replacement\n", encoding="utf-8")
 
-        with tests.u.Tests.raises(ValueError, match="source directory query changed"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="source directory query changed"
+        ):
             tests.u.Cli.atomic_verify_directory_queries((inventory,), ())
 
     def test_unpublished_child_rejects_consumed_membership(
@@ -782,7 +819,7 @@ class TestsFlextCliAtomicDirectoryPublicationQueries:
         inventory = self._queried(tmp_path, "src")
         (tmp_path / "unpublished.py").write_text("VALUE = 1\n", encoding="utf-8")
 
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             ValueError, match="source directory membership changed"
         ):
             tests.u.Cli.atomic_verify_directory_queries((inventory,), ())
@@ -871,7 +908,7 @@ class TestsFlextCliAtomicDirectoryPublicationQueries:
             parent.mkdir()
             (retired / source.name).rename(source)
 
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             ValueError, match="source directory physical identity changed"
         ):
             tests.u.Cli.atomic_verify_directory_queries((inventory,), ())

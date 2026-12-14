@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+import flext_infra
 import pytest
 
 import tests
@@ -17,7 +18,7 @@ from tests import p, t, u
 class TestsFlextCliTablesBranchCov:
     """Assert the observable contract of the ``u.Cli`` table helpers."""
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def two_column_config() -> p.Cli.TableConfig:
         """Return a minimal two-column table configuration.
@@ -77,7 +78,9 @@ class TestsFlextCliTablesBranchCov:
         tests.tm.fail(result)
         tests.tm.that((result.error or ""), has=tests.c.Cli.OUTPUT_TABLE_DATA_INVALID)
         tests.tm.that(result.exception, is_=tests.c.ValidationError)
-        with u.Tests.raises(tests.c.ValidationError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            tests.c.ValidationError
+        ) as raised:
             _ = result.unwrap()
         tests.tm.that(raised.value is result.exception, truth=True)
 
