@@ -7,13 +7,16 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import shlex
-from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import flext_cli
-from flext_cli import m, p
+from flext_cli import p
 from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessExecution
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -57,9 +60,11 @@ class FlextCliUtilitiesRuntimeCommands(
 
         """
         request = (
-            m.Cli.RunRequest()
+            flext_cli.m.Cli.RunRequest()
             if request is None
-            else m.Cli.RunRequest.model_validate(request, from_attributes=True)
+            else flext_cli.m.Cli.RunRequest.model_validate(
+                request, from_attributes=True
+            )
         )
         mode = request.output
         to_file = mode == flext_cli.c.Cli.ProcessOutputMode.FILE
@@ -72,7 +77,7 @@ class FlextCliUtilitiesRuntimeCommands(
             fields = {"outcome": output.outcome, "duration": output.duration}
             if mode == flext_cli.c.Cli.ProcessOutputMode.BYTES:
                 return flext_cli.r[p.Cli.CommandOutput].ok(
-                    m.Cli.CommandOutput.model_validate({
+                    flext_cli.m.Cli.CommandOutput.model_validate({
                         **fields,
                         "stdout_bytes": output.stdout,
                         "stderr_bytes": output.stderr,
@@ -87,7 +92,7 @@ class FlextCliUtilitiesRuntimeCommands(
                     exception=exc,
                 )
             return flext_cli.r[p.Cli.CommandOutput].ok(
-                m.Cli.CommandOutput.model_validate({
+                flext_cli.m.Cli.CommandOutput.model_validate({
                     **fields,
                     "stdout": stdout,
                     "stderr": stderr,
@@ -140,7 +145,7 @@ class FlextCliUtilitiesRuntimeCommands(
         return (
             cls
             ._execute_streamed_process(
-                m.Cli.RuntimeProcessRequest.model_validate({
+                flext_cli.m.Cli.RuntimeProcessRequest.model_validate({
                     "cmd": cmd,
                     "cwd": request.cwd,
                     "env": cls._resolved_env(
