@@ -27,9 +27,14 @@ from __future__ import annotations
 import tempfile
 from collections.abc import Mapping
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from examples import c, m, p, r, t, u
-from flext_cli import cli
+import examples
+import flext_cli
+from examples import t
+
+if TYPE_CHECKING:
+    from examples import p
 
 
 class ExamplesFlextCliDataManager:
@@ -47,18 +52,23 @@ class ExamplesFlextCliDataManager:
             The resulting ``p.Result[t.JsonMapping]``.
 
         """
-        cli.configure(m.Cli.PromptRuntimeState(interactive=False))
-        key_result = cli.prompt("Enter key:", default="sample_key")
+        flext_cli.cli.configure(examples.m.Cli.PromptRuntimeState(interactive=False))
+        key_result = flext_cli.cli.prompt("Enter key:", default="sample_key")
         if key_result.failure:
-            return r[t.JsonMapping].fail(f"Prompt failed: {key_result.error}")
+            return examples.r[t.JsonMapping].fail(f"Prompt failed: {key_result.error}")
         key = key_result.value
-        value_result = cli.prompt("Enter value:", default="sample_value")
+        value_result = flext_cli.cli.prompt("Enter value:", default="sample_value")
         if value_result.failure:
-            return r[t.JsonMapping].fail(f"Prompt failed: {value_result.error}")
+            return examples.r[t.JsonMapping].fail(
+                f"Prompt failed: {value_result.error}"
+            )
         value = value_result.value
-        cli.print(f"✅ Created entry: {key} = {value}", style=c.Cli.MessageStyles.GREEN)
-        return r[t.JsonMapping].ok(
-            u.Cli.JSON_MAPPING_ADAPTER.validate_python({key: value}),
+        flext_cli.cli.print(
+            f"✅ Created entry: {key} = {value}",
+            style=examples.c.Cli.MessageStyles.GREEN,
+        )
+        return examples.r[t.JsonMapping].ok(
+            examples.u.Cli.JSON_MAPPING_ADAPTER.validate_python({key: value}),
         )
 
     def load_data(self) -> p.Result[t.JsonMapping]:
@@ -69,19 +79,25 @@ class ExamplesFlextCliDataManager:
 
         """
         if not self.data_file.exists():
-            return r[t.JsonMapping].fail(c.EXAMPLE_ERR_NO_DATA_FILE_FOUND)
-        read_result = cli.read_json_file(str(self.data_file))
+            return examples.r[t.JsonMapping].fail(
+                examples.c.EXAMPLE_ERR_NO_DATA_FILE_FOUND
+            )
+        read_result = flext_cli.cli.read_json_file(str(self.data_file))
         if read_result.failure:
             error_msg = read_result.error or "Unknown error"
-            cli.print(
+            flext_cli.cli.print(
                 f"❌ Load failed: {error_msg}",
-                style=c.Cli.MessageStyles.BOLD_RED,
+                style=examples.c.Cli.MessageStyles.BOLD_RED,
             )
-            return r[t.JsonMapping].fail(error_msg)
+            return examples.r[t.JsonMapping].fail(error_msg)
         if not isinstance(read_result.value, Mapping):
-            return r[t.JsonMapping].fail(c.EXAMPLE_ERR_DATA_FILE_MUST_BE_MAPPING)
-        cli.print("✅ Data loaded successfully", style=c.Cli.MessageStyles.GREEN)
-        return r[t.JsonMapping].ok(read_result.value)
+            return examples.r[t.JsonMapping].fail(
+                examples.c.EXAMPLE_ERR_DATA_FILE_MUST_BE_MAPPING
+            )
+        flext_cli.cli.print(
+            "✅ Data loaded successfully", style=examples.c.Cli.MessageStyles.GREEN
+        )
+        return examples.r[t.JsonMapping].ok(read_result.value)
 
     def save_data(self, data: t.JsonMapping) -> p.Result[bool]:
         """Persist the current dataset through the public file surface.
@@ -90,19 +106,19 @@ class ExamplesFlextCliDataManager:
             The resulting ``p.Result[bool]``.
 
         """
-        write_result = cli.write_json_file(self.data_file, data)
+        write_result = flext_cli.cli.write_json_file(self.data_file, data)
         if write_result.failure:
             error_msg = write_result.error or "Unknown error"
-            cli.print(
+            flext_cli.cli.print(
                 f"❌ Save failed: {error_msg}",
-                style=c.Cli.MessageStyles.BOLD_RED,
+                style=examples.c.Cli.MessageStyles.BOLD_RED,
             )
-            return r[bool].fail(error_msg)
-        cli.print(
+            return examples.r[bool].fail(error_msg)
+        flext_cli.cli.print(
             f"✅ Data saved to {self.data_file.name}",
-            style=c.Cli.MessageStyles.GREEN,
+            style=examples.c.Cli.MessageStyles.GREEN,
         )
-        return r[bool].ok(value=True)
+        return examples.r[bool].ok(value=True)
 
     def run_workflow(self) -> p.Result[bool]:
         """Run the minimal public workflow exercised by the smoke test.
@@ -116,20 +132,22 @@ class ExamplesFlextCliDataManager:
             dict(load_result.value) if load_result.success else {}
         )
         if load_result.failure:
-            cli.print("Creating new dataset", style=c.Cli.MessageStyles.YELLOW)
+            flext_cli.cli.print(
+                "Creating new dataset", style=examples.c.Cli.MessageStyles.YELLOW
+            )
         entry_result = self.add_entry()
         if entry_result.failure:
-            return r[bool].fail(f"Add entry failed: {entry_result.error}")
+            return examples.r[bool].fail(f"Add entry failed: {entry_result.error}")
         current_data.update(entry_result.value)
         save_result = self.save_data(current_data)
         if save_result.failure:
-            return r[bool].fail(f"Save failed: {save_result.error}")
-        cli.show_table(
+            return examples.r[bool].fail(f"Save failed: {save_result.error}")
+        flext_cli.cli.show_table(
             [{"Key": key, "Value": str(value)} for key, value in current_data.items()],
             headers=["Key", "Value"],
             title="📋 Current Data",
         )
-        return r[bool].ok(value=True)
+        return examples.r[bool].ok(value=True)
 
 
 __all__: list[str] = ["ExamplesFlextCliDataManager"]

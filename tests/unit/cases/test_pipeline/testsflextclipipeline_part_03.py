@@ -10,8 +10,13 @@ import threading
 import time
 from typing import TYPE_CHECKING
 
-from flext_cli import cli, settings
-from tests import p, tm
+import flext_cli
+import tests
+from flext_cli import cli
+
+if TYPE_CHECKING:
+    from tests import p
+
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -45,10 +50,10 @@ class TestsFlextCliPipelinePart03:
             cli.stage("d", depends_on=frozenset({"b", "c"}), handler=track("d")),
         ]
         result = cli.pipeline(stages, context=cli.stage_context(tmp_path))
-        tm.ok(result)
-        tm.that(order[0], eq="a")
-        tm.that(order[-1], eq="d")
-        tm.that(set(order[1:3]), eq={"b", "c"})
+        tests.tm.ok(result)
+        tests.tm.that(order[0], eq="a")
+        tests.tm.that(order[-1], eq="d")
+        tests.tm.that(set(order[1:3]), eq={"b", "c"})
 
     @staticmethod
     def test_independent_stages_run_concurrently(tmp_path: Path) -> None:
@@ -58,7 +63,7 @@ class TestsFlextCliPipelinePart03:
         # the slowest one. Each handler blocks on a barrier that releases only
         # once all of them are inside it, so this passes only when the engine
         # actually overlaps them.
-        width = settings.cli_pipeline_max_workers
+        width = flext_cli.settings.cli_pipeline_max_workers
         barrier = threading.Barrier(width, timeout=10)
 
         def blocking(sid: str) -> p.Cli.PipelineStage:
@@ -76,15 +81,15 @@ class TestsFlextCliPipelinePart03:
             for index in range(width)
         ]
         result = cli.pipeline(stages, context=cli.stage_context(tmp_path))
-        tm.ok(result)
-        tm.that(len(result.unwrap().stages), eq=width)
+        tests.tm.ok(result)
+        tests.tm.that(len(result.unwrap().stages), eq=width)
 
     @staticmethod
     def test_independent_stages_never_exceed_the_worker_bound(
         tmp_path: Path,
     ) -> None:
         """A wave wider than the configured bound runs at most that many stages."""
-        bound = settings.cli_pipeline_max_workers
+        bound = flext_cli.settings.cli_pipeline_max_workers
         guard = threading.Lock()
         active = 0
         peak = 0
@@ -110,9 +115,9 @@ class TestsFlextCliPipelinePart03:
             for index in range(bound * 2)
         ]
         result = cli.pipeline(stages, context=cli.stage_context(tmp_path))
-        tm.ok(result)
-        tm.that(len(result.unwrap().stages), eq=bound * 2)
-        tm.that(peak, lte=bound)
+        tests.tm.ok(result)
+        tests.tm.that(len(result.unwrap().stages), eq=bound * 2)
+        tests.tm.that(peak, lte=bound)
 
     @staticmethod
     def test_results_follow_declared_order_not_completion_order(
@@ -137,8 +142,8 @@ class TestsFlextCliPipelinePart03:
             cli.stage("fast", handler=delayed("fast", 0.0)),
         ]
         result = cli.pipeline(stages, context=cli.stage_context(tmp_path))
-        tm.ok(result)
-        tm.that(
+        tests.tm.ok(result)
+        tests.tm.that(
             [stage.stage_id for stage in result.unwrap().stages],
             eq=["slow", "fast"],
         )

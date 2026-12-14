@@ -15,10 +15,13 @@ from __future__ import annotations
 from collections.abc import Iterator, Mapping
 from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 
-from flext_cli import FlextCli, cli, settings
-from tests import c, tm, u
+import flext_cli
+import tests
+from flext_cli import FlextCli
+from tests import c
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -27,7 +30,7 @@ if TYPE_CHECKING:
 class TestsFlextCliServicesAuth:
     """Public authentication behavior of the FlextCli facade."""
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def service() -> Iterator[FlextCli]:
         """Fresh facade whose global token_file is restored after each test.
@@ -36,19 +39,19 @@ class TestsFlextCliServicesAuth:
             Each ``FlextCli``.
 
         """
-        instance = type(cli)()
+        instance = FlextCli()
         # NOTE (multi-agent): flat cli_* settings (§2.6) — the auth service
         # reads the module-level ``settings`` object, so isolation mutates
         # that instance's ``cli_token_file`` and restores it afterwards.
-        original_token_file = settings.cli_token_file
+        original_token_file = flext_cli.settings.cli_token_file
         try:
             yield instance
         finally:
-            settings.cli_token_file = original_token_file
+            flext_cli.settings.cli_token_file = original_token_file
 
     @staticmethod
     def _point_token_file(path: Path) -> None:
-        settings.cli_token_file = str(path)
+        flext_cli.settings.cli_token_file = str(path)
 
     def test_authenticate_with_token_persists_and_round_trips(
         self,
@@ -64,9 +67,12 @@ class TestsFlextCliServicesAuth:
         authenticated = service.authenticate(credentials)
 
         # Assert: the supplied token is returned and reloadable verbatim.
-        tm.that(tm.ok(authenticated), eq="t" + c.ParserBooleanToken.ZERO * 9)
-        tm.that(
-            tm.ok(service.fetch_auth_token()), eq="t" + c.ParserBooleanToken.ZERO * 9
+        tests.tm.that(
+            tests.tm.ok(authenticated), eq="t" + c.ParserBooleanToken.ZERO * 9
+        )
+        tests.tm.that(
+            tests.tm.ok(service.fetch_auth_token()),
+            eq="t" + c.ParserBooleanToken.ZERO * 9,
         )
 
     def test_authenticate_with_username_password_returns_reloadable_token(
@@ -85,16 +91,18 @@ class TestsFlextCliServicesAuth:
         })
 
         # Assert: a non-empty token is generated and persisted for reload.
-        generated: str = tm.ok(authenticated)
-        tm.that(generated, is_=str)
-        tm.that(generated, empty=False)
-        tm.that(tm.ok(service.fetch_auth_token()), eq=generated)
+        generated: str = tests.tm.ok(authenticated)
+        tests.tm.that(generated, is_=str)
+        tests.tm.that(generated, empty=False)
+        tests.tm.that(tests.tm.ok(service.fetch_auth_token()), eq=generated)
 
     @pytest.mark.parametrize(
         "credentials",
         [
-            u.Tests.param({"unrelated": "value"}, id="unknown-keys"),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                {"unrelated": "value"}, id="unknown-keys"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {c.Cli.DICT_KEY_LOGIN_FIELD: "tok", "extra": "x"},
                 id="token-plus-unknown-key",
             ),
@@ -115,19 +123,21 @@ class TestsFlextCliServicesAuth:
 
         # Assert: a payload violating the credentials schema is the invalid
         # credentials contract error.
-        tm.fail(result)
-        tm.that(result.error, eq=c.Cli.ERR_INVALID_CREDENTIALS)
+        tests.tm.fail(result)
+        tests.tm.that(result.error, eq=c.Cli.ERR_INVALID_CREDENTIALS)
 
     @pytest.mark.parametrize(
         ("credentials", "missing_field"),
         [
-            u.Tests.param({}, "username", id="empty-payload"),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                {}, "username", id="empty-payload"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {c.Cli.DICT_KEY_USERNAME: c.ContextScope.USER},
                 "password",
                 id="username-only",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {c.Cli.DICT_KEY_LOGIN_VALUE: "s" + c.ParserBooleanToken.ZERO * 9},
                 "username",
                 id="secret-only",
@@ -149,18 +159,18 @@ class TestsFlextCliServicesAuth:
         result = service.authenticate(credentials)
 
         # Assert: an empty required field fails naming that field.
-        tm.fail(result)
-        tm.that((result.error or "").lower(), has=missing_field)
-        tm.that((result.error or "").lower(), has="empty")
+        tests.tm.fail(result)
+        tests.tm.that((result.error or "").lower(), has=missing_field)
+        tests.tm.that((result.error or "").lower(), has="empty")
 
     @pytest.mark.parametrize(
         "credentials",
         [
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {c.Cli.DICT_KEY_LOGIN_FIELD: "t" + c.ParserBooleanToken.ZERO * 9},
                 id="token",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 {
                     c.Cli.DICT_KEY_USERNAME: c.ContextScope.USER,
                     c.Cli.DICT_KEY_LOGIN_VALUE: "s" + c.ParserBooleanToken.ZERO * 9,
@@ -185,8 +195,8 @@ class TestsFlextCliServicesAuth:
         result = service.authenticate(credentials)
 
         # Assert: persistence failure surfaces as a write error, not success.
-        tm.fail(result)
-        tm.that(result.error, has="json_write failed:")
+        tests.tm.fail(result)
+        tests.tm.that(result.error, has="json_write failed:")
 
     def test_save_auth_token_rejects_blank_token(
         self,
@@ -201,9 +211,9 @@ class TestsFlextCliServicesAuth:
         result = service.save_auth_token("   ")
 
         # Assert: blank token is rejected with an empty-field message.
-        tm.fail(result)
-        tm.that(result.error, has="token")
-        tm.that(result.error, has="empty")
+        tests.tm.fail(result)
+        tests.tm.that(result.error, has="token")
+        tests.tm.that(result.error, has="empty")
 
     @staticmethod
     def test_validate_credentials_rejects_empty_password(
@@ -214,8 +224,8 @@ class TestsFlextCliServicesAuth:
         result = service.validate_credentials(c.ContextScope.USER, "")
 
         # Assert
-        tm.fail(result)
-        tm.that((result.error or "").lower(), has="password")
+        tests.tm.fail(result)
+        tests.tm.that((result.error or "").lower(), has="password")
 
     def test_fetch_auth_token_fails_when_file_missing(
         self,
@@ -230,8 +240,8 @@ class TestsFlextCliServicesAuth:
         result = service.fetch_auth_token()
 
         # Assert
-        tm.fail(result)
-        tm.that((result.error or "").lower(), has="load")
+        tests.tm.fail(result)
+        tests.tm.that((result.error or "").lower(), has="load")
 
     def test_fetch_auth_token_fails_when_path_is_directory(
         self,
@@ -248,5 +258,5 @@ class TestsFlextCliServicesAuth:
         result = service.fetch_auth_token()
 
         # Assert
-        tm.fail(result)
-        tm.that((result.error or "").lower(), has="load")
+        tests.tm.fail(result)
+        tests.tm.that((result.error or "").lower(), has="load")

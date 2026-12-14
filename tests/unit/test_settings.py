@@ -19,8 +19,9 @@ import sys
 
 import pytest
 
-from flext_cli import FlextCliSettings, settings
-from tests import c, m, p, t, tm, u
+import flext_cli
+import tests
+from tests import c, t
 
 
 class TestsFlextCliSettingsUnit:
@@ -42,25 +43,28 @@ class TestsFlextCliSettingsUnit:
             "from flext_cli import settings\n"
             "print(settings.cli_app_name, settings is FlextCliSettings.fetch_global())"
         )
-        output = tm.ok(
-            u.Cli.run(
+        output = tests.tm.ok(
+            tests.u.Cli.run(
                 [sys.executable, "-c", probe],
-                m.Cli.RunRequest(timeout=int(settings.cli_process_heartbeat_seconds)),
+                tests.m.Cli.RunRequest(
+                    timeout=int(flext_cli.settings.cli_process_heartbeat_seconds)
+                ),
             ),
         )
-        tm.that(output.stdout.strip(), eq="first-read True")
+        tests.tm.that(output.stdout.strip(), eq="first-read True")
 
     @staticmethod
     def test_settings_singleton_satisfies_contract() -> None:
         """The canonical settings singleton satisfies the Settings protocol."""
-        resolved_settings = tm.not_none(settings)
-        tm.that(resolved_settings, is_=p.Cli.Settings)
+        resolved_settings = tests.tm.not_none(flext_cli.settings)
+        tests.tm.that(resolved_settings, is_=tests.p.Cli.Settings)
 
     @staticmethod
     def test_fetch_global_returns_shared_singleton() -> None:
         """fetch_global returns the same process-wide instance each call."""
-        tm.that(
-            FlextCliSettings.fetch_global() is FlextCliSettings.fetch_global(),
+        tests.tm.that(
+            flext_cli.FlextCliSettings.fetch_global()
+            is flext_cli.FlextCliSettings.fetch_global(),
             eq=True,
         )
 
@@ -84,15 +88,15 @@ class TestsFlextCliSettingsUnit:
         expected: t.Scalar | None,
     ) -> None:
         """A freshly validated settings object exposes documented defaults."""
-        built = FlextCliSettings.model_validate({})
-        tm.that(getattr(built, field_name), eq=expected)
+        built = flext_cli.FlextCliSettings.model_validate({})
+        tests.tm.that(getattr(built, field_name), eq=expected)
 
     @staticmethod
     def test_top_level_debug_uses_declared_default() -> None:
         """The inherited flag follows its declared settings owner."""
-        tm.that(
-            FlextCliSettings.model_validate({}).debug,
-            eq=FlextCliSettings.model_fields["debug"].default,
+        tests.tm.that(
+            flext_cli.FlextCliSettings.model_validate({}).debug,
+            eq=flext_cli.FlextCliSettings.model_fields["debug"].default,
         )
 
     @staticmethod
@@ -116,19 +120,19 @@ class TestsFlextCliSettingsUnit:
         expected: bool,
     ) -> None:
         """cli_test_env is true iff pytest markers or CI mode are present."""
-        built: p.Cli.Settings = FlextCliSettings.model_validate({
+        built: tests.p.Cli.Settings = flext_cli.FlextCliSettings.model_validate({
             "cli_pytest_current_test": pytest_current_test,
             "cli_shell_command": shell_command,
             "cli_ci": ci,
         })
-        tm.that(u.Cli.cli_test_env(built), eq=expected)
+        tests.tm.that(tests.u.Cli.cli_test_env(built), eq=expected)
 
     @staticmethod
     @pytest.mark.parametrize("level", list(c.LogLevel))
     def test_inherited_log_level_preserves_each_level(level: c.LogLevel) -> None:
         """Every level round-trips through the inherited Core setting."""
-        built = settings.clone(log_level=level.value)
-        tm.that(built.log_level, eq=level.value)
+        built = flext_cli.settings.clone(log_level=level.value)
+        tests.tm.that(built.log_level, eq=level.value)
 
     @staticmethod
     @pytest.mark.parametrize("verbosity", list(c.Cli.LogVerbosity))
@@ -136,50 +140,52 @@ class TestsFlextCliSettingsUnit:
         verbosity: c.Cli.LogVerbosity,
     ) -> None:
         """Every declared log verbosity mode is retained as public state."""
-        built = FlextCliSettings.model_validate({"cli_log_verbosity": verbosity.value})
-        tm.that(built.cli_log_verbosity, eq=verbosity.value)
+        built = flext_cli.FlextCliSettings.model_validate({
+            "cli_log_verbosity": verbosity.value
+        })
+        tests.tm.that(built.cli_log_verbosity, eq=verbosity.value)
 
     @staticmethod
     def test_model_validate_applies_flat_overrides() -> None:
         """Partial model_validate applies flat overrides onto defaults."""
-        built: p.Cli.Settings = FlextCliSettings.model_validate({
+        built: tests.p.Cli.Settings = flext_cli.FlextCliSettings.model_validate({
             "cli_verbose": True,
             "cli_ci": True,
         })
-        tm.ok(built.cli_verbose)
-        tm.ok(built.cli_ci)
-        tm.ok(u.Cli.cli_test_env(built))
+        tests.tm.ok(built.cli_verbose)
+        tests.tm.ok(built.cli_ci)
+        tests.tm.ok(tests.u.Cli.cli_test_env(built))
 
     @staticmethod
     def test_model_validate_ignores_unknown_fields() -> None:
         """Unknown keys are ignored (extra=ignore) and defaults survive."""
-        built = FlextCliSettings.model_validate({"cli_unknown_field": "x"})
-        tm.that(built.cli_app_name, eq=c.Cli.FLEXT_CLI)
-        tm.fail(hasattr(built, "cli_unknown_field"))
+        built = flext_cli.FlextCliSettings.model_validate({"cli_unknown_field": "x"})
+        tests.tm.that(built.cli_app_name, eq=c.Cli.FLEXT_CLI)
+        tests.tm.fail(hasattr(built, "cli_unknown_field"))
 
     @staticmethod
     def test_model_dump_exposes_flat_scalar_fields() -> None:
         """model_dump surfaces the flat cli_* fields without a nested branch."""
-        dumped = FlextCliSettings.model_validate({}).model_dump()
-        tm.that(dumped, is_=dict)
-        tm.that(dumped, has="cli_verbose")
-        tm.that(dumped, has="log_level")
-        tm.that(dumped, has="cli_output_format")
-        tm.fail("Cli" in dumped)
+        dumped = flext_cli.FlextCliSettings.model_validate({}).model_dump()
+        tests.tm.that(dumped, is_=dict)
+        tests.tm.that(dumped, has="cli_verbose")
+        tests.tm.that(dumped, has="log_level")
+        tests.tm.that(dumped, has="cli_output_format")
+        tests.tm.fail("Cli" in dumped)
 
     @staticmethod
     def test_clone_yields_distinct_equal_instance() -> None:
         """Clone produces an independent object equal to its source."""
-        source = FlextCliSettings.model_validate({})
+        source = flext_cli.FlextCliSettings.model_validate({})
         cloned = source.clone()
-        tm.ok(cloned == source)
-        tm.ok(cloned is not source)
+        tests.tm.ok(cloned == source)
+        tests.tm.ok(cloned is not source)
 
     @staticmethod
     def test_reset_for_testing_restores_usable_defaults() -> None:
         """After reset, fetch_global rebuilds a settings object with defaults."""
-        FlextCliSettings.reset_for_testing()
-        rebuilt = FlextCliSettings.fetch_global()
-        rebuilt = tm.not_none(rebuilt)
-        tm.fail(rebuilt.cli_verbose)
-        tm.that(rebuilt.cli_app_name, eq=c.Cli.FLEXT_CLI)
+        flext_cli.FlextCliSettings.reset_for_testing()
+        rebuilt = flext_cli.FlextCliSettings.fetch_global()
+        rebuilt = tests.tm.not_none(rebuilt)
+        tests.tm.fail(rebuilt.cli_verbose)
+        tests.tm.that(rebuilt.cli_app_name, eq=c.Cli.FLEXT_CLI)

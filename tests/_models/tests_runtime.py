@@ -8,10 +8,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Annotated, ClassVar, Self
+from typing import TYPE_CHECKING, Annotated, ClassVar
 
 from flext_cli import m
 from tests import c, t
+
+if TYPE_CHECKING:
+    from typing import Self
 
 
 class TestsFlextCliModelsRuntime:

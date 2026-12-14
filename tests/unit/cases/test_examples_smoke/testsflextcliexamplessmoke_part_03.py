@@ -9,27 +9,29 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 
-from examples import ExamplesFlextCliAuthentication, ExamplesFlextCliSettings
+import examples
+import flext_infra
 
-from flext_cli import cli, settings
-from tests import c, tm, u
+import flext_cli
+import tests
+from tests import c
 
 
 class TestsFlextCliExamplesSmokePart03:
     """Implementation part for TestsFlextCliExamplesSmokePart03."""
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def restore_token_file() -> Iterator[None]:
         """Restore the canonical token file setting after an example mutates it."""
-        original_token_file = settings.cli_token_file
+        original_token_file = flext_cli.settings.cli_token_file
         try:
             yield
         finally:
-            settings.cli_token_file = original_token_file
+            flext_cli.settings.cli_token_file = original_token_file
 
     @staticmethod
-    @c.Tests.MARK.usefixtures("restore_token_file")
+    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("restore_token_file")
     def test_authentication_example_surfaces_missing_invalid_and_failed_login(
         tmp_path: Path,
     ) -> None:
@@ -38,33 +40,37 @@ class TestsFlextCliExamplesSmokePart03:
         cases.
         """
         token_path = tmp_path / "auth_token.json"
-        settings.cli_token_file = str(token_path)
+        flext_cli.settings.cli_token_file = str(token_path)
 
-        missing_token = ExamplesFlextCliAuthentication.fetch_saved_token()
-        tm.fail(missing_token)
-        missing_validation = ExamplesFlextCliAuthentication.validate_current_token()
-        tm.fail(missing_validation)
+        missing_token = examples.ExamplesFlextCliAuthentication.fetch_saved_token()
+        tests.tm.fail(missing_token)
+        missing_validation = (
+            examples.ExamplesFlextCliAuthentication.validate_current_token()
+        )
+        tests.tm.fail(missing_validation)
 
-        missing_logout = ExamplesFlextCliAuthentication.logout()
-        tm.fail(missing_logout)
+        missing_logout = examples.ExamplesFlextCliAuthentication.logout()
+        tests.tm.fail(missing_logout)
 
-        invalid_login = ExamplesFlextCliAuthentication.login_to_service("", "")
-        tm.fail(invalid_login)
+        invalid_login = examples.ExamplesFlextCliAuthentication.login_to_service("", "")
+        tests.tm.fail(invalid_login)
 
-        short_token_result = cli.save_auth_token("short-token")
-        tm.ok(short_token_result)
-        short_validation = ExamplesFlextCliAuthentication.validate_current_token()
-        tm.fail(short_validation)
+        short_token_result = flext_cli.cli.save_auth_token("short-token")
+        tests.tm.ok(short_token_result)
+        short_validation = (
+            examples.ExamplesFlextCliAuthentication.validate_current_token()
+        )
+        tests.tm.fail(short_validation)
 
         broken_token_path = tmp_path / "token-dir"
         broken_token_path.mkdir()
-        settings.cli_token_file = str(broken_token_path)
-        directory_logout = ExamplesFlextCliAuthentication.logout()
-        tm.fail(directory_logout)
-        tm.ok(broken_token_path.exists())
+        flext_cli.settings.cli_token_file = str(broken_token_path)
+        directory_logout = examples.ExamplesFlextCliAuthentication.logout()
+        tests.tm.fail(directory_logout)
+        tests.tm.ok(broken_token_path.exists())
 
     @staticmethod
-    @c.Tests.MARK.usefixtures("restore_token_file")
+    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("restore_token_file")
     def test_authentication_example_surfaces_logout_unlink_failure(
         tmp_path: Path,
     ) -> None:
@@ -73,15 +79,15 @@ class TestsFlextCliExamplesSmokePart03:
         The example must keep going when token removal raises an OS error.
         """
         token_path = tmp_path / "auth_token.json"
-        settings.cli_token_file = str(token_path)
+        flext_cli.settings.cli_token_file = str(token_path)
 
         # Real OS-level failure, no patching: a directory at the token path
         # makes ``unlink`` raise IsADirectoryError through the public logout
         # flow for any user, root included.
         token_path.mkdir()
-        logout_result = ExamplesFlextCliAuthentication.logout()
-        tm.fail(logout_result)
-        tm.ok(token_path.exists())
+        logout_result = examples.ExamplesFlextCliAuthentication.logout()
+        tests.tm.fail(logout_result)
+        tests.tm.ok(token_path.exists())
 
     @staticmethod
     def test_settings_example_surfaces_profile_and_override_branches(
@@ -92,28 +98,30 @@ class TestsFlextCliExamplesSmokePart03:
         The example must cover alternate profiles and environment override
         failures.
         """
-        production_profile = ExamplesFlextCliSettings.load_profile_settings(
+        production_profile = examples.ExamplesFlextCliSettings.load_profile_settings(
             c.DeploymentEnvironment.PRODUCTION,
         )
-        tm.ok(production_profile)
-        tm.that(
+        tests.tm.ok(production_profile)
+        tests.tm.that(
             production_profile.value.cli_output_format,
             eq=c.Cli.OutputFormats.JSON,
         )
 
-        testing_settings = ExamplesFlextCliSettings.apply_environment_overrides(
-            {
-                "max_workers": 8,
-                "enable_metrics": True,
-                "temp_dir": str(tmp_path / "testing-cache"),
-            },
-            c.DeploymentEnvironment.TESTING,
+        testing_settings = (
+            examples.ExamplesFlextCliSettings.apply_environment_overrides(
+                {
+                    "max_workers": 8,
+                    "enable_metrics": True,
+                    "temp_dir": str(tmp_path / "testing-cache"),
+                },
+                c.DeploymentEnvironment.TESTING,
+            )
         )
-        tm.that(testing_settings["max_workers"], eq=1)
-        tm.that(testing_settings["enable_metrics"], eq=False)
+        tests.tm.that(testing_settings["max_workers"], eq=1)
+        tests.tm.that(testing_settings["enable_metrics"], eq=False)
 
-        with u.Tests.raises(TypeError):
-            ExamplesFlextCliSettings.apply_environment_overrides(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(TypeError):
+            examples.ExamplesFlextCliSettings.apply_environment_overrides(
                 {"max_workers": "bad", "enable_metrics": False},
                 c.DeploymentEnvironment.PRODUCTION,
             )

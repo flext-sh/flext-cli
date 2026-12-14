@@ -6,13 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableSequence
+from collections.abc import MutableSequence
 from types import MappingProxyType
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
 from flext_core import c
 
 from flext_cli._constants import FlextCliConstantsEnums
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from typing import ClassVar
 
 
 class FlextCliConstantsOutput:

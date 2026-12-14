@@ -8,10 +8,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping, MutableSequence, Sequence
 from pathlib import Path
-from typing import Annotated, ClassVar
+from typing import TYPE_CHECKING, Annotated, ClassVar
 
-from examples import c, p, t
-from flext_cli import m, r, settings
+import flext_cli
+from examples import c, t
+from flext_cli import m, settings
+
+if TYPE_CHECKING:
+    from examples import p
 
 
 class ExamplesFlextCliModelsExamplesAdvanced:
@@ -95,8 +99,8 @@ class ExamplesFlextCliModelsExamplesAdvanced:
             elif not self.temp_dir.is_dir():
                 errors.append("TEMP_DIR must be a directory")
             if errors:
-                return r[Mapping[str, t.JsonValue]].fail("; ".join(errors))
-            return r[Mapping[str, t.JsonValue]].ok({
+                return flext_cli.r[Mapping[str, t.JsonValue]].fail("; ".join(errors))
+            return flext_cli.r[Mapping[str, t.JsonValue]].ok({
                 "database_url": self.database_url,
                 "redis_url": self.redis_url,
                 "api_key": "***" if self.api_key else "",

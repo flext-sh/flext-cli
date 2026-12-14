@@ -7,15 +7,19 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from copy import copy
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from flext_core import r
-from openpyxl.styles import Alignment, Border, Color, Font, GradientFill
-from openpyxl.styles.borders import Side
+from openpyxl.styles import Alignment, Border, Font, GradientFill
 from openpyxl.styles.fills import Fill, PatternFill, Stop
-from openpyxl.styles.styleable import StyleableObject
 
-from flext_cli import m, p
+import flext_cli
+from flext_cli import p
+
+if TYPE_CHECKING:
+    from openpyxl.styles import Color
+    from openpyxl.styles.borders import Side
+    from openpyxl.styles.styleable import StyleableObject
 
 
 class FlextCliUtilitiesXlsxStyleReaders:
@@ -29,13 +33,13 @@ class FlextCliUtilitiesXlsxStyleReaders:
             return None
         value = color.value
         if color.type == "rgb" and isinstance(value, str):
-            return m.Cli.XlsxRgbColor(value=value, tint=color.tint)
+            return flext_cli.m.Cli.XlsxRgbColor(value=value, tint=color.tint)
         if color.type == "indexed" and isinstance(value, int):
-            return m.Cli.XlsxIndexedColor(value=value, tint=color.tint)
+            return flext_cli.m.Cli.XlsxIndexedColor(value=value, tint=color.tint)
         if color.type == "theme" and isinstance(value, int):
-            return m.Cli.XlsxThemeColor(value=value, tint=color.tint)
+            return flext_cli.m.Cli.XlsxThemeColor(value=value, tint=color.tint)
         if color.type == "auto" and isinstance(value, bool):
-            return m.Cli.XlsxAutomaticColor(tint=color.tint)
+            return flext_cli.m.Cli.XlsxAutomaticColor(tint=color.tint)
         msg = f"Unsupported openpyxl color: type={color.type!r}, value={value!r}"
         raise ValueError(msg)
 
@@ -46,7 +50,7 @@ class FlextCliUtilitiesXlsxStyleReaders:
         # ``p.Cli.XlsxFontStyleSurface`` view carries the real runtime value
         # types (``t.Cli.XlsxUnderlineStyle`` for underline) consumed by the model.
         font_surface = cast("p.Cli.XlsxFontStyleSurface", font)
-        return m.Cli.XlsxFontSpec.model_validate({
+        return flext_cli.m.Cli.XlsxFontSpec.model_validate({
             "name": font.name,
             "size": font_surface.size,
             "bold": font_surface.bold,
@@ -67,21 +71,22 @@ class FlextCliUtilitiesXlsxStyleReaders:
     @classmethod
     def _fill_spec(cls, fill: Fill) -> p.Cli.XlsxFillSpec:
         if isinstance(fill, PatternFill):
-            return m.Cli.XlsxPatternFillSpec.model_validate({
+            return flext_cli.m.Cli.XlsxPatternFillSpec.model_validate({
                 "pattern": fill.patternType,
                 "foreground": cls._color_spec(fill.fgColor),
                 "background": cls._color_spec(fill.bgColor),
             })
         if isinstance(fill, GradientFill):
             stops = tuple(
-                m.Cli.XlsxGradientStop.model_validate({
-                    "color": cls._color_spec(item.color) or m.Cli.XlsxAutomaticColor(),
+                flext_cli.m.Cli.XlsxGradientStop.model_validate({
+                    "color": cls._color_spec(item.color)
+                    or flext_cli.m.Cli.XlsxAutomaticColor(),
                     "position": item.position,
                 })
                 for item in fill.stop
                 if isinstance(item, Stop)
             )
-            return m.Cli.XlsxGradientFillSpec(
+            return flext_cli.m.Cli.XlsxGradientFillSpec(
                 mode=fill.type,
                 degree=fill.degree,
                 left=fill.left,
@@ -97,14 +102,14 @@ class FlextCliUtilitiesXlsxStyleReaders:
     def _side_spec(cls, side: Side | None) -> p.Cli.XlsxBorderSideSpec | None:
         if side is None:
             return None
-        return m.Cli.XlsxBorderSideSpec.model_validate({
+        return flext_cli.m.Cli.XlsxBorderSideSpec.model_validate({
             "style": side.style,
             "color": cls._color_spec(side.color),
         })
 
     @classmethod
     def _border_spec(cls, border: Border) -> p.Cli.XlsxBorderSpec:
-        return m.Cli.XlsxBorderSpec.model_validate({
+        return flext_cli.m.Cli.XlsxBorderSpec.model_validate({
             "left": cls._side_spec(border.left),
             "right": cls._side_spec(border.right),
             "top": cls._side_spec(border.top),
@@ -121,7 +126,7 @@ class FlextCliUtilitiesXlsxStyleReaders:
 
     @staticmethod
     def _alignment_spec(alignment: Alignment) -> p.Cli.XlsxAlignmentSpec:
-        return m.Cli.XlsxAlignmentSpec(
+        return flext_cli.m.Cli.XlsxAlignmentSpec(
             horizontal=alignment.horizontal,
             vertical=alignment.vertical,
             text_rotation=alignment.textRotation or 0,
@@ -140,7 +145,7 @@ class FlextCliUtilitiesXlsxStyleReaders:
     ) -> p.Result[p.Cli.XlsxVisualStyleSpec]:
         try:
             visual = cls._visual_from_styleable_unchecked(value)
-        except (TypeError, m.ValidationError, ValueError) as exc:
+        except (TypeError, flext_cli.m.ValidationError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.XlsxVisualStyleSpec].fail(detail)
         return r[p.Cli.XlsxVisualStyleSpec].ok(visual)
@@ -166,7 +171,7 @@ class FlextCliUtilitiesXlsxStyleReaders:
         if not isinstance(alignment, Alignment):
             msg = "openpyxl alignment proxy copy is not Alignment"
             raise TypeError(msg)
-        return m.Cli.XlsxVisualStyleSpec.model_validate({
+        return flext_cli.m.Cli.XlsxVisualStyleSpec.model_validate({
             "font": cls._font_spec(font),
             "fill": cls._fill_spec(fill),
             "border": cls._border_spec(border),

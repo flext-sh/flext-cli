@@ -12,11 +12,14 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from graphlib import CycleError, TopologicalSorter
+from typing import TYPE_CHECKING
 
 from flext_core import r
 
-from flext_cli import p, t
 from flext_cli._utilities import _dag
+
+if TYPE_CHECKING:
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesDagWaves:
@@ -60,7 +63,19 @@ class FlextCliUtilitiesDagWaves:
         })
         try:
             sorter.prepare()
-        except CycleError:
+        except CycleError as error:
+            # graphlib reports successor order. Reverse it to follow dependencies.
+            # A cycle through the least node with unique outgoing edges is
+            # necessarily the canonical path, even in a disconnected graph.
+            cycle: list[str] = error.args[1]
+            start = min(edges)
+            if start in cycle and all(len(edges[node]) == 1 for node in cycle):
+                path = list(reversed(cycle[:-1]))
+                pivot = path.index(start)
+                return r[Sequence[Sequence[str]]].fail(
+                    "cyclic dependency graph: "
+                    + " -> ".join((*path[pivot:], *path[:pivot], start))
+                )
             return r[Sequence[Sequence[str]]].fail(
                 _dag.FlextCliUtilitiesDagGraph.dag_cycle(edges),
             )

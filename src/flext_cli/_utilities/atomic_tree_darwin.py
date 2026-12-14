@@ -10,7 +10,10 @@ import ctypes
 import errno
 import os
 import platform
-from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class FlextCliUtilitiesAtomicTreeDarwin:

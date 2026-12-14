@@ -468,7 +468,7 @@ Key phases:
     1. **Quality Gates (MANDATORY)**:
 
         ```bash
-        make check # Must pass 100%
+        ai-hub run -- make check # Must pass 100%
         ```
 
 1. **Test Organization**:

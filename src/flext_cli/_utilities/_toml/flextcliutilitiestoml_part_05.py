@@ -6,10 +6,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 from flext_cli import t
-from flext_cli._utilities._toml import FlextCliUtilitiesTomlPart01
+from flext_cli._utilities import _toml
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class FlextCliUtilitiesTomlPart05:
@@ -29,8 +32,10 @@ class FlextCliUtilitiesTomlPart05:
             The resulting ``bool``.
 
         """
-        normalized_expected = FlextCliUtilitiesTomlPart01.toml_string_list_change(
-            FlextCliUtilitiesTomlPart01.toml_as_string_list(container.get(key, None)),
+        normalized_expected = _toml.FlextCliUtilitiesTomlPart01.toml_string_list_change(
+            (_toml.FlextCliUtilitiesTomlPart01).toml_as_string_list(
+                container.get(key, None)
+            ),
             expected,
             sort_values=sort_values,
         )

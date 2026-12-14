@@ -9,10 +9,13 @@ from __future__ import annotations
 import os
 import select
 import threading
-from collections.abc import MutableSequence
-from typing import IO, BinaryIO, ClassVar
+from typing import TYPE_CHECKING
 
-from flext_cli import p
+if TYPE_CHECKING:
+    from collections.abc import MutableSequence
+    from typing import IO, BinaryIO, ClassVar
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesRuntimeProcessStream:

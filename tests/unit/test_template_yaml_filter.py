@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from tests import m, tm, u
+import tests
 
 
 class TestsFlextCliTemplateYamlFilter:
@@ -53,14 +53,14 @@ class TestsFlextCliTemplateYamlFilter:
             Path(__file__).resolve().parents[1]
             / "fixtures/template_yaml/mapping.yaml.j2"
         )
-        context = m.RootModel[dict[str, str]](root={"value": value})
+        context = tests.m.RootModel[dict[str, str]](root={"value": value})
         if authenticated:
-            rendered = tm.ok(
-                u.Cli.template_render_authenticated(template, context)
+            rendered = tests.tm.ok(
+                tests.u.Cli.template_render_authenticated(template, context)
             ).rendered
         else:
-            rendered = tm.ok(u.Cli.template_render(template, context))
-        tm.that(
-            tm.ok(u.Cli.yaml_parse(rendered)),
+            rendered = tests.tm.ok(tests.u.Cli.template_render(template, context))
+        tests.tm.that(
+            tests.tm.ok(tests.u.Cli.yaml_parse(rendered)),
             eq={"payload": {"value": value}},
         )

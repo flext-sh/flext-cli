@@ -12,15 +12,13 @@ import os
 import stat
 from collections.abc import Generator
 from contextlib import contextmanager
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from flext_cli import m, p
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicFileDescriptor,
-    FlextCliUtilitiesAtomicFileModel,
-    FlextCliUtilitiesAtomicFileRead,
-    FlextCliUtilitiesAtomicFileState,
-)
+import flext_cli
+from flext_cli import _utilities, p
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class FlextCliUtilitiesAtomicFileSnapshot:
@@ -41,26 +39,26 @@ class FlextCliUtilitiesAtomicFileSnapshot:
             identity when the read resolves to exact absence.
 
         """
-        with FlextCliUtilitiesAtomicFileState.authenticated_entry(
+        with _utilities.FlextCliUtilitiesAtomicFileState.authenticated_entry(
             path, required=required, owner_uid=owner_uid, max_bytes=max_bytes
         ) as (parent, state):
             if parent is None or state is None:
-                return m.Cli.AtomicFileReceipt(
+                return flext_cli.m.Cli.AtomicFileReceipt(
                     path=path,
                     parent_device=None if parent is None else parent.state.st_dev,
                     parent_inode=None if parent is None else parent.state.st_ino,
                 )
-            with FlextCliUtilitiesAtomicFileDescriptor.entry_descriptor(
-                parent, path, FlextCliUtilitiesAtomicFileRead.READ_FLAGS
+            with _utilities.FlextCliUtilitiesAtomicFileDescriptor.entry_descriptor(
+                parent, path, _utilities.FlextCliUtilitiesAtomicFileRead.READ_FLAGS
             ) as descriptor:
                 digest = hashlib.sha256()
                 size = 0
-                for chunk in FlextCliUtilitiesAtomicFileRead.descriptor_chunks(
-                    descriptor, path, state
-                ):
+                for chunk in (
+                    _utilities.FlextCliUtilitiesAtomicFileRead
+                ).descriptor_chunks(descriptor, path, state):
                     digest.update(chunk)
                     size += len(chunk)
-                return m.Cli.AtomicFileReceipt(
+                return flext_cli.m.Cli.AtomicFileReceipt(
                     path=path,
                     parent_device=parent.state.st_dev,
                     parent_inode=parent.state.st_ino,
@@ -72,7 +70,9 @@ class FlextCliUtilitiesAtomicFileSnapshot:
                     reparse_tag=getattr(state, "st_reparse_tag", None),
                     size=size,
                     sha256=digest.hexdigest(),
-                    version_key=FlextCliUtilitiesAtomicFileRead.state_key(state),
+                    version_key=(_utilities.FlextCliUtilitiesAtomicFileRead).state_key(
+                        state
+                    ),
                 )
 
     @staticmethod
@@ -90,47 +90,55 @@ class FlextCliUtilitiesAtomicFileSnapshot:
             FileNotFoundError: If the receipt file is absent.
 
         """
-        with FlextCliUtilitiesAtomicFileState.authenticated_entry(
+        with _utilities.FlextCliUtilitiesAtomicFileState.authenticated_entry(
             receipt.path, required=True
         ) as (parent, state):
             if parent is None or state is None:
                 raise FileNotFoundError(
                     errno.ENOENT, "missing receipt file", receipt.path
                 )
-            FlextCliUtilitiesAtomicFileModel.require_parent(receipt, parent.state)
+            (_utilities.FlextCliUtilitiesAtomicFileModel).require_parent(
+                receipt, parent.state
+            )
             # The receipt is matched by content identity; its digest is
             # re-checked below. Once opened, the read is held to the exact
             # version it opened (aihub-vkb1j.25).
-            current = FlextCliUtilitiesAtomicFileRead.state_key(state)
+            current = _utilities.FlextCliUtilitiesAtomicFileRead.state_key(state)
             if (
                 receipt.version_key is None
-                or FlextCliUtilitiesAtomicFileRead.content_key(receipt.version_key)
-                != FlextCliUtilitiesAtomicFileRead.content_key(current)
+                or (_utilities.FlextCliUtilitiesAtomicFileRead).content_key(
+                    receipt.version_key
+                )
+                != _utilities.FlextCliUtilitiesAtomicFileRead.content_key(current)
                 or receipt.size != state.st_size
             ):
-                FlextCliUtilitiesAtomicFileRead.raise_changed(
+                _utilities.FlextCliUtilitiesAtomicFileRead.raise_changed(
                     receipt.path, receipt.version_key, current
                 )
-            with FlextCliUtilitiesAtomicFileDescriptor.entry_descriptor(
-                parent, receipt.path, FlextCliUtilitiesAtomicFileRead.READ_FLAGS
+            with _utilities.FlextCliUtilitiesAtomicFileDescriptor.entry_descriptor(
+                parent,
+                receipt.path,
+                (_utilities.FlextCliUtilitiesAtomicFileRead).READ_FLAGS,
             ) as descriptor:
                 digest = hashlib.sha256()
-                for chunk in FlextCliUtilitiesAtomicFileRead.descriptor_chunks(
-                    descriptor, receipt.path, state
-                ):
+                for chunk in (
+                    _utilities.FlextCliUtilitiesAtomicFileRead
+                ).descriptor_chunks(descriptor, receipt.path, state):
                     digest.update(chunk)
                 if digest.hexdigest() != receipt.sha256:
-                    FlextCliUtilitiesAtomicFileRead.raise_changed(receipt.path)
-                reader = FlextCliUtilitiesAtomicFileRead.Reader(
+                    (_utilities.FlextCliUtilitiesAtomicFileRead).raise_changed(
+                        receipt.path
+                    )
+                reader = _utilities.FlextCliUtilitiesAtomicFileRead.Reader(
                     descriptor, receipt.path, state
                 )
                 try:
                     yield reader
-                    after = FlextCliUtilitiesAtomicFileRead.state_key(
+                    after = _utilities.FlextCliUtilitiesAtomicFileRead.state_key(
                         os.fstat(descriptor)
                     )
                     if after != current:
-                        FlextCliUtilitiesAtomicFileRead.raise_changed(
+                        _utilities.FlextCliUtilitiesAtomicFileRead.raise_changed(
                             receipt.path, current, after
                         )
                 finally:

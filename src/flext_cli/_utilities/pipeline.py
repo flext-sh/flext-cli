@@ -7,14 +7,18 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import time
-from collections.abc import Mapping, MutableMapping, MutableSequence, Sequence
+from collections.abc import Mapping, MutableMapping, MutableSequence
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
+from typing import TYPE_CHECKING
 
 from flext_core import r
 
-from flext_cli import c, m, p, settings
-from flext_cli._utilities import FlextCliUtilitiesDag
+import flext_cli
+from flext_cli import _utilities, p
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class FlextCliUtilitiesPipeline:
@@ -42,7 +46,7 @@ class FlextCliUtilitiesPipeline:
 
         if not stages:
             return r[p.Cli.PipelineResult].ok(
-                m.Cli.PipelineResult.model_validate({
+                flext_cli.m.Cli.PipelineResult.model_validate({
                     "stages": [],
                     "total_duration_ms": 0.0,
                 }),
@@ -51,7 +55,7 @@ class FlextCliUtilitiesPipeline:
         stage_map: Mapping[str, p.Cli.PipelineStageSpec] = {
             spec.stage_id: spec for spec in stages
         }
-        waves = FlextCliUtilitiesDag.dag_waves({
+        waves = _utilities.FlextCliUtilitiesDag.dag_waves({
             spec.stage_id: spec.depends_on for spec in stages
         })
         if waves.failure:
@@ -76,7 +80,7 @@ class FlextCliUtilitiesPipeline:
                 completed,
             )
             failed = any(
-                completed[stage_id].status == c.Cli.PipelineStageStatus.FAILED
+                completed[stage_id].status == flext_cli.c.Cli.PipelineStageStatus.FAILED
                 for stage_id in wave
             )
 
@@ -87,7 +91,7 @@ class FlextCliUtilitiesPipeline:
         )
 
         total_ms = (time.monotonic() - pipeline_start) * 1000
-        pipeline_result = m.Cli.PipelineResult.model_validate({
+        pipeline_result = flext_cli.m.Cli.PipelineResult.model_validate({
             "stages": results,
             "total_duration_ms": total_ms,
         })
@@ -111,9 +115,9 @@ class FlextCliUtilitiesPipeline:
     ) -> None:
         """Record every stage of a wave as skipped after a prior failure."""
         for stage_id in wave:
-            completed[stage_id] = m.Cli.PipelineStageResult(
+            completed[stage_id] = flext_cli.m.Cli.PipelineStageResult(
                 stage_id=stage_id,
-                status=c.Cli.PipelineStageStatus.SKIPPED,
+                status=flext_cli.c.Cli.PipelineStageStatus.SKIPPED,
                 error="skipped due to prior failure",
             )
 
@@ -135,7 +139,9 @@ class FlextCliUtilitiesPipeline:
             )
         elif known:
             with ThreadPoolExecutor(
-                max_workers=min(settings.cli_pipeline_max_workers, len(known)),
+                max_workers=min(
+                    flext_cli.settings.cli_pipeline_max_workers, len(known)
+                ),
                 thread_name_prefix="pipeline_",
             ) as executor:
                 futures = {
@@ -165,9 +171,9 @@ class FlextCliUtilitiesPipeline:
         """
         if spec.skip_if is not None and spec.skip_if(context):
             log.debug("stage_skipped", stage_id=spec.stage_id, reason="skip_if")
-            return m.Cli.PipelineStageResult(
+            return flext_cli.m.Cli.PipelineStageResult(
                 stage_id=spec.stage_id,
-                status=c.Cli.PipelineStageStatus.SKIPPED,
+                status=flext_cli.c.Cli.PipelineStageStatus.SKIPPED,
             )
 
         stage_start = time.monotonic()
@@ -180,9 +186,9 @@ class FlextCliUtilitiesPipeline:
 
         error = result.error or f"stage {spec.stage_id} failed"
         log.error("stage_failed", stage_id=spec.stage_id, error=error)
-        return m.Cli.PipelineStageResult(
+        return flext_cli.m.Cli.PipelineStageResult(
             stage_id=spec.stage_id,
-            status=c.Cli.PipelineStageStatus.FAILED,
+            status=flext_cli.c.Cli.PipelineStageStatus.FAILED,
             error=error,
             duration_ms=duration_ms,
         )
