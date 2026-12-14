@@ -17,8 +17,7 @@ from collections.abc import Mapping, Sequence
 
 from flext_core import u
 
-from flext_cli import t
-from flext_cli._utilities import FlextCliUtilitiesConversion
+from flext_cli import _utilities, t
 from flext_cli._utilities._json import FlextCliUtilitiesJsonCore
 
 
@@ -61,7 +60,9 @@ class FlextCliUtilitiesJsonNavigate(FlextCliUtilitiesJsonCore):
         return (
             None
             if leaf is None
-            else FlextCliUtilitiesConversion.JSON_VALUE_ADAPTER.validate_python(leaf)
+            else (
+                _utilities.FlextCliUtilitiesConversion
+            ).JSON_VALUE_ADAPTER.validate_python(leaf)
         )
 
     @staticmethod

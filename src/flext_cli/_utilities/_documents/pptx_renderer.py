@@ -12,8 +12,7 @@ from pptx import Presentation
 from pptx.presentation import Presentation as PresentationType
 
 from flext_cli import c, m, p, r, t
-from flext_cli._utilities._documents import FlextCliUtilitiesPptxSerializer
-from flext_cli._utilities._files import FlextCliUtilitiesFilesNativeResults
+from flext_cli._utilities import _documents, _files
 
 
 class FlextCliUtilitiesPptxRenderer:
@@ -45,7 +44,7 @@ class FlextCliUtilitiesPptxRenderer:
                 f"{c.Cli.PptxError.RENDER_FAILED}: {detail}",
                 exception=exc,
             )
-        content = FlextCliUtilitiesPptxSerializer.pptx_save(presentation)
+        content = _documents.FlextCliUtilitiesPptxSerializer.pptx_save(presentation)
         if content.failure:
             return r[p.Cli.PptxRenderResult].from_failure(content)
         return r[p.Cli.PptxRenderResult].ok(
@@ -62,7 +61,7 @@ class FlextCliUtilitiesPptxRenderer:
     ) -> p.Result[PresentationType]:
         if request.template is None:
             return r[PresentationType].ok(Presentation())
-        return FlextCliUtilitiesFilesNativeResults.coded_result(
+        return _files.FlextCliUtilitiesFilesNativeResults.coded_result(
             Presentation,
             c.Cli.PptxError.PRESENTATION_LOAD_FAILED,
             (OSError, ValueError, KeyError),

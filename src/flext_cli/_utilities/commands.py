@@ -11,8 +11,7 @@ from typing import TYPE_CHECKING
 
 from flext_core import r, u
 
-from flext_cli import c, t
-from flext_cli._utilities import FlextCliUtilitiesOutput
+from flext_cli import _utilities, c, t
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -72,11 +71,11 @@ class FlextCliUtilitiesCommands:
         rendered = (
             message
             if message.lstrip().startswith(("{", "["))
-            else FlextCliUtilitiesOutput.output_message_payload(message, success_type)[
-                0
-            ]
+            else (_utilities.FlextCliUtilitiesOutput).output_message_payload(
+                message, success_type
+            )[0]
         )
-        FlextCliUtilitiesOutput.emit_raw(f"{rendered}\n")
+        _utilities.FlextCliUtilitiesOutput.emit_raw(f"{rendered}\n")
 
     @staticmethod
     def commands_emit_failure_cause[TResult](
@@ -84,9 +83,9 @@ class FlextCliUtilitiesCommands:
     ) -> None:
         """Render rejected-input diagnostics without contaminating result stdout."""
         error = r.require_error(result)
-        FlextCliUtilitiesOutput.emit_raw(
+        _utilities.FlextCliUtilitiesOutput.emit_raw(
             "{}\n".format(
-                FlextCliUtilitiesOutput.output_message_payload(
+                _utilities.FlextCliUtilitiesOutput.output_message_payload(
                     error,
                     c.Cli.MessageTypes.ERROR,
                 )[0],

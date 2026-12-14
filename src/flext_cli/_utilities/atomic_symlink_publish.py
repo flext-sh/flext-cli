@@ -11,12 +11,8 @@ import os
 import uuid
 from typing import TYPE_CHECKING
 
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicDirectoryNoreplace,
-    FlextCliUtilitiesAtomicFileDescriptor,
-    FlextCliUtilitiesAtomicFileDurability,
-    FlextCliUtilitiesAtomicSymlinkState,
-)
+from flext_cli import _utilities
+from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -66,7 +62,7 @@ class FlextCliUtilitiesAtomicSymlinkPublish:
         path = before.path
         staged_path = path.with_name(f".flext-symlink-{uuid.uuid4().hex}")
         os.symlink(target, staged_path.name, dir_fd=parent.descriptor)
-        observed = FlextCliUtilitiesAtomicSymlinkState.read_symlink_state(
+        observed = _utilities.FlextCliUtilitiesAtomicSymlinkState.read_symlink_state(
             staged_path,
             parent,
             required=True,
@@ -83,9 +79,11 @@ class FlextCliUtilitiesAtomicSymlinkPublish:
         parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
     ) -> None:
         """Remove one staged link that never published, authenticated first."""
-        FlextCliUtilitiesAtomicSymlinkState.require_symlink_state(staged, parent)
+        (_utilities.FlextCliUtilitiesAtomicSymlinkState).require_symlink_state(
+            staged, parent
+        )
         FlextCliUtilitiesAtomicFileDescriptor.unlink_entry(parent, staged_path)
-        FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
+        _utilities.FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
 
     @staticmethod
     def _swap_staged_link(
@@ -96,7 +94,7 @@ class FlextCliUtilitiesAtomicSymlinkPublish:
         """Swap the staged link into place under the caller-held lease."""
         if before.target is None:
             FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(parent)
-            FlextCliUtilitiesAtomicDirectoryNoreplace.rename_noreplace(
+            _utilities.FlextCliUtilitiesAtomicDirectoryNoreplace.rename_noreplace(
                 (parent.descriptor, staged_path.name),
                 (parent.descriptor, before.path.name),
                 path=before.path,
@@ -108,7 +106,7 @@ class FlextCliUtilitiesAtomicSymlinkPublish:
                 parent,
                 before.path,
             )
-        FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
+        _utilities.FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
 
     @staticmethod
     def _verify_published(
@@ -125,7 +123,7 @@ class FlextCliUtilitiesAtomicSymlinkPublish:
             after.identity.inode) != (staged.identity.device, staged.identity.inode)``.
 
         """
-        after = FlextCliUtilitiesAtomicSymlinkState.read_symlink_state(
+        after = _utilities.FlextCliUtilitiesAtomicSymlinkState.read_symlink_state(
             path,
             parent,
             required=True,
@@ -154,13 +152,17 @@ class FlextCliUtilitiesAtomicSymlinkPublish:
         path = before.path
         FlextCliUtilitiesAtomicSymlinkPublish._validated_target(path, target)
         if before.target is None:
-            FlextCliUtilitiesAtomicDirectoryNoreplace.require_noreplace_capability(path)
+            (
+                _utilities.FlextCliUtilitiesAtomicDirectoryNoreplace
+            ).require_noreplace_capability(path)
         with FlextCliUtilitiesAtomicFileDescriptor.parent_descriptor(
             path,
             replace=True,
             unlink=True,
         ) as parent:
-            FlextCliUtilitiesAtomicSymlinkState.require_symlink_state(before, parent)
+            (_utilities.FlextCliUtilitiesAtomicSymlinkState).require_symlink_state(
+                before, parent
+            )
             if before.target == target:
                 return
             staged_path, staged = (
@@ -172,11 +174,11 @@ class FlextCliUtilitiesAtomicSymlinkPublish:
             )
             swapped = False
             try:
-                FlextCliUtilitiesAtomicSymlinkState.require_symlink_state(
+                _utilities.FlextCliUtilitiesAtomicSymlinkState.require_symlink_state(
                     before,
                     parent,
                 )
-                FlextCliUtilitiesAtomicSymlinkState.require_symlink_state(
+                _utilities.FlextCliUtilitiesAtomicSymlinkState.require_symlink_state(
                     staged,
                     parent,
                 )
@@ -225,11 +227,13 @@ class FlextCliUtilitiesAtomicSymlinkPublish:
             before.path,
             unlink=True,
         ) as parent:
-            FlextCliUtilitiesAtomicSymlinkState.require_symlink_state(before, parent)
+            (_utilities.FlextCliUtilitiesAtomicSymlinkState).require_symlink_state(
+                before, parent
+            )
             FlextCliUtilitiesAtomicFileDescriptor.unlink_entry(parent, before.path)
-            FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
+            _utilities.FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
             if (
-                FlextCliUtilitiesAtomicSymlinkState.read_symlink_state(
+                _utilities.FlextCliUtilitiesAtomicSymlinkState.read_symlink_state(
                     before.path,
                     parent,
                 ).target

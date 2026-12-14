@@ -11,7 +11,8 @@ from pathlib import Path
 
 from flext_core import r
 
-from flext_cli import c, m, p, settings, t
+import flext_cli
+from flext_cli import c, m, p, t
 
 
 class FlextCliUtilitiesAuth:
@@ -27,7 +28,7 @@ class FlextCliUtilitiesAuth:
         """
         if isinstance(token_file, str) and token_file.strip():
             return Path(token_file)
-        return settings.state_dir / c.Cli.AUTH_CREDENTIAL_FILE_NAME
+        return flext_cli.settings.state_dir / c.Cli.AUTH_CREDENTIAL_FILE_NAME
 
     @staticmethod
     def auth_validate_credentials(username: str, password: str) -> p.Result[bool]:

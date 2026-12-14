@@ -12,10 +12,8 @@ from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.worksheet.worksheet import Worksheet
 
 from flext_cli import c, p, r
-from flext_cli._utilities._xlsx import (
-    FlextCliUtilitiesXlsxAddresses,
-    FlextCliUtilitiesXlsxFormulaCodec,
-)
+from flext_cli._utilities import _xlsx
+from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxAddresses
 
 
 class FlextCliUtilitiesXlsxTables(FlextCliUtilitiesXlsxAddresses):
@@ -88,7 +86,7 @@ class FlextCliUtilitiesXlsxTables(FlextCliUtilitiesXlsxAddresses):
                     f"{cls._sheet_ref(plan.sheet)}!{cls._absolute_range_ref(plan.area)}"
                 )
             else:
-                expression = FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
+                expression = _xlsx.FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
                     plan.expression,
                 )
             workbook.defined_names.add(

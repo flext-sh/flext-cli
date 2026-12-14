@@ -10,8 +10,7 @@ from collections.abc import MutableSequence
 
 from flext_core import r, u
 
-from flext_cli import c, m, p, t
-from flext_cli._utilities import FlextCliUtilitiesValidation
+from flext_cli import _utilities, c, m, p, t
 
 
 class FlextCliUtilitiesParams:
@@ -111,7 +110,7 @@ class FlextCliUtilitiesParams:
                 )
             next_config = next_config.clone(cli_log_verbosity=str(log_verbosity))
         if params.output_format is not None:
-            validated_result = FlextCliUtilitiesValidation.validate_format(
+            validated_result = _utilities.FlextCliUtilitiesValidation.validate_format(
                 params.output_format,
             )
             if validated_result.failure:

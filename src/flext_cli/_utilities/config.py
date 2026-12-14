@@ -21,9 +21,8 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, ValidationError
 from jsonschema.validators import validator_for
 
-from flext_cli import c, m, p, t
-from flext_cli._utilities import FlextCliUtilitiesJson
-from flext_cli._utilities._toml import FlextCliUtilitiesTomlPart06
+from flext_cli import _utilities, c, m, p, t
+from flext_cli._utilities import _toml
 
 
 class FlextCliUtilitiesConfig:
@@ -74,9 +73,9 @@ class FlextCliUtilitiesConfig:
         if suffix in {c.CONFIG_YAML_SUFFIX, ".yml"}:
             return u.Yaml.yaml_safe_load(path)
         if suffix == c.CONFIG_JSON_SUFFIX:
-            return FlextCliUtilitiesJson.json_read(path)
+            return _utilities.FlextCliUtilitiesJson.json_read(path)
         if suffix == c.CONFIG_TOML_SUFFIX:
-            return FlextCliUtilitiesTomlPart06.toml_read_json(path)
+            return _toml.FlextCliUtilitiesTomlPart06.toml_read_json(path)
         return r[t.JsonMapping].fail(f"{c.Cli.ERR_CONFIG_UNSUPPORTED_FORMAT}: {path}")
 
     @staticmethod
@@ -126,7 +125,7 @@ class FlextCliUtilitiesConfig:
             The resulting ``p.Result[bool]``.
 
         """
-        schema_read = FlextCliUtilitiesJson.json_read(schema_path)
+        schema_read = _utilities.FlextCliUtilitiesJson.json_read(schema_path)
         if schema_read.failure:
             return r[bool].from_failure(schema_read)
         schema = dict(schema_read.value)

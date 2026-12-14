@@ -12,7 +12,8 @@ from __future__ import annotations
 import getpass
 from typing import Annotated, Self
 
-from flext_cli import c, m, p, r, s, settings, t, u
+import flext_cli
+from flext_cli import c, m, p, r, s, t, u
 
 
 class FlextCliServicesPromptsSupport(s[p.Cli.RuntimeStatus]):
@@ -81,7 +82,7 @@ class FlextCliServicesPromptsSupport(s[p.Cli.RuntimeStatus]):
             The resulting ``bool``.
 
         """
-        return u.Cli.cli_test_env(settings)
+        return u.Cli.cli_test_env(flext_cli.settings)
 
     def _log(self, log_level: str, message: str, **context: p.LogValue) -> None:
         match log_level:

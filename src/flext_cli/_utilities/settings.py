@@ -12,7 +12,8 @@ from typing import overload
 
 from flext_core import u
 
-from flext_cli import c, m, p, settings, t
+import flext_cli
+from flext_cli import c, m, p, t
 
 
 class FlextCliUtilitiesSettings:
@@ -105,7 +106,7 @@ class FlextCliUtilitiesSettings:
             The canonical CLI settings snapshot.
 
         """
-        path = settings.config_dir
+        path = flext_cli.settings.config_dir
         exists = path.exists()
         return m.Cli.SettingsSnapshot(
             settings_dir=str(path),
@@ -123,7 +124,7 @@ class FlextCliUtilitiesSettings:
             The resulting ``Sequence[str]``.
 
         """
-        base = settings.config_dir
+        base = flext_cli.settings.config_dir
         ok = c.Cli.SYMBOL_SUCCESS_MARK
         fail = c.Cli.SYMBOL_FAILURE_MARK
         lines = [

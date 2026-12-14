@@ -17,9 +17,8 @@ from __future__ import annotations
 
 import copy
 from collections.abc import Mapping, Sequence
-from typing import ClassVar, cast
+from typing import cast
 
-from flext_core import u
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.tokens import CommentToken as RuamelCommentToken
 
@@ -30,7 +29,6 @@ from flext_cli._utilities._yaml import FlextCliUtilitiesYamlEngine
 class FlextCliUtilitiesYamlEditing(FlextCliUtilitiesYamlEngine):
     """Comment/anchor-aware editing operations on parsed YAML trees."""
 
-    _module_logger: ClassVar[p.Logger] = u.fetch_logger(__name__)
 
     @staticmethod
     def _yaml_has_anchor(value: t.Cli.YamlValue) -> bool:

@@ -25,9 +25,8 @@ from jinja2.loaders import FileSystemLoader
 from jinja2.sandbox import SandboxedEnvironment
 from jinja2.utils import select_autoescape
 
-from flext_cli import c, m, p, r, t
-from flext_cli._utilities import FlextCliUtilitiesMarkdown, FlextCliUtilitiesYaml
-from flext_cli._utilities._files import FlextCliUtilitiesFilesPart03
+from flext_cli import _utilities, c, m, p, r, t
+from flext_cli._utilities import _files
 
 
 class FlextCliUtilitiesTemplate:
@@ -100,7 +99,9 @@ class FlextCliUtilitiesTemplate:
                         f"template source is outside captured inputs: {source}"
                     )
                     raise TemplateNotFound(template)
-                snapshot = FlextCliUtilitiesFilesPart03.atomic_read_binary_file_state(
+                snapshot = (
+                    _files.FlextCliUtilitiesFilesPart03
+                ).atomic_read_binary_file_state(
                     source,
                     required=True,
                 )
@@ -157,10 +158,10 @@ class FlextCliUtilitiesTemplate:
     def _install_filters(environment: Environment) -> None:
         """Bind both renderers to the same canonical domain writers."""
         environment.filters[c.Cli.TEMPLATE_FILTER_MARKDOWN_WRAP] = (
-            FlextCliUtilitiesMarkdown.markdown_wrap
+            _utilities.FlextCliUtilitiesMarkdown.markdown_wrap
         )
         environment.filters[c.Cli.TEMPLATE_FILTER_YAML] = (
-            FlextCliUtilitiesYaml.yaml_dump_str
+            _utilities.FlextCliUtilitiesYaml.yaml_dump_str
         )
 
     @classmethod

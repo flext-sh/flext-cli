@@ -13,9 +13,8 @@ from flext_core import u
 from tomlkit.exceptions import KeyAlreadyPresent, ParseError
 from tomlkit.toml_document import TOMLDocument
 
-from flext_cli import c, e, m, p, r, t
-from flext_cli._utilities import FlextCliUtilitiesRuntime
-from flext_cli._utilities._toml import FlextCliUtilitiesTomlPart01
+from flext_cli import _utilities, c, e, m, p, r, t
+from flext_cli._utilities import _toml
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -92,7 +91,9 @@ class FlextCliUtilitiesTomlPart06:
             original_rendered = path.read_text(encoding=c.DEFAULT_ENCODING)
         except OSError as exc:
             return e.fail_operation("read TOML", exc, result_type=r[t.JsonMapping])
-        mapping = FlextCliUtilitiesTomlPart01.toml_mapping_from_text(original_rendered)
+        mapping = (_toml.FlextCliUtilitiesTomlPart01).toml_mapping_from_text(
+            original_rendered
+        )
         if mapping is None:
             return e.fail_validation(
                 f"TOML parse failed for: {path}",
@@ -131,13 +132,15 @@ class FlextCliUtilitiesTomlPart06:
             command.extend(["--config", str(config_path)])
         command.append(str(path))
         return (
-            FlextCliUtilitiesRuntime
+            _utilities.FlextCliUtilitiesRuntime
             .run(command, m.Cli.RunRequest(cwd=path.parent, check=False))
             .map_error(lambda err: err or f"taplo format failed: {path}")
             .flat_map(
                 lambda output: (
                     r[bool].ok(value=True)
-                    if FlextCliUtilitiesRuntime.process_succeeded(output.outcome)
+                    if (_utilities.FlextCliUtilitiesRuntime).process_succeeded(
+                        output.outcome
+                    )
                     else r[bool].fail(
                         (output.stderr or output.stdout).strip()
                         or f"taplo format failed: {path}",

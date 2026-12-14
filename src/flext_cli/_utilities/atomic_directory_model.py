@@ -11,8 +11,7 @@ import os
 import stat
 from pathlib import Path
 
-from flext_cli import m, p
-from flext_cli._utilities import FlextCliUtilitiesAtomicFileModel
+from flext_cli import _utilities, m, p
 from flext_cli.typings import DirectoryPhysicalState
 
 
@@ -87,7 +86,7 @@ class FlextCliUtilitiesAtomicDirectoryModel:
             OSError: If the presence or physical state changed after the snapshot.
 
         """
-        current = FlextCliUtilitiesAtomicFileModel.require_snapshot_presence(
+        current = _utilities.FlextCliUtilitiesAtomicFileModel.require_snapshot_presence(
             planned.path, observed, present=planned.exists, subject="directory"
         )
         if current is not None and FlextCliUtilitiesAtomicDirectoryModel._planned_state(
@@ -106,7 +105,7 @@ class FlextCliUtilitiesAtomicDirectoryModel:
         """
         return (
             stat.S_IMODE(state.st_mode),
-            *FlextCliUtilitiesAtomicFileModel.physical_state(state),
+            *_utilities.FlextCliUtilitiesAtomicFileModel.physical_state(state),
         )
 
     @staticmethod
@@ -116,7 +115,7 @@ class FlextCliUtilitiesAtomicDirectoryModel:
             raise OSError(errno.EINVAL, message, state.path)
         return (
             state.mode,
-            *FlextCliUtilitiesAtomicFileModel.planned_physical_state(
+            *_utilities.FlextCliUtilitiesAtomicFileModel.planned_physical_state(
                 state, subject="directory"
             ),
         )

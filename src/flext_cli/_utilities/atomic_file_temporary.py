@@ -13,10 +13,8 @@ import stat
 from pathlib import Path
 from typing import ClassVar
 
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicFileDescriptor,
-    FlextCliUtilitiesAtomicFileMode,
-)
+from flext_cli import _utilities
+from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
 
 
 class FlextCliUtilitiesAtomicFileTemporary:
@@ -96,7 +94,7 @@ class FlextCliUtilitiesAtomicFileTemporary:
             remaining = remaining[written:]
         if permission_mode is not None:
             os.chmod(descriptor, permission_mode)
-            FlextCliUtilitiesAtomicFileMode.assert_observed_mode(
+            _utilities.FlextCliUtilitiesAtomicFileMode.assert_observed_mode(
                 temporary,
                 os.fstat(descriptor),
                 permission_mode,

@@ -12,7 +12,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, overload
 from warnings import deprecated
 
-from flext_cli import c, m, p, r, settings, t
+import flext_cli
+from flext_cli import c, m, p, r, t
 from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessExecution
 
 
@@ -143,7 +144,7 @@ class FlextCliUtilitiesRuntimeCommands(
                     "deadline": request.deadline,
                     "live": request.live,
                     "heartbeat_seconds": (
-                        settings.cli_process_heartbeat_seconds
+                        flext_cli.settings.cli_process_heartbeat_seconds
                         if to_file
                         and request.live
                         and request.heartbeat_seconds is None

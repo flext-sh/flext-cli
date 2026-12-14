@@ -22,7 +22,6 @@ import typer
 from flext_core import e, r, u
 from typer.core import TyperCommand, TyperGroup
 from typer.models import OptionInfo
-from typer.testing import CliRunner
 
 from flext_cli import _utilities, c, m, p, t
 from flext_cli._utilities import _runtime
@@ -701,58 +700,6 @@ class FlextCliUtilitiesFramework:
                 ).unwrap()
             documents[" ".join((*path, "--help"))] = output.getvalue()
         return documents
-
-    @classmethod
-    def framework_invoke(
-        cls,
-        application: p.Cli.Application,
-        *,
-        args: Sequence[str] | None = None,
-        charset: str = c.DEFAULT_ENCODING,
-        env: Mapping[str, str] | None = None,
-    ) -> p.Cli.InvocationResult:
-        """Invoke one application through the real framework test runner.
-
-        Captured output renders unstyled so text assertions stay
-        presentation-free and stable in styled environments: the runner sets
-        ``NO_COLOR`` and neutralizes the terminal-forcing signals typer
-        consults instead of it (``GITHUB_ACTIONS``, ``FORCE_COLOR``,
-        ``PY_COLORS``); an explicit caller ``env`` entry still wins.
-
-        Returns:
-            The resulting ``m.Cli.InvocationResult``.
-
-        """
-        runner_env: MutableMapping[str, str | None] = {
-            "NO_COLOR": c.ParserBooleanToken.ONE,
-            "GITHUB_ACTIONS": "",
-            "FORCE_COLOR": "",
-            "PY_COLORS": "",
-        }
-        if env is not None:
-            runner_env.update(env)
-        runner = CliRunner(charset=charset, env=runner_env)
-        private_application = cls._unwrap(application)
-        result = runner.invoke(
-            private_application.backend,
-            args=list(args) if args is not None else None,
-        )
-        # The runner turns any exception into exit code 1 with no output; an
-        # exception that is not the process's own exit escapes unchanged.
-        if result.exception is not None and not isinstance(
-            result.exception, SystemExit
-        ):
-            raise result.exception
-        return m.Cli.InvocationResult(
-            exit_code=result.exit_code,
-            stdout=result.stdout,
-            stderr=result.stderr,
-            outcome=m.Cli.ProcessOutcome(
-                raw_return_code=result.exit_code,
-                timed_out=False,
-                forwarded_signal=None,
-            ),
-        )
 
     @classmethod
     def framework_exit(cls, code: int = c.Cli.EXIT_CODE_SUCCESS) -> Never:

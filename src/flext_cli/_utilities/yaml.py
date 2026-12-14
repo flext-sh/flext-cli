@@ -11,8 +11,8 @@ from pathlib import Path
 
 from flext_core import r, u
 
-from flext_cli import c, p, t
-from flext_cli._utilities import FlextCliUtilitiesConversion, FlextCliUtilitiesJson
+from flext_cli import _utilities, c, p, t
+from flext_cli._utilities import FlextCliUtilitiesConversion
 from flext_cli._utilities._yaml import FlextCliUtilitiesYamlEditing
 
 
@@ -150,7 +150,7 @@ class FlextCliUtilitiesYaml(
 
         """
         return u.Yaml.safe_dump(
-            FlextCliUtilitiesJson.normalize_json_value(data),
+            _utilities.FlextCliUtilitiesJson.normalize_json_value(data),
             default_flow_style=False,
             sort_keys=sort_keys,
             allow_unicode=allow_unicode,

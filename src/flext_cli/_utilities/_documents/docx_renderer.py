@@ -13,10 +13,9 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 from docx import Document
 from docx.document import Document as DocumentType
 
-from flext_cli import c, m, p, r, t
-from flext_cli._utilities import FlextCliUtilitiesFiles
+from flext_cli import _utilities, c, m, p, r, t
+from flext_cli._utilities import _files
 from flext_cli._utilities._documents import FlextCliUtilitiesDocxLayout
-from flext_cli._utilities._files import FlextCliUtilitiesFilesNativeResults
 
 
 class FlextCliUtilitiesDocxRenderer(FlextCliUtilitiesDocxLayout):
@@ -73,7 +72,7 @@ class FlextCliUtilitiesDocxRenderer(FlextCliUtilitiesDocxLayout):
     ) -> p.Result[DocumentType]:
         if request.template is None:
             return r[DocumentType].ok(Document())
-        return FlextCliUtilitiesFilesNativeResults.coded_result(
+        return _files.FlextCliUtilitiesFilesNativeResults.coded_result(
             Document,
             c.Cli.DocxError.DOCUMENT_LOAD_FAILED,
             (OSError, ValueError, KeyError),
@@ -99,7 +98,7 @@ class FlextCliUtilitiesDocxRenderer(FlextCliUtilitiesDocxLayout):
         *,
         source_date_epoch: int | None = None,
     ) -> p.Result[bytes]:
-        serialized = FlextCliUtilitiesFiles.files_save_bytes(
+        serialized = _utilities.FlextCliUtilitiesFiles.files_save_bytes(
             document.save, str(c.Cli.DocxError.SERIALIZE_FAILED)
         )
         if serialized.failure or source_date_epoch is None:
@@ -113,7 +112,7 @@ class FlextCliUtilitiesDocxRenderer(FlextCliUtilitiesDocxLayout):
         source_date_epoch: int,
     ) -> p.Result[bytes]:
         member_date = cls._stable_member_date(source_date_epoch)
-        return FlextCliUtilitiesFiles.files_save_bytes(
+        return _utilities.FlextCliUtilitiesFiles.files_save_bytes(
             lambda target: cls._rewrite_members(content, target, member_date),
             str(c.Cli.DocxError.SERIALIZE_FAILED),
             catch=(OSError, ValueError),

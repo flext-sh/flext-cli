@@ -11,14 +11,8 @@ import hashlib
 import os
 from pathlib import Path
 
-from flext_cli import c, m, p
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicFileDescriptor,
-    FlextCliUtilitiesAtomicFileMode,
-    FlextCliUtilitiesAtomicFilePath,
-    FlextCliUtilitiesAtomicFileRead,
-    FlextCliUtilitiesAtomicFileState,
-)
+from flext_cli import _utilities, c, m, p
+from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
 
 
 class FlextCliUtilitiesAtomicFilePublishChecks:
@@ -57,7 +51,9 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
         """
         if (
             destination_state is not None
-            and FlextCliUtilitiesAtomicFilePath.path_identity(destination_state)
+            and (_utilities.FlextCliUtilitiesAtomicFilePath).path_identity(
+                destination_state
+            )
             == staged_identity
         ):
             message = "staged file and atomic destination share one inode"
@@ -104,7 +100,7 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
 
         """
         if (
-            FlextCliUtilitiesAtomicFileState.file_destination_state(
+            _utilities.FlextCliUtilitiesAtomicFileState.file_destination_state(
                 staged.path,
                 parent=staged_parent,
             )
@@ -114,7 +110,7 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
                 f"atomic staged file still exists after publication: {staged.path}"
             )
             raise OSError(errno.ESTALE, message, staged.path)
-        published = FlextCliUtilitiesAtomicFileState.file_destination_state(
+        published = _utilities.FlextCliUtilitiesAtomicFileState.file_destination_state(
             destination,
             parent=destination_parent,
         )
@@ -125,7 +121,7 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
         )
         if (
             published is None
-            or FlextCliUtilitiesAtomicFilePath.path_identity(published)
+            or _utilities.FlextCliUtilitiesAtomicFilePath.path_identity(published)
             != staged_identity
         ):
             message = f"published atomic file has another identity: {destination}"
@@ -155,7 +151,9 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
         FlextCliUtilitiesAtomicFilePublishChecks.validate_payload(
             parent, path, state, payload
         )
-        FlextCliUtilitiesAtomicFileMode.validate_mode_precondition(path, state, mode)
+        (_utilities.FlextCliUtilitiesAtomicFileMode).validate_mode_precondition(
+            path, state, mode
+        )
 
     @staticmethod
     def validate_payload(
@@ -171,7 +169,7 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
 
         """
         if not isinstance(expected, m.Cli.AtomicFileReceipt):
-            FlextCliUtilitiesAtomicFileState.validate_precondition(
+            _utilities.FlextCliUtilitiesAtomicFileState.validate_precondition(
                 path, state, expected, parent=parent
             )
             return
@@ -182,14 +180,14 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
             parent, path, c.Cli.READ_FLAGS
         ) as descriptor:
             digest = hashlib.sha256()
-            for chunk in FlextCliUtilitiesAtomicFileRead.descriptor_chunks(
+            for chunk in _utilities.FlextCliUtilitiesAtomicFileRead.descriptor_chunks(
                 descriptor, path, state
             ):
                 digest.update(chunk)
             if digest.hexdigest() != expected.sha256:
                 message = f"atomic receipt bytes differ: {path}"
                 raise OSError(errno.ESTALE, message, path)
-        FlextCliUtilitiesAtomicFileState.assert_destination_unchanged(
+        _utilities.FlextCliUtilitiesAtomicFileState.assert_destination_unchanged(
             path, state, parent=parent
         )
 

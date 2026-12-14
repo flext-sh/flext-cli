@@ -8,23 +8,18 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping, Sequence
-from typing import BinaryIO, ClassVar, override
+from typing import BinaryIO, override
 
-from flext_core import u
 
 from flext_cli import c, m, p, r
-from flext_cli._utilities import (
-    TimeoutExpired,
-    spawn_streamed_process,
-    streamed_creation_flags,
-)
+from flext_cli import _utilities
+from flext_cli._utilities import spawn_streamed_process, streamed_creation_flags
 from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeCommands
 
 
 class FlextCliUtilitiesRuntime(FlextCliUtilitiesRuntimeCommands):
     """Connect typed process components to the native subprocess owner."""
 
-    _module_logger: ClassVar[p.Logger] = u.fetch_logger(__name__)
 
     @staticmethod
     def process_env(
@@ -106,7 +101,7 @@ class FlextCliUtilitiesRuntime(FlextCliUtilitiesRuntimeCommands):
         """
         try:
             stdout, stderr = process.communicate(timeout=timeout)
-        except TimeoutExpired as exc:
+        except _utilities.TimeoutExpired as exc:
             return r[tuple[bytes, bytes]].fail(
                 f"timeout {exc.timeout}s: pid {process.pid}",
             )

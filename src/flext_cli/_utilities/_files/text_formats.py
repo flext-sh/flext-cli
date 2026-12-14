@@ -13,9 +13,8 @@ from pathlib import Path
 
 from flext_core import r, u
 
-from flext_cli import c, p, t
-from flext_cli._utilities import FlextCliUtilitiesConversion
-from flext_cli._utilities._files import FlextCliUtilitiesFilesPart02
+from flext_cli import _utilities, c, p, t
+from flext_cli._utilities import _files
 
 
 class FlextCliUtilitiesFilesPart01:
@@ -39,7 +38,7 @@ class FlextCliUtilitiesFilesPart01:
             else:
                 path.unlink()
 
-        return FlextCliUtilitiesFilesPart02.files_execute_bool(
+        return _files.FlextCliUtilitiesFilesPart02.files_execute_bool(
             _delete,
             c.Cli.ERR_FILE_DELETION_FAILED,
         )
@@ -52,7 +51,7 @@ class FlextCliUtilitiesFilesPart01:
             The resulting ``p.Result[str]``.
 
         """
-        return FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesPart02.files_execute(
             lambda: Path(file_path).read_text(encoding=c.DEFAULT_ENCODING),
             c.Cli.ERR_TEXT_READ_FAILED,
         )
@@ -70,7 +69,7 @@ class FlextCliUtilitiesFilesPart01:
             Path(file_path).write_text(content, encoding=c.DEFAULT_ENCODING)
             return True
 
-        return FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesPart02.files_execute(
             _write,
             c.Cli.ERR_TEXT_WRITE_FAILED,
         )
@@ -86,9 +85,11 @@ class FlextCliUtilitiesFilesPart01:
 
         def _load() -> t.JsonValue:
             raw = Path(file_path).read_text(encoding=c.DEFAULT_ENCODING)
-            return FlextCliUtilitiesConversion.JSON_VALUE_ADAPTER.validate_json(raw)
+            return (
+                _utilities.FlextCliUtilitiesConversion
+            ).JSON_VALUE_ADAPTER.validate_json(raw)
 
-        return FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesPart02.files_execute(
             _load,
             c.Cli.ERR_JSON_LOAD_FAILED,
         )
@@ -111,7 +112,7 @@ class FlextCliUtilitiesFilesPart01:
             loaded: M = model_type.model_validate_json(raw)
             return loaded
 
-        return FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesPart02.files_execute(
             _load,
             c.Cli.ERR_JSON_LOAD_FAILED,
         )
@@ -125,7 +126,7 @@ class FlextCliUtilitiesFilesPart01:
 
         """
         return u.Yaml.yaml_safe_load(Path(file_path)).map(
-            FlextCliUtilitiesConversion.JSON_VALUE_ADAPTER.validate_python,
+            _utilities.FlextCliUtilitiesConversion.JSON_VALUE_ADAPTER.validate_python,
         )
 
     @staticmethod
@@ -189,7 +190,7 @@ class FlextCliUtilitiesFilesPart01:
                     writer.writerow(list(row))
             return True
 
-        return FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesPart02.files_execute(
             _write,
             c.Cli.ERR_CSV_WRITE_FAILED,
         )

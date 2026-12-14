@@ -22,7 +22,6 @@ from contextlib import contextmanager, nullcontext
 from contextvars import copy_context
 from functools import partial
 from types import FrameType
-from typing import ClassVar
 
 from flext_core import r, u
 
@@ -39,7 +38,6 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
 ):
     """Forward signals, kill descendants, reap root, and drain output."""
 
-    _module_logger: ClassVar[p.Logger] = u.fetch_logger(__name__)
 
     class SignalWave:
         """One wave of worker-thread lifecycles sharing main-thread signal forwarding.
@@ -456,7 +454,7 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
             else:
                 stopped.append(pump.name)
         if stopped:
-            cls._module_logger.warning(
+            u.warning(
                 (
                     "process output pipe held open by a descendant outside the "
                     "owned boundary; the process result is kept"

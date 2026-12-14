@@ -15,9 +15,8 @@ from pathlib import Path
 
 from flext_core import r, u
 
-from flext_cli import c, m, p, t
-from flext_cli._utilities import FlextCliUtilitiesJson, FlextCliUtilitiesYaml
-from flext_cli._utilities._files import FlextCliUtilitiesFilesPart02
+from flext_cli import _utilities, c, m, p, t
+from flext_cli._utilities import _files
 
 
 class FlextCliUtilitiesFilesPart04:
@@ -102,9 +101,9 @@ class FlextCliUtilitiesFilesPart04:
         """
         path = Path(file_path)
         if path.suffix.lower() == ".json":
-            read_result = FlextCliUtilitiesJson.json_read(path)
+            read_result = _utilities.FlextCliUtilitiesJson.json_read(path)
         elif path.suffix.lower() in {".yaml", ".yml"}:
-            read_result = FlextCliUtilitiesYaml.yaml_safe_load(path)
+            read_result = _utilities.FlextCliUtilitiesYaml.yaml_safe_load(path)
         else:
             return r[t.JsonMapping].fail(
                 f"Unsupported format: {path.suffix or '<none>'}",
@@ -169,7 +168,7 @@ class FlextCliUtilitiesFilesPart04:
                 ),
             )
 
-        return FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesPart02.files_execute(
             _copy,
             "copy_directory: {error}",
         )
@@ -191,7 +190,7 @@ class FlextCliUtilitiesFilesPart04:
         def _create() -> Path:
             return Path(tempfile.mkdtemp(prefix=prefix, suffix=suffix, dir=parent_path))
 
-        return FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesPart02.files_execute(
             _create,
             "create_temporary_directory: {error}",
         )
@@ -214,7 +213,7 @@ class FlextCliUtilitiesFilesPart04:
             shutil.rmtree(path)
             return True
 
-        return FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesPart02.files_execute(
             _remove,
             "remove_directory: {error}",
         )

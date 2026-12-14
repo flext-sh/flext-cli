@@ -9,11 +9,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from pathlib import Path
 
-from flext_cli import p
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicDirectoryChain,
-    FlextCliUtilitiesAtomicTreeQueryMembership,
-)
+from flext_cli import _utilities, p
+from flext_cli._utilities import FlextCliUtilitiesAtomicTreeQueryMembership
 
 
 class FlextCliUtilitiesAtomicTreeQueryTopology(
@@ -37,9 +34,9 @@ class FlextCliUtilitiesAtomicTreeQueryTopology(
         for witness in topology:
             observed = observations.get(witness.target)
             if observed is None:
-                observed = FlextCliUtilitiesAtomicDirectoryChain.plan_directory_chain(
-                    witness.target
-                )
+                observed = (
+                    _utilities.FlextCliUtilitiesAtomicDirectoryChain
+                ).plan_directory_chain(witness.target)
                 observations[witness.target] = observed
             cls._require_ancestry_current(witness, observed, boundary.created)
             if cls._consumes_selectors(witness) and not observed.directories:

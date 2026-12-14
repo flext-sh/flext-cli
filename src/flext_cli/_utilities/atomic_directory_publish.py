@@ -11,16 +11,8 @@ import os
 from pathlib import Path
 from typing import Never
 
-from flext_cli import p
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicDirectoryDescriptor,
-    FlextCliUtilitiesAtomicDirectoryModel,
-    FlextCliUtilitiesAtomicDirectoryState,
-    FlextCliUtilitiesAtomicFileDescriptor,
-    FlextCliUtilitiesAtomicFileDurability,
-    FlextCliUtilitiesAtomicFileModel,
-    FlextCliUtilitiesAtomicFilePath,
-)
+from flext_cli import _utilities, p
+from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
 
 
 class FlextCliUtilitiesAtomicDirectoryPublish:
@@ -46,25 +38,29 @@ class FlextCliUtilitiesAtomicDirectoryPublish:
             OSError: If ``destination == staged_path``.
 
         """
-        destination = FlextCliUtilitiesAtomicFilePath.validate_atomic_path(
+        destination = _utilities.FlextCliUtilitiesAtomicFilePath.validate_atomic_path(
             destination_before.path,
         )
-        staged_path = FlextCliUtilitiesAtomicFilePath.validate_atomic_path(staged.path)
+        staged_path = (_utilities.FlextCliUtilitiesAtomicFilePath).validate_atomic_path(
+            staged.path
+        )
         if destination == staged_path:
             message = "staged directory and destination must differ"
             raise OSError(errno.EINVAL, message, destination)
-        FlextCliUtilitiesAtomicDirectoryModel.require_absent(
+        _utilities.FlextCliUtilitiesAtomicDirectoryModel.require_absent(
             destination_before,
             purpose="published",
         )
-        FlextCliUtilitiesAtomicDirectoryModel.require_directory_existing(
+        _utilities.FlextCliUtilitiesAtomicDirectoryModel.require_directory_existing(
             staged, purpose="staged"
         )
-        FlextCliUtilitiesAtomicDirectoryDescriptor.require_publish_capabilities(
+        (
+            _utilities.FlextCliUtilitiesAtomicDirectoryDescriptor
+        ).require_publish_capabilities(
             staged_path,
             destination,
         )
-        with FlextCliUtilitiesAtomicFileModel.publication_parents(
+        with _utilities.FlextCliUtilitiesAtomicFileModel.publication_parents(
             (destination, staged_path),
             (destination_before, staged),
             subject="directory",
@@ -88,7 +84,7 @@ class FlextCliUtilitiesAtomicDirectoryPublish:
                 staged_parent,
                 authenticated,
             )
-            FlextCliUtilitiesAtomicFileDurability.sync_replacement(
+            _utilities.FlextCliUtilitiesAtomicFileDurability.sync_replacement(
                 staged_parent,
                 destination_parent,
             )
@@ -104,14 +100,16 @@ class FlextCliUtilitiesAtomicDirectoryPublish:
                     staged_path,
                 )
             )
-            FlextCliUtilitiesAtomicDirectoryDescriptor.rename_entry_noreplace(
+            (
+                _utilities.FlextCliUtilitiesAtomicDirectoryDescriptor
+            ).rename_entry_noreplace(
                 staged_parent,
                 staged_path,
                 destination_parent,
                 destination,
             )
             try:
-                FlextCliUtilitiesAtomicFileDurability.sync_replacement(
+                _utilities.FlextCliUtilitiesAtomicFileDurability.sync_replacement(
                     staged_parent,
                     destination_parent,
                 )
@@ -134,11 +132,13 @@ class FlextCliUtilitiesAtomicDirectoryPublish:
         parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
         path: Path,
     ) -> None:
-        observed = FlextCliUtilitiesAtomicDirectoryState.directory_destination_state(
+        observed = (
+            _utilities.FlextCliUtilitiesAtomicDirectoryState
+        ).directory_destination_state(
             path,
             parent=parent,
         )
-        FlextCliUtilitiesAtomicDirectoryModel.require_directory_observed(
+        _utilities.FlextCliUtilitiesAtomicDirectoryModel.require_directory_observed(
             planned, observed
         )
         FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(parent)
@@ -149,22 +149,26 @@ class FlextCliUtilitiesAtomicDirectoryPublish:
         parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
         path: Path,
     ) -> os.stat_result:
-        observed = FlextCliUtilitiesAtomicDirectoryState.directory_destination_state(
+        observed = (
+            _utilities.FlextCliUtilitiesAtomicDirectoryState
+        ).directory_destination_state(
             path,
             parent=parent,
         )
-        FlextCliUtilitiesAtomicDirectoryModel.require_directory_observed(
+        _utilities.FlextCliUtilitiesAtomicDirectoryModel.require_directory_observed(
             planned, observed
         )
         if observed is None:
             message = f"atomic staged directory disappeared: {path}"
             raise OSError(errno.ESTALE, message, path)
-        authenticated = FlextCliUtilitiesAtomicDirectoryState.read_empty_state(
+        authenticated = (
+            _utilities.FlextCliUtilitiesAtomicDirectoryState
+        ).read_empty_state(
             parent,
             path,
             observed,
         )
-        FlextCliUtilitiesAtomicDirectoryModel.require_directory_observed(
+        _utilities.FlextCliUtilitiesAtomicDirectoryModel.require_directory_observed(
             planned, authenticated
         )
         return authenticated
@@ -190,30 +194,33 @@ class FlextCliUtilitiesAtomicDirectoryPublish:
         staged: p.Cli.AtomicDirectoryState,
     ) -> p.Cli.AtomicDirectoryState:
         if (
-            FlextCliUtilitiesAtomicDirectoryState.directory_destination_state(
-                staged_path,
-                parent=staged_parent,
-            )
-            is not None
-        ):
+            _utilities.FlextCliUtilitiesAtomicDirectoryState
+        ).directory_destination_state(
+            staged_path,
+            parent=staged_parent,
+        ) is not None:
             message = f"staged directory name exists after publication: {staged_path}"
             raise OSError(errno.ESTALE, message, staged_path)
-        observed = FlextCliUtilitiesAtomicDirectoryState.directory_destination_state(
+        observed = (
+            _utilities.FlextCliUtilitiesAtomicDirectoryState
+        ).directory_destination_state(
             destination,
             parent=destination_parent,
         )
         if observed is None:
             message = f"published directory is missing: {destination}"
             raise OSError(errno.ESTALE, message, destination)
-        authenticated = FlextCliUtilitiesAtomicDirectoryState.read_empty_state(
+        authenticated = (
+            _utilities.FlextCliUtilitiesAtomicDirectoryState
+        ).read_empty_state(
             destination_parent,
             destination,
             observed,
         )
-        FlextCliUtilitiesAtomicDirectoryModel.require_directory_observed(
+        _utilities.FlextCliUtilitiesAtomicDirectoryModel.require_directory_observed(
             staged, authenticated
         )
-        return FlextCliUtilitiesAtomicDirectoryModel.from_observed(
+        return _utilities.FlextCliUtilitiesAtomicDirectoryModel.from_observed(
             destination,
             destination_parent.state,
             authenticated,

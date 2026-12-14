@@ -14,16 +14,8 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Literal, Never
 
-from flext_cli import m, p
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicDirectoryDescriptor,
-    FlextCliUtilitiesAtomicFileDescriptor,
-    FlextCliUtilitiesAtomicFilePath,
-    FlextCliUtilitiesAtomicFileState,
-    FlextCliUtilitiesAtomicParentDescriptor,
-    FlextCliUtilitiesAtomicParentFailure,
-    FlextCliUtilitiesAtomicTreeDescriptor,
-)
+from flext_cli import _utilities, m, p
+from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
 
 
 class FlextCliUtilitiesAtomicTreePhysical:
@@ -92,15 +84,15 @@ class FlextCliUtilitiesAtomicTreePhysical:
                     m.Cli.AtomicDirectoryName(
                         name=name,
                         kind=kind,
-                        version_key=FlextCliUtilitiesAtomicTreeDescriptor.listed_entry_key(
-                            child
-                        ),
+                        version_key=(
+                            _utilities.FlextCliUtilitiesAtomicTreeDescriptor
+                        ).listed_entry_key(child),
                         link_target=os.readlink(name, dir_fd=parent.descriptor)
                         if kind == "symlink"
                         else None,
                     )
                 )
-                FlextCliUtilitiesAtomicTreeDescriptor.require_listed_entry(
+                _utilities.FlextCliUtilitiesAtomicTreeDescriptor.require_listed_entry(
                     parent, path, child
                 )
             if names != FlextCliUtilitiesAtomicTreePhysical._directory_names(
@@ -134,7 +126,9 @@ class FlextCliUtilitiesAtomicTreePhysical:
             The resulting ``m.Cli.AtomicPhysicalTreeManifest``.
 
         """
-        root_path = FlextCliUtilitiesAtomicFilePath.validate_atomic_path(root_path)
+        root_path = (_utilities.FlextCliUtilitiesAtomicFilePath).validate_atomic_path(
+            root_path
+        )
         with FlextCliUtilitiesAtomicTreePhysical._opened_root(root_path) as (
             root,
             parent,
@@ -156,7 +150,9 @@ class FlextCliUtilitiesAtomicTreePhysical:
             the original root and its lineage.
 
         """
-        root_path = FlextCliUtilitiesAtomicFilePath.validate_atomic_path(root_path)
+        root_path = (_utilities.FlextCliUtilitiesAtomicFilePath).validate_atomic_path(
+            root_path
+        )
         with ExitStack() as retained:
             with cls._opened_root(root_path) as (root, parent):
                 inventory = cls._inventory_opened_tree(root, parent, None)
@@ -175,10 +171,10 @@ class FlextCliUtilitiesAtomicTreePhysical:
         proven = (
             cls._proven_files(root.path, reference) if reference is not None else {}
         )
-        FlextCliUtilitiesAtomicTreeDescriptor.require_same_device(
+        _utilities.FlextCliUtilitiesAtomicTreeDescriptor.require_same_device(
             root.path, os.fstat(parent.lineage[-1]), parent.state
         )
-        FlextCliUtilitiesAtomicTreeDescriptor.require_mount(
+        _utilities.FlextCliUtilitiesAtomicTreeDescriptor.require_mount(
             root.path, root.parent_mount_id, root.mount_id
         )
         cls._inventory_directory(
@@ -240,20 +236,28 @@ class FlextCliUtilitiesAtomicTreePhysical:
             for the duration of the inventory.
 
         """
-        root_path = FlextCliUtilitiesAtomicFilePath.validate_directory_path(root_path)
-        FlextCliUtilitiesAtomicDirectoryDescriptor.require_read_capabilities(root_path)
-        with FlextCliUtilitiesAtomicParentDescriptor.physical_directory(
+        root_path = (
+            _utilities.FlextCliUtilitiesAtomicFilePath
+        ).validate_directory_path(root_path)
+        (
+            _utilities.FlextCliUtilitiesAtomicDirectoryDescriptor
+        ).require_read_capabilities(root_path)
+        with _utilities.FlextCliUtilitiesAtomicParentDescriptor.physical_directory(
             root_path,
         ) as opened:
             parent_descriptor = (
                 opened.lineage[-1] if opened.lineage else opened.descriptor
             )
             parent_state = os.fstat(parent_descriptor)
-            parent_mount_id = FlextCliUtilitiesAtomicTreeDescriptor.tree_mount_id(
+            parent_mount_id = (
+                _utilities.FlextCliUtilitiesAtomicTreeDescriptor
+            ).tree_mount_id(
                 parent_descriptor,
                 root_path.parent,
             )
-            root_mount_id = FlextCliUtilitiesAtomicTreeDescriptor.tree_mount_id(
+            root_mount_id = (
+                _utilities.FlextCliUtilitiesAtomicTreeDescriptor
+            ).tree_mount_id(
                 opened.descriptor,
                 root_path,
             )
@@ -276,7 +280,9 @@ class FlextCliUtilitiesAtomicTreePhysical:
             )
 
             def recheck() -> None:
-                FlextCliUtilitiesAtomicTreeDescriptor.require_directory_state(
+                (
+                    _utilities.FlextCliUtilitiesAtomicTreeDescriptor
+                ).require_directory_state(
                     opened.descriptor,
                     root_path,
                     opened.state,
@@ -288,9 +294,9 @@ class FlextCliUtilitiesAtomicTreePhysical:
             try:
                 yield root, root_parent
             except BaseException as exc:
-                FlextCliUtilitiesAtomicParentFailure.preserve_recheck_failure(
-                    root_path, exc, recheck
-                )
+                (
+                    _utilities.FlextCliUtilitiesAtomicParentFailure
+                ).preserve_recheck_failure(root_path, exc, recheck)
                 raise
             recheck()
 
@@ -302,7 +308,7 @@ class FlextCliUtilitiesAtomicTreePhysical:
         directory_identities: set[tuple[int, int]],
         proven: Mapping[Path, p.Cli.AtomicPhysicalTreeEntry],
     ) -> None:
-        FlextCliUtilitiesAtomicTreeDescriptor.require_directory_state(
+        _utilities.FlextCliUtilitiesAtomicTreeDescriptor.require_directory_state(
             parent.descriptor,
             parent.path,
             parent.state,
@@ -312,13 +318,17 @@ class FlextCliUtilitiesAtomicTreePhysical:
             path = parent.path / name
             observed = FlextCliUtilitiesAtomicFileDescriptor.entry_stat(parent, path)
             if stat.S_ISDIR(observed.st_mode):
-                FlextCliUtilitiesAtomicFilePath.validate_directory_state(path, observed)
-                FlextCliUtilitiesAtomicTreeDescriptor.require_same_device(
+                (_utilities.FlextCliUtilitiesAtomicFilePath).validate_directory_state(
+                    path, observed
+                )
+                _utilities.FlextCliUtilitiesAtomicTreeDescriptor.require_same_device(
                     path,
                     parent.state,
                     observed,
                 )
-                identity = FlextCliUtilitiesAtomicFilePath.path_identity(observed)
+                identity = (_utilities.FlextCliUtilitiesAtomicFilePath).path_identity(
+                    observed
+                )
                 if identity in directory_identities:
                     message = f"atomic physical-tree directory identity repeats: {path}"
                     raise OSError(errno.ELOOP, message, path)
@@ -327,16 +337,20 @@ class FlextCliUtilitiesAtomicTreePhysical:
                     path,
                     FlextCliUtilitiesAtomicTreePhysical._DIRECTORY_FLAGS,
                 ) as descriptor:
-                    FlextCliUtilitiesAtomicTreeDescriptor.require_directory_state(
+                    (
+                        _utilities.FlextCliUtilitiesAtomicTreeDescriptor
+                    ).require_directory_state(
                         descriptor,
                         path,
                         observed,
                     )
-                    mount_id = FlextCliUtilitiesAtomicTreeDescriptor.tree_mount_id(
+                    mount_id = (
+                        _utilities.FlextCliUtilitiesAtomicTreeDescriptor
+                    ).tree_mount_id(
                         descriptor,
                         path,
                     )
-                    FlextCliUtilitiesAtomicTreeDescriptor.require_mount(
+                    _utilities.FlextCliUtilitiesAtomicTreeDescriptor.require_mount(
                         path,
                         parent_mount_id,
                         mount_id,
@@ -361,7 +375,9 @@ class FlextCliUtilitiesAtomicTreePhysical:
                             observed,
                             (
                                 *parent.ancestry,
-                                FlextCliUtilitiesAtomicFilePath.path_identity(observed),
+                                (
+                                    _utilities.FlextCliUtilitiesAtomicFilePath
+                                ).path_identity(observed),
                             ),
                             (*parent.lineage, parent.descriptor),
                         )
@@ -373,24 +389,28 @@ class FlextCliUtilitiesAtomicTreePhysical:
                         directory_identities,
                         proven,
                     )
-                    FlextCliUtilitiesAtomicTreeDescriptor.require_directory_state(
+                    (
+                        _utilities.FlextCliUtilitiesAtomicTreeDescriptor
+                    ).require_directory_state(
                         descriptor,
                         path,
                         observed,
                     )
-                FlextCliUtilitiesAtomicTreeDescriptor.require_entry_state(
+                _utilities.FlextCliUtilitiesAtomicTreeDescriptor.require_entry_state(
                     parent,
                     path,
                     observed,
                 )
             elif stat.S_ISREG(observed.st_mode):
-                authenticated = FlextCliUtilitiesAtomicFileState.file_destination_state(
+                authenticated = (
+                    _utilities.FlextCliUtilitiesAtomicFileState
+                ).file_destination_state(
                     path,
                     parent=parent,
                 )
                 if authenticated is None:
                     FlextCliUtilitiesAtomicTreePhysical._raise_inventory_changed(path)
-                FlextCliUtilitiesAtomicTreeDescriptor.require_same_device(
+                _utilities.FlextCliUtilitiesAtomicTreeDescriptor.require_same_device(
                     path,
                     parent.state,
                     authenticated,
@@ -420,12 +440,12 @@ class FlextCliUtilitiesAtomicTreePhysical:
                 target = os.readlink(name, dir_fd=parent.descriptor)
                 if not target:
                     FlextCliUtilitiesAtomicTreePhysical._raise_inventory_changed(path)
-                FlextCliUtilitiesAtomicTreeDescriptor.require_entry_state(
+                _utilities.FlextCliUtilitiesAtomicTreeDescriptor.require_entry_state(
                     parent,
                     path,
                     observed,
                 )
-                FlextCliUtilitiesAtomicTreeDescriptor.require_same_device(
+                _utilities.FlextCliUtilitiesAtomicTreeDescriptor.require_same_device(
                     path,
                     parent.state,
                     observed,
@@ -453,7 +473,7 @@ class FlextCliUtilitiesAtomicTreePhysical:
             != names
         ):
             FlextCliUtilitiesAtomicTreePhysical._raise_inventory_changed(parent.path)
-        FlextCliUtilitiesAtomicTreeDescriptor.require_directory_state(
+        _utilities.FlextCliUtilitiesAtomicTreeDescriptor.require_directory_state(
             parent.descriptor,
             parent.path,
             parent.state,
@@ -532,7 +552,9 @@ class FlextCliUtilitiesAtomicTreePhysical:
             )
         ):
             return prior.size, prior.sha256
-        return FlextCliUtilitiesAtomicTreeDescriptor.measure_authenticated_file(
+        return (
+            _utilities.FlextCliUtilitiesAtomicTreeDescriptor
+        ).measure_authenticated_file(
             parent,
             path,
             authenticated,

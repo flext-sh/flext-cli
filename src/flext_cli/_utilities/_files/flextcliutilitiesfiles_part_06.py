@@ -13,12 +13,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal
 
-from flext_cli import c, m, p, r, t
-from flext_cli._utilities import FlextCliUtilitiesAtomicFile, FlextCliUtilitiesRuntime
-from flext_cli._utilities._files import (
-    FlextCliUtilitiesFilesNativeResults,
-    FlextCliUtilitiesFilesPart03,
-)
+from flext_cli import _utilities, c, m, p, r, t
+from flext_cli._utilities import _files
 
 
 class FlextCliUtilitiesFilesPart06:
@@ -48,7 +44,7 @@ class FlextCliUtilitiesFilesPart06:
             return r[p.Cli.AtomicFileState].fail(
                 f"atomic create content exceeds {max_bytes} bytes: {file_path}",
             )
-        before = FlextCliUtilitiesFilesPart03.atomic_read_binary_file_state(
+        before = _files.FlextCliUtilitiesFilesPart03.atomic_read_binary_file_state(
             file_path,
             required=False,
             owner_uid=options.owner_uid,
@@ -60,8 +56,8 @@ class FlextCliUtilitiesFilesPart06:
                 f"atomic create destination already exists: {before.value.path}",
             )
         # Return this publication's proof, never a later path observation.
-        return FlextCliUtilitiesFilesNativeResults.native_result(
-            FlextCliUtilitiesAtomicFile.write_atomic_state,
+        return _files.FlextCliUtilitiesFilesNativeResults.native_result(
+            _utilities.FlextCliUtilitiesAtomicFile.write_atomic_state,
             c.Cli.ERR_BINARY_WRITE_FAILED,
         )(
             before.value.path,
@@ -103,7 +99,9 @@ class FlextCliUtilitiesFilesPart06:
                 )
             by_path[expected.path] = expected
         for expected in by_path.values():
-            observed = FlextCliUtilitiesFilesPart03.atomic_read_binary_file_state(
+            observed = (
+                _files.FlextCliUtilitiesFilesPart03
+            ).atomic_read_binary_file_state(
                 expected.path,
             )
             if observed.failure:
@@ -165,7 +163,7 @@ class FlextCliUtilitiesFilesPart06:
 
         """
         digest = (
-            FlextCliUtilitiesFilesPart03.sha256_bytes(content)
+            _files.FlextCliUtilitiesFilesPart03.sha256_bytes(content)
             if content is not None
             else None
         )
@@ -227,7 +225,7 @@ class FlextCliUtilitiesFilesPart06:
         # listing describe paths that do not exist under the root, so they are
         # removed; ceiling directories, global config and credential helpers
         # remain the caller's controls.
-        probe = FlextCliUtilitiesRuntime.run(
+        probe = _utilities.FlextCliUtilitiesRuntime.run(
             ["git", "rev-parse", "--is-inside-work-tree"],
             m.Cli.RunRequest(
                 cwd=scope,
@@ -285,7 +283,7 @@ class FlextCliUtilitiesFilesPart06:
         result = r[Sequence[Path]]
         if worktree_status.strip() != b"true":
             return result.fail(f"file selection root is not in a worktree: {scope}")
-        listed = FlextCliUtilitiesRuntime.run(
+        listed = _utilities.FlextCliUtilitiesRuntime.run(
             ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
             m.Cli.RunRequest(
                 cwd=scope,

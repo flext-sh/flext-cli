@@ -11,11 +11,8 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicDirectoryNoreplace,
-    FlextCliUtilitiesAtomicFileDescriptor,
-    FlextCliUtilitiesAtomicParentDescriptor,
-)
+from flext_cli import _utilities
+from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
 
 if TYPE_CHECKING:
     from flext_cli import t
@@ -73,11 +70,17 @@ class FlextCliUtilitiesAtomicDirectoryDescriptor:
 
         """
         FlextCliUtilitiesAtomicDirectoryDescriptor.require_read_capabilities(source)
-        FlextCliUtilitiesAtomicParentDescriptor.require_traversal_capabilities(source)
-        FlextCliUtilitiesAtomicParentDescriptor.require_traversal_capabilities(
+        (
+            _utilities.FlextCliUtilitiesAtomicParentDescriptor
+        ).require_traversal_capabilities(source)
+        (
+            _utilities.FlextCliUtilitiesAtomicParentDescriptor
+        ).require_traversal_capabilities(
             destination,
         )
-        FlextCliUtilitiesAtomicDirectoryNoreplace.require_noreplace_capability(
+        (
+            _utilities.FlextCliUtilitiesAtomicDirectoryNoreplace
+        ).require_noreplace_capability(
             destination,
         )
         if not hasattr(os, "fsync"):
@@ -125,7 +128,7 @@ class FlextCliUtilitiesAtomicDirectoryDescriptor:
         FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(
             destination_parent,
         )
-        FlextCliUtilitiesAtomicDirectoryNoreplace.rename_noreplace(
+        _utilities.FlextCliUtilitiesAtomicDirectoryNoreplace.rename_noreplace(
             (source_parent.descriptor, source.name),
             (destination_parent.descriptor, destination.name),
             path=destination,

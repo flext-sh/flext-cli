@@ -11,8 +11,7 @@ from pathlib import Path
 
 from flext_core import r
 
-from flext_cli import c, m, p
-from flext_cli._utilities import FlextCliUtilitiesProcesses
+from flext_cli import _utilities, c, m, p
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxRecalcEvidence,
     FlextCliUtilitiesXlsxSnapshot,
@@ -64,7 +63,7 @@ class FlextCliUtilitiesXlsxRecalc(
             source_path = input_dir / c.Cli.XLSX_RECALC_SOURCE_NAME
             source_path.write_bytes(request.source)
             executable, *arguments = c.Cli.XLSX_RECALC_COMMAND
-            started = FlextCliUtilitiesProcesses.process_start(
+            started = _utilities.FlextCliUtilitiesProcesses.process_start(
                 (
                     executable,
                     f"{c.Cli.XLSX_RECALC_USER_PROFILE_ARGUMENT_PREFIX}{profile_dir.as_uri()}",

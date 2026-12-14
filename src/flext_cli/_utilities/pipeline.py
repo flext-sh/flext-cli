@@ -13,8 +13,8 @@ from contextvars import copy_context
 
 from flext_core import r
 
-from flext_cli import c, m, p, settings
-from flext_cli._utilities import FlextCliUtilitiesDag
+import flext_cli
+from flext_cli import _utilities, c, m, p
 
 
 class FlextCliUtilitiesPipeline:
@@ -51,7 +51,7 @@ class FlextCliUtilitiesPipeline:
         stage_map: Mapping[str, p.Cli.PipelineStageSpec] = {
             spec.stage_id: spec for spec in stages
         }
-        waves = FlextCliUtilitiesDag.dag_waves({
+        waves = _utilities.FlextCliUtilitiesDag.dag_waves({
             spec.stage_id: spec.depends_on for spec in stages
         })
         if waves.failure:
@@ -135,7 +135,7 @@ class FlextCliUtilitiesPipeline:
             )
         elif known:
             with ThreadPoolExecutor(
-                max_workers=min(settings.cli_pipeline_max_workers, len(known)),
+                max_workers=min(flext_cli.settings.cli_pipeline_max_workers, len(known)),
                 thread_name_prefix="pipeline_",
             ) as executor:
                 futures = {

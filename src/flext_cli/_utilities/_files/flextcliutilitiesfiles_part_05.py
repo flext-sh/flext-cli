@@ -11,16 +11,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Literal
 
-from flext_cli import c, m, p, r, t
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicDirectoryChain,
-    FlextCliUtilitiesAtomicDirectoryCreate,
-    FlextCliUtilitiesAtomicDirectoryDelete,
-    FlextCliUtilitiesAtomicDirectorySnapshot,
-    FlextCliUtilitiesAtomicTreeCleanup,
-    FlextCliUtilitiesAtomicTreeInventory,
-)
-from flext_cli._utilities._files import FlextCliUtilitiesFilesNativeResults
+from flext_cli import _utilities, c, m, p, r, t
+from flext_cli._utilities import _files
 
 
 class FlextCliUtilitiesFilesPart05:
@@ -39,8 +31,8 @@ class FlextCliUtilitiesFilesPart05:
             The resulting ``p.Result[p.Cli.AtomicDirectoryChainPlan]``.
 
         """
-        return FlextCliUtilitiesFilesNativeResults.native_result(
-            FlextCliUtilitiesAtomicDirectoryChain.plan_directory_chain,
+        return _files.FlextCliUtilitiesFilesNativeResults.native_result(
+            _utilities.FlextCliUtilitiesAtomicDirectoryChain.plan_directory_chain,
             c.Cli.ERR_ATOMIC_DIRECTORY_PLAN_FAILED,
         )(Path(directory_path))
 
@@ -66,8 +58,10 @@ class FlextCliUtilitiesFilesPart05:
             The resulting ``p.Result[Sequence[p.Cli.AtomicDirectoryState]]``.
 
         """
-        return FlextCliUtilitiesFilesNativeResults.native_result(
-            FlextCliUtilitiesAtomicDirectoryChain.create_guarded_directory_chain,
+        return _files.FlextCliUtilitiesFilesNativeResults.native_result(
+            (
+                _utilities.FlextCliUtilitiesAtomicDirectoryChain
+            ).create_guarded_directory_chain,
             c.Cli.ERR_ATOMIC_DIRECTORY_CHAIN_CREATE_FAILED,
         )(
             plan,
@@ -88,8 +82,10 @@ class FlextCliUtilitiesFilesPart05:
             The resulting ``p.Result[p.Cli.AtomicDirectoryState]``.
 
         """
-        return FlextCliUtilitiesFilesNativeResults.native_result(
-            FlextCliUtilitiesAtomicDirectorySnapshot.read_authenticated_empty_directory,
+        return _files.FlextCliUtilitiesFilesNativeResults.native_result(
+            (
+                _utilities.FlextCliUtilitiesAtomicDirectorySnapshot
+            ).read_authenticated_empty_directory,
             c.Cli.ERR_ATOMIC_DIRECTORY_READ_FAILED,
         )(Path(directory_path), required=required)
 
@@ -108,8 +104,10 @@ class FlextCliUtilitiesFilesPart05:
             The resulting ``p.Result[p.Cli.AtomicDirectoryState]``.
 
         """
-        return FlextCliUtilitiesFilesNativeResults.native_result(
-            FlextCliUtilitiesAtomicDirectoryCreate.create_guarded_empty_directory,
+        return _files.FlextCliUtilitiesFilesNativeResults.native_result(
+            (
+                _utilities.FlextCliUtilitiesAtomicDirectoryCreate
+            ).create_guarded_empty_directory,
             c.Cli.ERR_ATOMIC_DIRECTORY_CREATE_FAILED,
         )(before, permission_mode=permission_mode)
 
@@ -131,9 +129,9 @@ class FlextCliUtilitiesFilesPart05:
 
         """
         try:
-            FlextCliUtilitiesAtomicDirectoryDelete.remove_guarded_empty_directory(
-                state, durable=durable
-            )
+            (
+                _utilities.FlextCliUtilitiesAtomicDirectoryDelete
+            ).remove_guarded_empty_directory(state, durable=durable)
         except OSError as exc:
             return r[bool].fail(
                 c.Cli.ERR_ATOMIC_DIRECTORY_DELETE_FAILED.format(error=exc),
@@ -159,7 +157,9 @@ class FlextCliUtilitiesFilesPart05:
             The directory inventories and ancestry plans with united selectors.
 
         """
-        return FlextCliUtilitiesAtomicTreeInventory.merge_directory_query_receipts(
+        return (
+            _utilities.FlextCliUtilitiesAtomicTreeInventory
+        ).merge_directory_query_receipts(
             inventories,
             topology,
             m.Cli.AtomicDirectoryWorkingSelectors(
@@ -178,9 +178,9 @@ class FlextCliUtilitiesFilesPart05:
             Selected child names and physical kinds.
 
         """
-        return FlextCliUtilitiesAtomicTreeInventory.directory_membership_value(
-            inventory, excluded_names
-        )
+        return (
+            _utilities.FlextCliUtilitiesAtomicTreeInventory
+        ).directory_membership_value(inventory, excluded_names)
 
     @staticmethod
     def atomic_directory_query_value(
@@ -194,7 +194,7 @@ class FlextCliUtilitiesFilesPart05:
             Whether the captured child satisfies the native predicate.
 
         """
-        return FlextCliUtilitiesAtomicTreeInventory.directory_query_value(
+        return _utilities.FlextCliUtilitiesAtomicTreeInventory.directory_query_value(
             inventory, name, predicate
         )
 
@@ -229,7 +229,7 @@ class FlextCliUtilitiesFilesPart05:
             else m.Cli.AtomicDirectoryObservations()
         )
         return r[bool].ok(
-            FlextCliUtilitiesAtomicTreeInventory.verify_directory_queries(
+            _utilities.FlextCliUtilitiesAtomicTreeInventory.verify_directory_queries(
                 inventories,
                 topology,
                 m.Cli.AtomicDirectoryQueryProof(
@@ -252,8 +252,10 @@ class FlextCliUtilitiesFilesPart05:
             The resulting ``p.Result[p.Cli.AtomicDirectoryInventory]``.
 
         """
-        return FlextCliUtilitiesFilesNativeResults.native_result(
-            FlextCliUtilitiesAtomicTreeInventory.inventory_physical_directory,
+        return _files.FlextCliUtilitiesFilesNativeResults.native_result(
+            (
+                _utilities.FlextCliUtilitiesAtomicTreeInventory
+            ).inventory_physical_directory,
             c.Cli.ERR_ATOMIC_PHYSICAL_TREE_INVENTORY_FAILED,
         )(Path(root_path))
 
@@ -276,8 +278,8 @@ class FlextCliUtilitiesFilesPart05:
             An exact descriptor-authenticated tree manifest.
 
         """
-        return FlextCliUtilitiesFilesNativeResults.native_result(
-            FlextCliUtilitiesAtomicTreeInventory.inventory_physical_tree,
+        return _files.FlextCliUtilitiesFilesNativeResults.native_result(
+            _utilities.FlextCliUtilitiesAtomicTreeInventory.inventory_physical_tree,
             c.Cli.ERR_ATOMIC_PHYSICAL_TREE_INVENTORY_FAILED,
         )(Path(root_path), reference)
 
@@ -298,7 +300,9 @@ class FlextCliUtilitiesFilesPart05:
 
         """
         try:
-            FlextCliUtilitiesAtomicTreeCleanup.cleanup_physical_tree_guarded(manifest)
+            (
+                _utilities.FlextCliUtilitiesAtomicTreeCleanup
+            ).cleanup_physical_tree_guarded(manifest)
         except OSError as exc:
             return r[bool].fail(
                 c.Cli.ERR_ATOMIC_PHYSICAL_TREE_CLEANUP_FAILED.format(error=exc),

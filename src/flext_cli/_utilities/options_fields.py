@@ -10,12 +10,8 @@ from collections.abc import Sequence
 
 from flext_core import u
 
-from flext_cli import c, p, t
-from flext_cli._utilities import (
-    FlextCliUtilitiesConversion,
-    FlextCliUtilitiesOptionBuilder,
-    FlextCliUtilitiesOptionsAnnotations,
-)
+from flext_cli import _utilities, c, p, t
+from flext_cli._utilities import FlextCliUtilitiesOptionsAnnotations
 
 
 class FlextCliUtilitiesOptionsFields(FlextCliUtilitiesOptionsAnnotations):
@@ -79,9 +75,9 @@ class FlextCliUtilitiesOptionsFields(FlextCliUtilitiesOptionsAnnotations):
                 c.DEFAULT_ENCODING,
             )
         normalized_atom = cls.normalize_cli_atom(
-            FlextCliUtilitiesConversion.CLI_DEFAULT_SOURCE_ADAPTER.validate_python(
-                source_value
-            ),
+            (
+                _utilities.FlextCliUtilitiesConversion
+            ).CLI_DEFAULT_SOURCE_ADAPTER.validate_python(source_value),
         )
         if normalized_atom is None:
             raise TypeError(
@@ -103,7 +99,7 @@ class FlextCliUtilitiesOptionsFields(FlextCliUtilitiesOptionsAnnotations):
             The resulting ``m.Cli.OptionSpec``.
 
         """
-        return FlextCliUtilitiesOptionBuilder.build(field_name, registry)
+        return _utilities.FlextCliUtilitiesOptionBuilder.build(field_name, registry)
 
     @staticmethod
     def reorder_prefixed_options(

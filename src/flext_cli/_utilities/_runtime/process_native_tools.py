@@ -13,8 +13,7 @@ from typing import ClassVar, Literal
 
 from flext_core import u
 
-from flext_cli import FlextCliConfig, m, p, t
-from flext_cli._utilities import FlextCliUtilitiesAtomicFileSnapshot
+from flext_cli import FlextCliConfig, _utilities, m, p, t
 from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessOutcome
 
 
@@ -157,7 +156,7 @@ class FlextCliUtilitiesRuntimeProcessNativeTools(
                 elected declaration or one qualification input changed.
 
         """
-        declared = FlextCliUtilitiesAtomicFileSnapshot.read_receipt(
+        declared = _utilities.FlextCliUtilitiesAtomicFileSnapshot.read_receipt(
             declaration.path, required=True
         )
         if declared not in qualification.declaration_inputs:
@@ -174,7 +173,7 @@ class FlextCliUtilitiesRuntimeProcessNativeTools(
             *qualification.installation_inputs,
             *qualification.source_inputs,
         ):
-            current = FlextCliUtilitiesAtomicFileSnapshot.read_receipt(
+            current = _utilities.FlextCliUtilitiesAtomicFileSnapshot.read_receipt(
                 receipt.path, required=True
             )
             if current != receipt:
@@ -212,7 +211,9 @@ class FlextCliUtilitiesRuntimeProcessNativeTools(
         if reference.size is None:
             msg = "native policy compiler has no captured interpreter ABI"
             raise ValueError(msg)
-        with FlextCliUtilitiesAtomicFileSnapshot.receipt_reader(reference) as reader:
+        with (_utilities.FlextCliUtilitiesAtomicFileSnapshot).receipt_reader(
+            reference
+        ) as reader:
             reference_bytes = reader.read_range(0, reference.size)
         if cls.native_binary_identity(
             artifact.content, require_static=True

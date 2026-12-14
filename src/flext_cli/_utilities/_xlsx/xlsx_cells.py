@@ -12,7 +12,7 @@ from openpyxl.utils.exceptions import IllegalCharacterError
 from openpyxl.worksheet.worksheet import Worksheet
 
 from flext_cli import c, p, t
-from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxFormulaCodec
+from flext_cli._utilities import _xlsx
 
 # mro-j47u (kimi): utilities consume local facades only, never private modules.
 
@@ -28,7 +28,7 @@ class FlextCliUtilitiesXlsxCells:
         if value.kind == "blank":
             return None
         if value.kind == "formula":
-            return FlextCliUtilitiesXlsxFormulaCodec.storage_formula(value.value)
+            return _xlsx.FlextCliUtilitiesXlsxFormulaCodec.storage_formula(value.value)
         return value.value
 
     @classmethod

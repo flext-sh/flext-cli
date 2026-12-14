@@ -12,10 +12,8 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.worksheet import Worksheet
 
 from flext_cli import c, m, p, r, t
-from flext_cli._utilities._xlsx import (
-    FlextCliUtilitiesXlsxAddresses,
-    FlextCliUtilitiesXlsxFormulaCodec,
-)
+from flext_cli._utilities import _xlsx
+from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxAddresses
 
 
 class FlextCliUtilitiesXlsxValidations(FlextCliUtilitiesXlsxAddresses):
@@ -79,26 +77,26 @@ class FlextCliUtilitiesXlsxValidations(FlextCliUtilitiesXlsxAddresses):
             formula1 = (
                 cls._inline_formula(plan.source.values)
                 if plan.source.kind == "values"
-                else FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
+                else _xlsx.FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
                     plan.source.expression,
                 )
             )
         elif plan.kind == "custom":
-            formula1 = FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
+            formula1 = _xlsx.FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
                 plan.expression,
             )
         else:
             comparison = plan.comparison
             operator = cls._comparison_operator(comparison.mode)
             if isinstance(comparison, m.Cli.XlsxRangeComparison):
-                formula1 = FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
+                formula1 = _xlsx.FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
                     comparison.minimum,
                 )
-                formula2 = FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
+                formula2 = _xlsx.FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
                     comparison.maximum,
                 )
             elif isinstance(comparison, m.Cli.XlsxUnaryComparison):
-                formula1 = FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
+                formula1 = _xlsx.FlextCliUtilitiesXlsxFormulaCodec.storage_formula(
                     comparison.expression,
                 )
         return DataValidation(

@@ -6,8 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_cli import c, m, p
-from flext_cli._utilities import FlextCliUtilitiesOutput, FlextCliUtilitiesTables
+from flext_cli import _utilities, c, m, p
 
 
 class FlextCliUtilitiesFormatters:
@@ -34,7 +33,7 @@ class FlextCliUtilitiesFormatters:
             error: Route the line to stderr instead of stdout.
 
         """
-        FlextCliUtilitiesOutput.emit_raw(
+        _utilities.FlextCliUtilitiesOutput.emit_raw(
             f"{cls._styled(message, style)}\n",
             error=error,
         )
@@ -49,7 +48,7 @@ class FlextCliUtilitiesFormatters:
         """
         glyphs = c.Cli.FORMATTER_PANEL_GLYPH * c.Cli.FORMATTER_RULE_GLYPH_RUN
         label = f" {text} " if text else " "
-        FlextCliUtilitiesOutput.emit_raw(f"{glyphs}{label}{glyphs}\n")
+        _utilities.FlextCliUtilitiesOutput.emit_raw(f"{glyphs}{label}{glyphs}\n")
 
     @classmethod
     def formatters_render_panel(cls, content: str, *, title: str = "") -> None:
@@ -63,13 +62,13 @@ class FlextCliUtilitiesFormatters:
         border = c.Cli.FORMATTER_PANEL_GLYPH * c.Cli.FORMATTER_RULE_GLYPH_RUN
         if title:
             header = f"{border} {title} {border}"
-            FlextCliUtilitiesOutput.emit_raw(
+            _utilities.FlextCliUtilitiesOutput.emit_raw(
                 f"{cls._styled(header, c.Cli.MessageStyles.BOLD)}\n",
             )
         else:
-            FlextCliUtilitiesOutput.emit_raw(f"{border}\n")
-        FlextCliUtilitiesOutput.emit_raw(f"{content}\n")
-        FlextCliUtilitiesOutput.emit_raw(f"{border}\n")
+            _utilities.FlextCliUtilitiesOutput.emit_raw(f"{border}\n")
+        _utilities.FlextCliUtilitiesOutput.emit_raw(f"{content}\n")
+        _utilities.FlextCliUtilitiesOutput.emit_raw(f"{border}\n")
 
     @classmethod
     def formatters_render_table(cls, request: p.Cli.TableRenderRequest) -> None:
@@ -79,14 +78,14 @@ class FlextCliUtilitiesFormatters:
             request: Typed rows, columns, and optional table title.
 
         """
-        rendered = FlextCliUtilitiesTables.tables_render(
+        rendered = _utilities.FlextCliUtilitiesTables.tables_render(
             request.rows,
             m.Cli.TableConfig(
                 headers=tuple(request.columns),
                 title=request.title or None,
             ),
         )
-        FlextCliUtilitiesOutput.emit_raw(f"{rendered.unwrap()}\n")
+        _utilities.FlextCliUtilitiesOutput.emit_raw(f"{rendered.unwrap()}\n")
 
 
 __all__: list[str] = ["FlextCliUtilitiesFormatters"]

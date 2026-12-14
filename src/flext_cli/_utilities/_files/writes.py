@@ -11,13 +11,8 @@ from collections.abc import Callable, MutableSequence
 from io import BytesIO
 from pathlib import Path
 
-from flext_cli import c, m, p, r, t
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicFile,
-    FlextCliUtilitiesAtomicFileDelete,
-    FlextCliUtilitiesAtomicFilePath,
-)
-from flext_cli._utilities._files import FlextCliUtilitiesFilesNativeResults
+from flext_cli import _utilities, c, m, p, r, t
+from flext_cli._utilities import _files
 
 
 class FlextCliUtilitiesFilesPart02:
@@ -115,14 +110,14 @@ class FlextCliUtilitiesFilesPart02:
         """
         path = Path(file_path)
         try:
-            FlextCliUtilitiesAtomicFilePath.validate_atomic_path(path)
+            _utilities.FlextCliUtilitiesAtomicFilePath.validate_atomic_path(path)
         except OSError as exc:
             return r[bool].fail(error_template.format(error=exc), exception=exc)
         ensure_result = FlextCliUtilitiesFilesPart02.ensure_dir(path.parent)
         if ensure_result.failure:
             return r[bool].from_failure(ensure_result)
-        return FlextCliUtilitiesFilesNativeResults.native_result(
-            FlextCliUtilitiesAtomicFile.write_atomic_state, error_template
+        return _files.FlextCliUtilitiesFilesNativeResults.native_result(
+            _utilities.FlextCliUtilitiesAtomicFile.write_atomic_state, error_template
         )(path, data, m.Cli.AtomicWriteOptions(durability=durability)).map(
             lambda _published: True
         )
@@ -143,8 +138,8 @@ class FlextCliUtilitiesFilesPart02:
             The resulting ``p.Result[bool]``.
 
         """
-        return FlextCliUtilitiesFilesNativeResults.native_result(
-            FlextCliUtilitiesAtomicFile.write_atomic_state,
+        return _files.FlextCliUtilitiesFilesNativeResults.native_result(
+            _utilities.FlextCliUtilitiesAtomicFile.write_atomic_state,
             c.Cli.ERR_ATOMIC_WRITE_TEXT_FILE_FAILED,
         )(
             before.path,
@@ -175,8 +170,8 @@ class FlextCliUtilitiesFilesPart02:
             The resulting ``p.Result[bool]``.
 
         """
-        return FlextCliUtilitiesFilesNativeResults.native_result(
-            FlextCliUtilitiesAtomicFile.write_atomic_state,
+        return _files.FlextCliUtilitiesFilesNativeResults.native_result(
+            _utilities.FlextCliUtilitiesAtomicFile.write_atomic_state,
             c.Cli.ERR_BINARY_WRITE_FAILED,
         )(
             before.path,
@@ -208,7 +203,7 @@ class FlextCliUtilitiesFilesPart02:
 
         """
         try:
-            FlextCliUtilitiesAtomicFileDelete.remove_guarded_file(
+            _utilities.FlextCliUtilitiesAtomicFileDelete.remove_guarded_file(
                 state, published_paths=published_paths, durable=durable
             )
         except OSError as exc:

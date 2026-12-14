@@ -12,13 +12,10 @@ from pathlib import Path
 
 from filelock import BaseFileLock, FileLock
 
-from flext_cli import c, p, r, settings
-from flext_cli._utilities import FlextCliUtilitiesOutput
-from flext_cli._utilities._files import (
-    FlextCliUtilitiesFilesPart02,
-    FlextCliUtilitiesFilesPart03,
-    FlextCliUtilitiesFilesPart06,
-)
+import flext_cli
+from flext_cli import _utilities, c, p, r
+from flext_cli._utilities import _files
+from flext_cli._utilities._files import FlextCliUtilitiesFilesPart03
 
 
 class FlextCliUtilitiesFileChanges:
@@ -82,11 +79,13 @@ class FlextCliUtilitiesFileChanges:
         """
         result_type = r[tuple[Path, ...]]
         with FlextCliUtilitiesFileChanges.file_changes_lock(lock_path):
-            FlextCliUtilitiesOutput.debug(
+            _utilities.FlextCliUtilitiesOutput.debug(
                 f"file_changes: verify pid={os.getpid()} "
                 f"observed={len(changes)} lock={lock_path}"
             )
-            verified = FlextCliUtilitiesFilesPart06.atomic_verify_binary_file_states(
+            verified = (
+                _files.FlextCliUtilitiesFilesPart06
+            ).atomic_verify_binary_file_states(
                 tuple(change.before for change in changes),
                 nonsecret_source_paths=nonsecret_source_paths,
             )
@@ -98,7 +97,7 @@ class FlextCliUtilitiesFileChanges:
                 evidence = FlextCliUtilitiesFileChanges._publication_evidence(
                     change, nonsecret_source_paths
                 )
-                FlextCliUtilitiesOutput.debug(
+                _utilities.FlextCliUtilitiesOutput.debug(
                     f"file_changes: publish pid={os.getpid()} {evidence}"
                 )
                 published = FlextCliUtilitiesFileChanges._publish(
@@ -156,10 +155,12 @@ class FlextCliUtilitiesFileChanges:
         published_paths: MutableSequence[Path],
     ) -> p.Result[bool]:
         if change.desired_content is None:
-            return FlextCliUtilitiesFilesPart02.atomic_delete_binary_file_guarded(
+            return (
+                _files.FlextCliUtilitiesFilesPart02
+            ).atomic_delete_binary_file_guarded(
                 change.before,
                 published_paths=published_paths,
-                durable=settings.cli_publish_durable,
+                durable=flext_cli.settings.cli_publish_durable,
             )
         before = change.before
         if before.parent_device is None:
@@ -182,14 +183,14 @@ class FlextCliUtilitiesFileChanges:
             if observed.failure:
                 return r[bool].from_failure(observed)
             before = observed.value
-        return FlextCliUtilitiesFilesPart02.atomic_write_binary_file_guarded(
+        return _files.FlextCliUtilitiesFilesPart02.atomic_write_binary_file_guarded(
             before,
             change.desired_content,
             permission_mode=change.desired_mode,
             published_paths=published_paths,
             durability=(
                 c.Cli.WriteDurability.DURABLE
-                if settings.cli_publish_durable
+                if flext_cli.settings.cli_publish_durable
                 else c.Cli.WriteDurability.SCRATCH
             ),
         )

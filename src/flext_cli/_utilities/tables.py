@@ -13,7 +13,7 @@ from flext_core import r, u
 from typing_extensions import TypeForm
 
 from flext_cli import c, m, p, t
-from flext_cli._utilities._tables import FlextCliUtilitiesTablesRenderer
+from flext_cli._utilities import _tables
 
 
 class FlextCliUtilitiesTables:
@@ -157,7 +157,7 @@ class FlextCliUtilitiesTables:
         if colalign is not None and column_count > 0 and len(colalign) > column_count:
             colalign = colalign[:column_count]
 
-        rendered_table = FlextCliUtilitiesTablesRenderer.render(
+        rendered_table = _tables.FlextCliUtilitiesTablesRenderer.render(
             rows,
             m.Cli.TableColumnPolicy(headers=headers, colalign=tuple(colalign or ())),
             settings,

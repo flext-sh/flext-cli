@@ -15,7 +15,8 @@ from __future__ import annotations
 import secrets
 from collections.abc import Mapping, MutableSequence
 
-from flext_cli import c, m, p, r, s, settings, u
+import flext_cli
+from flext_cli import c, m, p, r, s, u
 from flext_cli.services import FlextCliFileTools
 
 
@@ -54,7 +55,7 @@ class FlextCliAuth(s[p.Cli.RuntimeStatus]):
             return r[bool].fail(
                 c.Cli.VALIDATION_MSG_FIELD_CANNOT_BE_EMPTY.format(field_name="token"),
             )
-        token_file_path = u.Cli.auth_token_file_path(settings.cli_token_file)
+        token_file_path = u.Cli.auth_token_file_path(flext_cli.settings.cli_token_file)
         return FlextCliFileTools.write_json_file(
             token_file_path,
             {c.Cli.DICT_KEY_LOGIN_FIELD: token},
@@ -68,7 +69,7 @@ class FlextCliAuth(s[p.Cli.RuntimeStatus]):
             The resulting ``p.Result[str]``.
 
         """
-        token_file_path = u.Cli.auth_token_file_path(settings.cli_token_file)
+        token_file_path = u.Cli.auth_token_file_path(flext_cli.settings.cli_token_file)
         return FlextCliFileTools.read_json_file(token_file_path).flat_map(
             u.Cli.auth_extract_token,
         )

@@ -16,9 +16,8 @@ from typing import TYPE_CHECKING
 
 from flext_core import u
 
-from flext_cli import c, p, r, t
+from flext_cli import _utilities, c, p, r, t
 from flext_cli._models import FlextCliModelsFiles
-from flext_cli._utilities import FlextCliUtilitiesJson, FlextCliUtilitiesToml
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -86,11 +85,11 @@ class FlextCliUtilitiesFileTestHelpers:
 
         """
         if fmt == c.Cli.FILE_FORMAT_JSON:
-            result = FlextCliUtilitiesJson.json_read(path)
+            result = _utilities.FlextCliUtilitiesJson.json_read(path)
         elif fmt == c.Cli.FILE_FORMAT_YAML:
             result = u.Yaml.yaml_safe_load(path)
         elif fmt == c.Cli.FILE_FORMAT_TOML:
-            result = FlextCliUtilitiesToml.toml_read_json(path)
+            result = _utilities.FlextCliUtilitiesToml.toml_read_json(path)
         else:
             msg = f"Cannot parse format: {fmt}"
             return r[t.JsonMapping].fail(msg)

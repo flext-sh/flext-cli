@@ -15,8 +15,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 from openpyxl.writer.excel import ExcelWriter
 
-from flext_cli import c, m, p
-from flext_cli._utilities import FlextCliUtilitiesFiles
+from flext_cli import _utilities, c, m, p
 from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxArchive
 
 
@@ -88,7 +87,7 @@ class FlextCliUtilitiesXlsxWorkbookIo(FlextCliUtilitiesXlsxArchive):
                 workbook.properties.modified = datetime.now(tz=UTC).replace(tzinfo=None)
                 ExcelWriter(workbook, archive).save()
 
-        return FlextCliUtilitiesFiles.files_save_bytes(
+        return _utilities.FlextCliUtilitiesFiles.files_save_bytes(
             save,
             str(c.Cli.XlsxError.SERIALIZE_FAILED),
             catch=(KeyError, OSError, TypeError, ValueError),
