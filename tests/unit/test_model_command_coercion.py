@@ -118,7 +118,7 @@ raise SystemExit(flext_cli.cli.finalize_result(result))
         outcome = tests.u.Tests.cli_in_process(
             self._entrypoint(tests.m.Tests.ModelCommandTyped, []),
             ["run", "--help"],
-            env={"COLUMNS": "200", "NO_COLOR": "1", "TERM": "dumb"},
+            env={"COLUMNS": "200", "LINES": "25", "NO_COLOR": "1", "TERM": "dumb"},
         )
 
         tests.tm.that(outcome.outcome.raw_return_code, eq=0)
