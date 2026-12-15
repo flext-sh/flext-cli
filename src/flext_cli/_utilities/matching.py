@@ -7,8 +7,12 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import MutableSequence
+from typing import TYPE_CHECKING
 
-from flext_cli import c, t
+import flext_cli
+
+if TYPE_CHECKING:
+    from flext_cli import t
 
 
 class FlextCliUtilitiesMatching:
@@ -45,7 +49,7 @@ class FlextCliUtilitiesMatching:
         """
         return FlextCliUtilitiesMatching.matches_regex(
             error_msg,
-            *c.Cli.CLI_USAGE_ERROR_REGEXES,
+            *flext_cli.c.Cli.CLI_USAGE_ERROR_REGEXES,
         )
 
 

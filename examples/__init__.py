@@ -30,7 +30,37 @@ if TYPE_CHECKING:
     from flext_cli import cli, config, main, s, settings
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "ExamplesFlextCliAuthentication": ".ex_05_authentication",
+    "ExamplesFlextCliConstants": ".constants",
+    "ExamplesFlextCliDataManager": ".ex_11_complete_integration",
+    "ExamplesFlextCliFileOperations": ".ex_04_file_operations",
+    "ExamplesFlextCliGettingStarted": ".ex_01_getting_started",
+    "ExamplesFlextCliModels": ".models",
+    "ExamplesFlextCliOutputFormatting": ".ex_02_output_formatting",
+    "ExamplesFlextCliProtocols": ".protocols",
+    "ExamplesFlextCliPydanticDrivenCli": ".ex_12_pydantic_driven_cli",
+    "ExamplesFlextCliSettings": ".ex_06_settings",
+    "ExamplesFlextCliSingleResultCommand": ".ex_13_single_result_command",
+    "ExamplesFlextCliTypes": ".typings",
+    "ExamplesFlextCliUtilities": ".utilities",
+    "c": ".constants",
+    "cli": "flext_cli",
+    "config": "flext_cli",
+    "d": "flext_core",
+    "e": "flext_core",
+    "h": "flext_core",
+    "m": ".models",
+    "main": "flext_cli",
+    "p": ".protocols",
+    "r": "flext_core",
+    "s": "flext_cli",
+    "settings": "flext_cli",
+    "t": ".typings",
+    "u": ".utilities",
+    "x": "flext_core",
+}
+__all__ = (
     "ExamplesFlextCliAuthentication",
     "ExamplesFlextCliConstants",
     "ExamplesFlextCliDataManager",
@@ -61,38 +91,4 @@ __all__: tuple[str, ...] = (
     "x",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "ExamplesFlextCliAuthentication": ".ex_05_authentication",
-        "ExamplesFlextCliConstants": ".constants",
-        "ExamplesFlextCliDataManager": ".ex_11_complete_integration",
-        "ExamplesFlextCliFileOperations": ".ex_04_file_operations",
-        "ExamplesFlextCliGettingStarted": ".ex_01_getting_started",
-        "ExamplesFlextCliModels": ".models",
-        "ExamplesFlextCliOutputFormatting": ".ex_02_output_formatting",
-        "ExamplesFlextCliProtocols": ".protocols",
-        "ExamplesFlextCliPydanticDrivenCli": ".ex_12_pydantic_driven_cli",
-        "ExamplesFlextCliSettings": ".ex_06_settings",
-        "ExamplesFlextCliSingleResultCommand": ".ex_13_single_result_command",
-        "ExamplesFlextCliTypes": ".typings",
-        "ExamplesFlextCliUtilities": ".utilities",
-        "c": ".constants",
-        "cli": "flext_cli",
-        "config": "flext_cli",
-        "d": "flext_core",
-        "e": "flext_core",
-        "h": "flext_core",
-        "m": ".models",
-        "main": "flext_cli",
-        "p": ".protocols",
-        "r": "flext_core",
-        "s": "flext_cli",
-        "settings": "flext_cli",
-        "t": ".typings",
-        "u": ".utilities",
-        "x": "flext_core",
-    },
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

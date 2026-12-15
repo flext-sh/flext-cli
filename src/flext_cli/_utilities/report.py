@@ -11,8 +11,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_cli import c, m, p
-from flext_cli._utilities import FlextCliUtilitiesTables
+from typing import TYPE_CHECKING
+
+import flext_cli
+from flext_cli import _utilities
+
+if TYPE_CHECKING:
+    from flext_cli import p
 
 
 class FlextCliUtilitiesReport:
@@ -29,18 +34,22 @@ class FlextCliUtilitiesReport:
             The resulting ``p.Result[str]``.
 
         """
-        config = m.Cli.TableConfig(
+        config = flext_cli.m.Cli.TableConfig(
             headers=tuple(request.columns),
             title=request.title or None,
             show_header=request.show_header,
-            table_format=c.Cli.TabularFormat(request.table_format),
+            table_format=flext_cli.c.Cli.TabularFormat(request.table_format),
         )
-        return FlextCliUtilitiesTables.tables_render(tuple(request.rows), config).map(
-            lambda table: (
-                "\n\n".join(
-                    part for part in (request.title, table, request.message) if part
+        return (
+            (_utilities.FlextCliUtilitiesTables)
+            .tables_render(tuple(request.rows), config)
+            .map(
+                lambda table: (
+                    "\n\n".join(
+                        part for part in (request.title, table, request.message) if part
+                    )
+                    + "\n"
                 )
-                + "\n"
             )
         )
 

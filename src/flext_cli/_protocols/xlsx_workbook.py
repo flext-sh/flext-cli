@@ -6,11 +6,15 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
-from io import BytesIO
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from flext_cli import t
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+    from io import BytesIO
+
 
 if TYPE_CHECKING:
     from flext_cli._protocols import FlextCliProtocolsXlsxRules

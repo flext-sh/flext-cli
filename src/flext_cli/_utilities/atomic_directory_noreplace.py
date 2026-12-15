@@ -10,10 +10,13 @@ import ctypes
 import errno
 import os
 import sys
-from pathlib import Path
-from typing import ClassVar, cast
+from typing import TYPE_CHECKING, cast
 
 from flext_cli.typings import RenameAt2
+
+if TYPE_CHECKING:
+    from pathlib import Path
+    from typing import ClassVar
 
 
 class FlextCliUtilitiesAtomicDirectoryNoreplace:
@@ -22,28 +25,6 @@ class FlextCliUtilitiesAtomicDirectoryNoreplace:
     _RENAME_NOREPLACE: ClassVar[int] = 1
 
     _RENAME_EXCL: ClassVar[int] = 4
-
-    @staticmethod
-    def require_noreplace_capability(path: Path) -> None:
-        """Fail before effects unless this host has a real no-replace primitive.
-
-        Raises:
-            OSError: Always.
-
-        """
-        platform_name, os_name = (
-            FlextCliUtilitiesAtomicDirectoryNoreplace._runtime_platform()
-        )
-        if platform_name == "linux":
-            _ = FlextCliUtilitiesAtomicDirectoryNoreplace._linux_renameat2(path)
-            return
-        if platform_name == "darwin":
-            _ = FlextCliUtilitiesAtomicDirectoryNoreplace._darwin_renameatx(path)
-            return
-        if os_name == "nt" and os.rename in os.supports_dir_fd:
-            return
-        message = "descriptor-bound no-replace directory rename is unsupported"
-        raise OSError(errno.ENOTSUP, message, path)
 
     @staticmethod
     def rename_noreplace(

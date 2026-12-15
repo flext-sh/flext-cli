@@ -6,14 +6,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from flext_cli import p
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicDirectoryChain,
-    FlextCliUtilitiesAtomicTreeQueryMembership,
-)
+from flext_cli import _utilities
+from flext_cli._utilities import FlextCliUtilitiesAtomicTreeQueryMembership
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from pathlib import Path
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesAtomicTreeQueryTopology(
@@ -37,9 +39,9 @@ class FlextCliUtilitiesAtomicTreeQueryTopology(
         for witness in topology:
             observed = observations.get(witness.target)
             if observed is None:
-                observed = FlextCliUtilitiesAtomicDirectoryChain.plan_directory_chain(
-                    witness.target
-                )
+                observed = (
+                    _utilities.FlextCliUtilitiesAtomicDirectoryChain
+                ).plan_directory_chain(witness.target)
                 observations[witness.target] = observed
             cls._require_ancestry_current(witness, observed, boundary.created)
             if cls._consumes_selectors(witness) and not observed.directories:

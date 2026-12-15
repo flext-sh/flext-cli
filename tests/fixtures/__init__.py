@@ -17,11 +17,9 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = ("TestsFlextCliProcessDeadlineHolder",)
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "TestsFlextCliProcessDeadlineHolder": ".process_deadline_holder",
+}
+__all__ = ("TestsFlextCliProcessDeadlineHolder",)
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {"TestsFlextCliProcessDeadlineHolder": ".process_deadline_holder"},
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

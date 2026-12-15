@@ -11,15 +11,22 @@ import os
 import signal
 import sys
 import threading
+import time
 import traceback
 from pathlib import Path
-from types import FrameType
+from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 
-from tests import c, tm, u
+import tests
+from tests import c
 
-pytestmark = [c.Tests.MARK.slow]
+if TYPE_CHECKING:
+    from types import FrameType
+
+
+pytestmark = [flext_infra.FlextInfraTestRunner.nodes.mark.slow]
 
 
 class TestsFlextCliRuntimeProcessCompletion:
@@ -33,16 +40,25 @@ class TestsFlextCliRuntimeProcessCompletion:
         deadline and report ``timed_out``; the public outcome, not the host
         clock or private scheduling state, proves that it did not.
         """
-        result = u.Cli().run_to_file(
-            [sys.executable, "-I", "-S", "-c", "print('complete')"],
-            tmp_path / "completion.log",
-            timeout=4,
+        result = (
+            tests.u
+            .Cli()
+            .run(
+                [sys.executable, "-I", "-S", "-c", "print('complete')"],
+                tests.m.Cli.RunRequest(
+                    timeout=4,
+                    check=False,
+                    output=c.Cli.ProcessOutputMode.FILE,
+                    output_file=tmp_path / "completion.log",
+                ),
+            )
+            .map(lambda output: output.outcome)
         )
 
-        outcome = tm.ok(result)
-        tm.that(outcome.raw_return_code, eq=0)
-        tm.fail(outcome.timed_out)
-        tm.that((tmp_path / "completion.log").read_text(), eq="complete\n")
+        outcome = tests.tm.ok(result)
+        tests.tm.that(outcome.raw_return_code, eq=0)
+        tests.tm.fail(outcome.timed_out)
+        tests.tm.that((tmp_path / "completion.log").read_text(), eq="complete\n")
 
     @staticmethod
     def _cancelled_process_ids(process_info: Path) -> tuple[int, int, int]:
@@ -55,8 +71,8 @@ class TestsFlextCliRuntimeProcessCompletion:
         root_pid, group, child_pid = map(
             int, process_info.read_text(encoding="utf-8").split()
         )
-        tm.that(root_pid, eq=group)
-        tm.that(group, ne=os.getpgrp())
+        tests.tm.that(root_pid, eq=group)
+        tests.tm.that(group, ne=os.getpgrp())
         try:
             os.killpg(group, 0)
         except ProcessLookupError:
@@ -68,7 +84,9 @@ class TestsFlextCliRuntimeProcessCompletion:
         return root_pid, group, child_pid
 
     @staticmethod
-    @c.Tests.MARK.skipif(os.name == "nt", reason="Requires native POSIX user signals")
+    @flext_infra.FlextInfraTestRunner.nodes.mark.skipif(
+        os.name == "nt", reason="Requires native POSIX user signals"
+    )
     @pytest.mark.parametrize("durable", [False, True])
     @pytest.mark.parametrize("before_waiter", [False, True])
     def test_cancellation_reaps_owned_children_and_preserves_cleanup_notes(
@@ -116,7 +134,11 @@ class TestsFlextCliRuntimeProcessCompletion:
             if event == "call" and frame.f_code.co_name == "_attach_process_streams":
                 with attachment_gate.open("wb", buffering=0) as gate:
                     gate.write(b"1")
-                signal.pause()
+                # Why: signal.pause() loses a SIGUSR1 that arrives between the
+                # last signal check and the syscall, and then waits for the
+                # test timeout; a short sleep loop runs the handler promptly.
+                while True:
+                    time.sleep(0.01)
 
         handlers = tuple(
             signal.getsignal(number)
@@ -128,11 +150,21 @@ class TestsFlextCliRuntimeProcessCompletion:
         try:
             if before_waiter:
                 sys.setprofile(release_child)
-            with u.Tests.raises(
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
                 pytest.fail.Exception, match="original process"
             ) as raised:
-                u.Cli.run_to_file(command, os.devnull) if durable else u.Cli.run_bytes(
-                    command
+                tests.u.Cli.run(
+                    command,
+                    tests.m.Cli.RunRequest(
+                        check=False,
+                        output=c.Cli.ProcessOutputMode.FILE,
+                        output_file=os.devnull,
+                    ),
+                ).map(lambda output: output.outcome) if durable else tests.u.Cli.run(
+                    command,
+                    tests.m.Cli.RunRequest(
+                        check=False, output=c.Cli.ProcessOutputMode.BYTES
+                    ),
                 )
         finally:
             sys.setprofile(previous_profile)
@@ -142,28 +174,28 @@ class TestsFlextCliRuntimeProcessCompletion:
             TestsFlextCliRuntimeProcessCompletion._cancelled_process_ids(process_info)
         )
 
-        tm.that(raised.value is interrupted, eq=True)
-        tm.that(raised.value.__cause__ is cause, eq=True)
-        tm.that(
+        tests.tm.that(raised.value is interrupted, eq=True)
+        tests.tm.that(raised.value.__cause__ is cause, eq=True)
+        tests.tm.that(
             traceback.extract_tb(raised.value.__traceback__)[-1].name, eq="interrupt"
         )
-        tm.that(raised.value.__notes__[0], eq="original caller note")
+        tests.tm.that(raised.value.__notes__[0], eq="original caller note")
         if durable:
-            tm.that(
+            tests.tm.that(
                 any(
                     "durable log flush error" in note for note in raised.value.__notes__
                 ),
                 eq=True,
             )
         else:
-            tm.that(raised.value.__notes__, eq=["original caller note"])
+            tests.tm.that(raised.value.__notes__, eq=["original caller note"])
         for pid in (root_pid, child_pid):
-            with u.Tests.raises(ProcessLookupError):
+            with flext_infra.FlextInfraTestRunner.nodes.raises(ProcessLookupError):
                 os.kill(pid, 0)
-        with u.Tests.raises(ProcessLookupError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ProcessLookupError):
             os.killpg(group, 0)
-        tm.that(tuple(threading.enumerate()), eq=threads)
-        tm.that(
+        tests.tm.that(tuple(threading.enumerate()), eq=threads)
+        tests.tm.that(
             tuple(
                 signal.getsignal(number)
                 for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
@@ -187,7 +219,8 @@ class TestsFlextCliRuntimeProcessCompletion:
     ) -> None:
         """A fresh interruption during cleanup must not become an ordinary result."""
         handlers = tuple(
-            signal.getsignal(number) for number in u.Cli.process_forwarded_signals()
+            signal.getsignal(number)
+            for number in tests.u.Cli.process_forwarded_signals()
         )
 
         def interrupt_cleanup[T](frame: FrameType, event: str, _argument: T) -> None:
@@ -200,18 +233,25 @@ class TestsFlextCliRuntimeProcessCompletion:
         previous_profile = sys.getprofile()
         try:
             sys.setprofile(interrupt_cleanup)
-            with u.Tests.raises(type(interrupted)) as raised:
-                u.Cli.run_to_file(
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                type(interrupted)
+            ) as raised:
+                tests.u.Cli.run(
                     [sys.executable, "-I", "-S", "-c", "pass"],
-                    tmp_path,
-                )
+                    tests.m.Cli.RunRequest(
+                        check=False,
+                        output=c.Cli.ProcessOutputMode.FILE,
+                        output_file=tmp_path,
+                    ),
+                ).map(lambda output: output.outcome)
         finally:
             sys.setprofile(previous_profile)
 
-        tm.that(raised.value is interrupted, eq=True)
-        tm.that(
+        tests.tm.that(raised.value is interrupted, eq=True)
+        tests.tm.that(
             tuple(
-                signal.getsignal(number) for number in u.Cli.process_forwarded_signals()
+                signal.getsignal(number)
+                for number in tests.u.Cli.process_forwarded_signals()
             ),
             eq=handlers,
         )

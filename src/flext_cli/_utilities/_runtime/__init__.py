@@ -61,9 +61,6 @@ if TYPE_CHECKING:
     from flext_cli._utilities._runtime.process_wait import (
         FlextCliUtilitiesRuntimeProcessWait,
     )
-    from flext_cli._utilities._runtime.run_to_file import (
-        FlextCliUtilitiesRuntimeRunToFile,
-    )
     from flext_cli._utilities._runtime.windows_job_start import (
         FlextCliUtilitiesRuntimeWindowsJobStart,
     )
@@ -72,7 +69,28 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliUtilitiesRuntimeCommands": ".commands",
+    "FlextCliUtilitiesRuntimeDarwinProcessGroup": ".darwin_process_group",
+    "FlextCliUtilitiesRuntimeProcessCleanup": ".process_cleanup",
+    "FlextCliUtilitiesRuntimeProcessExecution": ".process_execution",
+    "FlextCliUtilitiesRuntimeProcessGroup": ".process_group",
+    "FlextCliUtilitiesRuntimeProcessIsolation": ".process_isolation",
+    "FlextCliUtilitiesRuntimeProcessIsolationInputs": ".process_isolation_inputs",
+    "FlextCliUtilitiesRuntimeProcessMonitor": ".process_monitor",
+    "FlextCliUtilitiesRuntimeProcessNativeTools": ".process_native_tools",
+    "FlextCliUtilitiesRuntimeProcessOutcome": ".process_outcome",
+    "FlextCliUtilitiesRuntimeProcessOutput": ".process_output",
+    "FlextCliUtilitiesRuntimeProcessResources": ".process_resources",
+    "FlextCliUtilitiesRuntimeProcessStart": ".process_start",
+    "FlextCliUtilitiesRuntimeProcessStream": ".process_stream",
+    "FlextCliUtilitiesRuntimeProcessThreads": ".process_threads",
+    "FlextCliUtilitiesRuntimeProcessTiming": ".process_timing",
+    "FlextCliUtilitiesRuntimeProcessWait": ".process_wait",
+    "FlextCliUtilitiesRuntimeWindowsJobStart": ".windows_job_start",
+    "FlextCliUtilitiesRuntimeWindowsJobState": ".windows_job_state",
+}
+__all__ = (
     "FlextCliUtilitiesRuntimeCommands",
     "FlextCliUtilitiesRuntimeDarwinProcessGroup",
     "FlextCliUtilitiesRuntimeProcessCleanup",
@@ -90,57 +108,8 @@ __all__: tuple[str, ...] = (
     "FlextCliUtilitiesRuntimeProcessThreads",
     "FlextCliUtilitiesRuntimeProcessTiming",
     "FlextCliUtilitiesRuntimeProcessWait",
-    "FlextCliUtilitiesRuntimeRunToFile",
     "FlextCliUtilitiesRuntimeWindowsJobStart",
     "FlextCliUtilitiesRuntimeWindowsJobState",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextCliUtilitiesRuntimeCommands": ".commands",
-        "FlextCliUtilitiesRuntimeDarwinProcessGroup": ".darwin_process_group",
-        "FlextCliUtilitiesRuntimeProcessCleanup": ".process_cleanup",
-        "FlextCliUtilitiesRuntimeProcessExecution": ".process_execution",
-        "FlextCliUtilitiesRuntimeProcessGroup": ".process_group",
-        "FlextCliUtilitiesRuntimeProcessIsolation": ".process_isolation",
-        "FlextCliUtilitiesRuntimeProcessIsolationInputs": ".process_isolation_inputs",
-        "FlextCliUtilitiesRuntimeProcessMonitor": ".process_monitor",
-        "FlextCliUtilitiesRuntimeProcessNativeTools": ".process_native_tools",
-        "FlextCliUtilitiesRuntimeProcessOutcome": ".process_outcome",
-        "FlextCliUtilitiesRuntimeProcessOutput": ".process_output",
-        "FlextCliUtilitiesRuntimeProcessResources": ".process_resources",
-        "FlextCliUtilitiesRuntimeProcessStart": ".process_start",
-        "FlextCliUtilitiesRuntimeProcessStream": ".process_stream",
-        "FlextCliUtilitiesRuntimeProcessThreads": ".process_threads",
-        "FlextCliUtilitiesRuntimeProcessTiming": ".process_timing",
-        "FlextCliUtilitiesRuntimeProcessWait": ".process_wait",
-        "FlextCliUtilitiesRuntimeRunToFile": ".run_to_file",
-        "FlextCliUtilitiesRuntimeWindowsJobStart": ".windows_job_start",
-        "FlextCliUtilitiesRuntimeWindowsJobState": ".windows_job_state",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextCliUtilitiesRuntimeCommands",
-        "FlextCliUtilitiesRuntimeDarwinProcessGroup",
-        "FlextCliUtilitiesRuntimeProcessCleanup",
-        "FlextCliUtilitiesRuntimeProcessExecution",
-        "FlextCliUtilitiesRuntimeProcessGroup",
-        "FlextCliUtilitiesRuntimeProcessIsolation",
-        "FlextCliUtilitiesRuntimeProcessIsolationInputs",
-        "FlextCliUtilitiesRuntimeProcessMonitor",
-        "FlextCliUtilitiesRuntimeProcessNativeTools",
-        "FlextCliUtilitiesRuntimeProcessOutcome",
-        "FlextCliUtilitiesRuntimeProcessOutput",
-        "FlextCliUtilitiesRuntimeProcessResources",
-        "FlextCliUtilitiesRuntimeProcessStart",
-        "FlextCliUtilitiesRuntimeProcessStream",
-        "FlextCliUtilitiesRuntimeProcessThreads",
-        "FlextCliUtilitiesRuntimeProcessTiming",
-        "FlextCliUtilitiesRuntimeProcessWait",
-        "FlextCliUtilitiesRuntimeRunToFile",
-        "FlextCliUtilitiesRuntimeWindowsJobStart",
-        "FlextCliUtilitiesRuntimeWindowsJobState",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

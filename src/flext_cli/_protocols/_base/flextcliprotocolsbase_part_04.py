@@ -6,13 +6,15 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from flext_core import p
 
 from flext_cli import t
 from flext_cli._protocols._base import FlextCliProtocolsBasePart03
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class FlextCliProtocolsBasePart04(FlextCliProtocolsBasePart03):

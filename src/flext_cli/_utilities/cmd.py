@@ -7,10 +7,14 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import MutableSequence
+from typing import TYPE_CHECKING
 
 from flext_core import u
 
-from flext_cli import c, m, p
+import flext_cli
+
+if TYPE_CHECKING:
+    from flext_cli import p
 
 
 class FlextCliUtilitiesCmd:
@@ -24,12 +28,12 @@ class FlextCliUtilitiesCmd:
             The canonical public CLI runtime status model.
 
         """
-        return m.Cli.RuntimeStatus(
-            status=c.Cli.ServiceStatus.OPERATIONAL,
-            service=c.Cli.FLEXT_CLI,
+        return flext_cli.m.Cli.RuntimeStatus(
+            status=flext_cli.c.Cli.ServiceStatus.OPERATIONAL,
+            service=flext_cli.c.Cli.FLEXT_CLI,
             timestamp=u.generate("timestamp"),
-            version=c.Cli.CLI_VERSION,
-            components=m.Cli.RuntimeComponents(
+            version=flext_cli.c.Cli.CLI_VERSION,
+            components=flext_cli.m.Cli.RuntimeComponents(
                 settings="available",
                 formatters="available",
                 prompts="available",

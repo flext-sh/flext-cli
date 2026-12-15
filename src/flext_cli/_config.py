@@ -11,7 +11,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from flext_core import FlextConfig
 
@@ -33,7 +33,27 @@ class FlextCliConfig(FlextConfig):
     ]
 
 
-config: FlextCliConfig = FlextCliConfig.fetch_global()
-"""Pre-instantiated frozen config singleton — ``from flext_cli import config``."""
+if TYPE_CHECKING:
+    # The public singleton keeps its type through circular facade analysis.
+    config: FlextCliConfig
+
+
+def __getattr__(name: str) -> FlextCliConfig:
+    """Resolve the published config singleton on first access.
+
+    Nothing is instantiated at import: this module owns the lazy entry and
+    calls ``fetch_global`` when the name is read (ADR-016 singleton axiom).
+
+    Returns:
+        The frozen config singleton.
+
+    Raises:
+        AttributeError: For any other name.
+
+    """
+    if name == "config":
+        return FlextCliConfig.fetch_global()
+    raise AttributeError(name)
+
 
 __all__: list[str] = ["FlextCliConfig", "config"]

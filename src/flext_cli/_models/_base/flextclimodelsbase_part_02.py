@@ -12,8 +12,7 @@ from typing import Annotated, ClassVar, Self
 
 from flext_core import m, t
 
-from flext_cli import c
-from flext_cli._models import FlextCliModelsAtomicState
+from flext_cli import _models, c
 
 
 class FlextCliModelsBasePart02:
@@ -110,7 +109,7 @@ class FlextCliModelsBasePart02:
                 The resulting ``Path``.
 
             """
-            return FlextCliModelsAtomicState.validate_atomic_state_path(
+            return _models.FlextCliModelsAtomicState.validate_atomic_state_path(
                 value,
                 label=cls.atomic_state_label,
             )
@@ -147,13 +146,13 @@ class FlextCliModelsBasePart02:
             ):
                 msg = f"absent {label} cannot contain host metadata"
                 raise ValueError(msg)
-            FlextCliModelsAtomicState.validate_parent_identity(
+            _models.FlextCliModelsAtomicState.validate_parent_identity(
                 self.parent_device,
                 self.parent_inode,
                 present=present,
                 label=label,
             )
-            FlextCliModelsAtomicState.validate_non_reparse_state(
+            _models.FlextCliModelsAtomicState.validate_non_reparse_state(
                 self.file_attributes,
                 self.reparse_tag,
                 label=label,

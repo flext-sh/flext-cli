@@ -8,12 +8,19 @@ from __future__ import annotations
 
 import errno
 from bisect import bisect_left
-from collections.abc import MutableMapping, Sequence
+from collections.abc import MutableMapping
 from itertools import chain
 from pathlib import Path
-from typing import ClassVar, Literal
+from typing import TYPE_CHECKING
 
-from flext_cli import m, p, t
+import flext_cli
+from flext_cli import p
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from typing import ClassVar, Literal
+
+    from flext_cli import t
 
 
 class FlextCliUtilitiesAtomicTreeQueryReceipts:
@@ -132,7 +139,7 @@ class FlextCliUtilitiesAtomicTreeQueryReceipts:
         cls._require_directory_witness_agreement(previous, originals, selection)
         if cls._selection_unchanged(previous, selection):
             return previous
-        return m.Cli.AtomicDirectoryInventory.model_validate({
+        return flext_cli.m.Cli.AtomicDirectoryInventory.model_validate({
             "root": previous.root,
             "entries": previous.entries,
             "queries": selection.queries,
@@ -167,7 +174,7 @@ class FlextCliUtilitiesAtomicTreeQueryReceipts:
         selection = cls._united_selection(witnesses, selectors)
         if cls._selection_unchanged(previous, selection):
             return previous
-        return m.Cli.AtomicDirectoryChainPlan(
+        return flext_cli.m.Cli.AtomicDirectoryChainPlan(
             target=previous.target,
             anchor_path=previous.anchor_path,
             anchor_device=previous.anchor_device,
@@ -192,7 +199,7 @@ class FlextCliUtilitiesAtomicTreeQueryReceipts:
             The sorted united query and membership selection.
 
         """
-        return m.Cli.AtomicDirectorySelection(
+        return flext_cli.m.Cli.AtomicDirectorySelection(
             queries=tuple(
                 sorted({
                     query

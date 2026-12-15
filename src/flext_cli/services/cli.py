@@ -11,8 +11,8 @@ from inspect import Signature
 
 from flext_core import FlextContainer
 
-from flext_cli import c, m, p, r, s, t, u
-from flext_cli.services import FlextCliCommonParams
+import flext_cli
+from flext_cli import p, s, services
 from flext_cli.services._cli import FlextCliCliPart06
 
 
@@ -21,10 +21,12 @@ class FlextCliCli(s[p.Cli.RuntimeStatus], FlextCliCliPart06):
 
     def _apply_common_params_to_config(self, *, params: p.Cli.CliParamsConfig) -> None:
         """Validate optional overrides before electing this application's runtime."""
-        applied = FlextCliCommonParams.apply_to_config(self.settings, params=params)
+        applied = services.FlextCliCommonParams.apply_to_config(
+            self.settings, params=params
+        )
         if applied.failure:
-            self._exit_failure(r[bool].from_failure(applied))
-        u.configure_structlog(
+            self._exit_failure(flext_cli.r[bool].from_failure(applied))
+        flext_cli.u.configure_structlog(
             settings=self.structlog_options,
             runtime_settings=applied.value,
         )
@@ -34,7 +36,7 @@ class FlextCliCli(s[p.Cli.RuntimeStatus], FlextCliCliPart06):
         """Rebind the existing DI scope without replacing settings singletons."""
         current = self._get_runtime()
         self._runtime = FlextContainer.build_service_runtime(
-            m.RuntimeBootstrapOptions(
+            flext_cli.m.RuntimeBootstrapOptions(
                 settings=updated_settings,
                 container=current.container,
                 context=current.context,
@@ -43,6 +45,19 @@ class FlextCliCli(s[p.Cli.RuntimeStatus], FlextCliCliPart06):
                 logging_options=self.structlog_options,
             ),
         )
+
+    @staticmethod
+    def select_route[*Fields](
+        routes: tuple[tuple[str, *Fields], ...],
+        command: str,
+    ) -> tuple[str, *Fields] | None:
+        """Select a declared route before building callbacks or signatures.
+
+        Returns:
+            The matching declaration, or None for native help and error handling.
+
+        """
+        return next((route for route in routes if route[0] == command), None)
 
     def create_app_with_common_params(
         self,
@@ -62,7 +77,7 @@ class FlextCliCli(s[p.Cli.RuntimeStatus], FlextCliCliPart06):
             The resulting ``p.Cli.Application``.
 
         """
-        app = u.Cli.framework_create_app(
+        app = flext_cli.u.Cli.framework_create_app(
             name=name,
             help_text=help_text,
             add_completion=add_completion,
@@ -72,20 +87,20 @@ class FlextCliCli(s[p.Cli.RuntimeStatus], FlextCliCliPart06):
             self._apply_common_params_to_config(params=params)
             return True
 
-        parameters: MutableSequence[t.Cli.CommandParameter] = []
-        for field_name in c.Cli.CLI_GLOBAL_PARAM_FIELDS:
+        parameters: MutableSequence[flext_cli.t.Cli.CommandParameter] = []
+        for field_name in flext_cli.c.Cli.CLI_GLOBAL_PARAM_FIELDS:
             parameter = self._build_model_parameter(
                 field_name,
-                m.Cli.CliParamsConfig.model_fields[field_name],
+                flext_cli.m.Cli.CliParamsConfig.model_fields[field_name],
                 None,
             )
             parameters.append(parameter)
         global_callback = self._ModelCommand(
             handler=apply_common_params,
-            model_cls=m.Cli.CliParamsConfig,
+            model_cls=flext_cli.m.Cli.CliParamsConfig,
             signature=Signature(parameters, return_annotation=bool),
         )
-        u.Cli.framework_register_callback(app, global_callback)
+        flext_cli.u.Cli.framework_register_callback(app, global_callback)
         return app
 
 

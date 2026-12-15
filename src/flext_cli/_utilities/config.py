@@ -14,16 +14,19 @@ from __future__ import annotations
 
 import os
 from collections.abc import MutableSequence
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from flext_core import r, u
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, ValidationError
 from jsonschema.validators import validator_for
 
-from flext_cli import c, m, p, t
-from flext_cli._utilities import FlextCliUtilitiesJson
-from flext_cli._utilities._toml import FlextCliUtilitiesTomlPart06
+import flext_cli
+from flext_cli import _utilities, p, t
+from flext_cli._utilities import _toml
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class FlextCliUtilitiesConfig:
@@ -52,12 +55,12 @@ class FlextCliUtilitiesConfig:
 
         """
         context: t.DocumentInputContext[p.BaseModel | None] = {
-            "kind": c.ValidationInputKind.DOCUMENT,
+            "kind": flext_cli.c.ValidationInputKind.DOCUMENT,
             "metadata": metadata,
         }
         try:
             return model.model_validate(data, context=context)
-        except m.ValidationError as exc:
+        except flext_cli.m.ValidationError as exc:
             if source_path is not None:
                 exc.add_note(f"Document source: {source_path}")
             raise
@@ -71,13 +74,15 @@ class FlextCliUtilitiesConfig:
 
         """
         suffix = path.suffix.lower()
-        if suffix in {c.CONFIG_YAML_SUFFIX, ".yml"}:
+        if suffix in {flext_cli.c.CONFIG_YAML_SUFFIX, ".yml"}:
             return u.Yaml.yaml_safe_load(path)
-        if suffix == c.CONFIG_JSON_SUFFIX:
-            return FlextCliUtilitiesJson.json_read(path)
-        if suffix == c.CONFIG_TOML_SUFFIX:
-            return FlextCliUtilitiesTomlPart06.toml_read_json(path)
-        return r[t.JsonMapping].fail(f"{c.Cli.ERR_CONFIG_UNSUPPORTED_FORMAT}: {path}")
+        if suffix == flext_cli.c.CONFIG_JSON_SUFFIX:
+            return _utilities.FlextCliUtilitiesJson.json_read(path)
+        if suffix == flext_cli.c.CONFIG_TOML_SUFFIX:
+            return _toml.FlextCliUtilitiesTomlPart06.toml_read_json(path)
+        return r[t.JsonMapping].fail(
+            f"{flext_cli.c.Cli.ERR_CONFIG_UNSUPPORTED_FORMAT}: {path}"
+        )
 
     @staticmethod
     def config_load(
@@ -102,13 +107,15 @@ class FlextCliUtilitiesConfig:
         if expand_env:
             data = u.config_env_override(data, dict(os.environ))
         if not isinstance(data, dict):
-            return r[p.ConfigDocument].fail(f"{c.ERR_CONFIG_NOT_MAPPING}: {path}")
+            return r[p.ConfigDocument].fail(
+                f"{flext_cli.c.ERR_CONFIG_NOT_MAPPING}: {path}"
+            )
         if schema_path is not None:
             validated = FlextCliUtilitiesConfig.schema_validate(data, schema_path)
             if validated.failure:
                 return r[p.ConfigDocument].from_failure(validated)
         return r[p.ConfigDocument].ok(
-            m.ConfigDocument(
+            flext_cli.m.ConfigDocument(
                 data=data,
                 source_path=str(path),
                 schema_ref=str(schema_path) if schema_path is not None else None,
@@ -126,7 +133,7 @@ class FlextCliUtilitiesConfig:
             The resulting ``p.Result[bool]``.
 
         """
-        schema_read = FlextCliUtilitiesJson.json_read(schema_path)
+        schema_read = _utilities.FlextCliUtilitiesJson.json_read(schema_path)
         if schema_read.failure:
             return r[bool].from_failure(schema_read)
         schema = dict(schema_read.value)

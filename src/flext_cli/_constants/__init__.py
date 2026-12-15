@@ -29,7 +29,22 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliConstantsBase": ".base",
+    "FlextCliConstantsConfig": ".config",
+    "FlextCliConstantsDefaults": ".defaults",
+    "FlextCliConstantsDocx": ".docx",
+    "FlextCliConstantsEnums": ".enums",
+    "FlextCliConstantsErrors": ".errors",
+    "FlextCliConstantsFiles": ".files",
+    "FlextCliConstantsMarkdown": ".markdown",
+    "FlextCliConstantsOutput": ".output",
+    "FlextCliConstantsPptx": ".pptx",
+    "FlextCliConstantsSettings": ".settings",
+    "FlextCliConstantsXlsx": ".xlsx",
+    "FlextCliConstantsXlsxFutureFunctions": ".xlsx_future_functions",
+}
+__all__ = (
     "FlextCliConstantsBase",
     "FlextCliConstantsConfig",
     "FlextCliConstantsDefaults",
@@ -45,38 +60,4 @@ __all__: tuple[str, ...] = (
     "FlextCliConstantsXlsxFutureFunctions",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextCliConstantsBase": ".base",
-        "FlextCliConstantsConfig": ".config",
-        "FlextCliConstantsDefaults": ".defaults",
-        "FlextCliConstantsDocx": ".docx",
-        "FlextCliConstantsEnums": ".enums",
-        "FlextCliConstantsErrors": ".errors",
-        "FlextCliConstantsFiles": ".files",
-        "FlextCliConstantsMarkdown": ".markdown",
-        "FlextCliConstantsOutput": ".output",
-        "FlextCliConstantsPptx": ".pptx",
-        "FlextCliConstantsSettings": ".settings",
-        "FlextCliConstantsXlsx": ".xlsx",
-        "FlextCliConstantsXlsxFutureFunctions": ".xlsx_future_functions",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextCliConstantsBase",
-        "FlextCliConstantsConfig",
-        "FlextCliConstantsDefaults",
-        "FlextCliConstantsDocx",
-        "FlextCliConstantsEnums",
-        "FlextCliConstantsErrors",
-        "FlextCliConstantsFiles",
-        "FlextCliConstantsMarkdown",
-        "FlextCliConstantsOutput",
-        "FlextCliConstantsPptx",
-        "FlextCliConstantsSettings",
-        "FlextCliConstantsXlsx",
-        "FlextCliConstantsXlsxFutureFunctions",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

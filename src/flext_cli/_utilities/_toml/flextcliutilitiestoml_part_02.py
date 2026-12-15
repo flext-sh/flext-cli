@@ -6,9 +6,9 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from copy import deepcopy
-from typing import TypeIs, cast
+from typing import TYPE_CHECKING, cast
 
 import tomlkit
 from tomlkit.container import OutOfOrderTableProxy
@@ -16,6 +16,10 @@ from tomlkit.items import AoT, Array, Item, Table
 from tomlkit.toml_document import TOMLDocument
 
 from flext_cli import t
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from typing import TypeIs
 
 
 class FlextCliUtilitiesTomlPart02:
@@ -69,7 +73,7 @@ class FlextCliUtilitiesTomlPart02:
         return table
 
     @staticmethod
-    def toml_is_item(value: t.Cli.TomlRuntimeSource) -> TypeIs[Item]:
+    def _toml_is_item(value: t.Cli.TomlRuntimeSource) -> TypeIs[Item]:
         """Return True when the value is a TOML item.
 
         Returns:
@@ -118,7 +122,7 @@ class FlextCliUtilitiesTomlPart02:
         if key not in container:
             return None
         value = container[key]
-        return value if FlextCliUtilitiesTomlPart02.toml_is_item(value) else None
+        return value if FlextCliUtilitiesTomlPart02._toml_is_item(value) else None
 
     @staticmethod
     def toml_array_item_comments(
@@ -159,7 +163,7 @@ class FlextCliUtilitiesTomlPart02:
                     msg = "TOML array serialization duplicated a slot"
                     raise ValueError(msg)
                 item = tomlkit.parse(f"entry = {prefix}{suffix}").item("entry")
-                if not FlextCliUtilitiesTomlPart02.toml_is_item(item):
+                if not FlextCliUtilitiesTomlPart02._toml_is_item(item):
                     msg = "TOML array slot must parse into an item"
                     raise TypeError(msg)
                 comments[index] = item.trivia.comment

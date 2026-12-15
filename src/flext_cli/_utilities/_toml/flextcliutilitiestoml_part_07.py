@@ -10,11 +10,12 @@ from typing import TYPE_CHECKING
 
 from flext_core import e, r
 
-from flext_cli import c, p, t
-from flext_cli._utilities._toml import (
-    FlextCliUtilitiesTomlPart01,
-    FlextCliUtilitiesTomlPart06,
-)
+import flext_cli
+from flext_cli._utilities import _toml
+
+if TYPE_CHECKING:
+    from flext_cli import p, t
+
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -32,10 +33,12 @@ class FlextCliUtilitiesTomlPart07:
 
         """
         try:
-            document = FlextCliUtilitiesTomlPart01.toml_document_from_mapping(mapping)
-        except c.EXC_TYPE_VALIDATION as exc:
+            document = (_toml.FlextCliUtilitiesTomlPart01).toml_document_from_mapping(
+                mapping
+            )
+        except flext_cli.c.EXC_TYPE_VALIDATION as exc:
             return e.fail_validation("TOML build", error=exc, result_type=r[bool])
-        return FlextCliUtilitiesTomlPart06.toml_write_document(path, document)
+        return _toml.FlextCliUtilitiesTomlPart06.toml_write_document(path, document)
 
 
 __all__: list[str] = ["FlextCliUtilitiesTomlPart07"]

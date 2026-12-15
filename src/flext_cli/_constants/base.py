@@ -11,23 +11,21 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
 from types import MappingProxyType
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
-from flext_core import c, t
+from flext_core import c
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+    from typing import ClassVar
+
+    from flext_core import t
 
 
 class FlextCliConstantsBase:
     """Base CLI constants for metadata, paths, symbols, and static values."""
 
-    GIT_INIT_COMMAND: ClassVar[tuple[str, ...]] = ("git", "init", "--quiet")
-    GIT_TRACKED_FILE_COMMAND: ClassVar[tuple[str, ...]] = (
-        "git",
-        "ls-files",
-        "--error-unmatch",
-        "--",
-    )
     ENCODING_DEFAULT: ClassVar[str] = "utf-8"
     CLI_GLOBAL_PARAM_FIELDS: ClassVar[tuple[str, ...]] = (
         "debug",
@@ -61,21 +59,13 @@ class FlextCliConstantsBase:
     STDOUT_DESCRIPTOR: ClassVar[int] = 1
     STDERR_DESCRIPTOR: ClassVar[int] = 2
     PROCESS_TIMEOUT_EXIT_CODE: ClassVar[int] = 124
-    GIT_NOT_A_REPOSITORY_EXIT_CODE: ClassVar[int] = 128
-    # Repository selectors that redirect Git away from the directory under
-    # inspection. A root-scoped selection removes them; ceiling, global config
-    # and credential helpers remain the caller's controls.
-    GIT_REPOSITORY_ENV_KEYS: ClassVar[Sequence[str]] = (
-        "GIT_DIR",
-        "GIT_WORK_TREE",
-        "GIT_COMMON_DIR",
-        "GIT_INDEX_FILE",
-        "GIT_OBJECT_DIRECTORY",
-        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-    )
     # POSIX shell convention: a process ended by signal N exits with 128 + N.
     SIGNAL_EXIT_OFFSET: ClassVar[int] = 128
     ERROR_CODE_PROCESS_EXIT: ClassVar[str] = "E_PROCESS_EXIT"
+    ERROR_CODE_EXECUTABLE_NOT_FOUND: ClassVar[str] = "E_EXECUTABLE_NOT_FOUND"
+
+    # Bound of the per-process (program, PATH) -> absolute executable memo.
+    EXECUTABLE_CACHE_MAX_ENTRIES: ClassVar[int] = 256
     # ``error_data`` keys of a failed ``u.Cli.run``: the typed process outcome
     # travels with the failure, so callers never parse the message text.
     PROCESS_EXIT_CODE_KEY: ClassVar[str] = "exit_code"
@@ -89,7 +79,7 @@ class FlextCliConstantsBase:
     PIPELINE_DEFAULT_RETRY: ClassVar[int] = 0
     PIPELINE_MAX_RETRY: ClassVar[int] = 3
 
-    PATH_FLEXT_DIR_NAME: ClassVar[str] = ".flext"
+    AUTH_CREDENTIAL_FILE_NAME: ClassVar[str] = "auth_token.json"
 
     DICT_KEY_STATUS: ClassVar[str] = "status"
     DICT_KEY_COMMAND: ClassVar[str] = c.HandlerType.COMMAND

@@ -9,8 +9,8 @@ from __future__ import annotations
 from collections.abc import MutableMapping
 from typing import TYPE_CHECKING
 
-from flext_cli import cli
-from tests import c, r, t, tm
+import flext_cli
+import tests
 from tests.unit.cases.test_pipeline.testsflextclipipelinehandlers import (
     TestsFlextCliPipelineHandlers,
 )
@@ -37,7 +37,7 @@ class TestsFlextCliPipelinePart01(TestsFlextCliPipelineHandlers):
             ctx: p.Cli.PipelineStageContext,
         ) -> p.Result[p.Cli.PipelineStageResult]:
             _ = ctx
-            return r[p.Cli.PipelineStageResult].fail(f"{stage_id} failed")
+            return tests.r[p.Cli.PipelineStageResult].fail(f"{stage_id} failed")
 
         return handler
 
@@ -48,14 +48,16 @@ class TestsFlextCliPipelinePart01(TestsFlextCliPipelineHandlers):
 
     def test_single_stage_ok(self, tmp_path: Path) -> None:
         """Single stage executes and returns ok."""
-        stages = [cli.stage("alpha", handler=self._ok_handler("alpha"))]
-        result = cli.pipeline(stages, context=cli.stage_context(tmp_path))
-        tm.ok(result)
+        stages = [flext_cli.cli.stage("alpha", handler=self._ok_handler("alpha"))]
+        result = flext_cli.cli.pipeline(
+            stages, context=flext_cli.cli.stage_context(tmp_path)
+        )
+        tests.tm.ok(result)
         pipeline = result.value
-        tm.ok(pipeline.success)
-        tm.that(len(pipeline.stages), eq=1)
-        tm.that(pipeline.stages[0].stage_id, eq="alpha")
-        tm.that(pipeline.stages[0].status, eq=c.Cli.PipelineStageStatus.OK)
+        tests.tm.ok(pipeline.success)
+        tests.tm.that(len(pipeline.stages), eq=1)
+        tests.tm.that(pipeline.stages[0].stage_id, eq="alpha")
+        tests.tm.that(pipeline.stages[0].status, eq=tests.c.Cli.PipelineStageStatus.OK)
 
     @staticmethod
     def test_dependency_order(tmp_path: Path) -> None:
@@ -68,63 +70,75 @@ class TestsFlextCliPipelinePart01(TestsFlextCliPipelineHandlers):
             ) -> p.Result[p.Cli.PipelineStageResult]:
                 _ = ctx
                 execution_order.append(stage_id)
-                return cli.ok_stage(stage_id)
+                return flext_cli.cli.ok_stage(stage_id)
 
             return handler
 
-        stages = cli.linear_pipeline(
+        stages = flext_cli.cli.linear_pipeline(
             ("a", "b"),
             {"a": tracking_handler("a"), "b": tracking_handler("b")},
         )
-        result = cli.pipeline(stages, context=cli.stage_context(tmp_path))
-        tm.ok(result)
-        tm.that(execution_order, eq=["a", "b"])
+        result = flext_cli.cli.pipeline(
+            stages, context=flext_cli.cli.stage_context(tmp_path)
+        )
+        tests.tm.ok(result)
+        tests.tm.that(execution_order, eq=["a", "b"])
 
     @staticmethod
     def test_shared_state_propagation(tmp_path: Path) -> None:
         """Stage B can read what stage A wrote to shared."""
-        received: MutableMapping[str, t.JsonValue | None] = {}
+        received: MutableMapping[str, tests.t.JsonValue | None] = {}
 
         def reader(
             ctx: p.Cli.PipelineStageContext,
         ) -> p.Result[p.Cli.PipelineStageResult]:
             received["from_a"] = ctx.shared.get("a_output")
-            return cli.ok_stage("b")
+            return flext_cli.cli.ok_stage("b")
 
         def writer(
             ctx: p.Cli.PipelineStageContext,
         ) -> p.Result[p.Cli.PipelineStageResult]:
             ctx.shared["a_output"] = "hello"
-            return cli.ok_stage("a")
+            return flext_cli.cli.ok_stage("a")
 
         stages = [
-            cli.stage("a", handler=writer),
-            cli.stage("b", depends_on=frozenset({"a"}), handler=reader),
+            flext_cli.cli.stage("a", handler=writer),
+            flext_cli.cli.stage("b", depends_on=frozenset({"a"}), handler=reader),
         ]
-        result = cli.pipeline(stages, context=cli.stage_context(tmp_path))
-        tm.ok(result)
-        tm.that(received["from_a"], eq="hello")
+        result = flext_cli.cli.pipeline(
+            stages, context=flext_cli.cli.stage_context(tmp_path)
+        )
+        tests.tm.ok(result)
+        tests.tm.that(received["from_a"], eq="hello")
 
     def test_pipeline_stops_on_failure(self, tmp_path: Path) -> None:
         """Pipeline always stops after its first failed stage."""
         stages = [
-            cli.stage("a", handler=self._fail_handler("a")),
-            cli.stage("b", depends_on=frozenset({"a"}), handler=self._ok_handler("b")),
+            flext_cli.cli.stage("a", handler=self._fail_handler("a")),
+            flext_cli.cli.stage(
+                "b", depends_on=frozenset({"a"}), handler=self._ok_handler("b")
+            ),
         ]
-        result = cli.pipeline(stages, context=cli.stage_context(tmp_path))
-        tm.fail(result)
+        result = flext_cli.cli.pipeline(
+            stages, context=flext_cli.cli.stage_context(tmp_path)
+        )
+        tests.tm.fail(result)
 
     def test_skip_predicate(self, tmp_path: Path) -> None:
         """Stage with skip_if returning True is skipped."""
         stages = [
-            cli.stage(
+            flext_cli.cli.stage(
                 "skippable",
                 handler=self._ok_handler("skippable"),
                 skip_if=self._skip_always,
             ),
         ]
-        result = cli.pipeline(stages, context=cli.stage_context(tmp_path))
-        tm.ok(result)
+        result = flext_cli.cli.pipeline(
+            stages, context=flext_cli.cli.stage_context(tmp_path)
+        )
+        tests.tm.ok(result)
         pipeline = result.value
-        tm.ok(pipeline.success)
-        tm.that(pipeline.stages[0].status, eq=c.Cli.PipelineStageStatus.SKIPPED)
+        tests.tm.ok(pipeline.success)
+        tests.tm.that(
+            pipeline.stages[0].status, eq=tests.c.Cli.PipelineStageStatus.SKIPPED
+        )
