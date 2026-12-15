@@ -8,24 +8,26 @@ from __future__ import annotations
 
 import gc
 import signal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 from flext_cli import _utilities, c
 from flext_cli._utilities import _runtime
+from flext_cli._utilities.framework import FlextCliUtilitiesRuntimeTyper
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, MutableMapping, Sequence
     from inspect import Parameter
-    from types import FrameType, GenericAlias
+    from types import FrameType
     from typing import Never
 
     from flext_cli import m, p, t
 
 
-class FlextCliUtilitiesFramework:
+class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
     """Run CLI operations through the private runtime adapter on first use."""
 
     @classmethod
+    @override
     def framework_exit_result[TResult](
         cls,
         result: p.Result[TResult],
@@ -42,6 +44,7 @@ class FlextCliUtilitiesFramework:
         return _utilities.FlextCliUtilitiesRuntimeTyper.framework_exit_result(result)
 
     @classmethod
+    @override
     def framework_create_app(
         cls,
         *,
@@ -65,6 +68,7 @@ class FlextCliUtilitiesFramework:
         )
 
     @classmethod
+    @override
     def framework_add_group(
         cls,
         application: p.Cli.Application,
@@ -85,6 +89,7 @@ class FlextCliUtilitiesFramework:
         )
 
     @staticmethod
+    @override
     def framework_command_context_annotation() -> type:
         """Return the annotation under which Typer injects the command context.
 
@@ -97,6 +102,7 @@ class FlextCliUtilitiesFramework:
         ).framework_command_context_annotation()
 
     @classmethod
+    @override
     def framework_supplied_options(
         cls,
         options: MutableMapping[str, t.Cli.CliValue],
@@ -116,6 +122,7 @@ class FlextCliUtilitiesFramework:
         )
 
     @staticmethod
+    @override
     def framework_option_spelling(parameter: Parameter) -> str | None:
         """Return the option spelling a user types for one command parameter.
 
@@ -128,6 +135,7 @@ class FlextCliUtilitiesFramework:
         )
 
     @classmethod
+    @override
     def framework_reject_input(
         cls,
         error: m.ValidationError,
@@ -149,6 +157,7 @@ class FlextCliUtilitiesFramework:
         )
 
     @staticmethod
+    @override
     def framework_report_usage_error[TResult](result: p.Result[TResult]) -> int | None:
         """Render a Click usage failure natively and return its exit code.
 
@@ -168,6 +177,7 @@ class FlextCliUtilitiesFramework:
         )
 
     @classmethod
+    @override
     def framework_register_callback(
         cls,
         application: p.Cli.Application,
@@ -185,83 +195,7 @@ class FlextCliUtilitiesFramework:
         )
 
     @classmethod
-    def framework_register_command(
-        cls,
-        application: p.Cli.Application,
-        *,
-        name: str,
-        help_text: str,
-        command: t.Cli.CliCommand,
-    ) -> None:
-        """Register one named command.
-
-        Args:
-            application: Application owning the command.
-            name: Command name used on the command line.
-            help_text: Command description shown in CLI help.
-            command: Command handler registered under the name.
-
-        """
-        return _utilities.FlextCliUtilitiesRuntimeTyper.framework_register_command(
-            application, name=name, help_text=help_text, command=command
-        )
-
-    @classmethod
-    def framework_register_route(
-        cls,
-        application: p.Cli.Application,
-        *,
-        name: str,
-        help_text: str,
-        build: t.Cli.NullaryOperation[t.Cli.CliCommand],
-    ) -> None:
-        """Register one named command whose callable builds when it parses.
-
-        Listing the application, rendering its help, or running another
-        command never calls ``build``.
-
-        Args:
-            application: Application owning the command.
-            name: Command name used on the command line.
-            help_text: Command description shown in CLI help.
-            build: Zero-argument builder returning the command callable.
-
-        """
-        return _utilities.FlextCliUtilitiesRuntimeTyper.framework_register_route(
-            application, name=name, help_text=help_text, build=build
-        )
-
-    @staticmethod
-    def framework_build_parameter(
-        field_name: str,
-        annotation: type | GenericAlias,
-        spec: p.Cli.CliOptionSpec,
-        *,
-        json_annotation: t.Cli.RuntimeAnnotation | None = None,
-        metavar: str | None = None,
-    ) -> Parameter:
-        """Build one inspect parameter with a private Typer option default.
-
-        With ``json_annotation`` the option carries JSON text that Pydantic
-        validates into that declared type while Click parses the argument, so
-        malformed JSON or a schema mismatch is a usage error with its cause.
-        The adapter is built only on parse; rendering help never builds it.
-        ``metavar`` is the help type of an option Typer parses as text while
-        the request model validates its declared type.
-
-        Returns:
-            The built parameter carrying the private option default.
-
-        """
-        return _utilities.FlextCliUtilitiesRuntimeTyper.framework_build_parameter(
-            field_name,
-            annotation,
-            spec,
-            json_annotation=json_annotation,
-            metavar=metavar,
-        )
-
-    @classmethod
+    @override
     def framework_execute(
         cls,
         application: p.Cli.Application,
@@ -280,6 +214,7 @@ class FlextCliUtilitiesFramework:
         )
 
     @classmethod
+    @override
     def framework_execute_external(
         cls,
         command: p.Cli.ExternalCommand,
@@ -300,6 +235,7 @@ class FlextCliUtilitiesFramework:
         )
 
     @classmethod
+    @override
     def framework_help_projection(
         cls, application: p.Cli.Application, *, prog_name: str
     ) -> dict[str, str]:
@@ -314,6 +250,7 @@ class FlextCliUtilitiesFramework:
         )
 
     @classmethod
+    @override
     def framework_exit(cls, code: int = c.Cli.EXIT_CODE_SUCCESS) -> Never:
         """Exit through Typer only while an adapter-owned execution is active."""
         _utilities.FlextCliUtilitiesRuntimeTyper.framework_exit(code)
