@@ -6,21 +6,21 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from itertools import starmap
+from typing import TYPE_CHECKING
 
 from flext_core import u
 from tomlkit.container import OutOfOrderTableProxy
 from tomlkit.items import Array, InlineTable, Table
-from tomlkit.toml_document import TOMLDocument
 
-from flext_cli import t
-from flext_cli._utilities import FlextCliUtilitiesConversion
-from flext_cli._utilities._toml import (
-    FlextCliUtilitiesTomlPart01,
-    FlextCliUtilitiesTomlPart02,
-    FlextCliUtilitiesTomlPart03,
-)
+from flext_cli import _utilities, t
+from flext_cli._utilities import _toml
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from tomlkit.toml_document import TOMLDocument
 
 
 class FlextCliUtilitiesTomlPart04:
@@ -41,12 +41,16 @@ class FlextCliUtilitiesTomlPart04:
         again from that root before every mutation; a proxy is not a valid root.
         Native conversion and validation errors propagate unchanged.
         """
-        validated = FlextCliUtilitiesConversion.JSON_MAPPING_ADAPTER.validate_python(
+        validated = (
+            _utilities.FlextCliUtilitiesConversion
+        ).JSON_MAPPING_ADAPTER.validate_python(
             payload,
             strict=True,
         )
-        FlextCliUtilitiesTomlPart01.toml_document_from_mapping(validated)
-        current = FlextCliUtilitiesConversion.JSON_MAPPING_ADAPTER.validate_python(
+        _toml.FlextCliUtilitiesTomlPart01.toml_document_from_mapping(validated)
+        current = (
+            _utilities.FlextCliUtilitiesConversion
+        ).JSON_MAPPING_ADAPTER.validate_python(
             document.unwrap(),
             strict=True,
         )
@@ -267,8 +271,10 @@ class FlextCliUtilitiesTomlPart04:
             The resulting ``bool``.
 
         """
-        current = FlextCliUtilitiesTomlPart03.toml_value(container, key)
-        normalized_expected = FlextCliUtilitiesTomlPart01.toml_unwrap_item(expected)
+        current = _toml.FlextCliUtilitiesTomlPart03.toml_value(container, key)
+        normalized_expected = (_toml.FlextCliUtilitiesTomlPart01).toml_unwrap_item(
+            expected
+        )
         if FlextCliUtilitiesTomlPart04._toml_values_equal(current, normalized_expected):
             return False
         container[key] = expected
@@ -290,16 +296,16 @@ class FlextCliUtilitiesTomlPart04:
             The resulting ``bool``.
 
         """
-        normalized_expected = FlextCliUtilitiesTomlPart01.toml_string_list_change(
-            FlextCliUtilitiesTomlPart01.toml_as_string_list(
-                FlextCliUtilitiesTomlPart03.toml_value(container, key),
+        normalized_expected = _toml.FlextCliUtilitiesTomlPart01.toml_string_list_change(
+            _toml.FlextCliUtilitiesTomlPart01.toml_as_string_list(
+                _toml.FlextCliUtilitiesTomlPart03.toml_value(container, key),
             ),
             expected,
             sort_values=sort_values,
         )
         if normalized_expected is None:
             return False
-        original = FlextCliUtilitiesTomlPart02.toml_item_child(container, key)
+        original = _toml.FlextCliUtilitiesTomlPart02.toml_item_child(container, key)
         if isinstance(original, Array):
             for index, value in enumerate(normalized_expected[: len(original)]):
                 if original[index] != value:
@@ -309,7 +315,9 @@ class FlextCliUtilitiesTomlPart04:
             elif len(original) < len(normalized_expected):
                 original.add_line(*normalized_expected[len(original) :])
             return True
-        container[key] = FlextCliUtilitiesTomlPart01.toml_array(normalized_expected)
+        container[key] = (_toml.FlextCliUtilitiesTomlPart01).toml_array(
+            normalized_expected
+        )
         return True
 
     @staticmethod
@@ -359,7 +367,7 @@ class FlextCliUtilitiesTomlPart04:
             The resulting ``bool``.
 
         """
-        current = FlextCliUtilitiesTomlPart01.toml_as_string_list(
+        current = _toml.FlextCliUtilitiesTomlPart01.toml_as_string_list(
             container.get(key, None),
         )
         merged = sorted({*current, *required})

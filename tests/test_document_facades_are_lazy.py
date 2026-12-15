@@ -19,12 +19,14 @@ from __future__ import annotations
 
 import sys
 
+import flext_infra
 import pytest
 
-from flext_cli import settings
-from tests import c, m, tm, u
+import flext_cli
+import tests
+from tests import c
 
-pytestmark = [c.Tests.MARK.slow]
+pytestmark = [flext_infra.FlextInfraTestRunner.nodes.mark.slow]
 
 
 def _loaded_heavy_modules(import_statement: str) -> frozenset[str]:
@@ -40,10 +42,12 @@ def _loaded_heavy_modules(import_statement: str) -> frozenset[str]:
         f"heavy = {tuple(c.Tests.DOCUMENT_STACK_MODULES)!r}\n"
         "print(','.join(sorted(n for n in heavy if n in sys.modules)))\n"
     )
-    reported = tm.ok(
-        u.Cli.run(
+    reported = tests.tm.ok(
+        tests.u.Cli.run(
             [sys.executable, "-c", code],
-            m.Cli.RunRequest(timeout=int(settings.cli_process_heartbeat_seconds)),
+            tests.m.Cli.RunRequest(
+                timeout=int(flext_cli.settings.cli_process_heartbeat_seconds)
+            ),
         ).map(lambda output: output.stdout.strip()),
     )
     return frozenset(reported.split(",")) if reported else frozenset()
@@ -57,13 +61,20 @@ class TestsFlextCliDocumentFacadesAreLazy:
         loaded = _loaded_heavy_modules(
             "from flext_cli.utilities import FlextCliUtilities as u\n_ = u.Cli",
         )
-        tm.that(loaded, eq=frozenset[str]())
+        tests.tm.that(loaded, eq=frozenset[str]())
 
     @pytest.mark.slow
     @staticmethod
     def test_cli_entry_import_loads_no_heavy_engine() -> None:
         loaded = _loaded_heavy_modules("from flext_cli import cli\n_ = cli")
-        tm.that(loaded, eq=frozenset[str]())
+        tests.tm.that(loaded, eq=frozenset[str]())
+
+    @staticmethod
+    def test_markdown_parser_loads_on_first_fence_query() -> None:
+        loaded = _loaded_heavy_modules(
+            "from flext_cli import u\nu.Cli.markdown_fences('sample')",
+        )
+        tests.tm.ok("markdown_it" in loaded)
 
     @staticmethod
     def test_dag_operation_still_resolves_through_the_utility_facade() -> None:
@@ -71,7 +82,7 @@ class TestsFlextCliDocumentFacadesAreLazy:
             "from flext_cli import u\nu.Cli.dag_closure({'a': frozenset()}, "
             "frozenset({'a'}))",
         )
-        tm.ok("networkx" in loaded)
+        tests.tm.ok("networkx" in loaded)
 
     @staticmethod
     def test_xlsx_operation_still_resolves_through_the_utility_facade() -> None:
@@ -79,21 +90,21 @@ class TestsFlextCliDocumentFacadesAreLazy:
             "from flext_cli import m, p, u\n"
             "u.Cli.xlsx_parse_range(m.Cli.XlsxParseRangeRequest(reference='A1'))",
         )
-        tm.ok("openpyxl" in loaded)
+        tests.tm.ok("openpyxl" in loaded)
 
     @staticmethod
     def test_docx_operation_still_resolves_through_the_utility_facade() -> None:
         loaded = _loaded_heavy_modules(
             "from flext_cli import u\nu.Cli.docx_read(b'not-a-document')",
         )
-        tm.ok("docx" in loaded)
+        tests.tm.ok("docx" in loaded)
 
     @staticmethod
     def test_pptx_operation_still_resolves_through_the_utility_facade() -> None:
         loaded = _loaded_heavy_modules(
             "from flext_cli import u\nu.Cli.read_presentation(b'not-a-presentation')",
         )
-        tm.ok("pptx" in loaded)
+        tests.tm.ok("pptx" in loaded)
 
 
 __all__: list[str] = []

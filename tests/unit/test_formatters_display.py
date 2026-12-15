@@ -15,8 +15,9 @@ from __future__ import annotations
 
 import pytest
 
-from flext_cli import cli
-from tests import c, t, tm
+import flext_cli
+import tests
+from tests import c, t
 
 
 class TestsFlextCliFormattersDisplay:
@@ -32,19 +33,19 @@ class TestsFlextCliFormattersDisplay:
     ) -> None:
         """Verify that display text emits text regardless of style."""
         if style is not None:
-            cli.display_text("visible words", style=style)
+            flext_cli.cli.display_text("visible words", style=style)
         else:
-            cli.display_text("visible words")
+            flext_cli.cli.display_text("visible words")
 
-        tm.that(capsys.readouterr().out, has="visible words")
+        tests.tm.that(capsys.readouterr().out, has="visible words")
 
     @staticmethod
     def test_display_text_is_repeatable(capsys: t.Tests.CaptureFixture[str]) -> None:
         """Verify that display text is repeatable."""
-        cli.display_text("echo")
-        cli.display_text("echo")
+        flext_cli.cli.display_text("echo")
+        flext_cli.cli.display_text("echo")
 
-        tm.that(capsys.readouterr().out.count("echo"), eq=2)
+        tests.tm.that(capsys.readouterr().out.count("echo"), eq=2)
 
     # ── display_message ───────────────────────────────────────────────
 
@@ -66,13 +67,13 @@ class TestsFlextCliFormattersDisplay:
         expected_marker: str,
     ) -> None:
         """Verify that display message prefixes type marker and keeps text."""
-        cli.display_message("payload text", message_type)
+        flext_cli.cli.display_message("payload text", message_type)
 
         captured = capsys.readouterr()
         out = captured.err if message_type == c.Cli.MessageTypes.ERROR else captured.out
-        tm.that(out, has="payload text")
-        tm.that(out, has=expected_marker)
-        tm.that(
+        tests.tm.that(out, has="payload text")
+        tests.tm.that(out, has=expected_marker)
+        tests.tm.that(
             captured.out if message_type == c.Cli.MessageTypes.ERROR else captured.err,
             eq="",
         )
@@ -91,27 +92,27 @@ class TestsFlextCliFormattersDisplay:
         expected_counter: str,
     ) -> None:
         """Verify that display progress zero pads counter to total width."""
-        cli.display_progress(current, total, "Processing")
+        flext_cli.cli.display_progress(current, total, "Processing")
 
         out = capsys.readouterr().out
-        tm.that(out, has=expected_counter)
-        tm.that(out, has="Processing")
+        tests.tm.that(out, has=expected_counter)
+        tests.tm.that(out, has="Processing")
 
     @staticmethod
     def test_display_progress_appends_detail_when_present(
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
         """Verify that display progress appends detail when present."""
-        cli.display_progress(3, 10, "Steps", detail="loading")
+        flext_cli.cli.display_progress(3, 10, "Steps", detail="loading")
 
-        tm.that(capsys.readouterr().out, has="loading")
+        tests.tm.that(capsys.readouterr().out, has="loading")
 
     @staticmethod
     def test_display_progress_omits_detail_when_empty(
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
         """Verify that display progress omits detail when empty."""
-        cli.display_progress(3, 10, "Steps")
+        flext_cli.cli.display_progress(3, 10, "Steps")
 
         out = capsys.readouterr().out.strip()
-        tm.ok(out.endswith("Steps"))
+        tests.tm.ok(out.endswith("Steps"))

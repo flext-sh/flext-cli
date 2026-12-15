@@ -31,7 +31,7 @@ overrides = [
     { name = "flext-core", git = "https://github.com/flext-sh/flext-core.git?rev=0.12.0-dev" },
     { name = "flext-infra", git = "https://github.com/flext-sh/flext-infra.git?rev=0.12.0-dev" },
     { name = "flext-tests", git = "https://github.com/flext-sh/flext-tests.git?rev=0.12.0-dev" },
-    { name = "rope", git = "https://github.com/marlon-costa-dc/rope.git?rev=29730e558b185e4db44216ba43f0270547906e8b" },
+    { name = "rope", git = "https://github.com/marlon-costa-dc/rope.git?rev=fcfb49b1506c81e28635576017a9733a4b884b8d" },
 ]
 excludes = [
     { package = { name = "flext-core" }, dependencies = ["flext-cli"] },
@@ -564,8 +564,8 @@ dev = [
 
 [[package]]
 name = "flext-core"
-version = "0.12.2"
-source = { git = "https://github.com/flext-sh/flext-core.git?rev=0.12.0-dev#06baef3dd7823706506d97dd4f1a2cc850de5fb3" }
+version = "0.12.1"
+source = { git = "https://github.com/flext-sh/flext-core.git?rev=0.12.0-dev#058c7e1aeb14409f292a32ffdd2bda9e8b99633d" }
 dependencies = [
     { name = "annotated-types" },
     { name = "packaging" },
@@ -579,8 +579,8 @@ dependencies = [
 
 [[package]]
 name = "flext-infra"
-version = "0.12.4"
-source = { git = "https://github.com/flext-sh/flext-infra.git?rev=0.12.0-dev#71ebb976d7c579cb1ce8e0e18f603a408bd3b040" }
+version = "0.12.5"
+source = { git = "https://github.com/flext-sh/flext-infra.git?rev=0.12.0-dev#ba988fe84fc84b8a12ea7c7e2eb7c8f119f4e172" }
 dependencies = [
     { name = "defusedxml" },
     { name = "flext-core" },
@@ -604,7 +604,7 @@ dependencies = [
 [[package]]
 name = "flext-tests"
 version = "0.12.0"
-source = { git = "https://github.com/flext-sh/flext-tests.git?rev=0.12.0-dev#876fb56aa1c6190c4531c1419e6f3bc766e19725" }
+source = { git = "https://github.com/flext-sh/flext-tests.git?rev=0.12.0-dev#7ac283d288f6f60f9c0a6349711765a4bce98853" }
 dependencies = [
     { name = "docker" },
     { name = "flext-core" },
@@ -1717,8 +1717,8 @@ wheels = [
 
 [[package]]
 name = "rope"
-version = "1.15.2+dc.11"
-source = { git = "https://github.com/marlon-costa-dc/rope.git?rev=29730e558b185e4db44216ba43f0270547906e8b#29730e558b185e4db44216ba43f0270547906e8b" }
+version = "1.15.2+dc.13"
+source = { git = "https://github.com/marlon-costa-dc/rope.git?rev=fcfb49b1506c81e28635576017a9733a4b884b8d#fcfb49b1506c81e28635576017a9733a4b884b8d" }
 dependencies = [
     { name = "pytoolconfig", extra = ["global"] },
 ]

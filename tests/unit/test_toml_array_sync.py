@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 from tomlkit.items import Array
 
-from tests import tm, u
+import tests
 
 
 class TestsFlextCliTomlArraySync:
@@ -39,22 +39,22 @@ class TestsFlextCliTomlArraySync:
             "  # after values\n"
             "] # array\n"
         )
-        document = tm.not_none(u.Cli.toml_parse_text(source))
-        original = tm.not_none(u.Cli.toml_item_child(document, "values"))
+        document = tests.tm.not_none(tests.u.Cli.toml_parse_text(source))
+        original = tests.tm.not_none(tests.u.Cli.toml_item_child(document, "values"))
         assert isinstance(original, Array)
 
-        tm.that(
-            u.Cli.toml_sync_string_list(document, "values", expected),
+        tests.tm.that(
+            tests.u.Cli.toml_sync_string_list(document, "values", expected),
             eq=True,
         )
-        rendered = u.Cli.toml_dumps(document)
+        rendered = tests.u.Cli.toml_dumps(document)
 
-        tm.that(
-            tm.ok(u.Cli.toml_mapping_from_text_result(rendered))["values"],
+        tests.tm.that(
+            tests.tm.ok(tests.u.Cli.toml_mapping_from_text_result(rendered))["values"],
             eq=expected,
         )
-        tm.that(
-            u.Cli.toml_array_item_comments(document, "values"),
+        tests.tm.that(
+            tests.u.Cli.toml_array_item_comments(document, "values"),
             eq=comments,
         )
         for comment in (
@@ -63,13 +63,13 @@ class TestsFlextCliTomlArraySync:
             "# after values",
             "# array",
         ):
-            tm.that(rendered, has=comment)
-        assert u.Cli.toml_item_child(document, "values") is original
-        tm.that(
-            u.Cli.toml_sync_string_list(document, "values", expected),
+            tests.tm.that(rendered, has=comment)
+        assert tests.u.Cli.toml_item_child(document, "values") is original
+        tests.tm.that(
+            tests.u.Cli.toml_sync_string_list(document, "values", expected),
             eq=False,
         )
-        tm.that(u.Cli.toml_dumps(document), eq=rendered)
+        tests.tm.that(tests.u.Cli.toml_dumps(document), eq=rendered)
 
     @staticmethod
     def test_sorted_string_array_preserves_existing_comments_and_identity() -> None:
@@ -83,23 +83,25 @@ class TestsFlextCliTomlArraySync:
             "  # after values\n"
             "] # array\n"
         )
-        document = tm.not_none(u.Cli.toml_parse_text(source))
-        original = tm.not_none(u.Cli.toml_item_child(document, "values"))
+        document = tests.tm.not_none(tests.u.Cli.toml_parse_text(source))
+        original = tests.tm.not_none(tests.u.Cli.toml_item_child(document, "values"))
         assert isinstance(original, Array)
         expected = ("zoe", "anna")
 
-        tm.that(
-            u.Cli.toml_sync_string_list(document, "values", expected, sort_values=True),
+        tests.tm.that(
+            tests.u.Cli.toml_sync_string_list(
+                document, "values", expected, sort_values=True
+            ),
             eq=True,
         )
-        rendered = u.Cli.toml_dumps(document)
+        rendered = tests.u.Cli.toml_dumps(document)
 
-        tm.that(
-            tm.ok(u.Cli.toml_mapping_from_text_result(rendered))["values"],
+        tests.tm.that(
+            tests.tm.ok(tests.u.Cli.toml_mapping_from_text_result(rendered))["values"],
             eq=["anna", "zoe"],
         )
-        tm.that(
-            u.Cli.toml_array_item_comments(document, "values"),
+        tests.tm.that(
+            tests.u.Cli.toml_array_item_comments(document, "values"),
             eq=("# first slot", "# second slot"),
         )
         for comment in (
@@ -108,10 +110,12 @@ class TestsFlextCliTomlArraySync:
             "# after values",
             "# array",
         ):
-            tm.that(rendered, has=comment)
-        assert u.Cli.toml_item_child(document, "values") is original
-        tm.that(
-            u.Cli.toml_sync_string_list(document, "values", expected, sort_values=True),
+            tests.tm.that(rendered, has=comment)
+        assert tests.u.Cli.toml_item_child(document, "values") is original
+        tests.tm.that(
+            tests.u.Cli.toml_sync_string_list(
+                document, "values", expected, sort_values=True
+            ),
             eq=False,
         )
-        tm.that(u.Cli.toml_dumps(document), eq=rendered)
+        tests.tm.that(tests.u.Cli.toml_dumps(document), eq=rendered)

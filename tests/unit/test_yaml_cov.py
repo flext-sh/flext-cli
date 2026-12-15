@@ -18,7 +18,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests import c, m, t, tm, u
+import tests
+from tests import c, t
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -37,50 +38,52 @@ class TestsFlextCliYamlCov:
         expect_ok: bool,
     ) -> None:
         """Verify that yaml parse reports outcome per input."""
-        result = u.Cli.yaml_parse(text)
+        result = tests.u.Cli.yaml_parse(text)
 
-        tm.that(result.success, eq=expect_ok)
+        tests.tm.that(result.success, eq=expect_ok)
         if expect_ok:
-            tm.that(result.value, empty=False)
+            tests.tm.that(result.value, empty=False)
         else:
-            tm.fail(result)
-            tm.that(result.error, none=False)
+            tests.tm.fail(result)
+            tests.tm.that(result.error, none=False)
 
     @staticmethod
     def test_yaml_parse_preserves_nested_mapping_values() -> None:
         """Verify that yaml parse preserves nested mapping values."""
-        result = u.Cli.yaml_parse(c.Tests.YAML_VALID_CONTENT)
+        result = tests.u.Cli.yaml_parse(c.Tests.YAML_VALID_CONTENT)
 
-        tm.ok(result)
+        tests.tm.ok(result)
         expected: t.JsonMapping = {"key": "value", "nested": {"foo": "bar"}}
-        tm.that(result.unwrap(), eq=expected)
+        tests.tm.that(result.unwrap(), eq=expected)
 
     @staticmethod
     def test_yaml_parse_top_level_list_is_rejected_as_non_mapping() -> None:
         """Verify that yaml parse top level list is rejected as non mapping."""
-        result = u.Cli.yaml_parse(c.Tests.YAML_NON_MAPPING_CONTENT)
+        result = tests.u.Cli.yaml_parse(c.Tests.YAML_NON_MAPPING_CONTENT)
 
-        tm.fail(result)
-        tm.that(result.error, none=False)
-        tm.that(result.error, has="must be a mapping")
+        tests.tm.fail(result)
+        tests.tm.that(result.error, none=False)
+        tests.tm.that(result.error, has="must be a mapping")
 
     @staticmethod
     def test_yaml_parse_malformed_yaml_fails_with_parse_error() -> None:
         """Verify that yaml parse malformed yaml fails with parse error."""
-        result = u.Cli.yaml_parse(c.Tests.YAML_INVALID_CONTENT)
+        result = tests.u.Cli.yaml_parse(c.Tests.YAML_INVALID_CONTENT)
 
-        tm.fail(result)
-        tm.that(result.error, none=False)
-        tm.that(result.error, has="parse error")
+        tests.tm.fail(result)
+        tests.tm.that(result.error, none=False)
+        tests.tm.that(result.error, has="parse error")
 
     @staticmethod
     def test_yaml_parse_reads_yaml_1_2_scalars_and_one_document() -> None:
         """Verify that yaml parse reads YAML 1.2 scalars and refuses a stream."""
-        parsed = tm.ok(u.Cli.yaml_parse("flag: on\nmode: 0755\nhex: 0x1f\nok: true\n"))
+        parsed = tests.tm.ok(
+            tests.u.Cli.yaml_parse("flag: on\nmode: 0755\nhex: 0x1f\nok: true\n")
+        )
 
-        tm.that(parsed, eq={"flag": "on", "mode": 755, "hex": 31, "ok": True})
-        tm.that(
-            u.Cli.yaml_parse("a: 1\n---\nb: 2\n").error,
+        tests.tm.that(parsed, eq={"flag": "on", "mode": 755, "hex": 31, "ok": True})
+        tests.tm.that(
+            tests.u.Cli.yaml_parse("a: 1\n---\nb: 2\n").error,
             has="expected one document",
         )
 
@@ -92,11 +95,11 @@ class TestsFlextCliYamlCov:
         yaml_file = tmp_path / "valid.yml"
         yaml_file.write_text(c.Tests.YAML_VALID_CONTENT, encoding="utf-8")
 
-        result = u.Cli.yaml_safe_load(yaml_file)
+        result = tests.u.Cli.yaml_safe_load(yaml_file)
 
-        tm.ok(result)
+        tests.tm.ok(result)
         expected: t.JsonMapping = {"key": "value", "nested": {"foo": "bar"}}
-        tm.that(result.unwrap(), eq=expected)
+        tests.tm.that(result.unwrap(), eq=expected)
 
     @staticmethod
     def test_yaml_safe_load_missing_file_reports_not_found(
@@ -105,12 +108,12 @@ class TestsFlextCliYamlCov:
         """Verify that yaml safe load missing file reports not found."""
         missing = tmp_path / "nonexistent.yml"
 
-        result = u.Cli.yaml_safe_load(missing)
+        result = tests.u.Cli.yaml_safe_load(missing)
 
-        tm.fail(result)
-        tm.that(result.error, none=False)
-        tm.that(result.error, has="not found")
-        tm.that(result.error, has=str(missing))
+        tests.tm.fail(result)
+        tests.tm.that(result.error, none=False)
+        tests.tm.that(result.error, has="not found")
+        tests.tm.that(result.error, has=str(missing))
 
     @staticmethod
     def test_yaml_safe_load_invalid_yaml_fails(tmp_path: Path) -> None:
@@ -118,12 +121,12 @@ class TestsFlextCliYamlCov:
         bad_file = tmp_path / "bad.yml"
         bad_file.write_text(c.Tests.YAML_INVALID_CONTENT, encoding="utf-8")
 
-        result = u.Cli.yaml_safe_load(bad_file)
+        result = tests.u.Cli.yaml_safe_load(bad_file)
 
-        tm.fail(result)
-        tm.that(result.error, none=False)
-        tm.that(result.error, has="parse error")
-        tm.that(result.error, has=str(bad_file))
+        tests.tm.fail(result)
+        tests.tm.that(result.error, none=False)
+        tests.tm.that(result.error, has="parse error")
+        tests.tm.that(result.error, has=str(bad_file))
 
     @staticmethod
     def test_yaml_load_documents_returns_every_mapping(tmp_path: Path) -> None:
@@ -131,10 +134,10 @@ class TestsFlextCliYamlCov:
         stream = tmp_path / "stream.yml"
         stream.write_text("id: first\n---\nid: second\n", encoding="utf-8")
 
-        result = u.Cli.yaml_load_documents(stream)
+        result = tests.u.Cli.yaml_load_documents(stream)
 
-        tm.ok(result)
-        tm.that(
+        tests.tm.ok(result)
+        tests.tm.that(
             tuple(result.unwrap()),
             eq=({"id": "first"}, {"id": "second"}),
         )
@@ -147,10 +150,10 @@ class TestsFlextCliYamlCov:
         bad_stream = tmp_path / "bad-stream.yml"
         bad_stream.write_text(c.Tests.YAML_INVALID_CONTENT, encoding="utf-8")
 
-        result = u.Cli.yaml_load_documents(bad_stream)
+        result = tests.u.Cli.yaml_load_documents(bad_stream)
 
-        tm.fail(result)
-        tm.that(result.error, has=str(bad_stream))
+        tests.tm.fail(result)
+        tests.tm.that(result.error, has=str(bad_stream))
 
     @staticmethod
     def test_yaml_safe_load_non_mapping_file_fails(tmp_path: Path) -> None:
@@ -158,11 +161,11 @@ class TestsFlextCliYamlCov:
         list_file = tmp_path / "list.yml"
         list_file.write_text(c.Tests.YAML_NON_MAPPING_CONTENT, encoding="utf-8")
 
-        result = u.Cli.yaml_safe_load(list_file)
+        result = tests.u.Cli.yaml_safe_load(list_file)
 
-        tm.fail(result)
-        tm.that(result.error, none=False)
-        tm.that(result.error, has="must be a mapping")
+        tests.tm.fail(result)
+        tests.tm.that(result.error, none=False)
+        tests.tm.that(result.error, has="must be a mapping")
 
     @staticmethod
     def test_yaml_safe_load_empty_file_fails_loudly(tmp_path: Path) -> None:
@@ -170,10 +173,10 @@ class TestsFlextCliYamlCov:
         empty_file = tmp_path / "empty.yml"
         empty_file.write_text("", encoding="utf-8")
 
-        result = u.Cli.yaml_safe_load(empty_file)
+        result = tests.u.Cli.yaml_safe_load(empty_file)
 
-        tm.fail(result)
-        tm.that(result.error, has="empty")
+        tests.tm.fail(result)
+        tests.tm.that(result.error, has="empty")
 
     # ── yaml_load_mapping ────────────────────────────────────────────
 
@@ -183,15 +186,15 @@ class TestsFlextCliYamlCov:
         yaml_file = tmp_path / "m.yml"
         yaml_file.write_text(c.Tests.YAML_VALID_CONTENT, encoding="utf-8")
 
-        result = u.Cli.yaml_load_mapping(yaml_file)
+        result = tests.u.Cli.yaml_load_mapping(yaml_file)
 
         expected: t.JsonMapping = {"key": "value", "nested": {"foo": "bar"}}
-        tm.that(result, eq=expected)
+        tests.tm.that(result, eq=expected)
 
     @staticmethod
     def test_yaml_load_mapping_missing_file_fails_loudly(tmp_path: Path) -> None:
         """Verify that yaml load mapping never substitutes data for a missing file."""
-        tm.fail(u.Cli.yaml_safe_load(tmp_path / "missing.yml"))
+        tests.tm.fail(tests.u.Cli.yaml_safe_load(tmp_path / "missing.yml"))
 
     @staticmethod
     def test_yaml_load_mapping_invalid_yaml_fails_loudly(tmp_path: Path) -> None:
@@ -199,10 +202,10 @@ class TestsFlextCliYamlCov:
         bad_file = tmp_path / "bad.yml"
         bad_file.write_text(c.Tests.YAML_INVALID_CONTENT, encoding="utf-8")
 
-        result = u.Cli.yaml_safe_load(bad_file)
+        result = tests.u.Cli.yaml_safe_load(bad_file)
 
-        tm.fail(result)
-        tm.that(result.error, ne=None)
+        tests.tm.fail(result)
+        tests.tm.that(result.error, ne=None)
 
 
 class TestsFlextCliYamlSerialization:
@@ -223,22 +226,22 @@ class TestsFlextCliYamlSerialization:
         """Verify that yaml dump writes roundtrippable file."""
         outfile = tmp_path / "out.yml"
 
-        result = u.Cli.yaml_dump(outfile, data, sort_keys=sort_keys)
+        result = tests.u.Cli.yaml_dump(outfile, data, sort_keys=sort_keys)
 
-        tm.that(result.success, eq=expect_ok)
-        tm.ok(result.unwrap())
+        tests.tm.that(result.success, eq=expect_ok)
+        tests.tm.ok(result.unwrap())
         # The written file re-parses to exactly the original mapping.
-        tm.that(u.Cli.yaml_safe_load(outfile).unwrap(), eq=data)
+        tests.tm.that(tests.u.Cli.yaml_safe_load(outfile).unwrap(), eq=data)
 
     @staticmethod
     def test_yaml_dump_creates_missing_parent_directories(tmp_path: Path) -> None:
         """Verify that yaml dump creates missing parent directories."""
         deep = tmp_path / "a" / "b" / "c" / "out.yml"
 
-        result = u.Cli.yaml_dump(deep, {"x": 1})
+        result = tests.u.Cli.yaml_dump(deep, {"x": 1})
 
-        tm.ok(result)
-        tm.that(u.Cli.yaml_safe_load(deep).unwrap(), eq={"x": 1})
+        tests.tm.ok(result)
+        tests.tm.that(tests.u.Cli.yaml_safe_load(deep).unwrap(), eq={"x": 1})
 
     # ── yaml_dump_str ────────────────────────────────────────────────
 
@@ -247,29 +250,29 @@ class TestsFlextCliYamlSerialization:
         """Verify that yaml dump str roundtrips through parse."""
         payload: t.JsonMapping = {"hello": "world", c.Aggregation.COUNT: 3}
 
-        text = u.Cli.yaml_dump_str(payload)
+        text = tests.u.Cli.yaml_dump_str(payload)
 
-        tm.that(u.Cli.yaml_parse(text).unwrap(), eq=payload)
+        tests.tm.that(tests.u.Cli.yaml_parse(text).unwrap(), eq=payload)
 
     @staticmethod
     def test_yaml_dump_str_sort_keys_orders_output() -> None:
         """Verify that yaml dump str sort keys orders output."""
-        text = u.Cli.yaml_dump_str({"b": 2, "a": 1}, sort_keys=True)
+        text = tests.u.Cli.yaml_dump_str({"b": 2, "a": 1}, sort_keys=True)
 
-        tm.ok(text.index("a:") < text.index("b:"))
+        tests.tm.ok(text.index("a:") < text.index("b:"))
 
     @staticmethod
     def test_yaml_dump_str_empty_mapping_parses_back_to_empty() -> None:
         """Verify that yaml dump str empty mapping parses back to empty."""
-        text = u.Cli.yaml_dump_str({})
+        text = tests.u.Cli.yaml_dump_str({})
 
-        tm.that(u.Cli.yaml_parse(text).unwrap(), eq={})
+        tests.tm.that(tests.u.Cli.yaml_parse(text).unwrap(), eq={})
 
     @staticmethod
     def test_yaml_dump_str_serializes_pydantic_model_fields() -> None:
         """Verify that yaml dump str serializes pydantic model fields."""
-        model = m.Cli.TableConfig()
+        model = tests.m.Cli.TableConfig()
 
-        text = u.Cli.yaml_dump_str(model)
+        text = tests.u.Cli.yaml_dump_str(model)
 
-        tm.that(u.Cli.yaml_parse(text).unwrap(), eq=model.model_dump())
+        tests.tm.that(tests.u.Cli.yaml_parse(text).unwrap(), eq=model.model_dump())

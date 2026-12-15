@@ -9,12 +9,15 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
 from enum import StrEnum, unique
 from types import MappingProxyType
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
 from flext_cli._utilities import FlextCliUtilitiesAtomicFileRead
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+    from typing import ClassVar
 
 
 class FlextCliConstantsFiles:

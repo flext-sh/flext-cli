@@ -8,17 +8,22 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 
-from tests import c, m, p, tm, u
+import tests
+
+if TYPE_CHECKING:
+    from tests import p
 
 
 class TestsFlextCliAtomicFileGuarded:
     """Observable guarded-write behavior through public Flext CLI surfaces."""
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     @pytest.mark.parametrize("scenario", ["unlink-failure", "competing-creation"])
     def test_audit_boundary_preserves_publication_contract(
         tmp_path: Path, scenario: str
@@ -31,8 +36,8 @@ class TestsFlextCliAtomicFileGuarded:
         variables out of the fresh interpreter.
         """
         project = Path(__file__).resolve().parents[2]
-        outcome = tm.ok(
-            u.Cli.run(
+        outcome = tests.tm.ok(
+            tests.u.Cli.run(
                 (
                     sys.executable,
                     "-E",
@@ -41,11 +46,13 @@ class TestsFlextCliAtomicFileGuarded:
                     str(tmp_path),
                     scenario,
                 ),
-                m.Cli.RunRequest(cwd=project, check=False),
+                tests.m.Cli.RunRequest(cwd=project, check=False),
             ),
         )
-        tm.that(u.Cli.process_succeeded(outcome.outcome), eq=True, msg=outcome.stderr)
-        tm.that(outcome.stderr, eq="")
+        tests.tm.that(
+            tests.u.Cli.process_succeeded(outcome.outcome), eq=True, msg=outcome.stderr
+        )
+        tests.tm.that(outcome.stderr, eq="")
 
     def test_matching_content_is_replaced(self, tmp_path: Path) -> None:
         """Publish when the complete physical version matches."""
@@ -53,10 +60,10 @@ class TestsFlextCliAtomicFileGuarded:
         path.write_text("before", encoding="utf-8")
         before = self._snapshot(path, required=True)
 
-        result = u.Cli.atomic_write_text_file_guarded(before, "after")
+        result = tests.u.Cli.atomic_write_text_file_guarded(before, "after")
 
-        tm.ok(result)
-        tm.that(path.read_text(encoding="utf-8"), eq="after")
+        tests.tm.ok(result)
+        tests.tm.that(path.read_text(encoding="utf-8"), eq="after")
 
     def test_empty_content_differs_from_absence(self, tmp_path: Path) -> None:
         """Treat empty bytes as an existing version rather than an absence marker."""
@@ -64,10 +71,10 @@ class TestsFlextCliAtomicFileGuarded:
         path.write_bytes(b"")
         before = self._snapshot(path, required=True)
 
-        result = u.Cli.atomic_write_text_file_guarded(before, "after")
+        result = tests.u.Cli.atomic_write_text_file_guarded(before, "after")
 
-        tm.ok(result)
-        tm.that(path.read_text(encoding="utf-8"), eq="after")
+        tests.tm.ok(result)
+        tests.tm.that(path.read_text(encoding="utf-8"), eq="after")
 
     def test_crlf_precondition_compares_raw_bytes(self, tmp_path: Path) -> None:
         """Keep platform newline translation outside the version contract."""
@@ -75,10 +82,10 @@ class TestsFlextCliAtomicFileGuarded:
         path.write_bytes(b"before\r\n")
         before = self._snapshot(path, required=True)
 
-        result = u.Cli.atomic_write_text_file_guarded(before, "after\n")
+        result = tests.u.Cli.atomic_write_text_file_guarded(before, "after\n")
 
-        tm.ok(result)
-        tm.that(path.read_bytes(), eq=b"after\n")
+        tests.tm.ok(result)
+        tests.tm.that(path.read_bytes(), eq=b"after\n")
 
     def test_stale_content_is_preserved(self, tmp_path: Path) -> None:
         """Preserve a destination changed after the caller formed its plan."""
@@ -87,20 +94,20 @@ class TestsFlextCliAtomicFileGuarded:
         before = self._snapshot(path, required=True)
         path.write_text("concurrent", encoding="utf-8")
 
-        result = u.Cli.atomic_write_text_file_guarded(before, "replacement")
+        result = tests.u.Cli.atomic_write_text_file_guarded(before, "replacement")
 
-        tm.fail(result)
-        tm.that(path.read_text(encoding="utf-8"), eq="concurrent")
+        tests.tm.fail(result)
+        tests.tm.that(path.read_text(encoding="utf-8"), eq="concurrent")
 
     def test_none_creates_only_an_absent_destination(self, tmp_path: Path) -> None:
         """Create only when the complete planned state records absence."""
         path = tmp_path / "atomic.txt"
         before = self._snapshot(path)
 
-        result = u.Cli.atomic_write_text_file_guarded(before, "created")
+        result = tests.u.Cli.atomic_write_text_file_guarded(before, "created")
 
-        tm.ok(result)
-        tm.that(path.read_text(encoding="utf-8"), eq="created")
+        tests.tm.ok(result)
+        tests.tm.that(path.read_text(encoding="utf-8"), eq="created")
 
     def test_none_rejects_an_existing_destination(self, tmp_path: Path) -> None:
         """Do not overwrite a file that appeared after an absence plan."""
@@ -108,10 +115,10 @@ class TestsFlextCliAtomicFileGuarded:
         before = self._snapshot(path)
         path.write_text("concurrent", encoding="utf-8")
 
-        result = u.Cli.atomic_write_text_file_guarded(before, "replacement")
+        result = tests.u.Cli.atomic_write_text_file_guarded(before, "replacement")
 
-        tm.fail(result)
-        tm.that(path.read_text(encoding="utf-8"), eq="concurrent")
+        tests.tm.fail(result)
+        tests.tm.that(path.read_text(encoding="utf-8"), eq="concurrent")
 
     def test_expected_file_must_still_exist(self, tmp_path: Path) -> None:
         """Do not recreate a file removed after planning."""
@@ -120,10 +127,10 @@ class TestsFlextCliAtomicFileGuarded:
         before = self._snapshot(path, required=True)
         path.unlink()
 
-        result = u.Cli.atomic_write_text_file_guarded(before, "replacement")
+        result = tests.u.Cli.atomic_write_text_file_guarded(before, "replacement")
 
-        tm.fail(result)
-        tm.fail(path.exists())
+        tests.tm.fail(result)
+        tests.tm.fail(path.exists())
 
     def test_missing_parent_is_not_created(self, tmp_path: Path) -> None:
         """Leave no partial directory tree for a guarded-write failure."""
@@ -133,10 +140,10 @@ class TestsFlextCliAtomicFileGuarded:
         before = self._snapshot(path)
         parent.rmdir()
 
-        result = u.Cli.atomic_write_text_file_guarded(before, "replacement")
+        result = tests.u.Cli.atomic_write_text_file_guarded(before, "replacement")
 
-        tm.fail(result)
-        tm.fail(parent.exists())
+        tests.tm.fail(result)
+        tests.tm.fail(parent.exists())
 
     def test_absent_snapshot_rejects_replaced_parent(self, tmp_path: Path) -> None:
         """Never create a file under a new parent that reused the planned path."""
@@ -148,11 +155,11 @@ class TestsFlextCliAtomicFileGuarded:
         parent.rename(original)
         parent.mkdir()
 
-        result = u.Cli.atomic_write_text_file_guarded(before, "replacement")
+        result = tests.u.Cli.atomic_write_text_file_guarded(before, "replacement")
 
-        tm.fail(result)
-        tm.fail(path.exists())
-        tm.fail((original / path.name).exists())
+        tests.tm.fail(result)
+        tests.tm.fail(path.exists())
+        tests.tm.fail((original / path.name).exists())
 
     def test_aliased_parent_is_rejected(self, tmp_path: Path) -> None:
         """Do not publish through a parent directory alias."""
@@ -165,10 +172,10 @@ class TestsFlextCliAtomicFileGuarded:
         linked_parent.rename(owner)
         linked_parent.symlink_to(owner, target_is_directory=True)
 
-        result = u.Cli.atomic_write_text_file_guarded(before, "after")
+        result = tests.u.Cli.atomic_write_text_file_guarded(before, "after")
 
-        tm.fail(result)
-        tm.that((owner / "atomic.txt").read_text(encoding="utf-8"), eq="before")
+        tests.tm.fail(result)
+        tests.tm.that((owner / "atomic.txt").read_text(encoding="utf-8"), eq="before")
 
     def test_symlinked_ancestor_is_rejected(self, tmp_path: Path) -> None:
         """An ancestor above the parent that became an alias blocks publication."""
@@ -181,10 +188,10 @@ class TestsFlextCliAtomicFileGuarded:
         ancestor.rename(owner)
         ancestor.symlink_to(owner, target_is_directory=True)
 
-        result = u.Cli.atomic_write_text_file_guarded(before, "after")
+        result = tests.u.Cli.atomic_write_text_file_guarded(before, "after")
 
-        tm.fail(result, has="not a real directory")
-        tm.that(
+        tests.tm.fail(result, has="not a real directory")
+        tests.tm.that(
             (owner / "nested" / "atomic.txt").read_text(encoding="utf-8"),
             eq="before",
         )
@@ -201,17 +208,17 @@ class TestsFlextCliAtomicFileGuarded:
         target.parent.mkdir(parents=True)
         target.write_text("before", encoding="utf-8")
 
-        result = u.Cli.atomic_write_text_file_guarded(before, "after")
+        result = tests.u.Cli.atomic_write_text_file_guarded(before, "after")
 
-        tm.fail(result)
-        tm.that(target.read_text(encoding="utf-8"), eq="before")
-        tm.that(
+        tests.tm.fail(result)
+        tests.tm.that(target.read_text(encoding="utf-8"), eq="before")
+        tests.tm.that(
             (original / "nested" / "atomic.txt").read_text(encoding="utf-8"),
             eq="before",
         )
 
     @staticmethod
     def _snapshot(path: Path, *, required: bool = False) -> p.Cli.AtomicFileState:
-        result = u.Cli.atomic_read_binary_file_state(path, required=required)
-        tm.ok(result)
+        result = tests.u.Cli.atomic_read_binary_file_state(path, required=required)
+        tests.tm.ok(result)
         return result.value

@@ -17,9 +17,14 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import ClassVar
 
-from flext_cli import m, u
+
+import flext_cli
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import ClassVar
+
 
 
 class TestsFlextCliProcessDeadlineHolder:
@@ -31,7 +36,7 @@ class TestsFlextCliProcessDeadlineHolder:
     def _expire_once_child_runs(pid_file: Path) -> None:
         while not pid_file.is_file():
             time.sleep(0.05)
-        u.Cli.process_deadline_expire()
+        flext_cli.u.Cli.process_deadline_expire()
 
     @staticmethod
     def _storm_operator_signals(pid_file: Path) -> None:
@@ -63,15 +68,15 @@ class TestsFlextCliProcessDeadlineHolder:
                 target=cls._storm_operator_signals, args=(pid_file,), daemon=True
             ).start()
         deadline = (
-            m.Cli.ProcessDeadline(
+            flext_cli.m.Cli.ProcessDeadline(
                 expires_at_monotonic=time.monotonic() + deadline_seconds,
                 termination_grace_seconds=cls.GRACE_SECONDS,
             )
             if deadline_seconds
             else None
         )
-        with u.Cli.process_deadline_scope(deadline):
-            u.Cli.run([sys.executable, __file__, str(root), "child", "0"])
+        with flext_cli.u.Cli.process_deadline_scope(deadline):
+            flext_cli.u.Cli.run([sys.executable, __file__, str(root), "child", "0"])
         return 0
 
 

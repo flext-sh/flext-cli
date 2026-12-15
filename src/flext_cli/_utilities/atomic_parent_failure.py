@@ -7,9 +7,12 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import errno
-from collections.abc import Callable, Sequence
-from pathlib import Path
-from typing import Never
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+    from pathlib import Path
+    from typing import Never
 
 
 class FlextCliUtilitiesAtomicParentFailure:

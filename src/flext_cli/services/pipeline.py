@@ -6,10 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableSequence, Sequence
-from pathlib import Path
+from collections.abc import MutableSequence
+from typing import TYPE_CHECKING
 
-from flext_cli import c, m, p, r, s, t, u
+import flext_cli
+from flext_cli import c, p, s
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+    from pathlib import Path
+
+    from flext_cli import t
 
 
 class FlextCliPipeline(s[p.Cli.RuntimeStatus]):
@@ -33,7 +40,7 @@ class FlextCliPipeline(s[p.Cli.RuntimeStatus]):
             The resulting ``m.Cli.PipelineStageContext``.
 
         """
-        return m.Cli.PipelineStageContext.model_validate({
+        return flext_cli.m.Cli.PipelineStageContext.model_validate({
             "repository_root": repository_root,
             "shared": {} if shared is None else shared,
             "settings": {} if settings is None else settings,
@@ -60,7 +67,7 @@ class FlextCliPipeline(s[p.Cli.RuntimeStatus]):
             The resulting ``m.Cli.PipelineStageSpec``.
 
         """
-        return m.Cli.PipelineStageSpec.model_validate({
+        return flext_cli.m.Cli.PipelineStageSpec.model_validate({
             "stage_id": stage_id,
             "depends_on": frozenset(depends_on),
             "handler": handler,
@@ -90,7 +97,7 @@ class FlextCliPipeline(s[p.Cli.RuntimeStatus]):
             The resulting ``m.Cli.PipelineStageResult``.
 
         """
-        return m.Cli.PipelineStageResult.model_validate({
+        return flext_cli.m.Cli.PipelineStageResult.model_validate({
             "stage_id": stage_id,
             "status": status,
             "output": {} if output is None else output,
@@ -114,7 +121,7 @@ class FlextCliPipeline(s[p.Cli.RuntimeStatus]):
             One successful stage result via the canonical ``r`` API.
 
         """
-        return r[p.Cli.PipelineStageResult].ok(
+        return flext_cli.r[p.Cli.PipelineStageResult].ok(
             cls.stage_result(
                 stage_id,
                 status=c.Cli.PipelineStageStatus.OK,
@@ -177,7 +184,9 @@ class FlextCliPipeline(s[p.Cli.RuntimeStatus]):
             The resulting ``p.Result[p.Cli.PipelineResult]``.
 
         """
-        return u.Cli.execute_pipeline(stages, context, logger=logger or self.logger)
+        return flext_cli.u.Cli.execute_pipeline(
+            stages, context, logger=logger or self.logger
+        )
 
 
 __all__: MutableSequence[str] = ["FlextCliPipeline"]

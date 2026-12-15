@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from tests import tm, u
+import tests
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -22,53 +22,53 @@ class TestsFlextCliUtilitiesEnvExpandStrict:
         """A nested default resolves once its inner token expands."""
         home = str(tmp_path)
 
-        result = u.Cli.env_expand(
+        result = tests.u.Cli.env_expand(
             "${FLEXT_CLI_STATE:-${FLEXT_CLI_HOME}/.local/state}/logs",
             {"FLEXT_CLI_HOME": home},
             strict=True,
         )
 
-        tm.that(tm.ok(result), eq=f"{home}/.local/state/logs")
+        tests.tm.that(tests.tm.ok(result), eq=f"{home}/.local/state/logs")
 
     @staticmethod
     def test_unicode_respects_each_expansion_grammar() -> None:
         """Bare and strict names stay ASCII while braced keys and defaults may vary."""
         environment = {"CAF": "prefix", "CAFÉ": "value"}
 
-        expanded = u.Cli.env_expand("$CAFÉ ${CAFÉ}", environment)
-        tm.that(tm.ok(expanded), eq="prefixÉ value")
-        tm.fail(u.Cli.env_expand("${CAFÉ}", environment, strict=True))
-        default = u.Cli.env_expand("${CAFE_1:-café}", environment, strict=True)
-        tm.that(tm.ok(default), eq="café")
+        expanded = tests.u.Cli.env_expand("$CAFÉ ${CAFÉ}", environment)
+        tests.tm.that(tests.tm.ok(expanded), eq="prefixÉ value")
+        tests.tm.fail(tests.u.Cli.env_expand("${CAFÉ}", environment, strict=True))
+        default = tests.u.Cli.env_expand("${CAFE_1:-café}", environment, strict=True)
+        tests.tm.that(tests.tm.ok(default), eq="café")
 
     @staticmethod
     def test_strict_fails_on_undeclared_name_without_default() -> None:
         """An unset name with no default is a failure, never an empty segment."""
-        tm.fail(u.Cli.env_expand("a-${FLEXT_CLI_UNSET}-b", {}, strict=True))
+        tests.tm.fail(tests.u.Cli.env_expand("a-${FLEXT_CLI_UNSET}-b", {}, strict=True))
 
     @staticmethod
     def test_strict_fails_on_placeholder_residue() -> None:
         """A placeholder outside the closed grammar never survives silently."""
-        tm.fail(u.Cli.env_expand("${c.Cli.HOME}/x", {}, strict=True))
+        tests.tm.fail(tests.u.Cli.env_expand("${c.Cli.HOME}/x", {}, strict=True))
 
     @staticmethod
     def test_strict_fails_without_fixed_point() -> None:
         """A self-referencing value fails instead of looping forever."""
-        tm.fail(
-            u.Cli.env_expand("${LOOP}", {"LOOP": "x${LOOP}"}, strict=True),
+        tests.tm.fail(
+            tests.u.Cli.env_expand("${LOOP}", {"LOOP": "x${LOOP}"}, strict=True),
         )
 
     @staticmethod
     def test_default_mode_keeps_empty_segment() -> None:
         """Without ``strict`` the historical empty-segment contract holds."""
-        result = u.Cli.env_expand("a-${FLEXT_CLI_UNSET}-b", {})
+        result = tests.u.Cli.env_expand("a-${FLEXT_CLI_UNSET}-b", {})
 
-        tm.that(tm.ok(result), eq="a--b")
+        tests.tm.that(tests.tm.ok(result), eq="a--b")
 
     @staticmethod
     def test_document_expands_leaves_and_keeps_skipped_subtrees() -> None:
         """Every leaf expands except subtrees under a skipped key."""
-        result = u.Cli.env_expand_document(
+        result = tests.u.Cli.env_expand_document(
             {
                 "root": "${FLEXT_CLI_HOME}",
                 "items": ["${FLEXT_CLI_HOME}/a", 3],
@@ -79,8 +79,8 @@ class TestsFlextCliUtilitiesEnvExpandStrict:
             skip_keys=frozenset({"agents"}),
         )
 
-        tm.that(
-            tm.ok(result),
+        tests.tm.that(
+            tests.tm.ok(result),
             eq={
                 "root": "/srv",
                 "items": ["/srv/a", 3],
@@ -92,4 +92,6 @@ class TestsFlextCliUtilitiesEnvExpandStrict:
     @staticmethod
     def test_document_fails_on_undeclared_leaf() -> None:
         """One undeclared leaf fails the whole document."""
-        tm.fail(u.Cli.env_expand_document({"a": ["${FLEXT_CLI_UNSET}"]}, {}))
+        tests.tm.fail(
+            tests.u.Cli.env_expand_document({"a": ["${FLEXT_CLI_UNSET}"]}, {})
+        )

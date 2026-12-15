@@ -6,10 +6,14 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
-from flext_cli import FlextCli, cli
-from tests import c, m, p, tm, u
+import flext_cli
+import tests
+from tests import m, p
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class TestsFlextCliServicePart01:
@@ -29,36 +33,36 @@ class TestsFlextCliServicePart01:
             received.append(params)
             return params.debug is True
 
-        app = cli.create_app_with_common_params(
+        app = flext_cli.cli.create_app_with_common_params(
             name="runtime-settings",
             help_text="Runtime settings application",
         )
-        cli.register_command(
+        flext_cli.cli.register_command(
             app,
             name="run",
             help_text="Run",
-            command=cli.model_command(
+            command=flext_cli.cli.model_command(
                 m.Cli.CliParamsConfig,
                 handle,
                 settings=settings,
             ),
         )
-        result = cli.invoke_app(app, args=["run", "--debug"])
+        result = tests.u.Tests.invoke_app(app, args=["run", "--debug"])
 
-        tm.ok(result)
-        tm.ok(u.Cli.process_succeeded(result.value.outcome))
-        tm.that(len(received), eq=1)
-        tm.that(received[0].debug, eq=True)
+        tests.tm.ok(result)
+        tests.tm.ok(tests.u.Cli.process_succeeded(result.value.outcome))
+        tests.tm.that(len(received), eq=1)
+        tests.tm.that(received[0].debug, eq=True)
 
     @staticmethod
-    def _invoke_common_app(args: Sequence[str]) -> p.Result[p.Cli.InvocationResult]:
+    def _invoke_common_app(args: Sequence[str]) -> p.Result[p.Cli.CommandOutput]:
         """Register one inspect command and invoke the shared application.
 
         Returns:
-            The resulting ``p.Result[p.Cli.InvocationResult]``.
+            The resulting ``p.Result[p.Cli.CommandOutput]``.
 
         """
-        service = FlextCli.with_settings(cli.settings.clone())
+        service = flext_cli.FlextCli.with_settings(flext_cli.cli.settings.clone())
         app = service.create_app_with_common_params(
             name="sample",
             help_text="Sample application",
@@ -69,34 +73,34 @@ class TestsFlextCliServicePart01:
             help_text="Inspect settings",
             command=lambda: True,
         )
-        return service.invoke_app(app, args=args)
+        return tests.u.Tests.invoke_app(app, args=args)
 
     @staticmethod
     def test_create_app_with_common_params_applies_settings() -> None:
         """Apply the shared debug option through the public invocation facade."""
         result = TestsFlextCliServicePart01._invoke_common_app(["--debug", "inspect"])
 
-        tm.ok(result)
-        tm.ok(u.Cli.process_succeeded(result.value.outcome))
+        tests.tm.ok(result)
+        tests.tm.ok(tests.u.Cli.process_succeeded(result.value.outcome))
 
     @staticmethod
     def test_create_app_with_common_params_applies_log_level() -> None:
         """Apply the shared log-level option through the public invocation facade."""
         result = TestsFlextCliServicePart01._invoke_common_app(
-            ["--log-level", c.LogLevel.DEBUG, "inspect"],
+            ["--log-level", tests.c.LogLevel.DEBUG, "inspect"],
         )
 
-        tm.ok(result)
-        tm.ok(u.Cli.process_succeeded(result.value.outcome))
+        tests.tm.ok(result)
+        tests.tm.ok(tests.u.Cli.process_succeeded(result.value.outcome))
 
     @staticmethod
     def test_model_command_generates_real_typer_options() -> None:
         """Generate and execute real options from a canonical request model."""
-        app, captured = u.Tests.sample_group_app(
+        app, captured = tests.u.Tests.sample_group_app(
             m.Tests.SampleInput, command_name="run"
         )
-        help_result = cli.invoke_app(app, args=["sample", "run", "--help"])
-        exec_result = cli.invoke_app(
+        help_result = tests.u.Tests.invoke_app(app, args=["sample", "run", "--help"])
+        exec_result = tests.u.Tests.invoke_app(
             app,
             args=[
                 "sample",
@@ -107,18 +111,18 @@ class TestsFlextCliServicePart01:
                 "3",
                 "--dry-run",
                 "--output-format",
-                c.Cli.OutputFormats.JSON,
+                tests.c.Cli.OutputFormats.JSON,
             ],
         )
 
-        tm.ok(help_result)
-        tm.ok(exec_result)
-        tm.ok(u.Cli.process_succeeded(help_result.value.outcome))
-        tm.that(help_result.value.stdout, has="Target name")
-        tm.that(help_result.value.stdout, has="Dry-run mode")
-        tm.ok(u.Cli.process_succeeded(exec_result.value.outcome))
-        tm.that(len(captured), eq=1)
-        tm.that(captured[0].name, eq="alice")
-        tm.that(captured[0].count, eq=3)
-        tm.ok(captured[0].dry_run)
-        tm.that(captured[0].output_format, eq=c.Cli.OutputFormats.JSON)
+        tests.tm.ok(help_result)
+        tests.tm.ok(exec_result)
+        tests.tm.ok(tests.u.Cli.process_succeeded(help_result.value.outcome))
+        tests.tm.that(help_result.value.stdout, has="Target name")
+        tests.tm.that(help_result.value.stdout, has="Dry-run mode")
+        tests.tm.ok(tests.u.Cli.process_succeeded(exec_result.value.outcome))
+        tests.tm.that(len(captured), eq=1)
+        tests.tm.that(captured[0].name, eq="alice")
+        tests.tm.that(captured[0].count, eq=3)
+        tests.tm.ok(captured[0].dry_run)
+        tests.tm.that(captured[0].output_format, eq=tests.c.Cli.OutputFormats.JSON)
