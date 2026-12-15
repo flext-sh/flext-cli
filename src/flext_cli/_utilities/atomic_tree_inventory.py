@@ -6,13 +6,18 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
 from itertools import chain
-from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING
 
-from flext_cli import m, p, t
+import flext_cli
 from flext_cli._utilities import FlextCliUtilitiesAtomicTreeQueryTopology
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+    from pathlib import Path
+    from typing import Literal
+
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesAtomicTreeInventory(
@@ -67,7 +72,7 @@ class FlextCliUtilitiesAtomicTreeInventory(
         ):
             msg = "directory query publication identities disagree"
             raise ValueError(msg)
-        return m.Cli.AtomicDirectoryQueryBoundary(
+        return flext_cli.m.Cli.AtomicDirectoryQueryBoundary(
             published=published,
             created={item.path: item for item in proof.directories},
             ancestors=cls._published_ancestors(proof.files),

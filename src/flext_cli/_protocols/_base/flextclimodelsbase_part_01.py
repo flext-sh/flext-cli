@@ -74,6 +74,16 @@ class FlextCliProtocolsBaseFlextclimodelsbasePart01:
             """Captured standard error."""
             ...
 
+        @property
+        def stdout_bytes(self) -> bytes:
+            """Byte-exact standard output (BYTES output)."""
+            ...
+
+        @property
+        def stderr_bytes(self) -> bytes:
+            """Byte-exact standard error (BYTES output)."""
+            ...
+
     @runtime_checkable
     class CommandBytesOutput(CommandOutputEnvelope, Protocol):
         """Structural data contract projected from the owning model."""

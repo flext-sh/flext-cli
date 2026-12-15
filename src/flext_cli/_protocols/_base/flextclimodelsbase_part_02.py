@@ -71,6 +71,11 @@ class FlextCliProtocolsBaseFlextclimodelsbasePart02:
     class AtomicFileIdentity(AtomicPhysicalIdentity, Protocol):
         """Structural data contract projected from the owning model."""
 
+        @property
+        def link_count(self) -> int | None:
+            """Observed link count, including zero for bound snapshots."""
+            ...
+
     @runtime_checkable
     class AtomicFileState(AtomicFileIdentity, Protocol):
         """Structural data contract projected from the owning model."""

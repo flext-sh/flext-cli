@@ -11,7 +11,8 @@ from typing import Annotated, ClassVar
 
 from flext_core import m
 
-from flext_cli import c, t
+import flext_cli
+from flext_cli import t
 
 
 class FlextCliModelsBasePart01:
@@ -51,7 +52,7 @@ class FlextCliModelsBasePart01:
             return self.outcome.raw_return_code
 
     class CommandOutput(CommandOutputEnvelope):
-        """Standardized external command execution payload. Use m.Cli.CommandOutput."""
+        """Text or byte-exact external command payload. Use m.Cli.CommandOutput."""
 
         stdout: Annotated[
             str,
@@ -63,6 +64,14 @@ class FlextCliModelsBasePart01:
             t.StringConstraints(strip_whitespace=False),
             m.Field("", description="Captured standard error"),
         ] = ""
+        stdout_bytes: Annotated[
+            bytes,
+            m.Field(b"", description="Byte-exact standard output (BYTES output)"),
+        ] = b""
+        stderr_bytes: Annotated[
+            bytes,
+            m.Field(b"", description="Byte-exact standard error (BYTES output)"),
+        ] = b""
 
     class CommandBytesOutput(CommandOutputEnvelope):
         """Byte-exact external command payload. Use m.Cli.CommandBytesOutput."""
@@ -122,7 +131,7 @@ class FlextCliModelsBasePart01:
             m.Field(
                 description="Field-value pairs for display",
             ),
-        ] = m.Field(default_factory=lambda: c.Cli.EMPTY_JSON_MAPPING)
+        ] = m.Field(default_factory=lambda: flext_cli.c.Cli.EMPTY_JSON_MAPPING)
 
         @m.model_serializer
         def _serialize(self) -> t.JsonMapping:
@@ -177,7 +186,7 @@ class FlextCliModelsBasePart01:
             m.Field(
                 description="Default mapping if value is not a dict",
             ),
-        ] = m.Field(default_factory=lambda: c.Cli.EMPTY_JSON_MAPPING)
+        ] = m.Field(default_factory=lambda: flext_cli.c.Cli.EMPTY_JSON_MAPPING)
 
         @property
         def resolved(self) -> t.JsonMapping:

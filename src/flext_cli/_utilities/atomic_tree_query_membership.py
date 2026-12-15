@@ -6,16 +6,20 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableMapping
-from pathlib import Path
-from typing import Literal, Never
+from typing import TYPE_CHECKING
 
-from flext_cli import p, t
+from flext_cli import _utilities
 from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicDirectoryChain,
     FlextCliUtilitiesAtomicTreePhysical,
     FlextCliUtilitiesAtomicTreeQueryReceipts,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, MutableMapping
+    from pathlib import Path
+    from typing import Literal, Never
+
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesAtomicTreeQueryMembership(
@@ -109,7 +113,9 @@ class FlextCliUtilitiesAtomicTreeQueryMembership(
     ) -> None:
         """Bind an elected own directory to the publisher's original inode."""
         receipt = created.get(path)
-        observed = FlextCliUtilitiesAtomicDirectoryChain.plan_directory_chain(path)
+        observed = (
+            _utilities.FlextCliUtilitiesAtomicDirectoryChain
+        ).plan_directory_chain(path)
         if receipt is None or not receipt.exists or observed.directories:
             cls._raise_unpublished_directory(path)
         if (observed.anchor_device, observed.anchor_inode) != (

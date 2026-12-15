@@ -14,9 +14,18 @@ from __future__ import annotations
 
 import os
 import sys
-from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING
 
-from tests import c, m, tm, u
+import flext_infra
+
+import tests
+from tests import c
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+
+pytestmark = [flext_infra.FlextInfraTestRunner.nodes.mark.slow]
 
 _MARKER = "FLEXT_CLI_CHILD_ENV_PROBE"
 _ECHO = "import os,sys; sys.stdout.write(os.environ.get(sys.argv[1], '<unset>'))"
@@ -38,11 +47,11 @@ class TestsFlextCliRuntimeChildEnvironment:
             The child's view of one environment variable.
 
         """
-        return tm.ok(
-            u.Cli.capture(
+        return tests.tm.ok(
+            tests.u.Cli.run(
                 [sys.executable, "-c", _ECHO, key],
-                options=m.Cli.ProcessOptions(env=env, remove_env_keys=remove_env_keys),
-            ),
+                tests.m.Cli.RunRequest(env=env, remove_env_keys=remove_env_keys),
+            ).map(lambda output: output.stdout.strip()),
         )
 
     @staticmethod
@@ -53,7 +62,7 @@ class TestsFlextCliRuntimeChildEnvironment:
             env={_MARKER: "overridden"},
         )
 
-        tm.that(probe, eq="overridden")
+        tests.tm.that(probe, eq="overridden")
 
     @staticmethod
     def test_override_does_not_discard_the_inherited_environment() -> None:
@@ -63,7 +72,7 @@ class TestsFlextCliRuntimeChildEnvironment:
             env={_MARKER: "overridden"},
         )
 
-        tm.that(probe, eq=os.environ["PATH"])
+        tests.tm.that(probe, eq=os.environ["PATH"])
 
     @staticmethod
     def test_remove_env_keys_unsets_the_variable_in_the_child() -> None:
@@ -74,7 +83,7 @@ class TestsFlextCliRuntimeChildEnvironment:
             remove_env_keys=(_MARKER,),
         )
 
-        tm.that(probe, eq="<unset>")
+        tests.tm.that(probe, eq="<unset>")
 
     @staticmethod
     def test_an_omitted_key_in_env_is_not_a_removal() -> None:
@@ -89,7 +98,7 @@ class TestsFlextCliRuntimeChildEnvironment:
             env={_MARKER: "inherited"},
         )
 
-        tm.that(probe, eq="inherited")
+        tests.tm.that(probe, eq="inherited")
 
     @staticmethod
     def test_removal_wins_over_an_inherited_value_with_overrides_present() -> None:
@@ -103,4 +112,4 @@ class TestsFlextCliRuntimeChildEnvironment:
             remove_env_keys=(_MARKER,),
         )
 
-        tm.that(probe, eq="<unset>")
+        tests.tm.that(probe, eq="<unset>")

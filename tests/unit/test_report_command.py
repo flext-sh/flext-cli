@@ -1,4 +1,4 @@
-"""Behavior tests for the unified report renderer.
+"""Behavior tests for the unified report command.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -10,274 +10,201 @@ import io
 import json
 from pathlib import Path
 
+import flext_infra
 import pytest
 
-from flext_cli import api, m
-from flext_cli.cli import main
-from flext_cli.report import parse, render, report_command
+import tests
+from flext_cli import api
+from flext_cli.cli import main as flext_cli_main
+from flext_cli.report import report_command
+from tests import c
 
 
-def payload(**values: object) -> dict[str, object]:
-    """Return one report payload, with the requested overrides."""
+def payload() -> dict[str, object]:
+    """Return one valid data-report payload."""
     return {
-        "title": values.pop("title", "run"),
-        "status": values.pop("status", "warn"),
-        "summary": values.pop("summary", "one section"),
-        "sections": [
-            {
-                "name": values.pop("name", "runtime"),
-                "items": [
-                    {
-                        "item": values.pop("item", "gc init"),
-                        "status": values.pop("item_status", "ok"),
-                        "evidence": values.pop("evidence", "exit 0"),
-                    }
-                ],
-            }
-        ],
+        "columns": ["item", "status", "evidence"],
+        "rows": [["gc init", "ok", "exit 0"]],
+        "title": "runtime",
+        "message": "1 item checked",
     }
 
 
-def request(**values: object) -> m.Cli.ReportRequest:
-    """Build a report command request over the defaults.
-
-    Returns:
-        The resulting ``m.Cli.ReportRequest``.
-
-    """
-    return m.Cli.ReportRequest.model_validate(values)
-
-
-def test_render_markdown_carries_heading_verdicts_and_evidence() -> None:
-    """Test render markdown carries heading verdicts and evidence."""
-    text = render(payload(), "markdown")
-    assert text.startswith("# run\n")
-    assert "Status: WARN" in text
-    assert "## runtime" in text
-    assert "- [OK] gc init — exit 0" in text
-
-
-def test_render_json_returns_the_normalized_payload() -> None:
-    """Test render json returns the normalized payload."""
-    rendered = json.loads(render(payload(), "json"))
-    assert rendered["status"] == "warn"
-    assert rendered["sections"][0]["items"][0] == {
-        "item": "gc init",
-        "status": "ok",
-        "evidence": "exit 0",
-    }
-
-
-def test_render_rejects_an_unknown_format() -> None:
-    """Test render rejects an unknown format."""
-    with pytest.raises(ValueError, match="unsupported format"):
-        render(payload(), "yaml")
-
-
-def test_parse_recovers_the_previous_input_normalization() -> None:
-    """Veredito em maiúsculas desce; texto opcional nulo vira vazio."""
-    report = parse(
-        payload(
-            title=" run ",
-            status=" WARN ",
-            summary=None,
-            name="  runtime  ",
-            item=" gc init ",
-            item_status=" OK ",
-            evidence=None,
-        )
-    )
-    assert report.title == "run"
-    assert report.status == "warn"
-    assert not report.summary
-    assert report.sections[0].name == "runtime"
-    assert report.sections[0].items[0].item == "gc init"
-    assert report.sections[0].items[0].status == "ok"
-    assert not report.sections[0].items[0].evidence
-
-
-@pytest.mark.parametrize(
-    "separador",
-    ["\u2028", "\u2029", "\x85", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e"],
-)
-@pytest.mark.parametrize("field", ["title", "summary", "item", "name", "evidence"])
-def test_parse_rejects_every_unicode_separator(field: str, separador: str) -> None:
-    """Nenhum separador que ``splitlines`` reconhece pode dividir o documento."""
-    with pytest.raises(ValueError, match="String should match pattern"):
-        parse(payload(**{field: f"a{separador}b"}))
-
-
-@pytest.mark.parametrize("resumo", ["```", "~~~", "---", "***"])
-def test_parse_rejects_fenced_code_and_thematic_break_summary(
-    resumo: str,
-) -> None:
-    """Cerca de código e quebra temática também abrem bloco Markdown."""
-    with pytest.raises(ValueError, match="Markdown block marker"):
-        parse(payload(summary=resumo))
-
-
-@pytest.mark.parametrize("field", ["title", "status"])
-def test_parse_requires_the_report_fields(field: str) -> None:
-    """Test parse requires the report fields."""
-    data = payload()
-    del data[field]
-    with pytest.raises(ValueError, match="Field required"):
-        parse(data)
-
-
-def test_parse_requires_each_item_verdict() -> None:
-    """Test parse requires each item verdict."""
-    data = payload()
-    data["sections"] = [{"name": "runtime", "items": [{"item": "gc init"}]}]
-    with pytest.raises(ValueError, match="Field required"):
-        parse(data)
-
-
-def test_parse_rejects_an_invalid_verdict() -> None:
-    """Um veredito fora do Literal falha alto, não vira texto livre."""
-    data = payload()
-    data["status"] = "okay"
-    with pytest.raises(ValueError, match="Input should be"):
-        parse(data)
-
-
-@pytest.mark.parametrize(
-    ("field", "value"),
-    [
-        ("title", "run\n# injected"),
-        ("summary", "one\rStatus: OK"),
-        ("title", "run\u2028# injected"),
-    ],
-)
-def test_parse_rejects_multiline_single_line_fields(field: str, value: str) -> None:
-    """Test parse rejects multiline single line fields."""
-    data = payload()
-    data[field] = value
-    with pytest.raises(ValueError, match="String should match pattern"):
-        parse(data)
-
-
-@pytest.mark.parametrize("field", ["item", "name"])
-def test_parse_rejects_multiline_item_and_section_fields(field: str) -> None:
-    """Item e nome de seção não podem abrir heading ou lista."""
-    data = (
-        payload(item="gc init\n- [OK] fake")
-        if field == "item"
-        else payload(name="runtime\n## injected")
-    )
-    with pytest.raises(ValueError, match="String should match pattern"):
-        parse(data)
-
-
-def test_parse_rejects_a_summary_that_opens_a_markdown_block() -> None:
-    """Um resumo de uma linha não pode mudar a estrutura do documento."""
-    data = payload()
-    data["summary"] = "## Overall"
-    with pytest.raises(ValueError, match="Markdown block marker"):
-        parse(data)
-
-
-@pytest.mark.parametrize("field", ["title", "item", "name"])
-def test_parse_rejects_blank_required_text(field: str) -> None:
-    """Texto obrigatório só com espaço não deixa heading vazio."""
-    data = (
-        payload(title="   ")
-        if field == "title"
-        else payload(item="   ")
-        if field == "item"
-        else payload(name="   ")
-    )
-    with pytest.raises(ValueError, match="must not be blank"):
-        parse(data)
-
-
-def test_report_command_renders_a_file_and_writes_the_output(tmp_path: Path) -> None:
-    """Test report command renders a file and writes the output."""
-    source = tmp_path / "report.json"
-    source.write_text(json.dumps(payload()), encoding="utf-8")
-    target = tmp_path / "report.md"
-    result = report_command(request(input_path=str(source), output_path=str(target)))
-    assert result.success
-    assert target.read_text(encoding="utf-8").startswith("# run\n")
-
-
-def test_report_command_reads_stdin_and_writes_stdout(
+def test_report_renders_the_canonical_table_and_message(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Test report command reads stdin and writes stdout."""
+    """The command renders the table owner's output and its verdict line."""
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload())))
-    result = report_command(request(input_path="-", output_format="json"))
-    assert result.success
-    assert json.loads(capsys.readouterr().out)["title"] == "run"
+    assert flext_cli_main(["report"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("runtime\n")
+    assert "item" in out
+    assert "status" in out
+    assert "gc init" in out
+    assert out.endswith("\n\n1 item checked\n")
 
 
-def test_report_command_fails_on_invalid_json(tmp_path: Path) -> None:
-    """JSON inválido vira falha de domínio, sem escrever no stderr aqui."""
+def test_report_accepts_an_empty_report(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An empty report renders deterministically."""
+    monkeypatch.setattr(
+        "sys.stdin", io.StringIO(json.dumps({"columns": [], "rows": []}))
+    )
+    assert flext_cli_main(["report"]) == 0
+    capsys.readouterr()
+
+
+def test_report_writes_the_output_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The rendered report is written to --output-path."""
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload())))
+    target = tmp_path / "report.txt"
+    assert flext_cli_main(["report", "--output-path", str(target)]) == 0
+    assert "gc init" in target.read_text(encoding="utf-8")
+
+
+@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
+def test_report_fails_loud_on_invalid_json(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Invalid JSON retains its native cause in one FATAL and exits 1."""
+    records: list[tests.p.LoggingRecord] = []
+    tests.u.configure_structlog(
+        settings=tests.m.StructlogOptions(
+            async_logging=False, observers=(records.append,)
+        ),
+    )
     source = tmp_path / "report.json"
     source.write_text("{", encoding="utf-8")
-    result = report_command(request(input_path=str(source)))
-    assert result.failure
-    assert "invalid JSON" in (result.error or "")
+    assert flext_cli_main(["report", "--input-path", str(source)]) == 1
+    assert capsys.readouterr().err.count("report: invalid JSON") == 1
+    terminal = [
+        record for record in records if record.level == c.LogLevel.CRITICAL.lower()
+    ]
+    tests.tm.that(len(terminal), eq=1)
+    tests.tm.that(terminal[0].exception, is_=c.ValidationError)
+    tests.tm.ok(tests.tm.not_none(terminal[0].exception).__traceback__ is not None)
+    tests.tm.that(terminal[0].message, has="report: invalid JSON")
 
 
-def test_report_command_fails_on_an_unwritable_output(tmp_path: Path) -> None:
-    """Falha de escrita é falha de domínio do CLI."""
-    source = tmp_path / "report.json"
-    source.write_text(json.dumps(payload()), encoding="utf-8")
-    unwritable = str(tmp_path / "missing" / "out.md")
-    result = report_command(request(input_path=str(source), output_path=unwritable))
-    assert result.failure
-
-
-def test_cli_prints_the_failure_once_without_stdout(
+@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
+def test_report_fails_loud_on_an_invalid_payload(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """O boundary do CLI imprime o diagnóstico uma vez, no stderr."""
+    """Missing required columns retain the native validation failure."""
+    records: list[tests.p.LoggingRecord] = []
+    tests.u.configure_structlog(
+        settings=tests.m.StructlogOptions(
+            async_logging=False, observers=(records.append,)
+        ),
+    )
     source = tmp_path / "report.json"
-    source.write_text("{", encoding="utf-8")
-    code = main(["report", "--input-path", str(source)])
-    captured = capsys.readouterr()
-    assert code != 0
-    assert not captured.out
-    assert captured.err.count("invalid JSON") == 1
+    source.write_text(json.dumps({"rows": []}), encoding="utf-8")
+    assert flext_cli_main(["report", "--input-path", str(source)]) == 1
+    tests.tm.that(capsys.readouterr().err, has="columns")
+    terminal = [
+        record for record in records if record.level == c.LogLevel.CRITICAL.lower()
+    ]
+    tests.tm.that(len(terminal), eq=1)
+    tests.tm.that(terminal[0].exception, is_=c.ValidationError)
+    tests.tm.ok(tests.tm.not_none(terminal[0].exception).__traceback__ is not None)
+    tests.tm.that(terminal[0].message.count("columns"), eq=1)
 
 
-def test_cli_rejects_an_unknown_format_as_usage_error(
+@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
+def test_report_fails_loud_on_an_unwritable_output(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Formato fora do Literal é erro de uso, impresso uma vez."""
+    """An unwritable output retains the native I/O failure without effects."""
+    records: list[tests.p.LoggingRecord] = []
+    tests.u.configure_structlog(
+        settings=tests.m.StructlogOptions(
+            async_logging=False, observers=(records.append,)
+        ),
+    )
     source = tmp_path / "report.json"
     source.write_text(json.dumps(payload()), encoding="utf-8")
-    code = main(["report", "--input-path", str(source), "--output-format", "yaml"])
-    captured = capsys.readouterr()
-    assert code != 0
-    assert not captured.out
-    assert captured.err.strip()
+    unwritable = str(tmp_path / "missing" / "out.txt")
+    assert (
+        flext_cli_main([
+            "report",
+            "--input-path",
+            str(source),
+            "--output-path",
+            unwritable,
+        ])
+        == 1
+    )
+    tests.tm.that(capsys.readouterr().err, has="missing")
+    terminal = [
+        record for record in records if record.level == c.LogLevel.CRITICAL.lower()
+    ]
+    tests.tm.that(len(terminal), eq=1)
+    tests.tm.that(terminal[0].exception, is_=FileNotFoundError)
+    tests.tm.ok(tests.tm.not_none(terminal[0].exception).__traceback__ is not None)
+    tests.tm.that(terminal[0].message.count("missing"), eq=1)
+    tests.tm.fail((tmp_path / "missing").exists())
 
 
-def test_cli_prints_the_write_failure_once(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Saída não gravável: diagnóstico no stderr, nada no stdout."""
-    source = tmp_path / "report.json"
-    source.write_text(json.dumps(payload()), encoding="utf-8")
-    unwritable = str(tmp_path / "missing" / "out.md")
-    code = main(["report", "--input-path", str(source), "--output-path", unwritable])
-    captured = capsys.readouterr()
-    assert code != 0
-    assert not captured.out
-    assert captured.err.strip()
+def test_generic_app_does_not_gain_the_report_command() -> None:
+    """A consumer app built by the generic helper has no report command."""
+    app = api.cli.create_app_with_common_params(name="consumer", help_text="consumer")
+    result = api.cli.execute_app(app, prog_name="consumer", args=["report"])
+    assert not result.success
+    assert "No such command 'report'" in (result.error or "")
 
 
-def test_root_exposes_report_and_consumer_apps_do_not(
+@pytest.mark.parametrize(
+    "separator",
+    ["\n", "\r", "\v", "\f", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"],
+)
+@pytest.mark.parametrize("field", ["message", "title", "columns", "rows"])
+def test_report_rejects_a_multiline_value(
+    separator: str,
+    field: str,
+    tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """``report`` é do flext-cli raiz; um app consumidor não o herda."""
-    assert main(["--help"]) == 0
-    assert "report" in capsys.readouterr().out
-    consumer = api.cli.create_app_with_common_params(
-        name="consumer",
-        help_text="consumer application",
+    """Any ``str.splitlines`` separator in any rendered value is rejected."""
+    forged = f"ok{separator}| forged | row |"
+    values: dict[str, object] = {
+        "message": forged,
+        "title": forged,
+        "columns": [forged, "status", "evidence"],
+        "rows": [[forged, "ok", "exit 0"]],
+    }
+    source = tmp_path / "report.json"
+    source.write_text(
+        json.dumps({**payload(), field: values[field]}),
+        encoding="utf-8",
     )
-    api.cli.execute_app(consumer, prog_name="consumer", args=["--help"])
-    assert "report" not in capsys.readouterr().out
+    assert flext_cli_main(["report", "--input-path", str(source)]) == 1
+    assert field in capsys.readouterr().err
+
+
+@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
+def test_direct_report_command_call_fails_loud(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A direct call emits one FATAL with its cause and exits non-zero."""
+    records: list[tests.p.LoggingRecord] = []
+    tests.u.configure_structlog(
+        settings=tests.m.StructlogOptions(
+            async_logging=False, observers=(records.append,)
+        ),
+    )
+    source = tmp_path / "report.json"
+    source.write_text("{", encoding="utf-8")
+    with pytest.raises(SystemExit) as raised:
+        report_command(input_path=str(source))
+    assert raised.value.code == 1
+    assert capsys.readouterr().err.count("report: invalid JSON") == 1
+    terminal = [
+        record for record in records if record.level == c.LogLevel.CRITICAL.lower()
+    ]
+    tests.tm.that(len(terminal), eq=1)
+    tests.tm.that(terminal[0].exception, is_=c.ValidationError)
+    tests.tm.ok(tests.tm.not_none(terminal[0].exception).__traceback__ is not None)
+    tests.tm.that(terminal[0].message, has="report: invalid JSON")

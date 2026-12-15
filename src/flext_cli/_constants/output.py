@@ -6,13 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableSequence
+from collections.abc import MutableSequence
 from types import MappingProxyType
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
 from flext_core import c
 
 from flext_cli._constants import FlextCliConstantsEnums
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from typing import ClassVar
 
 
 class FlextCliConstantsOutput:
@@ -62,6 +66,7 @@ class FlextCliConstantsOutput:
     OUTPUT_PLAIN_MESSAGE_THRESHOLD: ClassVar[int] = 10000
     OUTPUT_LOG_LEVEL_DEBUG: ClassVar[str] = "DEBUG"
     OUTPUT_LOG_LEVEL_ERROR: ClassVar[str] = "ERROR"
+    OUTPUT_LOG_LEVEL_FATAL: ClassVar[str] = "FATAL"
     OUTPUT_LOG_LEVEL_INFO: ClassVar[str] = "INFO"
     OUTPUT_LOG_LEVEL_WARNING: ClassVar[str] = "WARN"
     OUTPUT_REPORTS_DIR_NAME: ClassVar[str] = ".reports"

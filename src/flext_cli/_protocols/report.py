@@ -17,7 +17,11 @@ class FlextCliProtocolsReport:
     """Own the structural contracts declared by its model source."""
 
     @runtime_checkable
-    class ReportItem(FlextProtocols.BaseModel, Protocol):
+    class _Normalized(FlextProtocols.BaseModel, Protocol):
+        """Structural data contract projected from the owning model."""
+
+    @runtime_checkable
+    class ReportItem(_Normalized, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -36,7 +40,7 @@ class FlextCliProtocolsReport:
             ...
 
     @runtime_checkable
-    class ReportSection(FlextProtocols.BaseModel, Protocol):
+    class ReportSection(_Normalized, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -50,26 +54,7 @@ class FlextCliProtocolsReport:
             ...
 
     @runtime_checkable
-    class ReportRequest(FlextProtocols.BaseModel, Protocol):
-        """Structural data contract projected from the owning model."""
-
-        @property
-        def input_path(self) -> str:
-            """JSON payload path; '-' reads stdin."""
-            ...
-
-        @property
-        def output_format(self) -> Literal["markdown", "json"]:
-            """Rendered format."""
-            ...
-
-        @property
-        def output_path(self) -> str:
-            """Rendered output path; '-' writes stdout."""
-            ...
-
-    @runtime_checkable
-    class Report(FlextProtocols.BaseModel, Protocol):
+    class Report(_Normalized, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property

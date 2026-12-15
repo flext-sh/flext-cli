@@ -26,7 +26,21 @@ if TYPE_CHECKING:
     from flext_cli.services.xlsx import FlextCliXlsx
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliAuth": ".auth",
+    "FlextCliCli": ".cli",
+    "FlextCliCommonParams": ".cli_params",
+    "FlextCliDocx": ".docx",
+    "FlextCliFileTools": ".file_tools",
+    "FlextCliFormatters": ".formatters",
+    "FlextCliPipeline": ".pipeline",
+    "FlextCliPptx": ".pptx",
+    "FlextCliPrompts": ".prompts",
+    "FlextCliRuntime": ".runtime",
+    "FlextCliTables": ".tables",
+    "FlextCliXlsx": ".xlsx",
+}
+__all__ = (
     "FlextCliAuth",
     "FlextCliCli",
     "FlextCliCommonParams",
@@ -41,22 +55,4 @@ __all__: tuple[str, ...] = (
     "FlextCliXlsx",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextCliAuth": ".auth",
-        "FlextCliCli": ".cli",
-        "FlextCliCommonParams": ".cli_params",
-        "FlextCliDocx": ".docx",
-        "FlextCliFileTools": ".file_tools",
-        "FlextCliFormatters": ".formatters",
-        "FlextCliPipeline": ".pipeline",
-        "FlextCliPptx": ".pptx",
-        "FlextCliPrompts": ".prompts",
-        "FlextCliRuntime": ".runtime",
-        "FlextCliTables": ".tables",
-        "FlextCliXlsx": ".xlsx",
-    },
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

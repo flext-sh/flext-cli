@@ -10,41 +10,31 @@ import csv
 import io
 import shutil
 import tempfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from flext_core import r, u
 
-from flext_cli import c, m, p, t
-from flext_cli._utilities import FlextCliUtilitiesJson, FlextCliUtilitiesYaml
-from flext_cli._utilities._files import FlextCliUtilitiesFilesPart02
+import flext_cli
+from flext_cli import _utilities, c, t
+from flext_cli._utilities import _files
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesFilesPart04:
     """Implementation part for FlextCliUtilitiesFilesPart04."""
 
     @staticmethod
-    def files_detect_format(file_path: t.Cli.TextPath) -> p.Result[str]:
-        """Detect one file format from extension using canonical output enums.
-
-        Returns:
-            The resulting ``p.Result[str]``.
-
-        """
-        suffix = Path(file_path).suffix.lower()
-        detected_format = c.Cli.FORMAT_BY_SUFFIX.get(suffix)
-        if detected_format is not None:
-            return r[str].ok(detected_format)
-        if not suffix:
-            return r[str].fail("Unable to detect file format without an extension")
-        return r[str].fail(f"Unsupported format: {suffix}")
-
-    @staticmethod
     def files_detect_format_from_content(
         content: str
         | bytes
-        | m.ConfigMap
-        | m.Dict
+        | flext_cli.m.ConfigMap
+        | flext_cli.m.Dict
         | p.BaseModel
         | t.JsonMapping
         | Sequence[Sequence[str]],
@@ -64,7 +54,7 @@ class FlextCliUtilitiesFilesPart04:
             return fmt
         if isinstance(content, bytes):
             return str(c.Cli.FILE_FORMAT_BIN)
-        if isinstance(content, (m.BaseModel, Mapping)):
+        if isinstance(content, (flext_cli.m.BaseModel, Mapping)):
             ext = Path(name).suffix.lower()
             return (
                 str(c.Cli.FILE_FORMAT_YAML)
@@ -102,9 +92,9 @@ class FlextCliUtilitiesFilesPart04:
         """
         path = Path(file_path)
         if path.suffix.lower() == ".json":
-            read_result = FlextCliUtilitiesJson.json_read(path)
+            read_result = _utilities.FlextCliUtilitiesJson.json_read(path)
         elif path.suffix.lower() in {".yaml", ".yml"}:
-            read_result = FlextCliUtilitiesYaml.yaml_safe_load(path)
+            read_result = _utilities.FlextCliUtilitiesYaml.yaml_safe_load(path)
         else:
             return r[t.JsonMapping].fail(
                 f"Unsupported format: {path.suffix or '<none>'}",
@@ -128,7 +118,7 @@ class FlextCliUtilitiesFilesPart04:
 
         """
         try:
-            rows = list(csv.reader(text.splitlines(), delimiter=delimiter))
+            rows = list(csv.reader(io.StringIO(text, newline=""), delimiter=delimiter))
         except csv.Error as exc:
             return r[list[list[str]]].fail(f"csv_loads: {exc}", exception=exc)
         return r[list[list[str]]].ok(rows)
@@ -169,7 +159,7 @@ class FlextCliUtilitiesFilesPart04:
                 ),
             )
 
-        return FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesPart02.files_execute(
             _copy,
             "copy_directory: {error}",
         )
@@ -191,7 +181,7 @@ class FlextCliUtilitiesFilesPart04:
         def _create() -> Path:
             return Path(tempfile.mkdtemp(prefix=prefix, suffix=suffix, dir=parent_path))
 
-        return FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesPart02.files_execute(
             _create,
             "create_temporary_directory: {error}",
         )
@@ -214,7 +204,7 @@ class FlextCliUtilitiesFilesPart04:
             shutil.rmtree(path)
             return True
 
-        return FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesPart02.files_execute(
             _remove,
             "remove_directory: {error}",
         )

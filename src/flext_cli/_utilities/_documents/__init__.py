@@ -29,7 +29,16 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliUtilitiesDocxFormatting": ".docx_formatting",
+    "FlextCliUtilitiesDocxLayout": ".docx_layout",
+    "FlextCliUtilitiesDocxReader": ".docx_reader",
+    "FlextCliUtilitiesDocxRenderer": ".docx_renderer",
+    "FlextCliUtilitiesPptxReader": ".pptx_reader",
+    "FlextCliUtilitiesPptxRenderer": ".pptx_renderer",
+    "FlextCliUtilitiesPptxSerializer": ".pptx_serializer",
+}
+__all__ = (
     "FlextCliUtilitiesDocxFormatting",
     "FlextCliUtilitiesDocxLayout",
     "FlextCliUtilitiesDocxReader",
@@ -39,17 +48,4 @@ __all__: tuple[str, ...] = (
     "FlextCliUtilitiesPptxSerializer",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextCliUtilitiesDocxFormatting": ".docx_formatting",
-        "FlextCliUtilitiesDocxLayout": ".docx_layout",
-        "FlextCliUtilitiesDocxReader": ".docx_reader",
-        "FlextCliUtilitiesDocxRenderer": ".docx_renderer",
-        "FlextCliUtilitiesPptxReader": ".pptx_reader",
-        "FlextCliUtilitiesPptxRenderer": ".pptx_renderer",
-        "FlextCliUtilitiesPptxSerializer": ".pptx_serializer",
-    },
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

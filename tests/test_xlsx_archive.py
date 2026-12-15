@@ -7,12 +7,13 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from io import BytesIO
+from zipfile import BadZipFile, ZipFile
 
 from openpyxl import Workbook
 from openpyxl.styles import Protection
 from openpyxl.workbook.defined_name import DefinedName
 
-from tests import m, tm, u
+import tests
 
 
 class TestsFlextCliXlsxArchive:
@@ -30,10 +31,10 @@ class TestsFlextCliXlsxArchive:
         stream = BytesIO()
         workbook.save(stream)
 
-        result = u.Cli.xlsx_inspect(
-            m.Cli.XlsxArchiveInspectionRequest(
+        result = tests.u.Cli.xlsx_inspect(
+            tests.m.Cli.XlsxArchiveInspectionRequest(
                 source=stream.getvalue(),
-                policy=m.Cli.XlsxArchivePolicy(
+                policy=tests.m.Cli.XlsxArchivePolicy(
                     forbidden_worksheet_tags=frozenset(("mergeCells",)),
                     required_worksheet_count=1,
                     reject_defined_names=True,
@@ -42,25 +43,45 @@ class TestsFlextCliXlsxArchive:
             ),
         )
 
-        tm.ok(result.success)
-        tm.fail(result.value.clean)
+        tests.tm.ok(result.success)
+        tests.tm.fail(result.value.clean)
         kinds = frozenset(violation.kind for violation in result.value.violations)
-        tm.ok("worksheet_tag" in kinds)
-        tm.ok("defined_name" in kinds)
-        tm.ok("style_protection" in kinds)
+        tests.tm.ok("worksheet_tag" in kinds)
+        tests.tm.ok("defined_name" in kinds)
+        tests.tm.ok("style_protection" in kinds)
 
     @staticmethod
     def test_xlsx_inspect_rejects_invalid_archive_bytes() -> None:
         """Malformed bytes fail instead of yielding a synthetic inventory."""
-        result = u.Cli.xlsx_inspect(
-            m.Cli.XlsxArchiveInspectionRequest(
+        result = tests.u.Cli.xlsx_inspect(
+            tests.m.Cli.XlsxArchiveInspectionRequest(
                 source=b"not-an-xlsx",
-                policy=m.Cli.XlsxArchivePolicy(),
+                policy=tests.m.Cli.XlsxArchivePolicy(),
             ),
         )
 
-        tm.ok(result.failure)
-        tm.ok("xlsx_archive_invalid" in (result.error or ""))
+        tests.u.Tests.assert_document_failure(
+            result, BadZipFile, error_code=str(tests.c.Cli.XlsxError.ARCHIVE_INVALID)
+        )
+
+    @staticmethod
+    def test_xlsx_inspect_preserves_native_xml_failure() -> None:
+        """Malformed member XML retains its native parser failure."""
+        source = BytesIO()
+        member = tests.c.Cli.XLSX_WORKBOOK_MEMBER
+        with ZipFile(source, "w") as archive:
+            archive.writestr(member, b"<")
+
+        result = tests.u.Cli.xlsx_inspect(
+            tests.m.Cli.XlsxArchiveInspectionRequest(
+                source=source.getvalue(),
+                policy=tests.m.Cli.XlsxArchivePolicy(),
+            ),
+        )
+
+        tests.u.Tests.assert_document_failure(
+            result, SyntaxError, error_code=f"Invalid OOXML member {member}:"
+        )
 
 
 __all__: list[str] = ["TestsFlextCliXlsxArchive"]

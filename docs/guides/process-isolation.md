@@ -6,8 +6,8 @@
 
 <!-- TOC END -->
 
-`u.Cli.run_raw`, `run_bytes` and `run_to_file` accept an optional
-`m.Cli.ProcessOptions.isolation`. The existing process owner prepares and starts
+`u.Cli.run` accepts an optional `isolation` field in its `m.Cli.RunRequest`
+(the field inherited from `m.Cli.ProcessOptions`), for every `output` mode. The existing process owner prepares and starts
 the isolated child; its deadline, byte streams, signals, cleanup and
 `ProcessOutcome` retain the ordinary runtime contract.
 
@@ -52,7 +52,7 @@ findings remain in that report; no field-dropping projection establishes trust.
 
 Both tools must be native ELF with no interpreter and no `DT_NEEDED` libraries,
 matching the declared interpreter ABI. The execution owner invokes its sealed
-bytes through the same public `run_bytes` port with the original absolute deadline
+bytes through the same public `u.Cli.run` port (`output=BYTES`) with the original absolute deadline
 and an empty replacement environment. Each source-owned symbolic syscall is one
 argv item; stdout is native SDK-generated BPF, which the owner seals and passes
 directly to Bubblewrap. With no arguments the static compiler emits the decimal

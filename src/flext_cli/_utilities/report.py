@@ -11,8 +11,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_cli import c, m, p
-from flext_cli._utilities import FlextCliUtilitiesTables
+from typing import TYPE_CHECKING
+
+import flext_cli
+from flext_cli import _utilities
+
+if TYPE_CHECKING:
+    from flext_cli import p
 
 
 class FlextCliUtilitiesReport:
@@ -22,20 +27,31 @@ class FlextCliUtilitiesReport:
     def report_render(request: p.Cli.DataReportRequest) -> p.Result[str]:
         """Render one data report as a deterministic plain-text table.
 
+        The title heads the report, the table follows and the single-line
+        verdict message closes it; the output ends with one newline.
+
         Returns:
             The resulting ``p.Result[str]``.
 
         """
-        config = m.Cli.TableConfig(
+        config = flext_cli.m.Cli.TableConfig(
             headers=tuple(request.columns),
             title=request.title or None,
             show_header=request.show_header,
-            table_format=c.Cli.TabularFormat(request.table_format),
+            table_format=flext_cli.c.Cli.TabularFormat(request.table_format),
         )
-        resultado = FlextCliUtilitiesTables.tables_render(tuple(request.rows), config)
-        if not request.message:
-            return resultado
-        return resultado.map(lambda texto: f"{texto}\n\n{request.message}")
+        return (
+            (_utilities.FlextCliUtilitiesTables)
+            .tables_render(tuple(request.rows), config)
+            .map(
+                lambda table: (
+                    "\n\n".join(
+                        part for part in (request.title, table, request.message) if part
+                    )
+                    + "\n"
+                )
+            )
+        )
 
 
 __all__: list[str] = ["FlextCliUtilitiesReport"]

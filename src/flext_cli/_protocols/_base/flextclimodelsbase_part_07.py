@@ -70,17 +70,17 @@ class FlextCliProtocolsBaseFlextclimodelsbasePart07:
 
         @property
         def columns(self) -> Sequence[str]:
-            """Ordered report column labels."""
+            """Ordered report column labels, one line each."""
             ...
 
         @property
         def rows(self) -> Sequence[Sequence[str]]:
-            """Ordered report row values."""
+            """Ordered report row values, one line each."""
             ...
 
         @property
         def title(self) -> str:
-            """Optional report title."""
+            """Optional report title, one line."""
             ...
 
         @property

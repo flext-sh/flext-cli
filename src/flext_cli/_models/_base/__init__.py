@@ -44,7 +44,19 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliModelsBasePart01": ".flextclimodelsbase_part_01",
+    "FlextCliModelsBasePart02": ".flextclimodelsbase_part_02",
+    "FlextCliModelsBasePart03": ".flextclimodelsbase_part_03",
+    "FlextCliModelsBasePart04": ".flextclimodelsbase_part_04",
+    "FlextCliModelsBasePart05": ".flextclimodelsbase_part_05",
+    "FlextCliModelsBasePart06": ".flextclimodelsbase_part_06",
+    "FlextCliModelsBasePart07": ".flextclimodelsbase_part_07",
+    "FlextCliModelsBasePart08": ".flextclimodelsbase_part_08",
+    "FlextCliModelsBasePart09": ".flextclimodelsbase_part_09",
+    "FlextCliModelsBasePart10": ".flextclimodelsbase_part_10",
+}
+__all__ = (
     "FlextCliModelsBasePart01",
     "FlextCliModelsBasePart02",
     "FlextCliModelsBasePart03",
@@ -57,32 +69,4 @@ __all__: tuple[str, ...] = (
     "FlextCliModelsBasePart10",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextCliModelsBasePart01": ".flextclimodelsbase_part_01",
-        "FlextCliModelsBasePart02": ".flextclimodelsbase_part_02",
-        "FlextCliModelsBasePart03": ".flextclimodelsbase_part_03",
-        "FlextCliModelsBasePart04": ".flextclimodelsbase_part_04",
-        "FlextCliModelsBasePart05": ".flextclimodelsbase_part_05",
-        "FlextCliModelsBasePart06": ".flextclimodelsbase_part_06",
-        "FlextCliModelsBasePart07": ".flextclimodelsbase_part_07",
-        "FlextCliModelsBasePart08": ".flextclimodelsbase_part_08",
-        "FlextCliModelsBasePart09": ".flextclimodelsbase_part_09",
-        "FlextCliModelsBasePart10": ".flextclimodelsbase_part_10",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextCliModelsBasePart01",
-        "FlextCliModelsBasePart02",
-        "FlextCliModelsBasePart03",
-        "FlextCliModelsBasePart04",
-        "FlextCliModelsBasePart05",
-        "FlextCliModelsBasePart06",
-        "FlextCliModelsBasePart07",
-        "FlextCliModelsBasePart08",
-        "FlextCliModelsBasePart09",
-        "FlextCliModelsBasePart10",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

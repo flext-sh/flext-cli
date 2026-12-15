@@ -6,11 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from inspect import cleandoc
+from typing import TYPE_CHECKING
 
-from flext_cli import c, m, p, r, t, u
+import flext_cli
+from flext_cli import t
 from flext_cli.services._cli import FlextCliCliPart04
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from flext_cli import p
 
 
 class FlextCliCliPart05(FlextCliCliPart04):
@@ -46,10 +52,10 @@ class FlextCliCliPart05(FlextCliCliPart04):
                 raise TypeError(message)
             result = handler(params)
             if result.failure:
-                return r[str].from_failure(result)
-            return r[str].ok(success_formatter(result.value))
+                return flext_cli.r[str].from_failure(result)
+            return flext_cli.r[str].ok(success_formatter(result.value))
 
-        return m.Cli.ResultCommandRoute(
+        return flext_cli.m.Cli.ResultCommandRoute(
             name=name,
             help_text=metadata.help_text,
             model_cls=model_cls,
@@ -90,7 +96,7 @@ class FlextCliCliPart05(FlextCliCliPart04):
                 settings=settings,
             )
 
-        u.Cli.framework_register_route(
+        flext_cli.u.Cli.framework_register_route(
             app,
             name=route.name,
             help_text=route.help_text,
@@ -128,14 +134,16 @@ class FlextCliCliPart05(FlextCliCliPart04):
         def execute(params: t.Cli.ModelLike) -> bool:
             result = route.handler(params)
             if result.failure:
-                cls._exit_failure(r[t.Cli.ResultValue].from_failure(result))
-            message = u.Cli.commands_resolve_success_message(
+                cls._exit_failure(flext_cli.r[t.Cli.ResultValue].from_failure(result))
+            message = flext_cli.u.Cli.commands_resolve_success_message(
                 result_value=result.value,
                 success_message=route.success_message,
                 success_formatter=route.success_formatter,
             )
             if message:
-                u.Cli.commands_emit_success_message(message, route.success_type)
+                flext_cli.u.Cli.commands_emit_success_message(
+                    message, route.success_type
+                )
             return True
 
         return execute
@@ -204,7 +212,7 @@ class FlextCliCliPart05(FlextCliCliPart04):
 
         """
         owner = FlextCliCliPart05
-        command = m.Cli.CommandMetadata(
+        command = flext_cli.m.Cli.CommandMetadata(
             name=metadata.name,
             help_text=metadata.help_text or cleandoc(model_cls.__doc__ or ""),
         )
@@ -230,28 +238,42 @@ class FlextCliCliPart05(FlextCliCliPart04):
     def finalize_result[TResult](
         result: p.Result[TResult],
         *,
-        failure_exit_code: int = c.Cli.EXIT_CODE_FAILURE,
+        failure_exit_code: int | None = None,
     ) -> int:
         """Finalize one public CLI Result into its output and exit code.
 
-        The single rendering owner of a failure: a Click usage failure renders
-        natively; any other failure, including one ``execute_app`` returned,
-        renders once on stderr.
+        A usage failure is expected input (ADR-001): it renders only through the
+        framework's native help and keeps its exit code, with no log event. Any
+        other failed final exit emits one FATAL through Core. ``execute_app``
+        propagates the Result without this terminal emission.
 
         Args:
             result: Result whose failure renders through the error boundary.
-            failure_exit_code: Exit code returned on failure.
+            failure_exit_code: Explicit override for a non-usage failure; None
+                preserves its native status or the default failure code.
 
         Returns:
             The resulting ``int``.
 
         """
         if result.success:
-            return c.Cli.EXIT_CODE_SUCCESS
-        if (usage_code := u.Cli.framework_report_usage_error(result)) is not None:
+            return flext_cli.c.Cli.EXIT_CODE_SUCCESS
+        if (
+            usage_code := flext_cli.u.Cli.framework_report_usage_error(result)
+        ) is not None:
             return usage_code
-        u.Cli.commands_emit_result_error(result)
-        return failure_exit_code
+        flext_cli.u.Cli.commands_emit_result_error(result)
+        if failure_exit_code is not None:
+            return failure_exit_code
+        if result.error_data is not None:
+            exit_code = result.error_data.get(flext_cli.c.Cli.PROCESS_EXIT_CODE_KEY)
+            if (
+                isinstance(exit_code, int)
+                and not isinstance(exit_code, bool)
+                and exit_code != flext_cli.c.Cli.EXIT_CODE_SUCCESS
+            ):
+                return exit_code
+        return flext_cli.c.Cli.EXIT_CODE_FAILURE
 
 
 __all__: list[str] = ["FlextCliCliPart05"]

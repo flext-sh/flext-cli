@@ -9,11 +9,18 @@ from __future__ import annotations
 import os
 import sys
 from pathlib import Path
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
-from tests import c, tm, u
+import flext_infra
 
-pytestmark = [c.Tests.MARK.slow]
+import tests
+from tests import c
+
+if TYPE_CHECKING:
+    from typing import ClassVar
+
+
+pytestmark = [flext_infra.FlextInfraTestRunner.nodes.mark.slow]
 
 
 class TestsFlextCliRuntimeProcessDeadlineScope:
@@ -33,18 +40,20 @@ class TestsFlextCliRuntimeProcessDeadlineScope:
 
     @classmethod
     def _expire(cls, tmp_path: Path, mode: str, deadline_seconds: str) -> None:
-        result = u.Cli.run([
+        result = tests.u.Cli.run([
             sys.executable,
             str(cls.HOLDER),
             str(tmp_path),
             mode,
             deadline_seconds,
         ])
-        tm.fail(result)
-        data = tm.not_none(result.error_data)
-        tm.that(data[c.Cli.PROCESS_EXIT_CODE_KEY], eq=c.Cli.PROCESS_TIMEOUT_EXIT_CODE)
+        tests.tm.fail(result)
+        data = tests.tm.not_none(result.error_data)
+        tests.tm.that(
+            data[c.Cli.PROCESS_EXIT_CODE_KEY], eq=c.Cli.PROCESS_TIMEOUT_EXIT_CODE
+        )
         child = int((tmp_path / "child.pid").read_text(encoding="utf-8"))
-        tm.that(cls._alive(child), eq=False)
+        tests.tm.that(cls._alive(child), eq=False)
 
     @classmethod
     def test_expired_deadline_stops_the_owned_child(cls, tmp_path: Path) -> None:
@@ -60,3 +69,19 @@ class TestsFlextCliRuntimeProcessDeadlineScope:
     def test_scope_without_deadline_expires_only_on_demand(cls, tmp_path: Path) -> None:
         """No timer is armed; the on-demand expiry still stops the child."""
         cls._expire(tmp_path, "expire", "0")
+
+    @classmethod
+    def test_repeated_operator_signals_never_deadlock_the_monitor(
+        cls, tmp_path: Path
+    ) -> None:
+        """A handler only records its signal: a burst never wedges the wait."""
+        result = tests.u.Cli.run([
+            sys.executable,
+            str(cls.HOLDER),
+            str(tmp_path),
+            "storm",
+            "0",
+        ])
+        tests.tm.ok(result)
+        child = int((tmp_path / "child.pid").read_text(encoding="utf-8"))
+        tests.tm.that(cls._alive(child), eq=False)

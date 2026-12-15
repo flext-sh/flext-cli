@@ -6,7 +6,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_cli import c, p
+from typing import TYPE_CHECKING
+
+import flext_cli
+
+if TYPE_CHECKING:
+    from flext_cli import p
 
 
 class FlextCliUtilitiesRuntimeProcessWait:
@@ -19,7 +24,7 @@ class FlextCliUtilitiesRuntimeProcessWait:
     ) -> None:
         try:
             state.return_codes.append(process.wait())
-        except c.EXC_OS_VALUE as exc:
+        except flext_cli.c.EXC_OS_VALUE as exc:
             state.failures.append(f"root process wait error: {exc}")
         finally:
             state.process_done.set()

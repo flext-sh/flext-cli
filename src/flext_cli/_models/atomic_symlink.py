@@ -11,7 +11,7 @@ from typing import Annotated, ClassVar, Self
 
 from flext_core import m, t
 
-from flext_cli._models import FlextCliModelsAtomicState
+from flext_cli import _models
 
 
 class FlextCliModelsAtomicSymlink:
@@ -74,7 +74,7 @@ class FlextCliModelsAtomicSymlink:
                 The resulting ``Path``.
 
             """
-            return FlextCliModelsAtomicState.validate_atomic_state_path(
+            return _models.FlextCliModelsAtomicState.validate_atomic_state_path(
                 value,
                 label="atomic symlink state",
             )

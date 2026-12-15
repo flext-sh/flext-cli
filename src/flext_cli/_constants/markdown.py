@@ -8,7 +8,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from enum import StrEnum, unique
-from typing import ClassVar
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import ClassVar
 
 
 class FlextCliConstantsMarkdown:
@@ -32,6 +35,8 @@ class FlextCliConstantsMarkdown:
     MARKDOWN_INLINE_CORE_RULE: ClassVar[str] = "inline"
     """markdown-it core stage that parses inline content; fences never need it."""
     "CommonMark core shared by MkDocs and pytest-markdown-docs."
+    MARKDOWN_BACKTICKS_RULE: ClassVar[str] = "backticks"
+    MARKDOWN_MULTILINE_CODE_SOURCE: ClassVar[str] = "flext_multiline_code_source"
     MARKDOWN_PARSER_RULES: ClassVar[Sequence[str]] = ("table",)
     "GFM table rule enabled to match the generated MkDocs ``tables`` extension."
     MARKDOWN_TABLE_DELIMITER_MIN_WIDTH: ClassVar[int] = 3

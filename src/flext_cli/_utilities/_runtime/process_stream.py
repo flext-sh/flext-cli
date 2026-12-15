@@ -7,13 +7,15 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import os
+import select
 import threading
-from collections.abc import MutableSequence
-from typing import IO, BinaryIO, ClassVar
+from typing import TYPE_CHECKING
 
-from flext_core import r
+if TYPE_CHECKING:
+    from collections.abc import MutableSequence
+    from typing import IO, BinaryIO, ClassVar
 
-from flext_cli import p
+    from flext_cli import p
 
 
 class FlextCliUtilitiesRuntimeProcessStream:
@@ -44,18 +46,12 @@ class FlextCliUtilitiesRuntimeProcessStream:
             # failure; wake immediately instead of waiting for `finally`.
             wake.set()
         except (OSError, ValueError) as exc:
-            failures.append(
-                r[str].fail(f"stdin write error: {exc}", exception=exc).error
-                or str(exc),
-            )
+            failures.append(f"stdin write error: {exc}")
         finally:
             try:
                 sink.close()
             except (OSError, ValueError) as exc:
-                failures.append(
-                    r[str].fail(f"stdin close error: {exc}", exception=exc).error
-                    or str(exc),
-                )
+                failures.append(f"stdin close error: {exc}")
             wake.set()
 
     @classmethod
@@ -68,8 +64,14 @@ class FlextCliUtilitiesRuntimeProcessStream:
         """Own one child pipe until EOF and preserve each byte exactly once."""
         live_available = target.live_fd is not None
         try:
-            while not state.pump_stop.is_set():
-                chunk = cls._read_process_chunk(source, state.failures)
+            os.set_blocking(source.fileno(), False)
+        except (OSError, ValueError) as exc:
+            state.failures.append(f"output read error: {exc}")
+            state.wake.set()
+            return
+        try:
+            while True:
+                chunk = cls._read_process_chunk(source, state)
                 if chunk is None:
                     return
                 if target.durable_log is not None:
@@ -93,17 +95,55 @@ class FlextCliUtilitiesRuntimeProcessStream:
     def _read_process_chunk(
         cls,
         source: IO[bytes],
-        failures: MutableSequence[str],
+        state: p.Cli.RuntimeProcessState,
     ) -> bytes | None:
-        try:
-            chunk = source.read(cls._STREAM_CHUNK_BYTES)
-        except (OSError, ValueError) as exc:
-            failures.append(
-                r[str].fail(f"output read error: {exc}", exception=exc).error
-                or str(exc),
-            )
-            return None
-        return chunk or None
+        """Read the next chunk; ``None`` at EOF, on a read error, or once stopped.
+
+        The pipe is non-blocking so a stop request is honoured after every
+        byte already in the pipe was read, even while a descendant that
+        escaped the owned boundary keeps the write end open.
+
+        Returns:
+            The next chunk, or ``None`` when the pump must end.
+
+        """
+        while True:
+            try:
+                chunk: bytes | None = source.read(cls._STREAM_CHUNK_BYTES)
+            except (OSError, ValueError) as exc:
+                state.failures.append(f"output read error: {exc}")
+                return None
+            if chunk is not None:
+                return chunk or None
+            if state.pump_stop.is_set():
+                return None
+            try:
+                cls._await_readable(source, state)
+            except (OSError, ValueError) as exc:
+                state.failures.append(f"output wait error: {exc}")
+                return None
+
+    @classmethod
+    def _await_readable(
+        cls,
+        source: IO[bytes],
+        state: p.Cli.RuntimeProcessState,
+    ) -> None:
+        """Sleep until the pipe has data or a stop was requested, at no idle cost."""
+        if state.pump_wake_fds is None:
+            state.pump_stop.wait(cls._STREAM_POLL_SECONDS)
+            return
+        _ = select.select([source, state.pump_wake_fds[0]], (), ())
+
+    @staticmethod
+    def _request_pump_stop(state: p.Cli.RuntimeProcessState) -> None:
+        """Ask every output pump to end once the pipe holds no more bytes."""
+        state.pump_stop.set()
+        if state.pump_wake_fds is not None:
+            try:
+                _ = os.write(state.pump_wake_fds[1], b"\0")
+            except OSError as exc:
+                state.failures.append(f"output pump wake error: {exc}")
 
     @staticmethod
     def _write_durable_chunk(
@@ -119,10 +159,7 @@ class FlextCliUtilitiesRuntimeProcessStream:
                 remaining = remaining[written:]
             durable_log.flush()
         except (OSError, ValueError) as exc:
-            return r[str].fail(
-                f"durable log write error: {exc}",
-                exception=exc,
-            ).error or str(exc)
+            return f"durable log write error: {exc}"
         return None
 
     @classmethod
@@ -140,11 +177,8 @@ class FlextCliUtilitiesRuntimeProcessStream:
             except BlockingIOError:
                 stop.wait(cls._STREAM_POLL_SECONDS)
                 continue
-            except (BrokenPipeError, OSError, ValueError) as exc:
-                diagnostics.append(
-                    r[str].fail(f"live output unavailable: {exc}", exception=exc).error
-                    or str(exc),
-                )
+            except (OSError, ValueError) as exc:
+                diagnostics.append(f"live output unavailable: {exc}")
                 return False
             if written <= 0:
                 diagnostics.append("live output write made no progress")

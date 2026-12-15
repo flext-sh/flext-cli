@@ -7,12 +7,18 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import os
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 
 import pytest
 
-from flext_cli.services import FlextCliPrompts
-from tests import c, m, p
+from flext_cli import services
+import tests
+from tests import p
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
 
 
 def _scripted_reader(
@@ -54,12 +60,12 @@ def make_prompts() -> Callable[..., p.Tests.Prompts]:
         password: str = "",
         error: Exception | None = None,
     ) -> p.Tests.Prompts:
-        prompts = FlextCliPrompts(
+        prompts = services.FlextCliPrompts(
             input_reader=_scripted_reader(inputs, error),
             password_reader=_scripted_reader((password,), error),
         )
         return prompts.configure(
-            m.Cli.PromptRuntimeState() if state is None else state,
+            tests.m.Cli.PromptRuntimeState() if state is None else state,
         )
 
     return _make
@@ -74,8 +80,8 @@ def scripted_password_pair() -> Callable[[], tuple[str, str]]:
 
     """
     return lambda: (
-        os.environ.get(c.Tests.PROMPT_SHORT_ENV_NAME, "short"),
+        os.environ.get(tests.c.Tests.PROMPT_SHORT_ENV_NAME, "short"),
         os.environ.get(
-            c.Tests.PROMPT_VALID_ENV_NAME, "v" + c.ParserBooleanToken.ZERO * 15
+            tests.c.Tests.PROMPT_VALID_ENV_NAME, "v" + tests.c.ParserBooleanToken.ZERO * 15
         ),
     )

@@ -6,14 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
-from docx.document import Document as DocumentType
 from docx.enum.section import WD_ORIENT
 from docx.shared import Inches
 
-from flext_cli import p
 from flext_cli._utilities._documents import FlextCliUtilitiesDocxFormatting
+
+if TYPE_CHECKING:
+    from docx.document import Document as DocumentType
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesDocxLayout(FlextCliUtilitiesDocxFormatting):

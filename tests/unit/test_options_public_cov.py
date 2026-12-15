@@ -16,7 +16,8 @@ from pathlib import Path
 
 import pytest
 
-from tests import c, m, t, tm, u
+import tests
+from tests import m, t
 
 
 class TestsFlextCliOptions:
@@ -39,7 +40,7 @@ class TestsFlextCliOptions:
         expected: type,
     ) -> None:
         """Verify that resolve typer annotation maps scalars unions and collections."""
-        tm.ok(u.Cli.resolve_typer_annotation(annotation) is expected)
+        tests.tm.ok(tests.u.Cli.resolve_typer_annotation(annotation) is expected)
 
     @staticmethod
     @pytest.mark.parametrize("annotation", [Sequence[str], set[str], frozenset[str]])
@@ -47,7 +48,7 @@ class TestsFlextCliOptions:
         annotation: t.Cli.RuntimeAnnotation,
     ) -> None:
         """String sequences and sets become repeated options typed ``list[str]``."""
-        tm.that(u.Cli.resolve_typer_annotation(annotation), eq=list[str])
+        tests.tm.that(tests.u.Cli.resolve_typer_annotation(annotation), eq=list[str])
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -68,7 +69,7 @@ class TestsFlextCliOptions:
         expected: t.Cli.DefaultAtom | None,
     ) -> None:
         """Verify that normalize cli atom returns typer ready value or none."""
-        tm.that(u.Cli.normalize_cli_atom(value), eq=expected)
+        tests.tm.that(tests.u.Cli.normalize_cli_atom(value), eq=expected)
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -82,6 +83,7 @@ class TestsFlextCliOptions:
             (b"lint", False),
             ((1, 2), False),
         ],
+        ids=["tuple", "list", "empty", "path", "text", "bytes", "integers"],
     )
     def test_string_sequence_recognizes_only_str_sequences(
         value: t.Cli.CliDefaultSource,
@@ -89,15 +91,15 @@ class TestsFlextCliOptions:
         expected: bool,
     ) -> None:
         """Verify that is string sequence recognizes only str sequences."""
-        tm.ok(u.Cli.string_sequence(value) is expected)
+        tests.tm.ok(tests.u.Cli.string_sequence(value) is expected)
 
     def test_field_default_prefers_settings_scalar_over_field_metadata(self) -> None:
         """Verify that field default prefers settings scalar over field metadata."""
         settings = self._OptionSettings()
         fields = self._OptionSettings.model_fields
 
-        tm.that(
-            u.Cli.field_default("output_path", fields["output_path"], settings)
+        tests.tm.that(
+            tests.u.Cli.field_default("output_path", fields["output_path"], settings)
             == "reports/output.json",
             eq=True,
         )
@@ -107,8 +109,8 @@ class TestsFlextCliOptions:
         settings = self._OptionSettings()
         fields = self._OptionSettings.model_fields
 
-        tm.that(
-            u.Cli.field_default("tags", fields["tags"], settings),
+        tests.tm.that(
+            tests.u.Cli.field_default("tags", fields["tags"], settings),
             eq=("lint", "typecheck"),
         )
 
@@ -117,17 +119,20 @@ class TestsFlextCliOptions:
         settings = self._OptionSettings()
         fields = self._OptionSettings.model_fields
 
-        default = u.Cli.field_default("flags", fields["flags"], settings)
+        default = tests.u.Cli.field_default("flags", fields["flags"], settings)
 
-        tm.ok(isinstance(default, str))
-        tm.that(u.Cli.JSON_VALUE_ADAPTER.validate_json(str(default)), eq=settings.flags)
+        tests.tm.ok(isinstance(default, str))
+        tests.tm.that(
+            tests.u.Cli.JSON_VALUE_ADAPTER.validate_json(str(default)),
+            eq=settings.flags,
+        )
 
     def test_field_default_falls_back_to_field_metadata_without_settings(self) -> None:
         """Verify that field default falls back to field metadata without settings."""
         fields = self._OptionSettings.model_fields
 
-        tm.that(
-            u.Cli.field_default("output_path", fields["output_path"], None)
+        tests.tm.that(
+            tests.u.Cli.field_default("output_path", fields["output_path"], None)
             == "reports/output.json",
             eq=True,
         )
@@ -135,44 +140,46 @@ class TestsFlextCliOptions:
     @staticmethod
     def test_build_option_registers_aliases_and_short_flag_from_spec() -> None:
         """Verify that build option registers aliases and short flag from spec."""
-        option = u.Cli.build_option("project", {"project": {"short": "p"}})
+        option = tests.u.Cli.build_option("project", {"project": {"short": "p"}})
 
         declarations = option.declarations
-        declarations = tm.not_none(declarations)
-        tm.that(declarations, has="--project")
-        tm.that(declarations, has="--projects")
-        tm.that(declarations, has="-p")
+        declarations = tests.tm.not_none(declarations)
+        tests.tm.that(declarations, has="--project")
+        tests.tm.that(declarations, has="--projects")
+        tests.tm.that(declarations, has="-p")
 
     @staticmethod
     def test_build_option_reads_canonical_registry_contract() -> None:
         """Verify that build option reads canonical registry contract."""
-        option = u.Cli.build_option("debug", c.Cli.CLI_PARAM_REGISTRY)
+        option = tests.u.Cli.build_option("debug", tests.c.Cli.CLI_PARAM_REGISTRY)
 
         declarations = option.declarations
-        declarations = tm.not_none(declarations)
-        tm.that(declarations, has="--debug")
+        declarations = tests.tm.not_none(declarations)
+        tests.tm.that(declarations, has="--debug")
 
     @staticmethod
     def test_reorder_prefixed_options_moves_shared_flags_after_subcommand() -> None:
         """Verify that reorder prefixed options moves shared flags after subcommand."""
-        reordered = u.Cli.reorder_prefixed_options(
+        reordered = tests.u.Cli.reorder_prefixed_options(
             ["--debug", "--log-level", "DEBUG", "check", "--all"],
             bool_options=("--debug",),
             value_options=("--log-level",),
         )
 
-        tm.that(reordered, eq=["check", "--debug", "--log-level", "DEBUG", "--all"])
+        tests.tm.that(
+            reordered, eq=["check", "--debug", "--log-level", "DEBUG", "--all"]
+        )
 
     @staticmethod
     def test_reorder_prefixed_options_handles_equals_joined_value_option() -> None:
         """Verify that reorder prefixed options handles equals joined value option."""
-        reordered = u.Cli.reorder_prefixed_options(
+        reordered = tests.u.Cli.reorder_prefixed_options(
             ["--log-level=DEBUG", "check", "--all"],
             bool_options=("--debug",),
             value_options=("--log-level",),
         )
 
-        tm.that(reordered, eq=["check", "--log-level=DEBUG", "--all"])
+        tests.tm.that(reordered, eq=["check", "--log-level=DEBUG", "--all"])
 
     @staticmethod
     @pytest.mark.parametrize("args", [["check", "--all"], []])
@@ -180,8 +187,8 @@ class TestsFlextCliOptions:
         args: Sequence[str],
     ) -> None:
         """Verify that reorder prefixed options is identity without leading prefixes."""
-        tm.that(
-            u.Cli.reorder_prefixed_options(
+        tests.tm.that(
+            tests.u.Cli.reorder_prefixed_options(
                 args,
                 bool_options=("--debug",),
                 value_options=("--log-level",),
@@ -193,15 +200,15 @@ class TestsFlextCliOptions:
     @staticmethod
     def test_reorder_prefixed_options_is_idempotent() -> None:
         """Verify that reorder prefixed options is idempotent."""
-        once = u.Cli.reorder_prefixed_options(
+        once = tests.u.Cli.reorder_prefixed_options(
             ["--debug", "check", "--all"],
             bool_options=("--debug",),
             value_options=("--log-level",),
         )
-        twice = u.Cli.reorder_prefixed_options(
+        twice = tests.u.Cli.reorder_prefixed_options(
             once,
             bool_options=("--debug",),
             value_options=("--log-level",),
         )
 
-        tm.that(once, eq=twice)
+        tests.tm.that(once, eq=twice)

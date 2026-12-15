@@ -6,10 +6,15 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
-from flext_cli import p, t, u
+import flext_cli
 from flext_cli.services._cli import FlextCliCliPart03
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from flext_cli import p, t
 
 
 class FlextCliCliPart04(FlextCliCliPart03):
@@ -37,7 +42,7 @@ class FlextCliCliPart04(FlextCliCliPart03):
             The resulting ``p.Result[bool]``.
 
         """
-        return u.Cli.framework_execute(app, prog_name=prog_name, args=args)
+        return flext_cli.u.Cli.framework_execute(app, prog_name=prog_name, args=args)
 
     @staticmethod
     def execute_external_command(
@@ -57,7 +62,9 @@ class FlextCliCliPart04(FlextCliCliPart03):
             The resulting ``p.Result[bool]``.
 
         """
-        return u.Cli.framework_execute_external(command, prog_name=prog_name, args=args)
+        return flext_cli.u.Cli.framework_execute_external(
+            command, prog_name=prog_name, args=args
+        )
 
     @staticmethod
     def register_callback(app: p.Cli.Application, *, command: t.Cli.CliCommand) -> None:
@@ -68,7 +75,7 @@ class FlextCliCliPart04(FlextCliCliPart03):
             command: Callback command to register.
 
         """
-        u.Cli.framework_register_callback(app, command)
+        flext_cli.u.Cli.framework_register_callback(app, command)
 
     @staticmethod
     def exit(code: int = 0) -> None:
@@ -78,7 +85,7 @@ class FlextCliCliPart04(FlextCliCliPart03):
             code: Process exit code; zero when omitted.
 
         """
-        u.Cli.framework_exit(code)
+        flext_cli.u.Cli.framework_exit(code)
 
     @staticmethod
     def register_command(
@@ -97,7 +104,7 @@ class FlextCliCliPart04(FlextCliCliPart03):
             command: Command callable to register.
 
         """
-        u.Cli.framework_register_command(
+        flext_cli.u.Cli.framework_register_command(
             app,
             name=name,
             help_text=help_text,
