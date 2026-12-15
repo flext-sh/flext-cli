@@ -6,18 +6,18 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import MutableMapping, Sequence
+from collections.abc import MutableMapping
+from typing import TYPE_CHECKING
 
 from flext_core import u
 from tomlkit.items import Table
 from tomlkit.toml_document import TOMLDocument
 
-from flext_cli import t
-from flext_cli._utilities import FlextCliUtilitiesConversion
-from flext_cli._utilities._toml import (
-    FlextCliUtilitiesTomlPart01,
-    FlextCliUtilitiesTomlPart02,
-)
+from flext_cli import _utilities, t
+from flext_cli._utilities import _toml
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class FlextCliUtilitiesTomlPart03:
@@ -36,11 +36,15 @@ class FlextCliUtilitiesTomlPart03:
         """
         current: TOMLDocument | Table = parent
         for segment in path:
-            table = FlextCliUtilitiesTomlPart02.toml_table_child(current, segment)
+            table = _toml.FlextCliUtilitiesTomlPart02.toml_table_child(current, segment)
             if table is None:
                 return None
             current = table
-        return current if FlextCliUtilitiesTomlPart02.toml_is_table(current) else None
+        return (
+            current
+            if (_toml.FlextCliUtilitiesTomlPart02).toml_is_table(current)
+            else None
+        )
 
     @staticmethod
     def toml_ensure_tool_table(doc: TOMLDocument) -> Table:
@@ -50,7 +54,7 @@ class FlextCliUtilitiesTomlPart03:
             The top-level ``[tool]`` table.
 
         """
-        return FlextCliUtilitiesTomlPart02.toml_ensure_table(doc, "tool")
+        return _toml.FlextCliUtilitiesTomlPart02.toml_ensure_table(doc, "tool")
 
     @staticmethod
     def toml_value(container: t.Cli.TomlParent, key: str) -> t.JsonValue | None:
@@ -62,7 +66,7 @@ class FlextCliUtilitiesTomlPart03:
         """
         if key not in container:
             return None
-        raw_value = FlextCliUtilitiesTomlPart01.toml_unwrap_item(container[key])
+        raw_value = _toml.FlextCliUtilitiesTomlPart01.toml_unwrap_item(container[key])
         if raw_value is None:
             return None
         return raw_value
@@ -78,7 +82,9 @@ class FlextCliUtilitiesTomlPart03:
         value = container.get(key, None)
         if not u.mapping(value):
             return None
-        return FlextCliUtilitiesConversion.JSON_MAPPING_ADAPTER.validate_python(value)
+        return (
+            _utilities.FlextCliUtilitiesConversion
+        ).JSON_MAPPING_ADAPTER.validate_python(value)
 
     @staticmethod
     def toml_mapping_ensure_table(parent: t.MutableJsonMapping, key: str) -> t.JsonDict:
@@ -94,7 +100,7 @@ class FlextCliUtilitiesTomlPart03:
         existing = parent.get(key, None)
         if isinstance(existing, dict):
             return existing
-        normalized_mapping = FlextCliUtilitiesTomlPart01.toml_as_mapping(existing)
+        normalized_mapping = _toml.FlextCliUtilitiesTomlPart01.toml_as_mapping(existing)
         if normalized_mapping is not None:
             normalized_table: t.JsonDict = dict(normalized_mapping)
             parent[key] = normalized_table

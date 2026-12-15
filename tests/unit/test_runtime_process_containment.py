@@ -13,23 +13,29 @@ import sys
 import threading
 import time
 from collections import UserList
-from collections.abc import Callable, Generator, Iterator
+from collections.abc import Generator, Iterator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, override
 
+import flext_infra
 import pytest
 
-from tests import c, m, p, r, tm, u
+import tests
+from tests import c, p
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 
-pytestmark = [c.Tests.MARK.slow]
+pytestmark = [flext_infra.FlextInfraTestRunner.nodes.mark.slow]
 
 
 def _deadline(*, seconds: float, grace: float) -> p.Cli.ProcessDeadline:
-    return m.Cli.ProcessDeadline(
+    return tests.m.Cli.ProcessDeadline(
         expires_at_monotonic=time.monotonic() + seconds,
         termination_grace_seconds=grace,
     )
@@ -53,12 +59,12 @@ def _unreaped_orphans() -> Generator[bool]:
     set_child_subreaper, get_child_subreaper = 36, 37
     prctl = ctypes.CDLL(None, use_errno=True).prctl
     previous = ctypes.c_int(0)
-    tm.that(prctl(get_child_subreaper, ctypes.byref(previous), 0, 0, 0), eq=0)
-    tm.that(prctl(set_child_subreaper, 1, 0, 0, 0), eq=0)
+    tests.tm.that(prctl(get_child_subreaper, ctypes.byref(previous), 0, 0, 0), eq=0)
+    tests.tm.that(prctl(set_child_subreaper, 1, 0, 0, 0), eq=0)
     try:
         yield True
     finally:
-        tm.that(prctl(set_child_subreaper, previous.value, 0, 0, 0), eq=0)
+        tests.tm.that(prctl(set_child_subreaper, previous.value, 0, 0, 0), eq=0)
 
 
 def _survivor_acknowledged(probe: Path, acknowledgement: Path) -> bool:
@@ -84,7 +90,7 @@ def _assert_owned_descendant_stopped(
     child_survived = _survivor_acknowledged(probe, acknowledgement)
     if child_survived:
         os.kill(int(process_info.read_text(encoding="utf-8")), signal.SIGTERM)
-    tm.fail(child_survived)
+    tests.tm.fail(child_survived)
 
 
 def _assert_timeout_empties_descendants[
@@ -132,13 +138,13 @@ def _timed_out_outcome[Output: (p.Cli.CommandOutput | p.Cli.CommandBytesOutput)]
     result: p.Result[Output],
 ) -> None:
     """Raw and byte runners report the timeout as an observed outcome."""
-    tm.ok(result)
-    tm.ok(result.value.outcome.timed_out)
+    tests.tm.ok(result)
+    tests.tm.ok(result.value.outcome.timed_out)
 
 
 def _timed_out_failure(result: p.Result[p.Cli.CommandOutput]) -> None:
     """Refuse a timed-out child as a failure through the checked runner."""
-    tm.fail(result, has="timed_out=True")
+    tests.tm.fail(result, has="timed_out=True")
 
 
 def _execute_raw_with_deadline(
@@ -150,7 +156,7 @@ def _execute_raw_with_deadline(
         The resulting ``p.Result[p.Cli.CommandOutput]``.
 
     """
-    return u.Cli().run_raw(command, timeout=1)
+    return tests.u.Cli().run(command, tests.m.Cli.RunRequest(timeout=1, check=False))
 
 
 def _execute_checked_with_deadline(
@@ -162,19 +168,24 @@ def _execute_checked_with_deadline(
         The resulting ``p.Result[p.Cli.CommandOutput]``.
 
     """
-    return u.Cli().run(command, timeout=1)
+    return tests.u.Cli().run(command, tests.m.Cli.RunRequest(timeout=1))
 
 
 def _execute_bytes_with_deadline(
     command: tuple[str, ...],
-) -> p.Result[p.Cli.CommandBytesOutput]:
+) -> p.Result[p.Cli.CommandOutput]:
     """Run the byte runner against a one-second deadline.
 
     Returns:
-        The resulting ``p.Result[p.Cli.CommandBytesOutput]``.
+        The resulting ``p.Result[p.Cli.CommandOutput]``.
 
     """
-    return u.Cli().run_bytes(command, timeout=1)
+    return tests.u.Cli().run(
+        command,
+        tests.m.Cli.RunRequest(
+            timeout=1, check=False, output=c.Cli.ProcessOutputMode.BYTES
+        ),
+    )
 
 
 class TestsFlextCliRuntimeProcessContainment:
@@ -189,7 +200,7 @@ class TestsFlextCliRuntimeProcessContainment:
             return super().__iter__()
 
     @staticmethod
-    def test_run_raw_timeout_leaves_no_descendant(tmp_path: Path) -> None:
+    def test_unchecked_timeout_leaves_no_descendant(tmp_path: Path) -> None:
         """Return only after the captured text runner empties its owned boundary."""
         _assert_timeout_empties_descendants(
             tmp_path,
@@ -207,7 +218,7 @@ class TestsFlextCliRuntimeProcessContainment:
         )
 
     @staticmethod
-    def test_run_bytes_timeout_leaves_no_descendant(tmp_path: Path) -> None:
+    def test_bytes_output_timeout_leaves_no_descendant(tmp_path: Path) -> None:
         """Return only after the byte runner empties its owned boundary."""
         _assert_timeout_empties_descendants(
             tmp_path,
@@ -238,21 +249,30 @@ class TestsFlextCliRuntimeProcessContainment:
             "\nwhile not info.exists():\n time.sleep(.01)"
         )
 
-        result = u.Cli().run_to_file(
-            [
-                sys.executable,
-                "-c",
-                root,
-                str(process_info),
-                str(survivor_probe),
-                str(survivor_ack),
-            ],
-            tmp_path / "boundary.log",
-            options=m.Cli.ProcessOptions(deadline=_deadline(seconds=2.0, grace=0.8)),
+        result = (
+            tests.u
+            .Cli()
+            .run(
+                [
+                    sys.executable,
+                    "-c",
+                    root,
+                    str(process_info),
+                    str(survivor_probe),
+                    str(survivor_ack),
+                ],
+                tests.m.Cli.RunRequest(
+                    deadline=_deadline(seconds=2.0, grace=0.8),
+                    check=False,
+                    output=c.Cli.ProcessOutputMode.FILE,
+                    output_file=tmp_path / "boundary.log",
+                ),
+            )
+            .map(lambda output: output.outcome)
         )
 
-        tm.ok(result)
-        tm.that(result.value.raw_return_code, eq=0)
+        tests.tm.ok(result)
+        tests.tm.that(result.value.raw_return_code, eq=0)
         _assert_owned_descendant_stopped(process_info, survivor_probe, survivor_ack)
 
     @staticmethod
@@ -284,18 +304,27 @@ class TestsFlextCliRuntimeProcessContainment:
         signaler = threading.Thread(target=signal_when_ready, daemon=False)
         signaler.start()
         signal_started = time.monotonic()
-        result = u.Cli().run_to_file(
-            [sys.executable, "-c", child, str(ready)],
-            output_file,
-            options=m.Cli.ProcessOptions(deadline=_deadline(seconds=3.0, grace=1.0)),
+        result = (
+            tests.u
+            .Cli()
+            .run(
+                [sys.executable, "-c", child, str(ready)],
+                tests.m.Cli.RunRequest(
+                    deadline=_deadline(seconds=3.0, grace=1.0),
+                    check=False,
+                    output=c.Cli.ProcessOutputMode.FILE,
+                    output_file=output_file,
+                ),
+            )
+            .map(lambda output: output.outcome)
         )
         signaler.join(timeout=1.0)
 
-        tm.ok(result)
-        tm.that(result.value.raw_return_code, eq=-signal_number)
-        tm.that(signaler_errors, eq=[])
-        tm.fail(signaler.is_alive())
-        tm.that(time.monotonic() - signal_started, lt=6.0)
+        tests.tm.ok(result)
+        tests.tm.that(result.value.raw_return_code, eq=-signal_number)
+        tests.tm.that(signaler_errors, eq=[])
+        tests.tm.fail(signaler.is_alive())
+        tests.tm.that(time.monotonic() - signal_started, lt=6.0)
 
     @staticmethod
     def test_pre_spawn_signal_is_captured_before_command_materialization(
@@ -303,19 +332,28 @@ class TestsFlextCliRuntimeProcessContainment:
     ) -> None:
         """Test pre spawn signal is captured before command materialization."""
         marker = tmp_path / "must-not-spawn"
-        result = u.Cli().run_to_file(
-            TestsFlextCliRuntimeProcessContainment.InterruptingCommand([
-                sys.executable,
-                "-c",
-                "import pathlib,sys;pathlib.Path(sys.argv[1]).touch()",
-                str(marker),
-            ]),
-            tmp_path / "pre-spawn.log",
+        result = (
+            tests.u
+            .Cli()
+            .run(
+                TestsFlextCliRuntimeProcessContainment.InterruptingCommand([
+                    sys.executable,
+                    "-c",
+                    "import pathlib,sys;pathlib.Path(sys.argv[1]).touch()",
+                    str(marker),
+                ]),
+                tests.m.Cli.RunRequest(
+                    check=False,
+                    output=c.Cli.ProcessOutputMode.FILE,
+                    output_file=tmp_path / "pre-spawn.log",
+                ),
+            )
+            .map(lambda output: output.outcome)
         )
 
-        tm.ok(result)
-        tm.that(result.value.raw_return_code, eq=-signal.SIGTERM)
-        tm.fail(marker.exists())
+        tests.tm.ok(result)
+        tests.tm.that(result.value.raw_return_code, eq=-signal.SIGTERM)
+        tests.tm.fail(marker.exists())
 
     @staticmethod
     def test_deadline_forwards_interrupt_before_forced_cleanup(
@@ -333,29 +371,39 @@ class TestsFlextCliRuntimeProcessContainment:
         )
         started = time.monotonic()
 
-        result = u.Cli().run_to_file(
-            [sys.executable, "-c", script],
-            output_file,
-            options=m.Cli.ProcessOptions(deadline=_deadline(seconds=1.2, grace=0.6)),
+        result = (
+            tests.u
+            .Cli()
+            .run(
+                [sys.executable, "-c", script],
+                tests.m.Cli.RunRequest(
+                    deadline=_deadline(seconds=1.2, grace=0.6),
+                    check=False,
+                    output=c.Cli.ProcessOutputMode.FILE,
+                    output_file=output_file,
+                ),
+            )
+            .map(lambda output: output.outcome)
         )
 
-        tm.ok(result)
-        tm.that(result.value.raw_return_code, eq=0)
-        tm.ok(result.value.timed_out)
-        tm.that(output_file.read_bytes(), has=b"interrupted")
-        tm.that(time.monotonic() - started, lt=1.2)
+        tests.tm.ok(result)
+        tests.tm.that(result.value.raw_return_code, eq=0)
+        tests.tm.ok(result.value.timed_out)
+        tests.tm.that(output_file.read_bytes(), has=b"interrupted")
+        tests.tm.that(time.monotonic() - started, lt=1.2)
 
     @staticmethod
-    def test_unreaped_member_failure_keeps_the_process_outcome(
+    def test_unreaped_exited_member_counts_as_gone(
         tmp_path: Path,
     ) -> None:
-        """A boundary left non-empty at the deadline still reports the outcome.
+        """An exited member nobody reaped yet leaves the boundary empty.
 
         The root and its same-group child ignore the soft signals, so the
         deadline kills both. While this process is the child subreaper and
         does not wait, the orphaned child stays a zombie member of the owned
-        group: the run fails naming that member, and the failure carries the
-        timeout and the kill exit as typed ``error_data``.
+        group, exactly as under an init that reaps lazily. ADR-039: an exited
+        member holds no execution and counts as gone, so the run returns the
+        timed-out outcome with the kill exit on every platform.
         """
         process_info = tmp_path / "orphan-process-info"
         ignore_soft_signals = (
@@ -376,34 +424,33 @@ class TestsFlextCliRuntimeProcessContainment:
         )
 
         with _unreaped_orphans() as retained:
-            result = u.Cli().run_to_file(
-                [sys.executable, "-c", root, str(process_info)],
-                tmp_path / "orphan.log",
-                options=m.Cli.ProcessOptions(
-                    deadline=_deadline(seconds=3.0, grace=1.0),
-                ),
+            result = (
+                tests.u
+                .Cli()
+                .run(
+                    [sys.executable, "-c", root, str(process_info)],
+                    tests.m.Cli.RunRequest(
+                        deadline=_deadline(seconds=3.0, grace=1.0),
+                        check=False,
+                        output=c.Cli.ProcessOutputMode.FILE,
+                        output_file=tmp_path / "orphan.log",
+                    ),
+                )
+                .map(lambda output: output.outcome)
             )
             orphan = int(process_info.read_text(encoding="utf-8"))
             if retained:
                 os.waitpid(orphan, 0)
 
-        if not retained:
-            outcome = tm.ok(result)
-            tm.ok(outcome.timed_out)
-            tm.that(outcome.raw_return_code, eq=-signal.SIGKILL)
-            return
-        tm.fail(result, has="owned process boundary was not empty before return")
-        tm.that(result.error or "", has=f"pid={orphan} state=Z")
-        data = tm.not_none(result.error_data)
-        tm.that(data[c.Cli.PROCESS_TIMED_OUT_KEY], eq=True)
-        tm.that(data[c.Cli.PROCESS_EXIT_CODE_KEY], eq=-signal.SIGKILL)
-        tm.that(data[c.Cli.PROCESS_FORWARDED_SIGNAL_KEY], eq=None)
+        outcome = tests.tm.ok(result)
+        tests.tm.ok(outcome.timed_out)
+        tests.tm.that(outcome.raw_return_code, eq=-signal.SIGKILL)
 
     @staticmethod
     def test_interrupt_with_a_cleanup_failure_keeps_its_diagnostic() -> None:
         """A forwarded interrupt whose cleanup failed chains that diagnostic."""
         diagnostic = "owned process boundary was not empty before return: pid=1"
-        failed = r[bool].fail(
+        failed = tests.r[bool].fail(
             diagnostic,
             error_data={
                 c.Cli.PROCESS_EXIT_CODE_KEY: -signal.SIGINT,
@@ -413,10 +460,10 @@ class TestsFlextCliRuntimeProcessContainment:
         )
 
         with pytest.raises(SystemExit) as raised:
-            u.Cli.process_raise_if_interrupted(failed)
+            tests.u.Cli.process_raise_if_interrupted(failed)
 
-        tm.that(raised.value.code, eq=-signal.SIGINT)
-        tm.that(str(raised.value.__cause__), eq=diagnostic)
+        tests.tm.that(raised.value.code, eq=-signal.SIGINT)
+        tests.tm.that(str(raised.value.__cause__), eq=diagnostic)
 
     @staticmethod
     def test_deadline_kills_recursive_process_tree(tmp_path: Path) -> None:
@@ -443,22 +490,31 @@ class TestsFlextCliRuntimeProcessContainment:
         )
         started = time.monotonic()
 
-        result = u.Cli().run_to_file(
-            [
-                sys.executable,
-                "-c",
-                parent,
-                str(process_info),
-                str(survivor_probe),
-                str(survivor_ack),
-            ],
-            output_file,
-            options=m.Cli.ProcessOptions(deadline=_deadline(seconds=1.5, grace=0.7)),
+        result = (
+            tests.u
+            .Cli()
+            .run(
+                [
+                    sys.executable,
+                    "-c",
+                    parent,
+                    str(process_info),
+                    str(survivor_probe),
+                    str(survivor_ack),
+                ],
+                tests.m.Cli.RunRequest(
+                    deadline=_deadline(seconds=1.5, grace=0.7),
+                    check=False,
+                    output=c.Cli.ProcessOutputMode.FILE,
+                    output_file=output_file,
+                ),
+            )
+            .map(lambda output: output.outcome)
         )
 
-        tm.ok(result)
-        tm.that(result.value.raw_return_code, eq=-signal.SIGTERM)
-        tm.ok(result.value.timed_out)
-        tm.ok(process_info.exists())
+        tests.tm.ok(result)
+        tests.tm.that(result.value.raw_return_code, eq=-signal.SIGTERM)
+        tests.tm.ok(result.value.timed_out)
+        tests.tm.ok(process_info.exists())
         _assert_owned_descendant_stopped(process_info, survivor_probe, survivor_ack)
-        tm.that(time.monotonic() - started, lt=2.0)
+        tests.tm.that(time.monotonic() - started, lt=2.0)

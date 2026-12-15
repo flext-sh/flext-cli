@@ -11,9 +11,13 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import MutableSequence
+from typing import TYPE_CHECKING
 
-from flext_cli import c, p, s, t, u
-from flext_cli.services import FlextCliFormatters
+import flext_cli
+from flext_cli import p, s, services
+
+if TYPE_CHECKING:
+    from flext_cli import t
 
 
 class FlextCliTables(s[p.Cli.RuntimeStatus]):
@@ -36,9 +40,11 @@ class FlextCliTables(s[p.Cli.RuntimeStatus]):
             The resulting ``p.Result[str]``.
 
         """
-        return u.Cli.tables_resolve_config(settings, **config_kwargs).flat_map(
-            lambda config_final: u.Cli.tables_normalize_data(data).flat_map(
-                lambda rows: u.Cli.tables_render(rows, config_final),
+        return flext_cli.u.Cli.tables_resolve_config(
+            settings, **config_kwargs
+        ).flat_map(
+            lambda config_final: flext_cli.u.Cli.tables_normalize_data(data).flat_map(
+                lambda rows: flext_cli.u.Cli.tables_render(rows, config_final),
             ),
         )
 
@@ -59,22 +65,26 @@ class FlextCliTables(s[p.Cli.RuntimeStatus]):
 
         def _render_with_title(rendered: str, title: str | None = None) -> str:
             if title:
-                FlextCliFormatters.print(title, style=c.Cli.MessageStyles.BOLD)
+                services.FlextCliFormatters.print(
+                    title, style=flext_cli.c.Cli.MessageStyles.BOLD
+                )
             return rendered
 
         def _print_error(error: str | None) -> str:
-            error_line, error_style = u.Cli.output_table_error(error)
-            FlextCliFormatters.print(error_line, style=error_style)
+            error_line, error_style = flext_cli.u.Cli.output_table_error(error)
+            services.FlextCliFormatters.print(error_line, style=error_style)
             return ""
 
-        outcome = u.Cli.tables_resolve_config(settings, **config_kwargs).flat_map(
-            lambda config_final: u.Cli.tables_normalize_data(data).flat_map(
-                lambda rows: u.Cli.tables_render(rows, config_final).map(
+        outcome = flext_cli.u.Cli.tables_resolve_config(
+            settings, **config_kwargs
+        ).flat_map(
+            lambda config_final: flext_cli.u.Cli.tables_normalize_data(data).flat_map(
+                lambda rows: flext_cli.u.Cli.tables_render(rows, config_final).map(
                     lambda rendered: _render_with_title(rendered, config_final.title),
                 ),
             ),
         )
-        FlextCliFormatters.print(
+        services.FlextCliFormatters.print(
             outcome.fold(on_success=lambda value: value, on_failure=_print_error),
         )
 

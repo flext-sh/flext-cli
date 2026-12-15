@@ -14,7 +14,8 @@ from typing import override
 
 from flext_core import FlextService
 
-from flext_cli import FlextCliSettings, FlextCliUtilities, m, p
+import flext_cli
+from flext_cli import FlextCliUtilities, m, p
 
 
 class FlextCliServiceBase[TDomainResult: p.Base](
@@ -46,7 +47,7 @@ class FlextCliServiceBase[TDomainResult: p.Base](
     @classmethod
     def runtime_bootstrap_options(cls) -> p.RuntimeBootstrapOptions:
         """Return runtime bootstrap options binding the CLI settings class."""
-        return m.RuntimeBootstrapOptions(settings_type=FlextCliSettings)
+        return m.RuntimeBootstrapOptions(settings_type=flext_cli.FlextCliSettings)
 
 
 s = FlextCliServiceBase

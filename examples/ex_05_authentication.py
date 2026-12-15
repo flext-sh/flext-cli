@@ -24,8 +24,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from examples import c, p, r, u
-from flext_cli import cli, settings
+from typing import TYPE_CHECKING
+
+import examples
+import flext_cli
+
+if TYPE_CHECKING:
+    from examples import p
 
 
 class ExamplesFlextCliAuthentication:
@@ -43,20 +48,27 @@ class ExamplesFlextCliAuthentication:
             The resulting ``p.Result[bool]``.
 
         """
-        auth_result = cli.authenticate({"username": username, "password": password})
+        auth_result = flext_cli.cli.authenticate({
+            "username": username,
+            "password": password,
+        })
         if auth_result.failure:
-            cli.print(
+            flext_cli.cli.print(
                 f"❌ Login failed: {auth_result.error}",
-                style=c.Cli.MessageStyles.BOLD_RED,
+                style=examples.c.Cli.MessageStyles.BOLD_RED,
             )
-            return r[bool].from_failure(auth_result)
-        token_file_path = u.Cli.auth_token_file_path(settings.cli_token_file)
-        cli.print("✅ Login successful!", style=c.Cli.MessageStyles.GREEN)
-        cli.print(
-            f"   Token saved to: {token_file_path}",
-            style=c.Cli.MessageStyles.CYAN,
+            return examples.r[bool].from_failure(auth_result)
+        token_file_path = examples.u.Cli.auth_token_file_path(
+            flext_cli.settings.cli_token_file
         )
-        return r[bool].ok(value=True)
+        flext_cli.cli.print(
+            "✅ Login successful!", style=examples.c.Cli.MessageStyles.GREEN
+        )
+        flext_cli.cli.print(
+            f"   Token saved to: {token_file_path}",
+            style=examples.c.Cli.MessageStyles.CYAN,
+        )
+        return examples.r[bool].ok(value=True)
 
     @staticmethod
     def fetch_saved_token() -> p.Result[str]:
@@ -66,14 +78,14 @@ class ExamplesFlextCliAuthentication:
             The resulting ``p.Result[str]``.
 
         """
-        token_result = cli.fetch_auth_token()
+        token_result = flext_cli.cli.fetch_auth_token()
         if token_result.failure:
-            cli.print(
+            flext_cli.cli.print(
                 f"⚠️  Not authenticated: {token_result.error}",
-                style=c.Cli.MessageStyles.YELLOW,
+                style=examples.c.Cli.MessageStyles.YELLOW,
             )
-            return r[str].from_failure(token_result)
-        return r[str].ok(token_result.value)
+            return examples.r[str].from_failure(token_result)
+        return examples.r[str].ok(token_result.value)
 
     @staticmethod
     def validate_current_token() -> p.Result[bool]:
@@ -83,19 +95,31 @@ class ExamplesFlextCliAuthentication:
             The resulting ``p.Result[bool]``.
 
         """
-        token_result = cli.fetch_auth_token()
+        token_result = flext_cli.cli.fetch_auth_token()
         if token_result.failure:
-            cli.print("⚠️  No token found", style=c.Cli.MessageStyles.YELLOW)
-            return r[bool].from_failure(token_result)
+            flext_cli.cli.print(
+                "⚠️  No token found", style=examples.c.Cli.MessageStyles.YELLOW
+            )
+            return examples.r[bool].from_failure(token_result)
         token = token_result.value
         if len(token) < ExamplesFlextCliAuthentication._MIN_VALID_TOKEN_LENGTH:
-            cli.print("❌ Invalid token format", style=c.Cli.MessageStyles.BOLD_RED)
-            return r[bool].fail("Invalid token format")
-        token_file_path = u.Cli.auth_token_file_path(settings.cli_token_file)
-        cli.print("✅ Token is valid", style=c.Cli.MessageStyles.GREEN)
-        cli.print(f"   Token: {token[:30]}...", style=c.Cli.MessageStyles.CYAN)
-        cli.print(f"   Token file: {token_file_path}", style=c.Cli.MessageStyles.CYAN)
-        return r[bool].ok(value=True)
+            flext_cli.cli.print(
+                "❌ Invalid token format", style=examples.c.Cli.MessageStyles.BOLD_RED
+            )
+            return examples.r[bool].fail("Invalid token format")
+        token_file_path = examples.u.Cli.auth_token_file_path(
+            flext_cli.settings.cli_token_file
+        )
+        flext_cli.cli.print(
+            "✅ Token is valid", style=examples.c.Cli.MessageStyles.GREEN
+        )
+        flext_cli.cli.print(
+            f"   Token: {token[:30]}...", style=examples.c.Cli.MessageStyles.CYAN
+        )
+        flext_cli.cli.print(
+            f"   Token file: {token_file_path}", style=examples.c.Cli.MessageStyles.CYAN
+        )
+        return examples.r[bool].ok(value=True)
 
     @staticmethod
     def logout() -> p.Result[bool]:
@@ -105,21 +129,29 @@ class ExamplesFlextCliAuthentication:
             The resulting ``p.Result[bool]``.
 
         """
-        token_file_path = u.Cli.auth_token_file_path(settings.cli_token_file)
+        token_file_path = examples.u.Cli.auth_token_file_path(
+            flext_cli.settings.cli_token_file
+        )
         if not token_file_path.exists():
-            cli.print("⚠️  No active session", style=c.Cli.MessageStyles.YELLOW)
-            return r[bool].fail("No active session")
+            flext_cli.cli.print(
+                "⚠️  No active session", style=examples.c.Cli.MessageStyles.YELLOW
+            )
+            return examples.r[bool].fail("No active session")
         try:
             token_file_path.unlink()
         except OSError as exc:
-            cli.print(f"❌ Logout failed: {exc}", style=c.Cli.MessageStyles.BOLD_RED)
-            return r[bool].fail(str(exc), exception=exc)
-        cli.print("✅ Logged out successfully", style=c.Cli.MessageStyles.GREEN)
-        cli.print(
-            f"   Token removed from: {token_file_path}",
-            style=c.Cli.MessageStyles.CYAN,
+            flext_cli.cli.print(
+                f"❌ Logout failed: {exc}", style=examples.c.Cli.MessageStyles.BOLD_RED
+            )
+            return examples.r[bool].fail(str(exc), exception=exc)
+        flext_cli.cli.print(
+            "✅ Logged out successfully", style=examples.c.Cli.MessageStyles.GREEN
         )
-        return r[bool].ok(value=True)
+        flext_cli.cli.print(
+            f"   Token removed from: {token_file_path}",
+            style=examples.c.Cli.MessageStyles.CYAN,
+        )
+        return examples.r[bool].ok(value=True)
 
 
 __all__: list[str] = ["ExamplesFlextCliAuthentication"]

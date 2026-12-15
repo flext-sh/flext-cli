@@ -8,9 +8,14 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import MutableSequence, Sequence
+from collections.abc import MutableSequence
+from typing import TYPE_CHECKING
 
-from flext_cli import c, m, p, s, u
+import flext_cli
+from flext_cli import c, p, s
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class FlextCliFormatters(s[p.Cli.RuntimeStatus]):
@@ -41,7 +46,7 @@ class FlextCliFormatters(s[p.Cli.RuntimeStatus]):
                 default type applies when omitted.
 
         """
-        payload, style = u.Cli.output_message_payload(message, message_type)
+        payload, style = flext_cli.u.Cli.output_message_payload(message, message_type)
         cls.print(
             payload,
             style=style,
@@ -66,7 +71,9 @@ class FlextCliFormatters(s[p.Cli.RuntimeStatus]):
             detail: Optional trailing detail appended to the line.
 
         """
-        cls.print(u.Cli.output_progress_line(current, total, label, detail=detail))
+        cls.print(
+            flext_cli.u.Cli.output_progress_line(current, total, label, detail=detail)
+        )
 
     @classmethod
     def print(
@@ -84,7 +91,7 @@ class FlextCliFormatters(s[p.Cli.RuntimeStatus]):
             error: Whether the message prints to the error stream.
 
         """
-        u.Cli.formatters_print(message, style=style, error=error)
+        flext_cli.u.Cli.formatters_print(message, style=style, error=error)
 
     @classmethod
     def render_rule(cls, text: str) -> None:
@@ -94,7 +101,7 @@ class FlextCliFormatters(s[p.Cli.RuntimeStatus]):
             text: Text centered within the rule.
 
         """
-        u.Cli.formatters_render_rule(text)
+        flext_cli.u.Cli.formatters_render_rule(text)
 
     @classmethod
     def render_panel(cls, content: str, *, title: str = "") -> None:
@@ -105,7 +112,7 @@ class FlextCliFormatters(s[p.Cli.RuntimeStatus]):
             title: Optional panel title.
 
         """
-        u.Cli.formatters_render_panel(content, title=title)
+        flext_cli.u.Cli.formatters_render_panel(content, title=title)
 
     @classmethod
     def render_table(
@@ -123,8 +130,8 @@ class FlextCliFormatters(s[p.Cli.RuntimeStatus]):
             title: Optional table title.
 
         """
-        u.Cli.formatters_render_table(
-            m.Cli.TableRenderRequest(columns=columns, rows=rows, title=title),
+        flext_cli.u.Cli.formatters_render_table(
+            flext_cli.m.Cli.TableRenderRequest(columns=columns, rows=rows, title=title),
         )
 
 

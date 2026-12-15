@@ -15,8 +15,7 @@ from typing import Annotated, ClassVar, Literal, Self
 
 from flext_core import m
 
-from flext_cli import t
-from flext_cli._models import FlextCliModelsAtomicState
+from flext_cli import _models, t
 from flext_cli._models._base import FlextCliModelsBasePart08
 
 
@@ -98,12 +97,12 @@ class FlextCliModelsBasePart09:
 
         @m.model_validator(mode="after")
         def _validate_kind_state(self) -> Self:
-            FlextCliModelsAtomicState.validate_atomic_state_path(
+            _models.FlextCliModelsAtomicState.validate_atomic_state_path(
                 self.path,
                 label="atomic physical-tree entry",
                 allow_root=self.kind == "directory",
             )
-            FlextCliModelsAtomicState.validate_non_reparse_state(
+            _models.FlextCliModelsAtomicState.validate_non_reparse_state(
                 self.file_attributes,
                 self.reparse_tag,
                 label="atomic physical-tree entry",
@@ -116,14 +115,12 @@ class FlextCliModelsBasePart09:
                 raise ValueError(msg)
             if self.kind == "file":
                 if (
-                    self.link_count != 1
+                    self.link_count < 1
                     or self.size is None
                     or self.sha256 is None
                     or self.link_target is not None
                 ):
-                    msg = (
-                        "atomic physical-tree file requires one link, size, and digest"
-                    )
+                    msg = "atomic physical-tree file requires links, size, and digest"
                     raise ValueError(msg)
             elif self.kind == "symlink":
                 if (
@@ -213,7 +210,7 @@ class FlextCliModelsBasePart09:
 
         @m.model_validator(mode="after")
         def _validate_root_and_order(self) -> Self:
-            FlextCliModelsAtomicState.validate_atomic_state_path(
+            _models.FlextCliModelsAtomicState.validate_atomic_state_path(
                 self.root.path,
                 label="atomic physical-tree manifest root",
             )

@@ -14,7 +14,7 @@ from typing import ClassVar, Literal, Self
 
 from flext_core import m
 
-from flext_cli import p, t
+from flext_cli import c, p, t
 from flext_cli._models._base import (
     FlextCliModelsBasePart01,
     FlextCliModelsBasePart02,
@@ -310,6 +310,40 @@ class FlextCliModelsProcess:
                 raise ValueError(msg)
             return self
 
+    class RunRequest(ProcessOptions):
+        """Complete request of ``u.Cli.run``: launch options plus result shape."""
+
+        cwd: t.Cli.TextPath | None = m.Field(
+            default=None,
+            description="Working directory for child execution.",
+        )
+        timeout: int | None = m.Field(
+            default=None,
+            description="Relative child execution timeout in seconds.",
+        )
+        check: bool = m.Field(
+            default=True,
+            description=(
+                "Fail on a non-zero exit, timeout or forwarded signal; when false"
+                " the outcome is returned as success."
+            ),
+        )
+        output: c.Cli.ProcessOutputMode = m.Field(
+            default=c.Cli.ProcessOutputMode.TEXT,
+            description="Destination of the child's standard streams.",
+        )
+        output_file: t.Cli.TextPath | None = m.Field(
+            default=None,
+            description="Durable stdout destination required by the FILE output.",
+        )
+
+        @m.model_validator(mode="after")
+        def _validate_output_file(self) -> Self:
+            if self.output == c.Cli.ProcessOutputMode.FILE and self.output_file is None:
+                msg = "output=FILE requires output_file"
+                raise ValueError(msg)
+            return self
+
     class RuntimeProcessRequest(m.ArbitraryTypesModel):
         """Resolved launch inputs shared by preparation and process creation."""
 
@@ -451,6 +485,10 @@ class FlextCliModelsProcess:
         pump_stop: t.Port[threading.Event] = m.Field(
             default_factory=threading.Event,
             description="Request for output pumps to stop.",
+        )
+        pump_wake_fds: tuple[int, int] | None = m.Field(
+            default=None,
+            description="Read and write ends of the pipe that wakes idle pumps.",
         )
         process_done: t.Port[threading.Event] = m.Field(
             default_factory=threading.Event,

@@ -9,21 +9,17 @@ from __future__ import annotations
 import os
 import platform
 import sys
-from collections.abc import Mapping, MutableMapping
+from collections.abc import MutableMapping
 from pathlib import Path
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
-from flext_cli import m, p
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicFilePath,
-    FlextCliUtilitiesAtomicParentDescriptor,
-    FlextCliUtilitiesAtomicTreePhysical,
-)
-from flext_cli._utilities._files import (
-    FlextCliUtilitiesFilesPart03,
-    FlextCliUtilitiesFilesPart05,
-)
+import flext_cli
+from flext_cli import _utilities, p
+from flext_cli._utilities import _files
 from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessNativeTools
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 
 class FlextCliUtilitiesRuntimeProcessIsolationInputs(
@@ -126,7 +122,7 @@ class FlextCliUtilitiesRuntimeProcessIsolationInputs(
         """
         roots = tuple(tree.root.path for tree in isolation.runtime_trees)
         if (
-            isinstance(isolation, m.Cli.ProcessFixtureIsolation)
+            isinstance(isolation, flext_cli.m.Cli.ProcessFixtureIsolation)
             and isolation.runtime_tree_roots
         ):
             if roots:
@@ -168,7 +164,7 @@ class FlextCliUtilitiesRuntimeProcessIsolationInputs(
             msg = "isolated process cannot expose the host filesystem root"
             raise ValueError(msg)
         for root in roots:
-            FlextCliUtilitiesAtomicFilePath.validate_directory_path(root)
+            _utilities.FlextCliUtilitiesAtomicFilePath.validate_directory_path(root)
         if any(
             root.is_relative_to(other)
             for root in roots
@@ -207,7 +203,7 @@ class FlextCliUtilitiesRuntimeProcessIsolationInputs(
 
         """
         for captured in files:
-            current = FlextCliUtilitiesFilesPart03.atomic_read_binary_file_state(
+            current = _files.FlextCliUtilitiesFilesPart03.atomic_read_binary_file_state(
                 captured.path, required=captured.content is not None
             ).unwrap()
             if current != captured:
@@ -237,7 +233,9 @@ class FlextCliUtilitiesRuntimeProcessIsolationInputs(
         expected = {tree.root.path: tree for tree in isolation.runtime_trees}
         for path in roots:
             current, descriptor = state.stack.enter_context(
-                FlextCliUtilitiesAtomicTreePhysical.retained_physical_tree(path)
+                (_utilities.FlextCliUtilitiesAtomicTreePhysical).retained_physical_tree(
+                    path
+                )
             )
             if path in expected and current != expected[path]:
                 msg = f"isolated process runtime tree changed: {path}"
@@ -268,7 +266,7 @@ class FlextCliUtilitiesRuntimeProcessIsolationInputs(
                 data is outside the working directory.
 
         """
-        if not isinstance(isolation, m.Cli.ProcessFixtureIsolation):
+        if not isinstance(isolation, flext_cli.m.Cli.ProcessFixtureIsolation):
             return ()
         for private_path in cls._fixture_private_paths:
             if any(
@@ -388,9 +386,9 @@ class FlextCliUtilitiesRuntimeProcessIsolationInputs(
             msg = f"private checkout overlaps an original input or mount: {root}"
             raise ValueError(msg)
         opened = state.stack.enter_context(
-            FlextCliUtilitiesAtomicParentDescriptor.physical_directory(root)
+            _utilities.FlextCliUtilitiesAtomicParentDescriptor.physical_directory(root)
         )
-        current = FlextCliUtilitiesFilesPart05.atomic_inventory_physical_tree(
+        current = _files.FlextCliUtilitiesFilesPart05.atomic_inventory_physical_tree(
             root, backing
         ).unwrap()
         if (opened.state.st_dev, opened.state.st_ino) != (
@@ -460,9 +458,9 @@ class FlextCliUtilitiesRuntimeProcessIsolationInputs(
         destinations: tuple[Path, ...],
     ) -> None:
         backing = checkout.backing
-        inventoried = FlextCliUtilitiesFilesPart05.atomic_inventory_physical_tree(
-            backing.root.path, backing
-        )
+        inventoried = (
+            _files.FlextCliUtilitiesFilesPart05
+        ).atomic_inventory_physical_tree(backing.root.path, backing)
         if inventoried.failure:
             msg = inventoried.error or "private checkout settlement inventory failed"
             raise ValueError(msg)
@@ -610,9 +608,11 @@ class FlextCliUtilitiesRuntimeProcessIsolationInputs(
             msg = f"persistent fixture data requires owned regular files: {path}"
             raise ValueError(msg)
         opened = state.stack.enter_context(
-            FlextCliUtilitiesAtomicParentDescriptor.physical_directory(path)
+            _utilities.FlextCliUtilitiesAtomicParentDescriptor.physical_directory(path)
         )
-        current = FlextCliUtilitiesFilesPart05.atomic_inventory_physical_tree(path)
+        current = (_files.FlextCliUtilitiesFilesPart05).atomic_inventory_physical_tree(
+            path
+        )
         if (opened.state.st_dev, opened.state.st_ino) != (
             output.root.device,
             output.root.inode,

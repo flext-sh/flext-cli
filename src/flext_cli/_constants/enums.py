@@ -56,6 +56,15 @@ class FlextCliConstantsEnums:
         FULL = "full"
 
     @unique
+    class ProcessOutputMode(StrEnum):
+        """Where ``u.Cli.run`` sends the child's standard streams."""
+
+        TEXT = "text"
+        BYTES = "bytes"
+        FILE = "file"
+        INHERIT = "inherit"
+
+    @unique
     class PipelineStageStatus(StrEnum):
         """Pipeline stage execution status enum."""
 

@@ -6,11 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from flext_core import r
 from openpyxl.styles import Protection
-from openpyxl.worksheet.worksheet import Worksheet
 
-from flext_cli import c, p
+import flext_cli
+
+if TYPE_CHECKING:
+    from openpyxl.worksheet.worksheet import Worksheet
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesXlsxProtection:
@@ -30,7 +36,7 @@ class FlextCliUtilitiesXlsxProtection:
             return cls._apply_protection_unchecked(worksheet, plan)
         except (TypeError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[bool].fail(f"{c.Cli.XlsxError.RENDER_FAILED}: {detail}")
+            return r[bool].fail(f"{flext_cli.c.Cli.XlsxError.RENDER_FAILED}: {detail}")
 
     @classmethod
     def _apply_protection_unchecked(

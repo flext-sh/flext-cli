@@ -105,7 +105,7 @@ cd flext-cli
 make setup
 
 # Verify installation
-python -c "print('✅ Installation successful')"
+ai-hub run -- python -c "print('✅ Installation successful')"
 ```
 
 ### As a Dependency
@@ -120,7 +120,7 @@ dev = ["flext-cli>=0.12.0", "flext-core>=0.12.0"]
 Then:
 
 ```bash
-pip install flext-cli
+ai-hub run -- pip install flext-cli
 ```
 
 ---
@@ -242,15 +242,15 @@ if result.failure:
 
 ```bash
 # Before committing (MANDATORY)
-make check # Complete validation: lint + type + test
+ai-hub run -- make check # Complete validation: lint + type + test
 
 # Individual checks
-make check # Ruff linting + type checking (strict)
-make check   # Auto-fix findings
-make test  # Test suite with coverage
+ai-hub run -- make check # Ruff linting + type checking (strict)
+ai-hub run -- make check   # Auto-fix findings
+ai-hub run -- make test  # Test suite with coverage
 
 # Formatting
-make check # Auto-format with Ruff
+ai-hub run -- make check # Auto-format with Ruff
 ```
 
 ### Development Pattern (v0.12.0-dev)

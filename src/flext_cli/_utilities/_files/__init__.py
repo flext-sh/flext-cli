@@ -27,7 +27,16 @@ if TYPE_CHECKING:
     from flext_cli._utilities._files.writes import FlextCliUtilitiesFilesPart02
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliUtilitiesFilesNativeResults": ".native_results",
+    "FlextCliUtilitiesFilesPart01": ".text_formats",
+    "FlextCliUtilitiesFilesPart02": ".writes",
+    "FlextCliUtilitiesFilesPart03": ".binary_reads",
+    "FlextCliUtilitiesFilesPart04": ".formats",
+    "FlextCliUtilitiesFilesPart05": ".flextcliutilitiesfiles_part_05",
+    "FlextCliUtilitiesFilesPart06": ".flextcliutilitiesfiles_part_06",
+}
+__all__ = (
     "FlextCliUtilitiesFilesNativeResults",
     "FlextCliUtilitiesFilesPart01",
     "FlextCliUtilitiesFilesPart02",
@@ -37,25 +46,4 @@ __all__: tuple[str, ...] = (
     "FlextCliUtilitiesFilesPart06",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextCliUtilitiesFilesNativeResults": ".native_results",
-        "FlextCliUtilitiesFilesPart01": ".text_formats",
-        "FlextCliUtilitiesFilesPart02": ".writes",
-        "FlextCliUtilitiesFilesPart03": ".binary_reads",
-        "FlextCliUtilitiesFilesPart04": ".formats",
-        "FlextCliUtilitiesFilesPart05": ".flextcliutilitiesfiles_part_05",
-        "FlextCliUtilitiesFilesPart06": ".flextcliutilitiesfiles_part_06",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextCliUtilitiesFilesPart01",
-        "FlextCliUtilitiesFilesPart02",
-        "FlextCliUtilitiesFilesPart03",
-        "FlextCliUtilitiesFilesPart04",
-        "FlextCliUtilitiesFilesPart05",
-        "FlextCliUtilitiesFilesPart06",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

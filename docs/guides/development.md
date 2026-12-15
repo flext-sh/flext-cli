@@ -1,80 +1,16 @@
 <!-- AUTO-GENERATED FILE — regenerate through `make check` from the workspace root. -->
 <!-- Source of truth: `<workspace-root>/docs/guides/development.md`; adjust that workspace source, never this member projection. -->
+<!-- Projection digest: sha256:495c1e726c076eb346dcb05dc3e5bc4cc0548f3d1019ad663151faab5ecf3096; a hand edit fails make check. -->
 
 # flext-cli - Development
 
-> Project profile: `flext-cli`
-
 <!-- TOC START -->
-
-- [Start at the workspace root](#start-at-the-workspace-root)
-- [Forward workflow](#forward-workflow)
-- [Architecture and tests](#architecture-and-tests)
-- [Documentation ownership](#documentation-ownership)
-- [Related guides](#related-guides)
 
 <!-- TOC END -->
 
-The root `AGENTS.md`, branch-matched `flext-law`, nearest package scope, and active Bead
-define the development contract. This page is the executable summary, not a second
-policy owner. Resolve them through the governance router, and
-record its engineering conformance review
-for every bounded implementation slice.
+> Project profile: `flext-cli`
 
-## Start at the workspace root
+This guide is maintained once in the FLEXT workspace and is not copied into members.
+Read it on the branch this project integrates on:
 
-Discover and prepare the declared command surface before changing code:
-
-```bash
-make setup
-make help
-```
-
-Use only verbs printed by `make help`. Do not add project, file, pattern, changed-only,
-fix, or phase selectors to narrow a standard verb.
-
-## Forward workflow
-
-1. Read the canonical config, settings, generator, public facade, consumers, tests, and
-   docs for the bounded change.
-2. Use the semantic refactoring owner instead of manually rewiring consumers.
-3. Remove the superseded owner in the same change and prove zero residue. Delete
-   without fear: Git history recovers tracked code, and excessive, wrong or duplicated
-   code and executions are defects wherever they are found (global `zero-residue` rule).
-4. Regenerate every managed projection from its source.
-5. Run the native gates without bypassing their orchestration.
-
-```bash
-make check
-make tests
-```
-
-The final generation run proves the fixed point. The test verb always retains and uses
-Testmon; a direct test-runner invocation is invalid evidence.
-
-## Architecture and tests
-
-- Compose facade MRO in `c -> t -> p -> m -> u` order. Declaration layers remain
-  data-only; behavior belongs in `u`, reusable bases, services, `api.py`, or `cli.py`.
-  Use canonical Pydantic presets and typed ports, not model-local algorithms.
-- Search and reuse domain-owned public helpers first. SSOT, YAGNI, DRY, and SOLID
-  prohibit speculative abstractions and parallel/divergent implementations.
-- Inject `p` ports at the `api` composition root; keep Clean Architecture dependencies
-  inward and config/settings at layer zero, with no runtime import of build tooling.
-- Tests use public facades, `tm`, the unified `conftest.py`, and typed shared fixtures.
-- Mocks, fakes, stubs, patching, private construction, duplicated setup, and hardcoded
-  project-owned values are prohibited.
-- Failures and warnings are corrected at their owning source, never suppressed, retried,
-  normalized, or bypassed.
-
-## Documentation ownership
-
-Root guides are the writable source for generated member guides. Update the root source,
-then use `make check`; never hand-edit generated copies.
-
-## Related guides
-
-- Getting started
-- Configuration
-- Testing
-- Troubleshooting
+[Development](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/guides/development.md)

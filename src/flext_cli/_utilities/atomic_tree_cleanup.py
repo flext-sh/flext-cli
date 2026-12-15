@@ -12,20 +12,13 @@ import stat
 from collections.abc import Generator, MutableMapping
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Never
+from typing import TYPE_CHECKING
 
-from flext_cli import p
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicDirectoryDelete,
-    FlextCliUtilitiesAtomicDirectoryDescriptor,
-    FlextCliUtilitiesAtomicDirectorySnapshot,
-    FlextCliUtilitiesAtomicFileDescriptor,
-    FlextCliUtilitiesAtomicFileDurability,
-    FlextCliUtilitiesAtomicFileState,
-    FlextCliUtilitiesAtomicParentDescriptor,
-    FlextCliUtilitiesAtomicTreeDescriptor,
-    FlextCliUtilitiesAtomicTreeInventory,
-)
+from flext_cli import _utilities, p
+from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+
+if TYPE_CHECKING:
+    from typing import Never
 
 
 class FlextCliUtilitiesAtomicTreeCleanup:
@@ -37,7 +30,9 @@ class FlextCliUtilitiesAtomicTreeCleanup:
     ) -> None:
         """Delete only the exact manifested tree under the caller's exclusive lock."""
         FlextCliUtilitiesAtomicTreeCleanup._require_cleanup_capabilities(manifest)
-        current = FlextCliUtilitiesAtomicTreeInventory.inventory_physical_tree(
+        current = (
+            _utilities.FlextCliUtilitiesAtomicTreeInventory
+        ).inventory_physical_tree(
             manifest.root.path,
         )
         if current != manifest:
@@ -72,10 +67,14 @@ class FlextCliUtilitiesAtomicTreeCleanup:
         manifest: p.Cli.AtomicPhysicalTreeManifest,
     ) -> None:
         root = manifest.root
-        FlextCliUtilitiesAtomicDirectoryDescriptor.require_delete_capabilities(
+        (
+            _utilities.FlextCliUtilitiesAtomicDirectoryDescriptor
+        ).require_delete_capabilities(
             root.path,
         )
-        FlextCliUtilitiesAtomicParentDescriptor.require_traversal_capabilities(
+        (
+            _utilities.FlextCliUtilitiesAtomicParentDescriptor
+        ).require_traversal_capabilities(
             root.path,
         )
         if os.unlink not in os.supports_dir_fd:
@@ -96,10 +95,12 @@ class FlextCliUtilitiesAtomicTreeCleanup:
             bindings.items(),
             key=FlextCliUtilitiesAtomicTreeCleanup._binding_path_key,
         ):
-            with FlextCliUtilitiesAtomicParentDescriptor.physical_directory(
+            with _utilities.FlextCliUtilitiesAtomicParentDescriptor.physical_directory(
                 path,
             ) as opened:
-                mount_id = FlextCliUtilitiesAtomicTreeDescriptor.tree_mount_id(
+                mount_id = (
+                    _utilities.FlextCliUtilitiesAtomicTreeDescriptor
+                ).tree_mount_id(
                     opened.descriptor,
                     path,
                 )
@@ -112,7 +113,9 @@ class FlextCliUtilitiesAtomicTreeCleanup:
                     opened.ancestry,
                     opened.lineage,
                 )
-                FlextCliUtilitiesAtomicFileDurability.sync_parent(authenticated)
+                (_utilities.FlextCliUtilitiesAtomicFileDurability).sync_parent(
+                    authenticated
+                )
 
     @staticmethod
     @contextmanager
@@ -134,7 +137,9 @@ class FlextCliUtilitiesAtomicTreeCleanup:
                 parent.state.st_dev,
                 parent.state.st_ino,
             )
-            parent_mount_id = FlextCliUtilitiesAtomicTreeDescriptor.tree_mount_id(
+            parent_mount_id = (
+                _utilities.FlextCliUtilitiesAtomicTreeDescriptor
+            ).tree_mount_id(
                 parent.descriptor,
                 parent.path,
             )
@@ -145,7 +150,9 @@ class FlextCliUtilitiesAtomicTreeCleanup:
     @staticmethod
     def _delete_file(entry: p.Cli.AtomicPhysicalTreeEntry) -> None:
         with FlextCliUtilitiesAtomicTreeCleanup._authenticated_parent(entry) as parent:
-            observed = FlextCliUtilitiesAtomicFileState.file_destination_state(
+            observed = (
+                _utilities.FlextCliUtilitiesAtomicFileState
+            ).file_destination_state(
                 entry.path,
                 parent=parent,
             )
@@ -153,24 +160,24 @@ class FlextCliUtilitiesAtomicTreeCleanup:
                 FlextCliUtilitiesAtomicTreeCleanup._raise_cleanup_changed(entry.path)
             FlextCliUtilitiesAtomicTreeCleanup._require_file_state(entry, observed)
             size, digest = (
-                FlextCliUtilitiesAtomicTreeDescriptor.measure_authenticated_file(
-                    parent,
-                    entry.path,
-                    observed,
-                    required_mount_id=entry.mount_id,
-                )
+                _utilities.FlextCliUtilitiesAtomicTreeDescriptor
+            ).measure_authenticated_file(
+                parent,
+                entry.path,
+                observed,
+                required_mount_id=entry.mount_id,
             )
             if (size, digest) != (entry.size, entry.sha256):
                 FlextCliUtilitiesAtomicTreeCleanup._raise_cleanup_changed(entry.path)
-            FlextCliUtilitiesAtomicFileState.assert_destination_unchanged(
+            _utilities.FlextCliUtilitiesAtomicFileState.assert_destination_unchanged(
                 entry.path,
                 observed,
                 parent=parent,
             )
             FlextCliUtilitiesAtomicFileDescriptor.unlink_entry(parent, entry.path)
-            FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
+            _utilities.FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
             if (
-                FlextCliUtilitiesAtomicFileState.file_destination_state(
+                _utilities.FlextCliUtilitiesAtomicFileState.file_destination_state(
                     entry.path,
                     parent=parent,
                 )
@@ -217,7 +224,7 @@ class FlextCliUtilitiesAtomicTreeCleanup:
             ):
                 FlextCliUtilitiesAtomicTreeCleanup._raise_cleanup_changed(entry.path)
             FlextCliUtilitiesAtomicFileDescriptor.unlink_entry(parent, entry.path)
-            FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
+            _utilities.FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
             deletion_confirmed = False
             try:
                 FlextCliUtilitiesAtomicFileDescriptor.entry_stat(parent, entry.path)
@@ -229,10 +236,10 @@ class FlextCliUtilitiesAtomicTreeCleanup:
     @staticmethod
     def _delete_directory(entry: p.Cli.AtomicPhysicalTreeEntry) -> None:
         current = (
-            FlextCliUtilitiesAtomicDirectorySnapshot.read_authenticated_empty_directory(
-                entry.path,
-                required=True,
-            )
+            _utilities.FlextCliUtilitiesAtomicDirectorySnapshot
+        ).read_authenticated_empty_directory(
+            entry.path,
+            required=True,
         )
         if (
             not current.exists
@@ -260,7 +267,9 @@ class FlextCliUtilitiesAtomicTreeCleanup:
             entry.reparse_tag,
         ):
             FlextCliUtilitiesAtomicTreeCleanup._raise_cleanup_changed(entry.path)
-        FlextCliUtilitiesAtomicDirectoryDelete.remove_guarded_empty_directory(current)
+        (
+            _utilities.FlextCliUtilitiesAtomicDirectoryDelete
+        ).remove_guarded_empty_directory(current)
 
     @staticmethod
     def _require_file_state(
