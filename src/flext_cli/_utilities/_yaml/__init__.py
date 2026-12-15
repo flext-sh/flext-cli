@@ -17,24 +17,15 @@ if TYPE_CHECKING:
     from flext_cli._utilities._yaml.engine import FlextCliUtilitiesYamlEngine
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliUtilitiesYamlConvert": ".convert",
+    "FlextCliUtilitiesYamlEditing": ".editing",
+    "FlextCliUtilitiesYamlEngine": ".engine",
+}
+__all__ = (
     "FlextCliUtilitiesYamlConvert",
     "FlextCliUtilitiesYamlEditing",
     "FlextCliUtilitiesYamlEngine",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextCliUtilitiesYamlConvert": ".convert",
-        "FlextCliUtilitiesYamlEditing": ".editing",
-        "FlextCliUtilitiesYamlEngine": ".engine",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextCliUtilitiesYamlConvert",
-        "FlextCliUtilitiesYamlEditing",
-        "FlextCliUtilitiesYamlEngine",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

@@ -7,13 +7,17 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import threading
-from collections.abc import MutableSequence
-from typing import TYPE_CHECKING, BinaryIO
+from typing import TYPE_CHECKING
 
 from flext_cli._utilities._runtime import (
     FlextCliUtilitiesRuntimeProcessStream,
     FlextCliUtilitiesRuntimeProcessWait,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import MutableSequence
+    from typing import BinaryIO
+
 
 if TYPE_CHECKING:
     from flext_cli import p

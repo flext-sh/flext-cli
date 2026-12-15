@@ -13,11 +13,8 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicFileDescriptor,
-    FlextCliUtilitiesAtomicFilePath,
-    FlextCliUtilitiesAtomicFileRead,
-)
+from flext_cli import _utilities
+from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
 
 
 class FlextCliUtilitiesAtomicFileState:
@@ -46,7 +43,7 @@ class FlextCliUtilitiesAtomicFileState:
         ) as (parent, state):
             if parent is None or state is None:
                 return None if parent is None else parent.state, None, None
-            content = FlextCliUtilitiesAtomicFileState.read_authenticated_bytes(
+            content = FlextCliUtilitiesAtomicFileState._read_authenticated_bytes(
                 path, state, parent=parent
             )
             FlextCliUtilitiesAtomicFileState._require_size(
@@ -77,10 +74,14 @@ class FlextCliUtilitiesAtomicFileState:
             FileNotFoundError: If a required read finds the leaf missing.
 
         """
-        validated = FlextCliUtilitiesAtomicFilePath.validate_atomic_path(path)
+        validated = (_utilities.FlextCliUtilitiesAtomicFilePath).validate_atomic_path(
+            path
+        )
         if (
             not required
-            and FlextCliUtilitiesAtomicFilePath.resolve_parent_path(validated.parent)[0]
+            and (_utilities.FlextCliUtilitiesAtomicFilePath).resolve_parent_path(
+                validated.parent
+            )[0]
             is None
         ):
             yield None, None
@@ -227,7 +228,7 @@ class FlextCliUtilitiesAtomicFileState:
             message = f"atomic destination is missing: {path}"
             raise FileNotFoundError(errno.ENOENT, message, path)
         if (
-            FlextCliUtilitiesAtomicFileState.read_authenticated_bytes(
+            FlextCliUtilitiesAtomicFileState._read_authenticated_bytes(
                 path,
                 state,
                 parent=parent,
@@ -266,7 +267,9 @@ class FlextCliUtilitiesAtomicFileState:
         except FileNotFoundError as exc:
             message = f"atomic temporary disappeared before publication: {temporary}"
             raise FileNotFoundError(errno.ENOENT, message, temporary) from exc
-        if FlextCliUtilitiesAtomicFilePath.path_identity(state) != expected_identity:
+        if (_utilities.FlextCliUtilitiesAtomicFilePath).path_identity(
+            state
+        ) != expected_identity:
             message = (
                 f"atomic temporary identity changed before publication: {temporary}"
             )
@@ -308,9 +311,9 @@ class FlextCliUtilitiesAtomicFileState:
             if current is not None:
                 message = f"atomic destination appeared during write: {path}"
                 raise FileExistsError(errno.EEXIST, message, path)
-        elif current is None or FlextCliUtilitiesAtomicFileRead.state_key(
+        elif current is None or _utilities.FlextCliUtilitiesAtomicFileRead.state_key(
             current,
-        ) != FlextCliUtilitiesAtomicFileRead.state_key(
+        ) != _utilities.FlextCliUtilitiesAtomicFileRead.state_key(
             expected,
         ):
             message = f"atomic destination changed during write: {path}"
@@ -318,7 +321,7 @@ class FlextCliUtilitiesAtomicFileState:
         FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(parent)
 
     @staticmethod
-    def read_authenticated_bytes(
+    def _read_authenticated_bytes(
         path: Path,
         expected: os.stat_result,
         *,
@@ -334,12 +337,12 @@ class FlextCliUtilitiesAtomicFileState:
             with FlextCliUtilitiesAtomicFileDescriptor.parent_descriptor(
                 path,
             ) as opened:
-                return FlextCliUtilitiesAtomicFileState.read_authenticated_bytes(
+                return FlextCliUtilitiesAtomicFileState._read_authenticated_bytes(
                     path,
                     expected,
                     parent=opened,
                 )
-        content = FlextCliUtilitiesAtomicFileRead.read_descriptor_bytes(
+        content = _utilities.FlextCliUtilitiesAtomicFileRead.read_descriptor_bytes(
             parent,
             path,
             expected,
@@ -355,7 +358,7 @@ class FlextCliUtilitiesAtomicFileState:
     def _validate_regular_state(path: Path, state: os.stat_result) -> None:
         if not stat.S_ISREG(
             state.st_mode,
-        ) or FlextCliUtilitiesAtomicFilePath.reparse_point(state):
+        ) or _utilities.FlextCliUtilitiesAtomicFilePath.reparse_point(state):
             message = f"atomic destination is not a regular file: {path}"
             raise OSError(errno.EINVAL, message, path)
 

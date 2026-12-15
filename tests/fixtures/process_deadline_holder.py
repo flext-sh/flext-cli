@@ -12,13 +12,19 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import os
+import signal
 import sys
 import threading
 import time
 from pathlib import Path
-from typing import ClassVar
 
-from flext_cli import m, u
+
+import flext_cli
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import ClassVar
+
 
 
 class TestsFlextCliProcessDeadlineHolder:
@@ -30,7 +36,15 @@ class TestsFlextCliProcessDeadlineHolder:
     def _expire_once_child_runs(pid_file: Path) -> None:
         while not pid_file.is_file():
             time.sleep(0.05)
-        u.Cli.process_deadline_expire()
+        flext_cli.u.Cli.process_deadline_expire()
+
+    @staticmethod
+    def _storm_operator_signals(pid_file: Path) -> None:
+        """Deliver operator signals in a burst while the monitor waits."""
+        while not pid_file.is_file():
+            time.sleep(0.01)
+        for _ in range(200):
+            signal.raise_signal(signal.SIGTERM)
 
     @classmethod
     def main(cls, root: Path, mode: str, deadline_seconds: float) -> int:
@@ -49,16 +63,20 @@ class TestsFlextCliProcessDeadlineHolder:
             threading.Thread(
                 target=cls._expire_once_child_runs, args=(pid_file,), daemon=True
             ).start()
+        if mode == "storm":
+            threading.Thread(
+                target=cls._storm_operator_signals, args=(pid_file,), daemon=True
+            ).start()
         deadline = (
-            m.Cli.ProcessDeadline(
+            flext_cli.m.Cli.ProcessDeadline(
                 expires_at_monotonic=time.monotonic() + deadline_seconds,
                 termination_grace_seconds=cls.GRACE_SECONDS,
             )
             if deadline_seconds
             else None
         )
-        with u.Cli.process_deadline_scope(deadline):
-            u.Cli.run([sys.executable, __file__, str(root), "child", "0"])
+        with flext_cli.u.Cli.process_deadline_scope(deadline):
+            flext_cli.u.Cli.run([sys.executable, __file__, str(root), "child", "0"])
         return 0
 
 

@@ -19,7 +19,8 @@ from enum import StrEnum
 
 import pytest
 
-from tests import c, tm, u
+import tests
+from tests import c
 
 
 class TestsFlextCliConstants:
@@ -38,8 +39,8 @@ class TestsFlextCliConstants:
     )
     def test_enum_values_matches_member_values(enum_cls: type[StrEnum]) -> None:
         """u.enum_values returns exactly the frozenset of member .value strings."""
-        values = u.enum_values(enum_cls)
-        tm.that(
+        values = tests.u.enum_values(enum_cls)
+        tests.tm.that(
             values,
             eq=frozenset(member.value for member in enum_cls.__members__.values()),
         )
@@ -48,12 +49,12 @@ class TestsFlextCliConstants:
     def test_table_formats_is_mapping_keyed_by_tabular_format() -> None:
         """TABLE_FORMATS maps a subset of TabularFormat members to descriptions."""
         table_formats = c.Cli.TABLE_FORMATS
-        tm.that(table_formats, is_=Mapping)
-        tm.that(table_formats, empty=False)
+        tests.tm.that(table_formats, is_=Mapping)
+        tests.tm.that(table_formats, empty=False)
         for key, description in table_formats.items():
-            tm.ok(key in c.Cli.TabularFormat)
-            tm.that(description, is_=str)
-            tm.that(description, empty=False)
+            tests.tm.ok(key in c.Cli.TabularFormat)
+            tests.tm.that(description, is_=str)
+            tests.tm.that(description, empty=False)
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -64,13 +65,13 @@ class TestsFlextCliConstants:
         message_map: Mapping[c.Cli.MessageTypes, object],
     ) -> None:
         """Style/emoji maps expose an entry for every MessageTypes member."""
-        tm.that(set(message_map), eq=set(c.Cli.MessageTypes))
+        tests.tm.that(set(message_map), eq=set(c.Cli.MessageTypes))
 
     @staticmethod
     def test_format_error_template_interpolates_placeholder() -> None:
         """A templated error message interpolates its named placeholder."""
         rendered = c.Cli.ERR_INVALID_OUTPUT_FORMAT.format(format="qzz")
-        tm.that(rendered, contains="qzz")
+        tests.tm.that(rendered, contains="qzz")
 
     @staticmethod
     def test_status_emojis_are_distinct() -> None:
@@ -83,14 +84,14 @@ class TestsFlextCliConstants:
             c.Cli.EMOJI_DEBUG,
         )
         for emoji in emojis:
-            tm.that(emoji, empty=False)
-        tm.that(len(set(emojis)), eq=len(emojis))
+            tests.tm.that(emoji, empty=False)
+        tests.tm.that(len(set(emojis)), eq=len(emojis))
 
     @staticmethod
     def test_success_and_failure_symbols_differ() -> None:
         """Success and failure marks are different observable symbols."""
-        tm.that(c.Cli.SYMBOL_SUCCESS_MARK, empty=False)
-        tm.ok(c.Cli.SYMBOL_SUCCESS_MARK != c.Cli.SYMBOL_FAILURE_MARK)
+        tests.tm.that(c.Cli.SYMBOL_SUCCESS_MARK, empty=False)
+        tests.tm.ok(c.Cli.SYMBOL_SUCCESS_MARK != c.Cli.SYMBOL_FAILURE_MARK)
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -106,7 +107,7 @@ class TestsFlextCliConstants:
     )
     def test_cli_usage_error_classifier(message: str, *, expected: bool) -> None:
         """u.Cli.cli_usage_error flags CLI-usage diagnostics only."""
-        tm.that(u.Cli.cli_usage_error(message), eq=expected)
+        tests.tm.that(tests.u.Cli.cli_usage_error(message), eq=expected)
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -133,5 +134,7 @@ class TestsFlextCliConstants:
         address: str, *, matches: bool, fullmatches: bool
     ) -> None:
         """Preserve the public example's dot, Unicode and final-newline semantics."""
-        tm.that(c.EXAMPLE_REGEX_EMAIL.match(address) is not None, eq=matches)
-        tm.that(c.EXAMPLE_REGEX_EMAIL.fullmatch(address) is not None, eq=fullmatches)
+        tests.tm.that(c.EXAMPLE_REGEX_EMAIL.match(address) is not None, eq=matches)
+        tests.tm.that(
+            c.EXAMPLE_REGEX_EMAIL.fullmatch(address) is not None, eq=fullmatches
+        )

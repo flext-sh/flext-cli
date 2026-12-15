@@ -6,10 +6,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
-from flext_cli import api
+from flext_cli import api, m
 from flext_cli.report import report_command
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 def main(args: Sequence[str] | None = None) -> int:
@@ -51,10 +54,10 @@ def __getattr__(name: str) -> object:
         The resulting ``object``.
 
     Raises:
-        AttributeError: If ``name.startswith(('_', 'model_'))``.
+        AttributeError: For private or Pydantic model attributes.
 
     """
-    if name.startswith(("_", "model_")):
+    if name.startswith("_") or name in dir(m.BaseModel):
         raise AttributeError(name)
     return getattr(api.cli, name)
 

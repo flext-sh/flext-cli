@@ -7,11 +7,16 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
 from types import MappingProxyType
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
-from flext_cli import c, t
+from flext_cli import c
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+    from typing import ClassVar
+
+    from flext_cli import t
 
 
 class TestsFlextCliConstantsCore:
@@ -26,6 +31,7 @@ class TestsFlextCliConstantsCore:
         "docx",
         "pptx",
         "networkx",
+        "markdown_it",
     )
     ENV_READ_ABSENT_NAME: ClassVar[str] = "FLEXT_CLI_ENV_READ_ABSENT"
     ENV_READ_CASES: ClassVar[Mapping[str, str]] = MappingProxyType({

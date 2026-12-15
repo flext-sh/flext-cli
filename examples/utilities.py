@@ -11,10 +11,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableSequence, Sequence
+from collections.abc import Mapping, MutableSequence
+from typing import TYPE_CHECKING
 
-from examples import c, m, p, t
-from flext_cli import FlextCliUtilities, cli
+import flext_cli
+from examples import c, m
+from flext_cli import FlextCliUtilities
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from examples import p, t
 
 
 class ExamplesFlextCliUtilities(FlextCliUtilities):
@@ -39,12 +46,14 @@ class ExamplesFlextCliUtilities(FlextCliUtilities):
         bold_style: c.Cli.MessageStyles = c.Cli.MessageStyles.BOLD_GREEN,
     ) -> None:
         """Print standardized demo completion message using cli."""
-        cli.print(f"\n🎉 {demo_name} Complete", style=bold_style)
-        cli.print(f"✅ {demo_name} Completed!", style=style)
-        cli.print("\nKey Features Demonstrated:", style=c.Cli.MessageStyles.CYAN)
+        flext_cli.cli.print(f"\n🎉 {demo_name} Complete", style=bold_style)
+        flext_cli.cli.print(f"✅ {demo_name} Completed!", style=style)
+        flext_cli.cli.print(
+            "\nKey Features Demonstrated:", style=c.Cli.MessageStyles.CYAN
+        )
         for feature in features:
-            cli.print(f"  • {feature}", style=c.Cli.MessageStyles.WHITE)
-        cli.print(
+            flext_cli.cli.print(f"  • {feature}", style=c.Cli.MessageStyles.WHITE)
+        flext_cli.cli.print(
             "\nAll operations used r pattern for error handling!",
             style=c.Cli.MessageStyles.YELLOW,
         )
@@ -65,7 +74,7 @@ class ExamplesFlextCliUtilities(FlextCliUtilities):
             dumped = config_data.model_dump(mode="json")
             for key, value in dumped.items():
                 rows.append({"Setting": key, "Value": str(value)})
-        cli.show_table(rows, headers=headers)
+        flext_cli.cli.show_table(rows, headers=headers)
 
     @staticmethod
     def display_success_summary(
@@ -73,13 +82,15 @@ class ExamplesFlextCliUtilities(FlextCliUtilities):
         details: p.Cli.SuccessSummaryDetails | None = None,
     ) -> None:
         """Display a standardized success summary using cli."""
-        cli.print(
+        flext_cli.cli.print(
             f"✅ {operation} completed successfully!",
             style=c.Cli.MessageStyles.BOLD_GREEN,
         )
         if details is not None:
             for key, value in details.root.items():
-                cli.print(f"   {key}: {value}", style=c.Cli.MessageStyles.CYAN)
+                flext_cli.cli.print(
+                    f"   {key}: {value}", style=c.Cli.MessageStyles.CYAN
+                )
 
 
 u = ExamplesFlextCliUtilities

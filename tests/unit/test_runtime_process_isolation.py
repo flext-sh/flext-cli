@@ -10,12 +10,14 @@ import platform
 import sys
 from pathlib import Path
 
+import flext_infra
 import pytest
 
-from flext_cli import config
-from tests import c, m, p, tm, u
+import flext_cli
+import tests
+from tests import c, m
 
-pytestmark = [c.Tests.MARK.slow]
+pytestmark = [flext_infra.FlextInfraTestRunner.nodes.mark.slow]
 
 
 class TestsFlextCliRuntimeProcessIsolation:
@@ -27,7 +29,7 @@ class TestsFlextCliRuntimeProcessIsolation:
         *,
         fixture_output: Path | None = None,
         persistent_directory: Path | None = None,
-    ) -> p.Cli.ProcessReadOnlyIsolation:
+    ) -> m.Cli.ProcessReadOnlyIsolation:
         """Capture real local files for negative pre-execution contracts.
 
         Returns:
@@ -47,23 +49,30 @@ class TestsFlextCliRuntimeProcessIsolation:
             encoding="utf-8",
         )
         interpreter = Path(sys.executable).resolve()
-        artifact = tm.ok(
-            u.Cli.atomic_read_binary_file_state(interpreter, required=True)
+        artifact = tests.tm.ok(
+            tests.u.Cli.atomic_read_binary_file_state(interpreter, required=True)
         )
-        artifact_receipt = tm.ok(
-            u.Cli.atomic_read_binary_file_receipt(interpreter, required=True)
+        artifact_receipt = tests.tm.ok(
+            tests.u.Cli.atomic_read_binary_file_receipt(interpreter, required=True)
         )
-        source_state = tm.ok(u.Cli.atomic_read_binary_file_state(source, required=True))
-        source_receipt = tm.ok(
-            u.Cli.atomic_read_binary_file_receipt(source, required=True)
+        source_state = tests.tm.ok(
+            tests.u.Cli.atomic_read_binary_file_state(source, required=True)
+        )
+        source_receipt = tests.tm.ok(
+            tests.u.Cli.atomic_read_binary_file_receipt(source, required=True)
         )
         # A real interpreter outcome cannot attest a policy compiler: the
         # original bootstrap report has no corresponding native tool row.
-        outcome = tm.ok(u.Cli.run_bytes((sys.executable, "--version"))).outcome
+        outcome = tests.tm.ok(
+            tests.u.Cli.run(
+                (sys.executable, "--version"),
+                m.Cli.RunRequest(check=False, output=c.Cli.ProcessOutputMode.BYTES),
+            )
+        ).outcome
         compiler = m.Cli.ProcessNativeToolQualification.model_validate({
             "role": "policy-compiler",
-            "issuer_receipt": tm.ok(
-                u.Cli.atomic_read_binary_file_state(issuer, required=True)
+            "issuer_receipt": tests.tm.ok(
+                tests.u.Cli.atomic_read_binary_file_state(issuer, required=True)
             ),
             "artifact": artifact,
             "artifact_receipt": artifact_receipt,
@@ -75,7 +84,7 @@ class TestsFlextCliRuntimeProcessIsolation:
             "native_policy_probe_outcome": outcome,
             "native_policy_probes": (),
             "probe_compiler_receipt": artifact_receipt,
-            "policy_sha256": u.Cli.native_process_policy_identity(),
+            "policy_sha256": tests.u.Cli.native_process_policy_identity(),
             "abi_reference": artifact_receipt,
             "architecture": platform.machine(),
         })
@@ -95,11 +104,13 @@ class TestsFlextCliRuntimeProcessIsolation:
             return m.Cli.ProcessReadOnlyIsolation.model_validate(declaration)
         return m.Cli.ProcessFixtureIsolation.model_validate({
             **declaration,
-            "output_directory": tm.ok(
-                u.Cli.atomic_inventory_physical_tree(fixture_output)
+            "output_directory": tests.tm.ok(
+                tests.u.Cli.atomic_inventory_physical_tree(fixture_output)
             ),
             "persistent_directory": (
-                tm.ok(u.Cli.atomic_inventory_physical_tree(persistent_directory))
+                tests.tm.ok(
+                    tests.u.Cli.atomic_inventory_physical_tree(persistent_directory)
+                )
                 if persistent_directory is not None
                 else None
             ),
@@ -119,15 +130,34 @@ class TestsFlextCliRuntimeProcessIsolation:
                 "architecture": f"{isolation.architecture}-different",
             }
         )
-        result = u.Cli.run_raw(
+        result = tests.u.Cli.run(
             [sys.executable, "-c", "raise SystemExit(71)"],
-            cwd=tmp_path,
-            options=m.Cli.ProcessOptions(isolation=isolation),
+            m.Cli.RunRequest(isolation=isolation, cwd=tmp_path, check=False),
         )
 
-        tm.fail(result)
-        tm.that(result.error or "", has="no qualified native platform capability")
-        tm.ok(isinstance(result.exception, ValueError))
+        tests.tm.fail(result)
+        tests.tm.that(result.error or "", has="no qualified native platform capability")
+        tests.tm.ok(isinstance(result.exception, ValueError))
+
+    @staticmethod
+    def test_bare_executable_is_not_host_resolved_under_isolation(
+        tmp_path: Path,
+    ) -> None:
+        """A bare program name never reaches an isolated launch."""
+        marker = tmp_path / "must-not-exist"
+        result = tests.u.Cli.run(
+            ["touch", str(marker)],
+            m.Cli.RunRequest(
+                isolation=TestsFlextCliRuntimeProcessIsolation._request(tmp_path),
+                cwd=tmp_path,
+                check=False,
+            ),
+        )
+
+        tests.tm.fail(result)
+        tests.tm.that(result.error or "", has="absolute declared executable")
+        tests.tm.ok(isinstance(result.exception, ValueError))
+        tests.tm.that(marker.exists(), eq=False)
 
     @staticmethod
     def test_isolation_refuses_inherited_caller_descriptors(
@@ -138,19 +168,24 @@ class TestsFlextCliRuntimeProcessIsolation:
             TestsFlextCliRuntimeProcessIsolation._request(tmp_path),
             from_attributes=True,
         )
-        result = u.Cli.run_bytes(
+        result = tests.u.Cli.run(
             [sys.executable, "-c", "raise SystemExit(71)"],
-            cwd=tmp_path,
-            options=m.Cli.ProcessOptions(isolation=isolation, pass_fds=(1,)),
+            m.Cli.RunRequest(
+                isolation=isolation,
+                pass_fds=(1,),
+                cwd=tmp_path,
+                check=False,
+                output=c.Cli.ProcessOutputMode.BYTES,
+            ),
         )
 
-        tm.fail(result)
+        tests.tm.fail(result)
         expected = (
             "cannot inherit caller file descriptors"
             if sys.platform == "linux"
             else "no qualified native platform capability"
         )
-        tm.that(result.error or "", has=expected)
+        tests.tm.that(result.error or "", has=expected)
 
     @staticmethod
     def test_native_evidence_round_trips_original_process_outcomes(
@@ -164,7 +199,7 @@ class TestsFlextCliRuntimeProcessIsolation:
             qualification.model_dump_json(exclude={"issuer_receipt", "artifact"})
         )
 
-        tm.that(
+        tests.tm.that(
             restored.model_dump(),
             eq=qualification.model_dump(exclude={"issuer_receipt", "artifact"}),
         )
@@ -176,9 +211,9 @@ class TestsFlextCliRuntimeProcessIsolation:
                 restored.native_policy_probe_outcome,
             ),
         ):
-            tm.that(after.raw_return_code, eq=before.raw_return_code)
-            tm.that(after.timed_out, eq=before.timed_out)
-            tm.that(after.forwarded_signal, eq=before.forwarded_signal)
+            tests.tm.that(after.raw_return_code, eq=before.raw_return_code)
+            tests.tm.that(after.timed_out, eq=before.timed_out)
+            tests.tm.that(after.forwarded_signal, eq=before.forwarded_signal)
 
     @staticmethod
     def test_unqualified_compiler_does_not_create_durable_output(
@@ -190,25 +225,29 @@ class TestsFlextCliRuntimeProcessIsolation:
             from_attributes=True,
         )
         output = tmp_path / "output" / "raw.log"
-        result = u.Cli.run_to_file(
+        result = tests.u.Cli.run(
             [
                 str(isolation.policy_compiler.abi_reference.path),
                 "-c",
                 "raise SystemExit(71)",
             ],
-            output,
-            cwd=tmp_path,
-            options=m.Cli.ProcessOptions(isolation=isolation),
-        )
+            m.Cli.RunRequest(
+                isolation=isolation,
+                cwd=tmp_path,
+                check=False,
+                output=c.Cli.ProcessOutputMode.FILE,
+                output_file=output,
+            ),
+        ).map(lambda output: output.outcome)
 
-        tm.fail(result)
+        tests.tm.fail(result)
         expected = (
             "one original bootstrap qualification row"
             if sys.platform == "linux"
             else "no qualified native platform capability"
         )
-        tm.that(result.error or "", has=expected)
-        tm.fail(output.parent.exists())
+        tests.tm.that(result.error or "", has=expected)
+        tests.tm.fail(output.parent.exists())
 
     @staticmethod
     @pytest.mark.parametrize("overlaps_source", [False, True])
@@ -227,17 +266,16 @@ class TestsFlextCliRuntimeProcessIsolation:
             ),
             from_attributes=True,
         )
-        result = u.Cli.run_raw(
+        result = tests.u.Cli.run(
             (
                 str(isolation.policy_compiler.abi_reference.path),
                 "-c",
                 "raise SystemExit(71)",
             ),
-            cwd=tmp_path,
-            options=m.Cli.ProcessOptions(isolation=isolation),
+            m.Cli.RunRequest(isolation=isolation, cwd=tmp_path, check=False),
         )
 
-        tm.fail(result)
+        tests.tm.fail(result)
         expected = "no qualified native platform capability"
         if sys.platform == "linux":
             expected = (
@@ -245,8 +283,8 @@ class TestsFlextCliRuntimeProcessIsolation:
                 if overlaps_source
                 else "output must be empty and owned by the caller"
             )
-        tm.that(result.error or "", has=expected)
-        tm.that(existing.read_text(encoding="utf-8"), eq="original")
+        tests.tm.that(result.error or "", has=expected)
+        tests.tm.that(existing.read_text(encoding="utf-8"), eq="original")
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -282,14 +320,13 @@ class TestsFlextCliRuntimeProcessIsolation:
             ),
             from_attributes=True,
         )
-        result = u.Cli.run_raw(
+        result = tests.u.Cli.run(
             (str(isolation.policy_compiler.abi_reference.path), "--version"),
-            cwd=working,
-            options=m.Cli.ProcessOptions(isolation=isolation),
+            m.Cli.RunRequest(isolation=isolation, cwd=working, check=False),
         )
 
-        tm.fail(result)
-        tm.that(
+        tests.tm.fail(result)
+        tests.tm.that(
             result.error or "",
             has=(
                 expected
@@ -297,7 +334,7 @@ class TestsFlextCliRuntimeProcessIsolation:
                 else "no qualified native platform capability"
             ),
         )
-        tm.that(data.read_bytes(), eq=b"owned data")
+        tests.tm.that(data.read_bytes(), eq=b"owned data")
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -329,26 +366,27 @@ class TestsFlextCliRuntimeProcessIsolation:
         if layout == "extra":
             (working / "unowned").touch()
         checkout = m.Cli.ProcessFixtureCheckout.model_validate({
-            "backing": tm.ok(u.Cli.atomic_inventory_physical_tree(working)),
+            "backing": tests.tm.ok(tests.u.Cli.atomic_inventory_physical_tree(working)),
             "source_root": original / ".." / original.name
             if layout == "traversal"
             else original,
             "persistent_filenames": (database.name,),
         })
         if layout == "runtime-overlap":
-            runtime = tm.ok(u.Cli.atomic_inventory_physical_tree(original))
+            runtime = tests.tm.ok(tests.u.Cli.atomic_inventory_physical_tree(original))
             isolation = isolation.model_copy(update={"runtime_trees": (runtime,)})
         elif layout == "root-overlap":
             isolation = isolation.model_copy(update={"runtime_tree_roots": (original,)})
-        result = u.Cli.run_raw(
+        result = tests.u.Cli.run(
             (str(isolation.policy_compiler.abi_reference.path), "--version"),
-            cwd=working,
-            options=m.Cli.ProcessOptions(
-                isolation=isolation.model_copy(update={"private_checkout": checkout})
+            m.Cli.RunRequest(
+                isolation=isolation.model_copy(update={"private_checkout": checkout}),
+                cwd=working,
+                check=False,
             ),
         )
 
-        tm.fail(result)
+        tests.tm.fail(result)
         expected = {
             "clean": "one original bootstrap qualification row",
             "extra": "private checkout backing contains ineligible entry",
@@ -357,7 +395,7 @@ class TestsFlextCliRuntimeProcessIsolation:
             "runtime-overlap": "private checkout source root overlaps a runtime mount",
             "root-overlap": "private checkout source root overlaps a runtime mount",
         }
-        tm.that(
+        tests.tm.that(
             result.error or "",
             has=(
                 expected[layout]
@@ -365,7 +403,7 @@ class TestsFlextCliRuntimeProcessIsolation:
                 else "no qualified native platform capability"
             ),
         )
-        tm.that(source.read_text(encoding="utf-8"), eq='"""Captured source."""\n')
+        tests.tm.that(source.read_text(encoding="utf-8"), eq='"""Captured source."""\n')
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -403,7 +441,7 @@ class TestsFlextCliRuntimeProcessIsolation:
         elif layout == "escaping-link":
             (runtime / "link").symlink_to(tmp_path / "outside-runtime")
         elif layout in {"competing", "changed-explicit"}:
-            trees = (tm.ok(u.Cli.atomic_inventory_physical_tree(runtime)),)
+            trees = (tests.tm.ok(tests.u.Cli.atomic_inventory_physical_tree(runtime)),)
             if layout == "changed-explicit":
                 roots = ()
                 payload.write_bytes(b"changed")
@@ -414,24 +452,26 @@ class TestsFlextCliRuntimeProcessIsolation:
             ),
             from_attributes=True,
         )
-        result = u.Cli.run_to_file(
+        result = tests.u.Cli.run(
             (str(isolation.policy_compiler.abi_reference.path), "--version"),
-            tmp_path / "child-output" / "stdout.log",
-            cwd=tmp_path,
-            options=m.Cli.ProcessOptions(
+            m.Cli.RunRequest(
                 isolation=isolation.model_copy(
                     update={"runtime_tree_roots": roots, "runtime_trees": trees}
                 ),
+                cwd=tmp_path,
+                check=False,
+                output=c.Cli.ProcessOutputMode.FILE,
+                output_file=tmp_path / "child-output" / "stdout.log",
             ),
-        )
+        ).map(lambda output: output.outcome)
 
-        tm.fail(
+        tests.tm.fail(
             result,
             has=refusal
             if sys.platform == "linux"
             else "no qualified native platform capability",
         )
-        tm.fail((tmp_path / "child-output").exists())
+        tests.tm.fail((tmp_path / "child-output").exists())
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -464,26 +504,27 @@ class TestsFlextCliRuntimeProcessIsolation:
             from_attributes=True,
         )
         checkout = m.Cli.ProcessFixtureCheckout.model_validate({
-            "backing": tm.ok(u.Cli.atomic_inventory_physical_tree(working)),
+            "backing": tests.tm.ok(tests.u.Cli.atomic_inventory_physical_tree(working)),
             "source_root": original,
             "persistent_filenames": (".testmondata",),
             "persistent_directory_suffix": suffix,
         })
-        result = u.Cli.run_raw(
+        result = tests.u.Cli.run(
             (str(isolation.policy_compiler.abi_reference.path), "--version"),
-            cwd=working,
-            options=m.Cli.ProcessOptions(
+            m.Cli.RunRequest(
                 isolation=isolation.model_copy(
                     update={
                         "private_checkout": checkout,
-                        "persistent_directory": tm.ok(
-                            u.Cli.atomic_inventory_physical_tree(receipts)
+                        "persistent_directory": tests.tm.ok(
+                            tests.u.Cli.atomic_inventory_physical_tree(receipts)
                         ),
                     }
-                )
+                ),
+                cwd=working,
+                check=False,
             ),
         )
-        tm.fail(
+        tests.tm.fail(
             result,
             has=refusal
             if sys.platform == "linux"
@@ -493,12 +534,14 @@ class TestsFlextCliRuntimeProcessIsolation:
     @staticmethod
     def test_network_policy_cannot_remove_a_required_syscall() -> None:
         """Native reference imports cannot weaken the external syscall contract."""
-        policy = config.ProcessIsolation.denied_syscalls
+        policy = flext_cli.config.ProcessIsolation.denied_syscalls
 
-        with u.Tests.raises(ValueError, match="denied_syscalls"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="denied_syscalls"
+        ):
             m.Cli.ProcessIsolation.model_validate({
                 "compiler_resource_parts": (
-                    config.ProcessIsolation.compiler_resource_parts
+                    flext_cli.config.ProcessIsolation.compiler_resource_parts
                 ),
                 "denied_syscalls": policy[1:],
             })
@@ -512,13 +555,13 @@ class TestsFlextCliRuntimeProcessIsolation:
         missing: bool,
     ) -> None:
         """Missing YAML policy cannot construct an empty successful namespace."""
-        payload = config.ProcessIsolation.model_dump()
+        payload = flext_cli.config.ProcessIsolation.model_dump()
         if missing:
             del payload[field]
         else:
             payload[field] = ()
 
-        with u.Tests.raises(ValueError, match=field):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match=field):
             m.Cli.ProcessIsolation.model_validate(payload)
 
     @staticmethod
@@ -539,11 +582,13 @@ class TestsFlextCliRuntimeProcessIsolation:
             "raise SystemExit(0 if policy else 1)\n"
         )
 
-        result = u.Cli.run_raw((sys.executable, "-c", script), cwd=tmp_path)
+        result = tests.u.Cli.run(
+            (sys.executable, "-c", script), m.Cli.RunRequest(cwd=tmp_path, check=False)
+        )
 
-        tm.ok(result)
-        tm.that(
-            u.Cli.process_succeeded(result.value.outcome),
+        tests.tm.ok(result)
+        tests.tm.that(
+            tests.u.Cli.process_succeeded(result.value.outcome),
             eq=True,
             msg=result.value.stderr,
         )
@@ -551,10 +596,12 @@ class TestsFlextCliRuntimeProcessIsolation:
     @staticmethod
     def test_resource_declaration_refuses_parent_escape() -> None:
         """The source locator must remain inside the selected installed package."""
-        with u.Tests.raises(ValueError, match="compiler_resource_parts"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="compiler_resource_parts"
+        ):
             m.Cli.ProcessIsolation.model_validate({
                 "compiler_resource_parts": ("..",),
-                "denied_syscalls": config.ProcessIsolation.denied_syscalls,
+                "denied_syscalls": flext_cli.config.ProcessIsolation.denied_syscalls,
             })
 
     @staticmethod
@@ -567,5 +614,7 @@ class TestsFlextCliRuntimeProcessIsolation:
         payload: dict[str, object] = dict(isolation.model_dump())
         payload["seccomp_filter"] = isolation.sources[0]
 
-        with u.Tests.raises(ValueError, match="seccomp_filter"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="seccomp_filter"
+        ):
             m.Cli.ProcessReadOnlyIsolation.model_validate(payload)

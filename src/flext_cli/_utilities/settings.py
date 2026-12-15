@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import os
 from collections.abc import MutableSequence, Sequence
-from pathlib import Path
-from typing import overload
+from typing import TYPE_CHECKING, overload
 
 from flext_core import u
 
-from flext_cli import c, m, p, t
+import flext_cli
+
+if TYPE_CHECKING:
+    from flext_cli import p
 
 
 class FlextCliUtilitiesSettings:
@@ -47,8 +49,8 @@ class FlextCliUtilitiesSettings:
         )
 
     @staticmethod
-    def project_names_from_values(
-        *values: t.Cli.ProjectNamesValue | None,
+    def _project_names_from_values(
+        *values: str | Sequence[str] | None,
     ) -> MutableSequence[str] | None:
         """Normalize repeated or comma-separated CLI selector values.
 
@@ -71,20 +73,20 @@ class FlextCliUtilitiesSettings:
     @overload
     @staticmethod
     def project_numbers_from_values(
-        *values: t.Cli.ProjectNamesValue | None,
+        *values: str | Sequence[str] | None,
         default: Sequence[int],
     ) -> MutableSequence[int]: ...
 
     @overload
     @staticmethod
     def project_numbers_from_values(
-        *values: t.Cli.ProjectNamesValue | None,
+        *values: str | Sequence[str] | None,
         default: None = None,
     ) -> MutableSequence[int] | None: ...
 
     @staticmethod
     def project_numbers_from_values(
-        *values: t.Cli.ProjectNamesValue | None,
+        *values: str | Sequence[str] | None,
         default: Sequence[int] | None = None,
     ) -> MutableSequence[int] | None:
         """Normalize selector values into integers with optional default fallback.
@@ -93,7 +95,7 @@ class FlextCliUtilitiesSettings:
             The resulting ``MutableSequence[int] | None``.
 
         """
-        names = FlextCliUtilitiesSettings.project_names_from_values(*values)
+        names = FlextCliUtilitiesSettings._project_names_from_values(*values)
         if names is None:
             return list(default) if default is not None else None
         return [int(name) for name in names]
@@ -106,9 +108,9 @@ class FlextCliUtilitiesSettings:
             The canonical CLI settings snapshot.
 
         """
-        path = Path.home() / c.Cli.PATH_FLEXT_DIR_NAME
+        path = flext_cli.settings.config_dir
         exists = path.exists()
-        return m.Cli.SettingsSnapshot(
+        return flext_cli.m.Cli.SettingsSnapshot(
             settings_dir=str(path),
             settings_exists=exists,
             settings_readable=exists and os.access(path, os.R_OK),
@@ -124,20 +126,22 @@ class FlextCliUtilitiesSettings:
             The resulting ``Sequence[str]``.
 
         """
-        base = Path.home() / c.Cli.PATH_FLEXT_DIR_NAME
-        ok = c.Cli.SYMBOL_SUCCESS_MARK
-        fail = c.Cli.SYMBOL_FAILURE_MARK
+        base = flext_cli.settings.config_dir
+        ok = flext_cli.c.Cli.SYMBOL_SUCCESS_MARK
+        fail = flext_cli.c.Cli.SYMBOL_FAILURE_MARK
         lines = [
             f"{ok} Settings directory exists"
             if base.exists()
             else f"{fail} Settings directory missing",
         ]
-        for subdir in c.Cli.STANDARD_SUBDIRS:
+        for subdir in flext_cli.c.Cli.STANDARD_SUBDIRS:
             path = base / subdir
             lines.append(
-                c.Cli.MSG_SUBDIR_EXISTS.format(symbol=ok, subdir=subdir)
+                flext_cli.c.Cli.MSG_SUBDIR_EXISTS.format(symbol=ok, subdir=subdir)
                 if path.exists()
-                else c.Cli.MSG_SUBDIR_MISSING.format(symbol=fail, subdir=subdir),
+                else flext_cli.c.Cli.MSG_SUBDIR_MISSING.format(
+                    symbol=fail, subdir=subdir
+                ),
             )
         return lines
 

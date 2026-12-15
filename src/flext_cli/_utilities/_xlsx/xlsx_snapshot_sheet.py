@@ -6,15 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
-from openpyxl.worksheet.worksheet import Worksheet
-
-from flext_cli import m, p, r
+import flext_cli
+from flext_cli import p
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxSnapshotStructure,
     FlextCliUtilitiesXlsxSnapshotValues,
 )
+
+if TYPE_CHECKING:
+    from openpyxl.worksheet.worksheet import Worksheet
 
 
 class FlextCliUtilitiesXlsxSnapshotSheet(
@@ -31,12 +33,14 @@ class FlextCliUtilitiesXlsxSnapshotSheet(
     ) -> p.Result[Literal["visible", "hidden", "veryHidden"]]:
         sheet_state: str = worksheet.sheet_state
         if sheet_state == "visible":
-            return r[Literal["visible", "hidden", "veryHidden"]].ok("visible")
+            return flext_cli.r[Literal["visible", "hidden", "veryHidden"]].ok("visible")
         if sheet_state == "hidden":
-            return r[Literal["visible", "hidden", "veryHidden"]].ok("hidden")
+            return flext_cli.r[Literal["visible", "hidden", "veryHidden"]].ok("hidden")
         if sheet_state == "veryHidden":
-            return r[Literal["visible", "hidden", "veryHidden"]].ok("veryHidden")
-        return r[Literal["visible", "hidden", "veryHidden"]].fail(
+            return flext_cli.r[Literal["visible", "hidden", "veryHidden"]].ok(
+                "veryHidden"
+            )
+        return flext_cli.r[Literal["visible", "hidden", "veryHidden"]].fail(
             f"Unsupported worksheet state: {sheet_state}",
         )
 
@@ -47,19 +51,19 @@ class FlextCliUtilitiesXlsxSnapshotSheet(
         value_sheet: Worksheet,
         *,
         position: int,
-    ) -> p.Result[p.Cli.XlsxSheetSnapshot]:
+    ) -> p.Result[flext_cli.m.Cli.XlsxSheetSnapshot]:
         try:
             snapshot = cls._snapshot_sheet_unchecked(
                 formula_sheet,
                 value_sheet,
                 position=position,
             )
-        except (TypeError, m.ValidationError, ValueError) as exc:
-            return r[p.Cli.XlsxSheetSnapshot].fail(
+        except (TypeError, flext_cli.m.ValidationError, ValueError) as exc:
+            return flext_cli.r[flext_cli.m.Cli.XlsxSheetSnapshot].fail(
                 f"Worksheet snapshot failed ({exc.__class__.__name__}): {exc}",
                 exception=exc,
             )
-        return r[p.Cli.XlsxSheetSnapshot].ok(snapshot)
+        return flext_cli.r[flext_cli.m.Cli.XlsxSheetSnapshot].ok(snapshot)
 
     @classmethod
     def _snapshot_sheet_unchecked(
@@ -68,7 +72,7 @@ class FlextCliUtilitiesXlsxSnapshotSheet(
         value_sheet: Worksheet,
         *,
         position: int,
-    ) -> p.Cli.XlsxSheetSnapshot:
+    ) -> flext_cli.m.Cli.XlsxSheetSnapshot:
         if formula_sheet.title != value_sheet.title:
             msg = (
                 f"Worksheet view mismatch: {formula_sheet.title} != {value_sheet.title}"
@@ -99,28 +103,32 @@ class FlextCliUtilitiesXlsxSnapshotSheet(
         ):
             msg = "Worksheet legacy protection hash is not textual"
             raise TypeError(msg)
-        return m.Cli.XlsxSheetSnapshot(
+        return flext_cli.m.Cli.XlsxSheetSnapshot(
             name=formula_sheet.title,
             position=position,
             state=state,
             max_row=formula_sheet.max_row,
             max_column=formula_sheet.max_column,
             cells=tuple(
-                m.Cli.XlsxCellSnapshot.model_validate(item, from_attributes=True)
+                flext_cli.m.Cli.XlsxCellSnapshot.model_validate(
+                    item, from_attributes=True
+                )
                 for item in cells
             ),
             tables=tuple(
-                m.Cli.XlsxTableSnapshot.model_validate(item, from_attributes=True)
+                flext_cli.m.Cli.XlsxTableSnapshot.model_validate(
+                    item, from_attributes=True
+                )
                 for item in tables
             ),
             row_dimensions=tuple(
-                m.Cli.XlsxRowDimensionSnapshot.model_validate(
+                flext_cli.m.Cli.XlsxRowDimensionSnapshot.model_validate(
                     item, from_attributes=True
                 )
                 for item in rows
             ),
             column_dimensions=tuple(
-                m.Cli.XlsxColumnDimensionSnapshot.model_validate(
+                flext_cli.m.Cli.XlsxColumnDimensionSnapshot.model_validate(
                     item, from_attributes=True
                 )
                 for item in columns
@@ -129,7 +137,7 @@ class FlextCliUtilitiesXlsxSnapshotSheet(
             freeze_pane=formula_sheet.freeze_panes,
             auto_filter=formula_sheet.auto_filter.ref,
             protection=(
-                m.Cli.XlsxSheetProtectionSnapshot(
+                flext_cli.m.Cli.XlsxSheetProtectionSnapshot(
                     enabled=formula_sheet.protection.sheet,
                     legacy_password_hash=legacy_password_hash,
                 )

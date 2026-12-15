@@ -7,16 +7,14 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import errno
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from flext_cli import p
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicDirectoryDescriptor,
-    FlextCliUtilitiesAtomicDirectoryModel,
-    FlextCliUtilitiesAtomicDirectoryState,
-    FlextCliUtilitiesAtomicFileDescriptor,
-    FlextCliUtilitiesAtomicFilePath,
-)
+from flext_cli import _utilities
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesAtomicDirectorySnapshot:
@@ -42,37 +40,49 @@ class FlextCliUtilitiesAtomicDirectorySnapshot:
             FileNotFoundError: If ``required``.
 
         """
-        path = FlextCliUtilitiesAtomicFilePath.validate_atomic_path(path)
-        FlextCliUtilitiesAtomicDirectoryDescriptor.require_read_capabilities(path)
+        path = _utilities.FlextCliUtilitiesAtomicFilePath.validate_atomic_path(path)
+        (
+            _utilities.FlextCliUtilitiesAtomicDirectoryDescriptor
+        ).require_read_capabilities(path)
         if (
             not required
-            and FlextCliUtilitiesAtomicFilePath.resolve_parent_path(path.parent)[0]
+            and (_utilities.FlextCliUtilitiesAtomicFilePath).resolve_parent_path(
+                path.parent
+            )[0]
             is None
         ):
-            return FlextCliUtilitiesAtomicDirectoryModel.from_observed(path, None, None)
-        with FlextCliUtilitiesAtomicFileDescriptor.parent_descriptor(path) as parent:
+            return (_utilities.FlextCliUtilitiesAtomicDirectoryModel).from_observed(
+                path, None, None
+            )
+        with (_utilities.FlextCliUtilitiesAtomicFileDescriptor).parent_descriptor(
+            path
+        ) as parent:
             observed = (
-                FlextCliUtilitiesAtomicDirectoryState.directory_destination_state(
-                    path,
-                    parent=parent,
-                )
+                _utilities.FlextCliUtilitiesAtomicDirectoryState
+            ).directory_destination_state(
+                path,
+                parent=parent,
             )
             if observed is None:
                 if required:
                     message = f"required atomic directory is missing: {path}"
                     raise FileNotFoundError(errno.ENOENT, message, path)
-                FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(parent)
-                return FlextCliUtilitiesAtomicDirectoryModel.from_observed(
+                (
+                    _utilities.FlextCliUtilitiesAtomicFileDescriptor
+                ).assert_parent_unchanged(parent)
+                return _utilities.FlextCliUtilitiesAtomicDirectoryModel.from_observed(
                     path,
                     parent.state,
                     None,
                 )
-            authenticated = FlextCliUtilitiesAtomicDirectoryState.read_empty_state(
+            authenticated = (
+                _utilities.FlextCliUtilitiesAtomicDirectoryState
+            ).read_empty_state(
                 parent,
                 path,
                 observed,
             )
-            return FlextCliUtilitiesAtomicDirectoryModel.from_observed(
+            return _utilities.FlextCliUtilitiesAtomicDirectoryModel.from_observed(
                 path,
                 parent.state,
                 authenticated,

@@ -6,11 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableSequence, Sequence
+from collections.abc import MutableSequence
 from inspect import Parameter, Signature
+from typing import TYPE_CHECKING
 
-from flext_cli import c, p, r, t, u
-from flext_cli.services._cli import FlextCliCliPart01, FlextCliCliPart02
+import flext_cli
+from flext_cli import t
+from flext_cli.services import _cli
+from flext_cli.services._cli import FlextCliCliPart02
+
+if TYPE_CHECKING:
+    from flext_cli import p
 
 
 class FlextCliCliPart03(FlextCliCliPart02):
@@ -39,7 +45,7 @@ class FlextCliCliPart03(FlextCliCliPart02):
             The command preserving the handler's return type.
 
         """
-        command: FlextCliCliPart01._ModelCommand[M, TResult] = cls._ModelCommand(
+        command: _cli.FlextCliCliPart01._ModelCommand[M, TResult] = cls._ModelCommand(
             handler=handler,
             model_cls=model_cls,
             signature=cls._model_signature(model_cls, settings),
@@ -67,7 +73,7 @@ class FlextCliCliPart03(FlextCliCliPart02):
             if field_info.exclude is True:
                 if field_info.is_required():
                     raise TypeError(
-                        c.Cli.ERR_REQUIRED_EXCLUDED_FIELD_FMT.format(
+                        flext_cli.c.Cli.ERR_REQUIRED_EXCLUDED_FIELD_FMT.format(
                             model=model_cls.__name__,
                             field_name=field_name,
                         ),
@@ -77,33 +83,6 @@ class FlextCliCliPart03(FlextCliCliPart02):
                 cls._build_model_parameter(field_name, field_info, settings),
             )
         return Signature(parameters, return_annotation=type(None))
-
-    @staticmethod
-    def invoke_app(
-        app: p.Cli.Application,
-        *,
-        args: Sequence[str] | None = None,
-        charset: str = c.DEFAULT_ENCODING,
-        env: Mapping[str, str] | None = None,
-    ) -> p.Result[p.Cli.InvocationResult]:
-        """Invoke an application through the private real-framework boundary.
-
-        A foreign application or an invalid runner argument is a caller defect
-        and raises; the command outcome travels in the invocation result.
-
-        Args:
-            app: Application to invoke.
-            args: Optional command-line tokens passed to the application.
-            charset: Encoding used to decode the command output.
-            env: Optional environment mapping for the invocation.
-
-        Returns:
-            The resulting ``p.Result[p.Cli.InvocationResult]``.
-
-        """
-        return r[p.Cli.InvocationResult].ok(
-            u.Cli.framework_invoke(app, args=args, charset=charset, env=env),
-        )
 
 
 __all__: list[str] = ["FlextCliCliPart03"]
