@@ -18,15 +18,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import flext_infra
 from tomlkit.items import Table
 
-from tests import t, tm, u
+import tests
+from tests import t, u
 
 
 class TestsFlextCliTomlSyncCoverage:
     """Public-contract behavior of the ``u.Cli.toml_*`` synchronizers."""
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def project_table() -> Table:
         """Fresh ``[project]`` table inside an empty document.
@@ -52,8 +54,8 @@ class TestsFlextCliTomlSyncCoverage:
         changed = u.Cli.toml_sync_value(project_table, "name", "flext-demo")
 
         # Assert
-        tm.ok(changed)
-        tm.that(u.Cli.toml_value(project_table, "name"), eq="flext-demo")
+        tests.tm.ok(changed)
+        tests.tm.that(u.Cli.toml_value(project_table, "name"), eq="flext-demo")
 
     @staticmethod
     def test_sync_value_is_idempotent_when_already_in_sync(
@@ -67,8 +69,8 @@ class TestsFlextCliTomlSyncCoverage:
         second = u.Cli.toml_sync_value(project_table, "name", "flext-demo")
 
         # Assert
-        tm.fail(second)
-        tm.that(u.Cli.toml_value(project_table, "name"), eq="flext-demo")
+        tests.tm.fail(second)
+        tests.tm.that(u.Cli.toml_value(project_table, "name"), eq="flext-demo")
 
     @staticmethod
     def test_sync_value_creates_missing_key(project_table: Table) -> None:
@@ -77,8 +79,8 @@ class TestsFlextCliTomlSyncCoverage:
         changed = u.Cli.toml_sync_value(project_table, "version", "1.2.3")
 
         # Assert
-        tm.ok(changed)
-        tm.that(u.Cli.toml_value(project_table, "version"), eq="1.2.3")
+        tests.tm.ok(changed)
+        tests.tm.that(u.Cli.toml_value(project_table, "version"), eq="1.2.3")
 
     @staticmethod
     def test_sync_value_distinguishes_boolean_from_integer(
@@ -87,15 +89,15 @@ class TestsFlextCliTomlSyncCoverage:
         """An equal numeric value can still change the TOML type."""
         project_table["enabled"] = True
 
-        tm.ok(u.Cli.toml_sync_value(project_table, "enabled", 1))
+        tests.tm.ok(u.Cli.toml_sync_value(project_table, "enabled", 1))
         stored = u.Cli.toml_value(project_table, "enabled")
-        tm.that(type(stored), eq=int)
-        tm.that(stored, eq=1)
-        tm.fail(u.Cli.toml_sync_value(project_table, "enabled", 1))
+        tests.tm.that(type(stored), eq=int)
+        tests.tm.that(stored, eq=1)
+        tests.tm.fail(u.Cli.toml_sync_value(project_table, "enabled", 1))
 
         native = u.Cli.toml_item_child(project_table, "enabled")
         assert isinstance(native, int)
-        tm.fail(u.Cli.toml_sync_value(project_table, "enabled", native))
+        tests.tm.fail(u.Cli.toml_sync_value(project_table, "enabled", native))
 
     # -- string-list sync ------------------------------------------------
 
@@ -111,8 +113,8 @@ class TestsFlextCliTomlSyncCoverage:
         )
 
         # Assert
-        tm.ok(changed)
-        tm.that(
+        tests.tm.ok(changed)
+        tests.tm.that(
             list(u.Cli.toml_as_string_list(project_table["authors"])),
             eq=["anna", "zoe"],
         )
@@ -139,7 +141,7 @@ class TestsFlextCliTomlSyncCoverage:
         )
 
         # Assert
-        tm.fail(changed)
+        tests.tm.fail(changed)
 
     # -- key removal -----------------------------------------------------
 
@@ -156,13 +158,13 @@ class TestsFlextCliTomlSyncCoverage:
         again = u.Cli.toml_remove_key_if_present(project_table, "obsolete")
 
         # Assert
-        tm.ok(removed)
-        tm.fail(again)
-        tm.that(u.Cli.toml_value(project_table, "obsolete"), none=True)
+        tests.tm.ok(removed)
+        tests.tm.fail(again)
+        tests.tm.that(u.Cli.toml_value(project_table, "obsolete"), none=True)
 
     # -- plain-mapping helpers ------------------------------------------
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def payload() -> t.JsonDict:
         """Fresh plain pyproject-style mapping.
@@ -183,9 +185,9 @@ class TestsFlextCliTomlSyncCoverage:
         again = u.Cli.toml_mapping_remove_key_if_present(payload, "obsolete")
 
         # Assert
-        tm.ok(removed)
-        tm.fail(again)
-        tm.that(payload, lacks="obsolete")
+        tests.tm.ok(removed)
+        tests.tm.fail(again)
+        tests.tm.that(payload, lacks="obsolete")
 
     @staticmethod
     def test_mapping_sync_value_writes_expected(
@@ -199,8 +201,8 @@ class TestsFlextCliTomlSyncCoverage:
         changed = u.Cli.toml_mapping_sync_value(payload, "build-system", build)
 
         # Assert
-        tm.ok(changed)
-        tm.that(payload["build-system"], eq=build)
+        tests.tm.ok(changed)
+        tests.tm.that(payload["build-system"], eq=build)
 
     @staticmethod
     def test_mapping_sync_value_idempotent(payload: t.MutableJsonMapping) -> None:
@@ -213,7 +215,7 @@ class TestsFlextCliTomlSyncCoverage:
         second = u.Cli.toml_mapping_sync_value(payload, "build-system", build)
 
         # Assert
-        tm.fail(second)
+        tests.tm.fail(second)
 
     @staticmethod
     def test_mapping_sync_distinguishes_nested_integer_from_float(
@@ -223,12 +225,12 @@ class TestsFlextCliTomlSyncCoverage:
         payload["project"] = {"amount": 1}
         expected: t.JsonValue = {"amount": 1.0}
 
-        tm.ok(u.Cli.toml_mapping_sync_value(payload, "project", expected))
+        tests.tm.ok(u.Cli.toml_mapping_sync_value(payload, "project", expected))
         stored = payload["project"]
         assert isinstance(stored, dict)
-        tm.that(type(stored["amount"]), eq=float)
-        tm.that(stored["amount"], eq=1.0)
-        tm.fail(u.Cli.toml_mapping_sync_value(payload, "project", expected))
+        tests.tm.that(type(stored["amount"]), eq=float)
+        tests.tm.that(stored["amount"], eq=1.0)
+        tests.tm.fail(u.Cli.toml_mapping_sync_value(payload, "project", expected))
 
     @staticmethod
     def test_mapping_merge_then_sorted_sync_is_noop(
@@ -251,6 +253,6 @@ class TestsFlextCliTomlSyncCoverage:
         )
 
         # Assert
-        tm.ok(changed)
-        tm.fail(second)
-        tm.that(payload["plugins"], eq=["pytest", "ruff"])
+        tests.tm.ok(changed)
+        tests.tm.fail(second)
+        tests.tm.that(payload["plugins"], eq=["pytest", "ruff"])

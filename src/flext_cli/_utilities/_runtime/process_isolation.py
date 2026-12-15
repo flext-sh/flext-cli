@@ -8,11 +8,16 @@ from __future__ import annotations
 
 import os
 import sys
-from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
-from flext_cli import m, p
+import flext_cli
 from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessIsolationInputs
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from flext_cli import p
+
 
 if sys.platform == "linux":
     import fcntl
@@ -40,7 +45,7 @@ class FlextCliUtilitiesRuntimeProcessIsolation(
         request: p.Cli.RuntimeProcessRequest,
         state: p.Cli.RuntimeProcessState,
         command: tuple[str, ...],
-        timing: m.Cli.RuntimeProcessTiming,
+        timing: flext_cli.m.Cli.RuntimeProcessTiming,
     ) -> tuple[tuple[str, ...], Mapping[str, str] | None, tuple[int, ...]] | None:
         """Prepare explicit native confinement inside the existing lifecycle.
 
@@ -64,12 +69,12 @@ class FlextCliUtilitiesRuntimeProcessIsolation(
         cls._ensure_isolation_inputs_unchanged(files)
         checkout = (
             isolation.private_checkout
-            if isinstance(isolation, m.Cli.ProcessFixtureIsolation)
+            if isinstance(isolation, flext_cli.m.Cli.ProcessFixtureIsolation)
             else None
         )
         destinations = (
             cls._private_checkout_sources(isolation, working, roots)
-            if isinstance(isolation, m.Cli.ProcessFixtureIsolation)
+            if isinstance(isolation, flext_cli.m.Cli.ProcessFixtureIsolation)
             else {}
         )
         writable_directories = cls._retain_isolation_writable_directories(
@@ -81,7 +86,7 @@ class FlextCliUtilitiesRuntimeProcessIsolation(
         )
         checkout_mount = None
         if checkout is not None and isinstance(
-            isolation, m.Cli.ProcessFixtureIsolation
+            isolation, flext_cli.m.Cli.ProcessFixtureIsolation
         ):
             checkout_descriptor, durable_mount = cls._retain_private_checkout(
                 state,
@@ -112,7 +117,7 @@ class FlextCliUtilitiesRuntimeProcessIsolation(
         arguments, inherited = cls._build_isolation_arguments(
             state,
             isolation,
-            m.Cli.ProcessIsolationSeal(
+            flext_cli.m.Cli.ProcessIsolationSeal(
                 launcher=sealed[0],
                 policy=sealed[1],
                 runtime_descriptors=tuple(runtime_descriptors),
@@ -127,7 +132,7 @@ class FlextCliUtilitiesRuntimeProcessIsolation(
                 inherited.append(descriptor)
                 arguments.extend(("--bind-fd", str(descriptor), str(output)))
         arguments.extend(("--chdir", str(working), "--remount-ro", "/", "--"))
-        if isinstance(isolation, m.Cli.ProcessFixtureIsolation):
+        if isinstance(isolation, flext_cli.m.Cli.ProcessFixtureIsolation):
             arguments.extend((
                 str(isolation.policy_compiler.artifact.path),
                 "--fixture-exec",
@@ -142,7 +147,7 @@ class FlextCliUtilitiesRuntimeProcessIsolation(
         """Qualify the launcher and policy compiler bootstrap evidence rows."""
         cls._qualify_native_tool(isolation, "isolation-launcher")
         cls._qualify_native_tool(isolation, "policy-compiler")
-        if isinstance(isolation, m.Cli.ProcessFixtureIsolation):
+        if isinstance(isolation, flext_cli.m.Cli.ProcessFixtureIsolation):
             cls._ensure_isolation_launcher_qualified(isolation.policy_compiler.artifact)
 
     @classmethod
@@ -218,7 +223,7 @@ class FlextCliUtilitiesRuntimeProcessIsolation(
             *isolation.sources,
             *isolation.runtime_files,
         )
-        if isinstance(isolation, m.Cli.ProcessFixtureIsolation):
+        if isinstance(isolation, flext_cli.m.Cli.ProcessFixtureIsolation):
             compiler = isolation.policy_compiler.artifact
             if compiler not in captured_files:
                 captured_files = (*captured_files, compiler)
@@ -271,17 +276,19 @@ class FlextCliUtilitiesRuntimeProcessIsolation(
             raise ValueError(msg)
         compiler = cls._sealed_process_input(state, isolation.policy_compiler.artifact)
         compiled = cls._execute_streamed_process(
-            m.Cli.RuntimeProcessRequest(
+            flext_cli.m.Cli.RuntimeProcessRequest(
                 cmd=(
                     f"/proc/self/fd/{compiler}",
                     *cls.native_process_policy_arguments(
-                        fixture=isinstance(isolation, m.Cli.ProcessFixtureIsolation),
+                        fixture=isinstance(
+                            isolation, flext_cli.m.Cli.ProcessFixtureIsolation
+                        ),
                     ),
                 ),
                 cwd=request.cwd,
                 env={},
                 pass_fds=(compiler,),
-                deadline=m.Cli.ProcessDeadline(
+                deadline=flext_cli.m.Cli.ProcessDeadline(
                     expires_at_monotonic=state.final_deadline,
                     termination_grace_seconds=grace_seconds,
                 ),

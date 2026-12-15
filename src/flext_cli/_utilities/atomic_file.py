@@ -10,21 +10,17 @@ import errno
 import os
 import signal
 import stat
-from collections.abc import MutableSequence
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from flext_cli import c, m, p
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicFileCleanup,
-    FlextCliUtilitiesAtomicFileDescriptor,
-    FlextCliUtilitiesAtomicFileDurability,
-    FlextCliUtilitiesAtomicFileMode,
-    FlextCliUtilitiesAtomicFileModel,
-    FlextCliUtilitiesAtomicFilePath,
-    FlextCliUtilitiesAtomicFilePublishChecks,
-    FlextCliUtilitiesAtomicFileState,
-    FlextCliUtilitiesAtomicFileTemporary,
-)
+import flext_cli
+from flext_cli import _utilities
+from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+
+if TYPE_CHECKING:
+    from collections.abc import MutableSequence
+    from pathlib import Path
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesAtomicFile:
@@ -50,8 +46,8 @@ class FlextCliUtilitiesAtomicFile:
             The original bytes and descriptor-authenticated published state.
 
         """
-        opts = options or m.Cli.AtomicWriteOptions()
-        path = FlextCliUtilitiesAtomicFilePath.validate_atomic_path(path)
+        opts = options or flext_cli.m.Cli.AtomicWriteOptions()
+        path = _utilities.FlextCliUtilitiesAtomicFilePath.validate_atomic_path(path)
         planned = FlextCliUtilitiesAtomicFile._parse_precondition(
             path, opts.expected_state
         )
@@ -60,41 +56,49 @@ class FlextCliUtilitiesAtomicFile:
             replace=True,
             unlink=True,
         ) as parent:
-            expected = FlextCliUtilitiesAtomicFileState.linked_file_destination_state(
+            expected = (
+                _utilities.FlextCliUtilitiesAtomicFileState
+            ).linked_file_destination_state(
                 path,
                 parent=parent,
             )
             if planned is None:
                 expected_mode: (
-                    int | FlextCliUtilitiesAtomicFileMode.NoModePrecondition | None
-                ) = FlextCliUtilitiesAtomicFileMode.NO_MODE_PRECONDITION
+                    int
+                    | (_utilities.FlextCliUtilitiesAtomicFileMode).NoModePrecondition
+                    | None
+                ) = _utilities.FlextCliUtilitiesAtomicFileMode.NO_MODE_PRECONDITION
             else:
                 expected_mode = planned.mode
-                FlextCliUtilitiesAtomicFileModel.require_parent(planned, parent.state)
-                FlextCliUtilitiesAtomicFileModel.require_observed(planned, expected)
-                FlextCliUtilitiesAtomicFileState.validate_precondition(
+                (_utilities.FlextCliUtilitiesAtomicFileModel).require_parent(
+                    planned, parent.state
+                )
+                (_utilities.FlextCliUtilitiesAtomicFileModel).require_observed(
+                    planned, expected
+                )
+                _utilities.FlextCliUtilitiesAtomicFileState.validate_precondition(
                     path,
                     expected,
                     planned.content,
                     parent=parent,
                 )
-            FlextCliUtilitiesAtomicFileMode.validate_mode_precondition(
+            _utilities.FlextCliUtilitiesAtomicFileMode.validate_mode_precondition(
                 path,
                 expected,
                 expected_mode,
             )
-            target_mode = FlextCliUtilitiesAtomicFileMode.publication_mode(
+            target_mode = _utilities.FlextCliUtilitiesAtomicFileMode.publication_mode(
                 expected,
                 opts.permission_mode,
             )
-            FlextCliUtilitiesAtomicFileTemporary.require_mode_capability(
+            _utilities.FlextCliUtilitiesAtomicFileTemporary.require_mode_capability(
                 path,
                 target_mode,
             )
             published = FlextCliUtilitiesAtomicFile._stage_and_publish(
                 FlextCliUtilitiesAtomicFile._AtomicStage(
                     parent,
-                    durable=opts.durability is c.Cli.WriteDurability.DURABLE,
+                    durable=opts.durability is flext_cli.c.Cli.WriteDurability.DURABLE,
                     published_paths=published_paths,
                 ),
                 path,
@@ -103,13 +107,13 @@ class FlextCliUtilitiesAtomicFile:
                 target_mode,
             )
             if opts.owner_uid is not None:
-                FlextCliUtilitiesAtomicFileState.require_owner(
+                _utilities.FlextCliUtilitiesAtomicFileState.require_owner(
                     path.parent, os.fstat(parent.descriptor), opts.owner_uid
                 )
-                FlextCliUtilitiesAtomicFileState.require_owner(
+                _utilities.FlextCliUtilitiesAtomicFileState.require_owner(
                     path, published, opts.owner_uid
                 )
-            return m.Cli.AtomicFileState(
+            return flext_cli.m.Cli.AtomicFileState(
                 path=path,
                 content=content,
                 parent_device=parent.state.st_dev,
@@ -132,7 +136,7 @@ class FlextCliUtilitiesAtomicFile:
         if expected_state.path != path:
             message = "expected_state path differs from atomic destination"
             raise OSError(errno.EINVAL, message, path)
-        FlextCliUtilitiesAtomicFileMode.validate_guarded_mode_tuple(
+        _utilities.FlextCliUtilitiesAtomicFileMode.validate_guarded_mode_tuple(
             path,
             expected_state.content,
             expected_state.mode,
@@ -177,7 +181,9 @@ class FlextCliUtilitiesAtomicFile:
         ) -> None:
             self.parent = parent
             self.durable = durable
-            self.temporary = FlextCliUtilitiesAtomicFileTemporary.temporary_path(parent)
+            self.temporary = (
+                _utilities.FlextCliUtilitiesAtomicFileTemporary
+            ).temporary_path(parent)
             self.descriptor: int | None = None
             self.identity: tuple[int, int] | None = None
             self.mode: int | None = None
@@ -199,12 +205,14 @@ class FlextCliUtilitiesAtomicFile:
             )
             try:
                 self.descriptor = (
-                    FlextCliUtilitiesAtomicFileTemporary.create_descriptor(
+                    _utilities.FlextCliUtilitiesAtomicFileTemporary.create_descriptor(
                         self.parent,
                         self.temporary,
                     )
                 )
-                self.identity = FlextCliUtilitiesAtomicFilePath.path_identity(
+                self.identity = (
+                    _utilities.FlextCliUtilitiesAtomicFilePath
+                ).path_identity(
                     os.fstat(self.descriptor),
                 )
             finally:
@@ -221,18 +229,18 @@ class FlextCliUtilitiesAtomicFile:
             if self.descriptor is None or self.identity is None:
                 message = "atomic staging must be acquired before writing"
                 raise RuntimeError(message)
-            FlextCliUtilitiesAtomicFileState.assert_temporary_owned(
+            _utilities.FlextCliUtilitiesAtomicFileState.assert_temporary_owned(
                 self.temporary,
                 self.identity,
                 parent=self.parent,
             )
-            FlextCliUtilitiesAtomicFileTemporary.write_exact(
+            _utilities.FlextCliUtilitiesAtomicFileTemporary.write_exact(
                 self.descriptor,
                 self.temporary,
                 content,
                 target_mode,
             )
-            self.mode = FlextCliUtilitiesAtomicFileTemporary.synced_mode(
+            self.mode = _utilities.FlextCliUtilitiesAtomicFileTemporary.synced_mode(
                 self.descriptor, durable=self.durable
             )
             os.close(self.descriptor)
@@ -256,7 +264,7 @@ class FlextCliUtilitiesAtomicFile:
             if self.identity is None or self.mode is None:
                 message = "atomic staging must be written before publication"
                 raise RuntimeError(message)
-            staged = m.Cli.StagedFile(
+            staged = flext_cli.m.Cli.StagedFile(
                 path=self.temporary,
                 content=content,
                 mode=self.mode,
@@ -312,11 +320,13 @@ class FlextCliUtilitiesAtomicFile:
                 )
                 self.record_publication(destination)
             if self.durable:
-                FlextCliUtilitiesAtomicFileDurability.sync_replacement(
+                _utilities.FlextCliUtilitiesAtomicFileDurability.sync_replacement(
                     self.parent,
                     self.parent,
                 )
-            return FlextCliUtilitiesAtomicFilePublishChecks.validate_publication(
+            return (
+                _utilities.FlextCliUtilitiesAtomicFilePublishChecks
+            ).validate_publication(
                 self.parent,
                 destination,
                 self.parent,
@@ -332,14 +342,14 @@ class FlextCliUtilitiesAtomicFile:
         def cleanup(self, operation_error: BaseException) -> None:
             """Remove only authenticated staging while preserving the first cause."""
             if self.linked_temporary and self.identity is not None:
-                FlextCliUtilitiesAtomicFileCleanup.remove_linked_temporary(
+                _utilities.FlextCliUtilitiesAtomicFileCleanup.remove_linked_temporary(
                     self.parent,
                     self.temporary,
                     self.identity,
                     operation_error,
                 )
             elif not self.replacement_completed:
-                FlextCliUtilitiesAtomicFileCleanup.remove_failed_temporary(
+                _utilities.FlextCliUtilitiesAtomicFileCleanup.remove_failed_temporary(
                     self.parent,
                     self.temporary,
                     self.identity,
@@ -361,23 +371,23 @@ class FlextCliUtilitiesAtomicFile:
             staged.mode,
             staged.identity,
         )
-        FlextCliUtilitiesAtomicFilePublishChecks.require_distinct_inode(
+        _utilities.FlextCliUtilitiesAtomicFilePublishChecks.require_distinct_inode(
             destination,
             expected,
             staged.identity,
         )
-        FlextCliUtilitiesAtomicFilePublishChecks.validate_devices(
+        _utilities.FlextCliUtilitiesAtomicFilePublishChecks.validate_devices(
             destination,
             parent,
             parent,
-            m.Cli.ObservedFile(path=staged.path, state=staged_state),
+            flext_cli.m.Cli.ObservedFile(path=staged.path, state=staged_state),
         )
-        FlextCliUtilitiesAtomicFileState.assert_destination_unchanged(
+        _utilities.FlextCliUtilitiesAtomicFileState.assert_destination_unchanged(
             destination,
             expected,
             parent=parent,
         )
-        FlextCliUtilitiesAtomicFileState.assert_temporary_owned(
+        _utilities.FlextCliUtilitiesAtomicFileState.assert_temporary_owned(
             staged.path,
             staged.identity,
             parent=parent,
@@ -391,17 +401,17 @@ class FlextCliUtilitiesAtomicFile:
         mode: int,
         identity: tuple[int, int],
     ) -> os.stat_result:
-        state = FlextCliUtilitiesAtomicFileState.file_destination_state(
+        state = _utilities.FlextCliUtilitiesAtomicFileState.file_destination_state(
             temporary,
             parent=parent,
         )
         if state is None:
             message = f"atomic temporary disappeared before publication: {temporary}"
             raise FileNotFoundError(errno.ENOENT, message, temporary)
-        FlextCliUtilitiesAtomicFilePath.require_identity(
+        _utilities.FlextCliUtilitiesAtomicFilePath.require_identity(
             temporary, state, identity, subject="file"
         )
-        FlextCliUtilitiesAtomicFilePublishChecks.validate_version(
+        _utilities.FlextCliUtilitiesAtomicFilePublishChecks.validate_version(
             parent, temporary, state, (content, mode)
         )
         return state

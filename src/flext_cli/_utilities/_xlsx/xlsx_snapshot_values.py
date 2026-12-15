@@ -8,13 +8,18 @@ from __future__ import annotations
 
 import datetime as dt
 from decimal import Decimal, InvalidOperation
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from flext_core import r
 from openpyxl.cell.cell import Cell, MergedCell
-from openpyxl.worksheet.worksheet import Worksheet
 
-from flext_cli import c, m, p, t
+import flext_cli
+from flext_cli import m, p
+
+if TYPE_CHECKING:
+    from openpyxl.worksheet.worksheet import Worksheet
+
+    from flext_cli import t
 
 
 class FlextCliUtilitiesXlsxSnapshotValues:
@@ -56,7 +61,7 @@ class FlextCliUtilitiesXlsxSnapshotValues:
         except (InvalidOperation, m.ValidationError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.XlsxCellValue].fail(
-                f"{c.Cli.XlsxError.CELL_VALUE_UNSUPPORTED}: {detail}",
+                f"{flext_cli.c.Cli.XlsxError.CELL_VALUE_UNSUPPORTED}: {detail}",
             )
 
     @staticmethod
@@ -70,7 +75,7 @@ class FlextCliUtilitiesXlsxSnapshotValues:
                 converted: m.Cli.XlsxCellValue = m.Cli.XlsxFormulaValue(value=value)
                 return r[p.Cli.XlsxCellValue].ok(converted)
             return r[p.Cli.XlsxCellValue].fail(
-                f"{c.Cli.XlsxError.CELL_VALUE_UNSUPPORTED}: "
+                f"{flext_cli.c.Cli.XlsxError.CELL_VALUE_UNSUPPORTED}: "
                 "formula cell has no formula expression",
             )
         if value is None:
@@ -105,7 +110,7 @@ class FlextCliUtilitiesXlsxSnapshotValues:
         value = cell.value
         if not isinstance(value, str) or not value.startswith("="):
             msg = (
-                f"{c.Cli.XlsxError.CELL_VALUE_UNSUPPORTED}: "
+                f"{flext_cli.c.Cli.XlsxError.CELL_VALUE_UNSUPPORTED}: "
                 f"invalid formula at {cell.coordinate}"
             )
             raise ValueError(msg)
@@ -153,7 +158,7 @@ class FlextCliUtilitiesXlsxSnapshotValues:
             (str, int, float, bool, Decimal, dt.date, dt.datetime),
         ):
             return r[m.Cli.XlsxCellSnapshot].fail(
-                f"{c.Cli.XlsxError.CELL_VALUE_UNSUPPORTED}: "
+                f"{flext_cli.c.Cli.XlsxError.CELL_VALUE_UNSUPPORTED}: "
                 f"{selected_value.__class__.__name__} at {formula_cell.coordinate}",
             )
         value: p.Cli.XlsxCellValue = cls._require_success(

@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from flext_core import m
 
-from flext_cli import c, t
+import flext_cli
+from flext_cli import t
 from flext_cli._models._base import FlextCliModelsBasePart05
 
 
@@ -28,7 +29,7 @@ class FlextCliModelsPptxPresentation:
             description="Presentation slides.",
         )
         core_properties: t.JsonMapping = m.Field(
-            default_factory=lambda: c.Cli.EMPTY_JSON_MAPPING,
+            default_factory=lambda: flext_cli.c.Cli.EMPTY_JSON_MAPPING,
             description="Core document properties.",
         )
 

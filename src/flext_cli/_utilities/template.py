@@ -14,9 +14,9 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, MutableMapping, MutableSequence, Sequence
+from collections.abc import Callable, MutableMapping, MutableSequence
 from pathlib import Path
-from typing import ClassVar, cast, override
+from typing import TYPE_CHECKING, cast, override
 
 from flext_core import u
 from jinja2 import BaseLoader, Environment, StrictUndefined, meta
@@ -25,9 +25,15 @@ from jinja2.loaders import FileSystemLoader
 from jinja2.sandbox import SandboxedEnvironment
 from jinja2.utils import select_autoescape
 
-from flext_cli import c, m, p, r, t
-from flext_cli._utilities import FlextCliUtilitiesMarkdown, FlextCliUtilitiesYaml
-from flext_cli._utilities._files import FlextCliUtilitiesFilesPart03
+import flext_cli
+from flext_cli import _utilities, p
+from flext_cli._utilities import _files
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from typing import ClassVar
+
+    from flext_cli import t
 
 
 class FlextCliUtilitiesTemplate:
@@ -100,7 +106,9 @@ class FlextCliUtilitiesTemplate:
                         f"template source is outside captured inputs: {source}"
                     )
                     raise TemplateNotFound(template)
-                snapshot = FlextCliUtilitiesFilesPart03.atomic_read_binary_file_state(
+                snapshot = (
+                    _files.FlextCliUtilitiesFilesPart03
+                ).atomic_read_binary_file_state(
                     source,
                     required=True,
                 )
@@ -115,7 +123,7 @@ class FlextCliUtilitiesTemplate:
                 self.failure = f"authenticated template has no bytes: {source}"
                 raise TemplateNotFound(template)
             try:
-                content = existing.content.decode(c.DEFAULT_ENCODING)
+                content = existing.content.decode(flext_cli.c.DEFAULT_ENCODING)
             except UnicodeDecodeError as exc:
                 self.failure = f"decode authenticated template {source}: {exc}"
                 raise TemplateNotFound(template) from exc
@@ -156,11 +164,11 @@ class FlextCliUtilitiesTemplate:
     @staticmethod
     def _install_filters(environment: Environment) -> None:
         """Bind both renderers to the same canonical domain writers."""
-        environment.filters[c.Cli.TEMPLATE_FILTER_MARKDOWN_WRAP] = (
-            FlextCliUtilitiesMarkdown.markdown_wrap
+        environment.filters[flext_cli.c.Cli.TEMPLATE_FILTER_MARKDOWN_WRAP] = (
+            _utilities.FlextCliUtilitiesMarkdown.markdown_wrap
         )
-        environment.filters[c.Cli.TEMPLATE_FILTER_YAML] = (
-            FlextCliUtilitiesYaml.yaml_dump_str
+        environment.filters[flext_cli.c.Cli.TEMPLATE_FILTER_YAML] = (
+            _utilities.FlextCliUtilitiesYaml.yaml_dump_str
         )
 
     @classmethod
@@ -178,9 +186,9 @@ class FlextCliUtilitiesTemplate:
         environment = SandboxedEnvironment(
             loader=cls._ContentLoader(key),
             undefined=StrictUndefined,
-            trim_blocks=c.Cli.TEMPLATE_TRIM_BLOCKS,
-            lstrip_blocks=c.Cli.TEMPLATE_LSTRIP_BLOCKS,
-            keep_trailing_newline=c.Cli.TEMPLATE_KEEP_TRAILING_NEWLINE,
+            trim_blocks=flext_cli.c.Cli.TEMPLATE_TRIM_BLOCKS,
+            lstrip_blocks=flext_cli.c.Cli.TEMPLATE_LSTRIP_BLOCKS,
+            keep_trailing_newline=flext_cli.c.Cli.TEMPLATE_KEEP_TRAILING_NEWLINE,
             autoescape=select_autoescape(),
             auto_reload=True,
         )
@@ -200,7 +208,9 @@ class FlextCliUtilitiesTemplate:
 
         """
         if not path.is_file():
-            return r[str].fail(f"{c.Cli.ERR_TEMPLATE_NOT_FOUND}: {path}")
+            return flext_cli.r[str].fail(
+                f"{flext_cli.c.Cli.ERR_TEMPLATE_NOT_FOUND}: {path}"
+            )
         env = FlextCliUtilitiesTemplate.template_environment(path.parent)
         template = cast("p.Cli.JinjaTemplateRenderer", env.get_template(path.name))
         return u.try_(
@@ -262,9 +272,9 @@ class FlextCliUtilitiesTemplate:
         environment = SandboxedEnvironment(
             loader=loader,
             undefined=StrictUndefined,
-            trim_blocks=c.Cli.TEMPLATE_TRIM_BLOCKS,
-            lstrip_blocks=c.Cli.TEMPLATE_LSTRIP_BLOCKS,
-            keep_trailing_newline=c.Cli.TEMPLATE_KEEP_TRAILING_NEWLINE,
+            trim_blocks=flext_cli.c.Cli.TEMPLATE_TRIM_BLOCKS,
+            lstrip_blocks=flext_cli.c.Cli.TEMPLATE_LSTRIP_BLOCKS,
+            keep_trailing_newline=flext_cli.c.Cli.TEMPLATE_KEEP_TRAILING_NEWLINE,
             autoescape=select_autoescape(),
             auto_reload=False,
         )
@@ -278,26 +288,26 @@ class FlextCliUtilitiesTemplate:
             op_name="template_render_authenticated",
         )
         if rendered.failure:
-            return r[p.Cli.AuthenticatedTemplateRender].fail(
+            return flext_cli.r[p.Cli.AuthenticatedTemplateRender].fail(
                 loader.failure
                 or rendered.error
-                or f"{c.Cli.ERR_TEMPLATE_RENDER_FAILED}: {source}",
+                or f"{flext_cli.c.Cli.ERR_TEMPLATE_RENDER_FAILED}: {source}",
                 exception=rendered.exception,
                 error_code=rendered.error_code,
                 error_data=rendered.error_data,
             )
-        return r[p.Cli.AuthenticatedTemplateRender].ok(
-            m.Cli.AuthenticatedTemplateRender(
+        return flext_cli.r[p.Cli.AuthenticatedTemplateRender].ok(
+            flext_cli.m.Cli.AuthenticatedTemplateRender(
                 rendered=rendered.value,
                 source_states=tuple(
-                    m.Cli.AtomicFileState.model_validate(state)
+                    flext_cli.m.Cli.AtomicFileState.model_validate(state)
                     for state in loader.source_states.values()
                 ),
             ),
         )
 
     @staticmethod
-    def template_render_to(
+    def _template_render_to(
         path: Path, dest: Path, context: p.BaseModel
     ) -> p.Result[bool]:
         """Render ``path`` with ``context`` and write it to ``dest`` → ``r[bool]``.
@@ -308,7 +318,7 @@ class FlextCliUtilitiesTemplate:
         """
         rendered = FlextCliUtilitiesTemplate.template_render(path, context)
         if rendered.failure:
-            return r[bool].from_failure(rendered)
+            return flext_cli.r[bool].from_failure(rendered)
         return u.try_(
             lambda: FlextCliUtilitiesTemplate._write(dest, rendered.value),
             catch=OSError,
@@ -344,10 +354,10 @@ class FlextCliUtilitiesTemplate:
 
         """
         if not templates_root.is_dir():
-            return r[p.Cli.TemplateRenderReport].fail(
-                f"{c.Cli.ERR_TEMPLATE_NOT_FOUND}: {templates_root}",
+            return flext_cli.r[p.Cli.TemplateRenderReport].fail(
+                f"{flext_cli.c.Cli.ERR_TEMPLATE_NOT_FOUND}: {templates_root}",
             )
-        render_options = options or m.Cli.TemplateRenderOptions()
+        render_options = options or flext_cli.m.Cli.TemplateRenderOptions()
         root = output_root.resolve()
         created: list[Path] = []
         skipped: list[Path] = []
@@ -364,22 +374,22 @@ class FlextCliUtilitiesTemplate:
             ):
                 skipped.append(dest)
             else:
-                result = FlextCliUtilitiesTemplate.template_render_to(
+                result = FlextCliUtilitiesTemplate._template_render_to(
                     templates_root / entry.relpath_template, dest, context
                 )
                 if result.failure:
                     failed.append((
                         dest,
-                        result.error or c.Cli.ERR_TEMPLATE_RENDER_FAILED,
+                        result.error or flext_cli.c.Cli.ERR_TEMPLATE_RENDER_FAILED,
                     ))
                 else:
                     created.append(dest)
-        report = m.Cli.TemplateRenderReport(
+        report = flext_cli.m.Cli.TemplateRenderReport(
             created=tuple(created),
             skipped=tuple(skipped),
             failed=tuple(failed),
         )
-        return r[p.Cli.TemplateRenderReport].ok(report)
+        return flext_cli.r[p.Cli.TemplateRenderReport].ok(report)
 
     @staticmethod
     def _entry_destination(
@@ -410,10 +420,13 @@ class FlextCliUtilitiesTemplate:
             contained = dest.resolve().is_relative_to(root)
         except (OSError, ValueError) as exc:
             return (
-                r[str].fail(c.Cli.ERR_TEMPLATE_OUTPUT_ESCAPE, exception=exc).error
-                or c.Cli.ERR_TEMPLATE_OUTPUT_ESCAPE
+                flext_cli
+                .r[str]
+                .fail(flext_cli.c.Cli.ERR_TEMPLATE_OUTPUT_ESCAPE, exception=exc)
+                .error
+                or flext_cli.c.Cli.ERR_TEMPLATE_OUTPUT_ESCAPE
             )
-        return None if contained else c.Cli.ERR_TEMPLATE_OUTPUT_ESCAPE
+        return None if contained else flext_cli.c.Cli.ERR_TEMPLATE_OUTPUT_ESCAPE
 
     @staticmethod
     def _write(dest: Path, content: str) -> bool:
@@ -424,7 +437,7 @@ class FlextCliUtilitiesTemplate:
 
         """
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(content, encoding=c.DEFAULT_ENCODING)
+        dest.write_text(content, encoding=flext_cli.c.DEFAULT_ENCODING)
         return True
 
 

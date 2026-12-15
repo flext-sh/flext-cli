@@ -12,7 +12,6 @@ from typing import Annotated, ClassVar
 from flext_core import FlextSettings, m
 
 from flext_cli import t
-from flext_cli._models._base import FlextCliModelsBasePart01
 
 
 class FlextCliModelsBasePart06:
@@ -118,17 +117,6 @@ class FlextCliModelsBasePart06:
         required: bool = m.Field(
             default=False, description="Require an explicit option value"
         )
-
-    class InvocationResult(m.Value):
-        """Framework-neutral result of one real CLI invocation."""
-
-        exit_code: Annotated[int, m.Field(description="Process-compatible exit code")]
-        stdout: Annotated[str, m.Field(description="Captured standard output")] = ""
-        stderr: Annotated[str, m.Field(description="Captured standard error")] = ""
-        outcome: Annotated[
-            FlextCliModelsBasePart01.ProcessOutcome,
-            m.Field(description="Causal completion state for the invocation"),
-        ]
 
 
 __all__: list[str] = ["FlextCliModelsBasePart06"]

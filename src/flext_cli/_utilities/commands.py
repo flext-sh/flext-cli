@@ -11,8 +11,8 @@ from typing import TYPE_CHECKING
 
 from flext_core import r, u
 
-from flext_cli import c, t
-from flext_cli._utilities import FlextCliUtilitiesOutput
+import flext_cli
+from flext_cli import _utilities, t
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -47,7 +47,7 @@ class FlextCliUtilitiesCommands:
             return formatted
         normalized_value: t.JsonValue = u.normalize_to_json_value(result_value)
         match normalized_value:
-            case {c.Cli.DICT_KEY_MESSAGE: str() as candidate} if candidate:
+            case {flext_cli.c.Cli.DICT_KEY_MESSAGE: str() as candidate} if candidate:
                 return candidate
             case str() as candidate if candidate:
                 return candidate
@@ -57,7 +57,7 @@ class FlextCliUtilitiesCommands:
     @staticmethod
     def commands_emit_success_message(
         message: str,
-        success_type: c.Cli.MessageTypes,
+        success_type: flext_cli.c.Cli.MessageTypes,
     ) -> None:
         """Emit success output as raw payload or styled CLI message.
 
@@ -72,11 +72,11 @@ class FlextCliUtilitiesCommands:
         rendered = (
             message
             if message.lstrip().startswith(("{", "["))
-            else FlextCliUtilitiesOutput.output_message_payload(message, success_type)[
-                0
-            ]
+            else (_utilities.FlextCliUtilitiesOutput).output_message_payload(
+                message, success_type
+            )[0]
         )
-        FlextCliUtilitiesOutput.emit_raw(f"{rendered}\n")
+        _utilities.FlextCliUtilitiesOutput.emit_raw(f"{rendered}\n")
 
     @staticmethod
     def commands_emit_failure_cause[TResult](
@@ -84,11 +84,11 @@ class FlextCliUtilitiesCommands:
     ) -> None:
         """Render rejected-input diagnostics without contaminating result stdout."""
         error = r.require_error(result)
-        FlextCliUtilitiesOutput.emit_raw(
+        _utilities.FlextCliUtilitiesOutput.emit_raw(
             "{}\n".format(
-                FlextCliUtilitiesOutput.output_message_payload(
+                _utilities.FlextCliUtilitiesOutput.output_message_payload(
                     error,
-                    c.Cli.MessageTypes.ERROR,
+                    flext_cli.c.Cli.MessageTypes.ERROR,
                 )[0],
             ),
             error=True,

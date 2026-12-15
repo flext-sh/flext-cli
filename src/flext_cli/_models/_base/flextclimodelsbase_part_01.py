@@ -11,7 +11,8 @@ from typing import Annotated, ClassVar
 
 from flext_core import m
 
-from flext_cli import c, t
+import flext_cli
+from flext_cli import t
 
 
 class FlextCliModelsBasePart01:
@@ -130,7 +131,7 @@ class FlextCliModelsBasePart01:
             m.Field(
                 description="Field-value pairs for display",
             ),
-        ] = m.Field(default_factory=lambda: c.Cli.EMPTY_JSON_MAPPING)
+        ] = m.Field(default_factory=lambda: flext_cli.c.Cli.EMPTY_JSON_MAPPING)
 
         @m.model_serializer
         def _serialize(self) -> t.JsonMapping:
@@ -185,7 +186,7 @@ class FlextCliModelsBasePart01:
             m.Field(
                 description="Default mapping if value is not a dict",
             ),
-        ] = m.Field(default_factory=lambda: c.Cli.EMPTY_JSON_MAPPING)
+        ] = m.Field(default_factory=lambda: flext_cli.c.Cli.EMPTY_JSON_MAPPING)
 
         @property
         def resolved(self) -> t.JsonMapping:

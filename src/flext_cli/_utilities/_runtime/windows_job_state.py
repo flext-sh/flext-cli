@@ -9,10 +9,12 @@ from __future__ import annotations
 import ctypes
 import os
 from ctypes import wintypes
+from typing import TYPE_CHECKING
 
 from flext_core import r
 
-from flext_cli import p
+if TYPE_CHECKING:
+    from flext_cli import p
 
 
 class FlextCliUtilitiesRuntimeWindowsJobState:

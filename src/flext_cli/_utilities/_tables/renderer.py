@@ -6,10 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
-from typing import ClassVar
+from collections.abc import Mapping
+from typing import TYPE_CHECKING
 
-from flext_cli import c, m, p, t
+import flext_cli
+from flext_cli import c
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+    from typing import ClassVar
+
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesTablesRenderer:
@@ -191,7 +198,7 @@ class FlextCliUtilitiesTablesRenderer:
         cells = cls._prepare_cells(data_rows, column_count, settings=settings)
         numeric_columns = cls._numeric_columns(cells, settings=settings)
         return cls._compose(
-            m.Cli.TableLayout(
+            flext_cli.m.Cli.TableLayout(
                 cells=tuple(tuple(row) for row in cells),
                 header_labels=tuple(header_labels),
                 widths=tuple(

@@ -10,7 +10,6 @@ import contextlib
 import threading
 from collections.abc import Callable, Mapping, MutableSequence, Sequence
 from pathlib import Path
-from types import FrameType
 from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
 from flext_core import FlextProtocols
@@ -20,6 +19,10 @@ from flext_cli._protocols._base import (
     FlextCliProtocolsBaseFlextclimodelsbasePart01,
     FlextCliProtocolsBasePart02,
 )
+
+if TYPE_CHECKING:
+    from types import FrameType
+
 
 if TYPE_CHECKING:
     from collections.abc import Buffer
@@ -649,30 +652,6 @@ class FlextCliProtocolsProcess:
         check: bool
         output: c.Cli.ProcessOutputMode
         output_file: t.Cli.TextPath | None
-
-    @runtime_checkable
-    class RunLegacyKeywords(FlextProtocols.BaseModel, Protocol):
-        """Structural data contract projected from the owning model."""
-
-        @property
-        def cwd(self) -> t.Cli.TextPath | None:
-            """Working directory for child execution."""
-            ...
-
-        @property
-        def timeout(self) -> int | None:
-            """Relative child execution timeout in seconds."""
-            ...
-
-        @property
-        def capture(self) -> bool:
-            """Capture the streams; false inherits the caller's streams."""
-            ...
-
-        @property
-        def options(self) -> FlextCliProtocolsProcess.ProcessOptions | None:
-            """Launch options filling the request."""
-            ...
 
 
 __all__: list[str] = ["FlextCliProtocolsProcess"]

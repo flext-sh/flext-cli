@@ -6,14 +6,19 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
-from docx.document import Document as DocumentType
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_COLOR_INDEX, WD_UNDERLINE
 from docx.shared import Inches, Pt, RGBColor
 
-from flext_cli import p
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from typing import ClassVar
+
+    from docx.document import Document as DocumentType
+
+    from flext_cli import p
+
 
 if TYPE_CHECKING:
     from docx.text.font import Font

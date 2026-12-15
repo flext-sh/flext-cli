@@ -9,11 +9,12 @@ from __future__ import annotations
 from collections.abc import Iterator, Mapping
 from typing import TYPE_CHECKING
 
-from examples import ExamplesFlextCliAuthentication, ExamplesFlextCliSettings
-from examples.ex_04_file_operations import ExamplesFlextCliFileOperations
+import examples
+import flext_infra
 
-from flext_cli import cli, settings
-from tests import c, p, tm, u
+import flext_cli
+import tests
+from tests import c
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -22,15 +23,15 @@ if TYPE_CHECKING:
 class TestsFlextCliExamplesSmokePart02:
     """Implementation part for TestsFlextCliExamplesSmokePart02."""
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def restore_token_file() -> Iterator[None]:
         """Restore the canonical token file setting after an example mutates it."""
-        original_token_file = settings.cli_token_file
+        original_token_file = flext_cli.settings.cli_token_file
         try:
             yield
         finally:
-            settings.cli_token_file = original_token_file
+            flext_cli.settings.cli_token_file = original_token_file
 
     @staticmethod
     def test_file_operation_examples_surface_failure_paths(
@@ -39,16 +40,18 @@ class TestsFlextCliExamplesSmokePart02:
         """File examples must report invalid filesystem and payload failures."""
         broken_config_root = tmp_path / "broken-config-root"
         broken_config_root.write_text("not-a-directory", encoding="utf-8")
-        tm.fail(
-            ExamplesFlextCliFileOperations.save_user_preferences(
+        tests.tm.fail(
+            examples.ExamplesFlextCliFileOperations.save_user_preferences(
                 {"theme": "dark"}, broken_config_root
             )
         )
 
-        missing_preferences = ExamplesFlextCliFileOperations.load_user_preferences(
-            tmp_path / "missing-config"
+        missing_preferences = (
+            examples.ExamplesFlextCliFileOperations.load_user_preferences(
+                tmp_path / "missing-config"
+            )
         )
-        tm.fail(missing_preferences)
+        tests.tm.fail(missing_preferences)
 
         invalid_preferences_dir = tmp_path / "invalid-preferences"
         invalid_preferences_dir.mkdir()
@@ -56,67 +59,81 @@ class TestsFlextCliExamplesSmokePart02:
             '["a", "b"]',
             encoding="utf-8",
         )
-        invalid_preferences = ExamplesFlextCliFileOperations.load_user_preferences(
-            invalid_preferences_dir
+        invalid_preferences = (
+            examples.ExamplesFlextCliFileOperations.load_user_preferences(
+                invalid_preferences_dir
+            )
         )
-        tm.fail(invalid_preferences)
+        tests.tm.fail(invalid_preferences)
 
         invalid_deployment_file = tmp_path / "invalid-deployment.yaml"
         invalid_deployment_file.write_text("- bad\n- config\n", encoding="utf-8")
-        invalid_deployment = ExamplesFlextCliFileOperations.load_deployment_config(
-            invalid_deployment_file
+        invalid_deployment = (
+            examples.ExamplesFlextCliFileOperations.load_deployment_config(
+                invalid_deployment_file
+            )
         )
-        tm.fail(invalid_deployment)
+        tests.tm.fail(invalid_deployment)
 
-        missing_import = ExamplesFlextCliFileOperations.validate_and_import_data(
-            tmp_path / "missing-record.json"
+        missing_import = (
+            examples.ExamplesFlextCliFileOperations.validate_and_import_data(
+                tmp_path / "missing-record.json"
+            )
         )
-        tm.fail(missing_import)
+        tests.tm.fail(missing_import)
 
         incomplete_import_file = tmp_path / "incomplete-record.json"
         incomplete_import_file.write_text(
             '{"id": 1, "name": "Alice"}',
             encoding="utf-8",
         )
-        incomplete_import = ExamplesFlextCliFileOperations.validate_and_import_data(
-            incomplete_import_file
+        incomplete_import = (
+            examples.ExamplesFlextCliFileOperations.validate_and_import_data(
+                incomplete_import_file
+            )
         )
-        tm.fail(incomplete_import)
+        tests.tm.fail(incomplete_import)
 
     @staticmethod
-    @c.Tests.MARK.usefixtures("restore_token_file")
+    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("restore_token_file")
     def test_authentication_and_settings_examples(tmp_path: Path) -> None:
         """Auth and settings examples must work through settings and cli auth APIs."""
-        settings.cli_token_file = str(tmp_path / "auth_token.json")
+        flext_cli.settings.cli_token_file = str(tmp_path / "auth_token.json")
 
-        shown_settings = ExamplesFlextCliSettings.show_cli_settings()
-        tm.that(shown_settings, is_=p.Cli.Settings)
-        tm.that(shown_settings.cli_token_file, eq=settings.cli_token_file)
+        shown_settings = examples.ExamplesFlextCliSettings.show_cli_settings()
+        tests.tm.that(shown_settings, is_=tests.p.Cli.Settings)
+        tests.tm.that(
+            shown_settings.cli_token_file, eq=flext_cli.settings.cli_token_file
+        )
 
-        login_result = ExamplesFlextCliAuthentication.login_to_service("demo", "secret")
-        tm.ok(login_result)
+        login_result = examples.ExamplesFlextCliAuthentication.login_to_service(
+            "demo", "secret"
+        )
+        tests.tm.ok(login_result)
 
-        token_result = ExamplesFlextCliAuthentication.fetch_saved_token()
-        tm.ok(token_result)
-        tm.ok(len(token_result.value) >= c.Tests.AUTH_TOKEN_MIN_LENGTH)
-        validation_result = ExamplesFlextCliAuthentication.validate_current_token()
-        tm.ok(validation_result)
+        token_result = examples.ExamplesFlextCliAuthentication.fetch_saved_token()
+        tests.tm.ok(token_result)
+        tests.tm.ok(len(token_result.value) >= c.Tests.AUTH_TOKEN_MIN_LENGTH)
+        validation_result = (
+            examples.ExamplesFlextCliAuthentication.validate_current_token()
+        )
+        tests.tm.ok(validation_result)
 
-        locations = ExamplesFlextCliSettings.show_settings_locations()
-        tm.that(locations.data, is_=Mapping)
-        tm.that(locations.data["Token Exists"], eq="Yes")
+        locations = examples.ExamplesFlextCliSettings.show_settings_locations()
+        tests.tm.that(locations.data, is_=Mapping)
+        tests.tm.that(locations.data["Token Exists"], eq="Yes")
 
-        profile_result = ExamplesFlextCliSettings.load_profile_settings(
+        profile_result = examples.ExamplesFlextCliSettings.load_profile_settings(
             c.DeploymentEnvironment.DEVELOPMENT,
         )
-        tm.ok(profile_result)
-        tm.ok(profile_result.value.debug)
-        tm.that(
+        tests.tm.ok(profile_result)
+        tests.tm.ok(profile_result.value.debug)
+        tests.tm.that(
             profile_result.value.cli_output_format,
             eq=c.Cli.OutputFormats.TABLE,
         )
 
-        logout_result = ExamplesFlextCliAuthentication.logout()
-        tm.ok(logout_result)
-        cleared_result = cli.fetch_auth_token()
-        tm.fail(cleared_result)
+        logout_result = examples.ExamplesFlextCliAuthentication.logout()
+        tests.tm.ok(logout_result)
+        cleared_result = flext_cli.cli.fetch_auth_token()
+        tests.tm.fail(cleared_result)

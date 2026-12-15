@@ -12,10 +12,13 @@ import time
 from pathlib import Path
 from typing import ClassVar, override
 
-from flext_cli import FlextCliUtilitiesCli
-from tests import c, m, p, tm, u
+import flext_infra
 
-pytestmark = [c.Tests.MARK.slow]
+import tests
+from flext_cli import FlextCliUtilitiesCli
+from tests import c, p
+
+pytestmark = [flext_infra.FlextInfraTestRunner.nodes.mark.slow]
 
 
 class TestsFlextCliObservedWindowsCli(FlextCliUtilitiesCli):
@@ -95,7 +98,7 @@ class TestsFlextCliRuntimeProcessDescendants:
             FlextCliUtilitiesCli()
             .run(
                 [sys.executable, "-I", "-S", "-c", parent, str(process_info)],
-                m.Cli.RunRequest(
+                tests.m.Cli.RunRequest(
                     check=False,
                     output=c.Cli.ProcessOutputMode.FILE,
                     output_file=output_file,
@@ -104,20 +107,20 @@ class TestsFlextCliRuntimeProcessDescendants:
             .map(lambda output: output.outcome)
         )
 
-        tm.ok(result)
-        tm.that(result.value.raw_return_code, eq=0)
+        tests.tm.ok(result)
+        tests.tm.that(result.value.raw_return_code, eq=0)
         child_pid, process_group = (
             int(value) for value in process_info.read_text().split()
         )
         if sys.platform == "linux":
-            tm.that(
+            tests.tm.that(
                 _linux_live_states(process_id=child_pid, process_group=process_group),
                 eq=(),
             )
             return
-        tm.fail(_process_exists(child_pid))
+        tests.tm.fail(_process_exists(child_pid))
         if os.name != "nt":
-            with u.Tests.raises(ProcessLookupError):
+            with flext_infra.FlextInfraTestRunner.nodes.raises(ProcessLookupError):
                 os.killpg(process_group, 0)
 
     @staticmethod
@@ -126,8 +129,8 @@ class TestsFlextCliRuntimeProcessDescendants:
         TestsFlextCliObservedWindowsCli.active_counts.clear()
         result = TestsFlextCliObservedWindowsCli.run(
             [sys.executable, "-c", "import time;time.sleep(30)"],
-            m.Cli.RunRequest(
-                deadline=m.Cli.ProcessDeadline(
+            tests.m.Cli.RunRequest(
+                deadline=tests.m.Cli.ProcessDeadline(
                     expires_at_monotonic=time.monotonic() + 1.2,
                     termination_grace_seconds=0.6,
                 ),
@@ -137,14 +140,14 @@ class TestsFlextCliRuntimeProcessDescendants:
             ),
         ).map(lambda output: output.outcome)
 
-        tm.ok(result)
-        tm.ok(result.value.timed_out)
-        tm.that(result.value.raw_return_code, lt=0)
+        tests.tm.ok(result)
+        tests.tm.ok(result.value.timed_out)
+        tests.tm.that(result.value.raw_return_code, lt=0)
         if os.name == "nt":
-            tm.that(TestsFlextCliObservedWindowsCli.active_counts, empty=False)
-            tm.that(TestsFlextCliObservedWindowsCli.active_counts[-1], eq=0)
+            tests.tm.that(TestsFlextCliObservedWindowsCli.active_counts, empty=False)
+            tests.tm.that(TestsFlextCliObservedWindowsCli.active_counts[-1], eq=0)
             return
         active_count = FlextCliUtilitiesCli.windows_job_active_count(0)
-        tm.ok(active_count.success)
-        tm.that(active_count.value, eq=0)
-        tm.that(TestsFlextCliObservedWindowsCli.active_counts, empty=True)
+        tests.tm.ok(active_count.success)
+        tests.tm.that(active_count.value, eq=0)
+        tests.tm.that(TestsFlextCliObservedWindowsCli.active_counts, empty=True)
