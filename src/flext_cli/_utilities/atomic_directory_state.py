@@ -11,14 +11,13 @@ import os
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicFileDescriptor,
-    FlextCliUtilitiesAtomicFileMode,
-    FlextCliUtilitiesAtomicFilePath,
-    FlextCliUtilitiesAtomicFileRead,
-)
+from flext_cli import _utilities
+from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+
+if TYPE_CHECKING:
+    from typing import ClassVar
 
 
 class FlextCliUtilitiesAtomicDirectoryState:
@@ -56,7 +55,7 @@ class FlextCliUtilitiesAtomicDirectoryState:
             OSError: If the entry is not a directory or crosses devices.
 
         """
-        FlextCliUtilitiesAtomicFilePath.validate_directory_state(path, state)
+        _utilities.FlextCliUtilitiesAtomicFilePath.validate_directory_state(path, state)
         if state.st_dev != parent.state.st_dev:
             message = f"atomic directory crosses its physical parent device: {path}"
             raise OSError(errno.EXDEV, message, path)
@@ -144,7 +143,7 @@ class FlextCliUtilitiesAtomicDirectoryState:
             expected,
         ) as descriptor:
             os.fchmod(descriptor, permission_mode)
-            FlextCliUtilitiesAtomicFileMode.assert_observed_mode(
+            _utilities.FlextCliUtilitiesAtomicFileMode.assert_observed_mode(
                 path,
                 os.fstat(descriptor),
                 permission_mode,
@@ -171,10 +170,12 @@ class FlextCliUtilitiesAtomicDirectoryState:
         expected: os.stat_result,
     ) -> None:
         observed = os.fstat(descriptor)
-        FlextCliUtilitiesAtomicFilePath.validate_directory_state(path, observed)
-        if FlextCliUtilitiesAtomicFileRead.state_key(
+        (_utilities.FlextCliUtilitiesAtomicFilePath).validate_directory_state(
+            path, observed
+        )
+        if _utilities.FlextCliUtilitiesAtomicFileRead.state_key(
             observed,
-        ) != FlextCliUtilitiesAtomicFileRead.state_key(expected):
+        ) != _utilities.FlextCliUtilitiesAtomicFileRead.state_key(expected):
             message = f"atomic directory changed during descriptor access: {path}"
             raise OSError(errno.ESTALE, message, path)
 
@@ -202,9 +203,9 @@ class FlextCliUtilitiesAtomicDirectoryState:
             path,
             parent=parent,
         )
-        if current is None or FlextCliUtilitiesAtomicFileRead.state_key(
+        if current is None or _utilities.FlextCliUtilitiesAtomicFileRead.state_key(
             current,
-        ) != FlextCliUtilitiesAtomicFileRead.state_key(expected):
+        ) != _utilities.FlextCliUtilitiesAtomicFileRead.state_key(expected):
             message = f"atomic directory changed during authenticated read: {path}"
             raise OSError(errno.ESTALE, message, path)
         FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(parent)

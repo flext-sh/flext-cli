@@ -27,6 +27,7 @@ from flext_cli._protocols import (
     FlextCliProtocolsPptxPresentation,
     FlextCliProtocolsProcess,
     FlextCliProtocolsProcessRuntime,
+    FlextCliProtocolsReport,
     FlextCliProtocolsRules,
     FlextCliProtocolsTableRender,
     FlextCliProtocolsTemplate,
@@ -63,6 +64,7 @@ class FlextCliProtocols(FlextProtocols):
         FlextCliProtocolsTableRender,
         FlextCliProtocolsTemplate,
         FlextCliProtocolsXlsx,
+        FlextCliProtocolsReport,
     ):
         """Unified CLI protocol namespace."""
 

@@ -7,13 +7,17 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from io import BytesIO
-from typing import Literal
+from typing import TYPE_CHECKING
 from zipfile import BadZipFile, LargeZipFile, ZipFile
 
 from flext_core import r
 
-from flext_cli import c, p
+import flext_cli
+from flext_cli import p
 from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxArchiveChecks
+
+if TYPE_CHECKING:
+    from typing import Literal
 
 
 class FlextCliUtilitiesXlsxRecalcEvidence(FlextCliUtilitiesXlsxArchiveChecks):
@@ -52,7 +56,7 @@ class FlextCliUtilitiesXlsxRecalcEvidence(FlextCliUtilitiesXlsxArchiveChecks):
             if cls._local_name(sheet.tag) != "sheet":
                 continue
             name = sheet.get("name")
-            rel_id = sheet.get(c.Cli.XLSX_RELATIONSHIPS_ID_ATTRIBUTE)
+            rel_id = sheet.get(flext_cli.c.Cli.XLSX_RELATIONSHIPS_ID_ATTRIBUTE)
             target = relationships.get(rel_id) if rel_id is not None else None
             if name is not None and target is not None:
                 targets.append((name, cls._package_member(target)))
@@ -88,9 +92,9 @@ class FlextCliUtilitiesXlsxRecalcEvidence(FlextCliUtilitiesXlsxArchiveChecks):
 
         """
         member = target.lstrip("/")
-        if member.startswith(c.Cli.XLSX_PACKAGE_PREFIX):
+        if member.startswith(flext_cli.c.Cli.XLSX_PACKAGE_PREFIX):
             return member
-        return f"{c.Cli.XLSX_PACKAGE_PREFIX}{member}"
+        return f"{flext_cli.c.Cli.XLSX_PACKAGE_PREFIX}{member}"
 
     @classmethod
     def _formula_cache_evidence(
@@ -109,7 +113,7 @@ class FlextCliUtilitiesXlsxRecalcEvidence(FlextCliUtilitiesXlsxArchiveChecks):
         except (BadZipFile, LargeZipFile, OSError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[tuple[tuple[str, ...], tuple[str, ...]]].fail(
-                f"{c.Cli.XlsxError.PARITY_FAILED}: {detail}",
+                f"{flext_cli.c.Cli.XlsxError.PARITY_FAILED}: {detail}",
             )
         return r[tuple[tuple[str, ...], tuple[str, ...]]].ok(evidence)
 
@@ -136,8 +140,12 @@ class FlextCliUtilitiesXlsxRecalcEvidence(FlextCliUtilitiesXlsxArchiveChecks):
         uncached: list[str] = []
         empty: list[str] = []
         with ZipFile(BytesIO(source)) as archive:
-            workbook_root = cls._require_xml(archive, c.Cli.XLSX_WORKBOOK_MEMBER)
-            rels_root = cls._require_xml(archive, c.Cli.XLSX_WORKBOOK_RELS_MEMBER)
+            workbook_root = cls._require_xml(
+                archive, flext_cli.c.Cli.XLSX_WORKBOOK_MEMBER
+            )
+            rels_root = cls._require_xml(
+                archive, flext_cli.c.Cli.XLSX_WORKBOOK_RELS_MEMBER
+            )
             for sheet_name, member in cls._worksheet_targets(workbook_root, rels_root):
                 root = cls._require_xml(archive, member)
                 for element in root.iter():

@@ -55,9 +55,8 @@ required validation.
 - Parent FLEXT chain: read this project's `pyproject.toml` `dependencies` array filtered
   by `flext-*`. The FLEXT cascade is encoded in the inheritance lists of the facade
   classes listed under Module Map above.
-- Public extensions exposed by this project: `FlextCli`, `FlextCliConfig`,
-  `FlextCliConstants`, `FlextCliModels`, `FlextCliProtocols`, `FlextCliServiceBase` (+5
-  more).
+- Public extensions exposed by this project: `FlextCliVersion`, `FlextCliConfig`,
+  `FlextCliSettings`, `FlextCli`, `FlextCliServiceBase`, `FlextCliConstants` (+5 more).
 - Library abstraction boundaries: see the project `AGENTS.md` and the referenced parent
   architecture rules.
 

@@ -344,7 +344,6 @@ target/
 .pyrefly_cache/
 .tox/
 venv/
-.flext-sync.lock
 .sync.lock
 .testmondata*
 .planning/
@@ -352,7 +351,6 @@ skill-create-output/
 .debug-journal.md
 .mcp.json
 CLAUDE.local.md
-/.flext/
 
 # Tracked managed artifacts
 !requirements-infra.txt
@@ -375,6 +373,7 @@ CLAUDE.local.md
 !.sonarcloud.properties
 !.github/workflows/docs.yml
 !.github/workflows/release.yml
+!.github/workflows/cache-maintenance.yml
 !.github/workflows/release-plan.yml
 !tests/fixtures/
 !tests/fixtures/ci/

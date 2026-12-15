@@ -7,18 +7,15 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import errno
-from collections.abc import MutableSequence
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from flext_cli import p
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicFileDescriptor,
-    FlextCliUtilitiesAtomicFileDurability,
-    FlextCliUtilitiesAtomicFileMode,
-    FlextCliUtilitiesAtomicFileModel,
-    FlextCliUtilitiesAtomicFilePath,
-    FlextCliUtilitiesAtomicFileState,
-)
+from flext_cli import _utilities
+
+if TYPE_CHECKING:
+    from collections.abc import MutableSequence
+    from pathlib import Path
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesAtomicFileDelete:
@@ -43,44 +40,54 @@ class FlextCliUtilitiesAtomicFileDelete:
             None``.
 
         """
-        path = FlextCliUtilitiesAtomicFilePath.validate_atomic_path(state.path)
-        content, mode, _identity = FlextCliUtilitiesAtomicFileModel.require_existing(
+        path = (_utilities.FlextCliUtilitiesAtomicFilePath).validate_atomic_path(
+            state.path
+        )
+        content, mode, _identity = (
+            _utilities.FlextCliUtilitiesAtomicFileModel
+        ).require_existing(
             state,
             purpose="deleted",
         )
-        with FlextCliUtilitiesAtomicFileDescriptor.parent_descriptor(
+        with _utilities.FlextCliUtilitiesAtomicFileDescriptor.parent_descriptor(
             path,
             unlink=True,
         ) as parent:
-            FlextCliUtilitiesAtomicFileModel.require_parent(state, parent.state)
-            expected = FlextCliUtilitiesAtomicFileState.linked_file_destination_state(
+            (_utilities.FlextCliUtilitiesAtomicFileModel).require_parent(
+                state, parent.state
+            )
+            expected = (
+                _utilities.FlextCliUtilitiesAtomicFileState
+            ).linked_file_destination_state(
                 path,
                 parent=parent,
             )
-            FlextCliUtilitiesAtomicFileModel.require_observed(state, expected)
-            FlextCliUtilitiesAtomicFileState.validate_precondition(
+            (_utilities.FlextCliUtilitiesAtomicFileModel).require_observed(
+                state, expected
+            )
+            _utilities.FlextCliUtilitiesAtomicFileState.validate_precondition(
                 path,
                 expected,
                 content,
                 parent=parent,
             )
-            FlextCliUtilitiesAtomicFileMode.validate_mode_precondition(
+            _utilities.FlextCliUtilitiesAtomicFileMode.validate_mode_precondition(
                 path,
                 expected,
                 mode,
             )
-            FlextCliUtilitiesAtomicFileState.assert_destination_unchanged(
+            _utilities.FlextCliUtilitiesAtomicFileState.assert_destination_unchanged(
                 path,
                 expected,
                 parent=parent,
             )
-            FlextCliUtilitiesAtomicFileDescriptor.unlink_entry(parent, path)
+            _utilities.FlextCliUtilitiesAtomicFileDescriptor.unlink_entry(parent, path)
             if published_paths is not None:
                 published_paths.append(path)
             if durable:
-                FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
+                _utilities.FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
             if (
-                FlextCliUtilitiesAtomicFileState.file_destination_state(
+                _utilities.FlextCliUtilitiesAtomicFileState.file_destination_state(
                     path, parent=parent
                 )
                 is not None

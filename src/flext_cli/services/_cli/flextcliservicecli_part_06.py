@@ -7,9 +7,14 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from functools import partial
+from typing import TYPE_CHECKING
 
-from flext_cli import m, p, t, u
+import flext_cli
+from flext_cli import m, p
 from flext_cli.services._cli import FlextCliCliPart05
+
+if TYPE_CHECKING:
+    from flext_cli import t
 
 
 class FlextCliCliPart06(FlextCliCliPart05):
@@ -63,7 +68,7 @@ class FlextCliCliPart06(FlextCliCliPart05):
                     else partial(success_formatter, operation.name)
                 ),
             )
-            for operation in u.service_operations(service_type, owner=owner)
+            for operation in flext_cli.u.service_operations(service_type, owner=owner)
         )
 
     @staticmethod
@@ -93,10 +98,10 @@ class FlextCliCliPart06(FlextCliCliPart05):
             The resulting ``str``.
 
         """
-        normalized = u.normalize_to_json_value(value)
+        normalized = flext_cli.u.normalize_to_json_value(value)
         if isinstance(normalized, str):
             return normalized
-        return u.to_json(normalized).decode()
+        return flext_cli.u.to_json(normalized).decode()
 
 
 __all__: list[str] = ["FlextCliCliPart06"]

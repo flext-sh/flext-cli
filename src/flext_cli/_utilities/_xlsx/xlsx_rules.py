@@ -6,15 +6,20 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_core import r
-from openpyxl.worksheet.worksheet import Worksheet
+from typing import TYPE_CHECKING
 
-from flext_cli import p
+from flext_core import r
+
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxConditional,
     FlextCliUtilitiesXlsxProtection,
     FlextCliUtilitiesXlsxValidations,
 )
+
+if TYPE_CHECKING:
+    from openpyxl.worksheet.worksheet import Worksheet
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesXlsxRules(

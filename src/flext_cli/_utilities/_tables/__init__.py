@@ -15,11 +15,9 @@ if TYPE_CHECKING:
     from flext_cli._utilities._tables.renderer import FlextCliUtilitiesTablesRenderer
 
 
-__all__: tuple[str, ...] = ("FlextCliUtilitiesTablesRenderer",)
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliUtilitiesTablesRenderer": ".renderer",
+}
+__all__ = ("FlextCliUtilitiesTablesRenderer",)
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {"FlextCliUtilitiesTablesRenderer": ".renderer"},
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

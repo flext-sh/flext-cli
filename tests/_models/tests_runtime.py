@@ -8,10 +8,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Annotated, ClassVar, Self
+from typing import TYPE_CHECKING, Annotated, ClassVar
 
 from flext_cli import m
 from tests import c, t
+
+if TYPE_CHECKING:
+    from typing import Self
 
 
 class TestsFlextCliModelsRuntime:
@@ -116,7 +119,7 @@ class TestsFlextCliModelsRuntime:
             return case.case_id
 
         @classmethod
-        def run_raw_cases(cls) -> tuple[Self, ...]:
+        def unchecked_cases(cls) -> tuple[Self, ...]:
             """Cases for raw command execution.
 
             Returns:
@@ -184,7 +187,7 @@ class TestsFlextCliModelsRuntime:
                 cls.model_validate({
                     "case_id": "invalid-command",
                     c.HandlerMode.COMMAND: ("nonexistent_command_xyz",),
-                    "error_has": "execution error",
+                    "error_has": "executable not found on PATH",
                     "expect_success": False,
                 }),
             )

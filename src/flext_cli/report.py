@@ -14,9 +14,13 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from typing import Never
+from typing import TYPE_CHECKING
 
-from flext_cli import c, m, r, u
+import flext_cli
+from flext_cli import m
+
+if TYPE_CHECKING:
+    from typing import Never
 
 
 def parse(payload: object) -> m.Cli.DataReportRequest:
@@ -41,22 +45,18 @@ def render(payload: object) -> str:
         ValueError: If ``not rendered.success``.
 
     """
-    request = parse(payload)
-    rendered = u.Cli.report_render(request)
+    rendered = flext_cli.u.Cli.report_render(parse(payload))
     if not rendered.success:
-        raise ValueError(r.require_error(rendered))
-    text = rendered.value
-    if request.message:
-        text = f"{text}\n\n{request.message}"
-    return text
+        raise ValueError(flext_cli.r.require_error(rendered))
+    return rendered.value
 
 
 def _abort(message: str, *, exception: Exception) -> Never:
     """Exit non-zero with one terminal event and the original cause."""
-    failure = r[bool].fail(message, exception=exception)
-    u.Cli.framework_exit_result(failure)
-    u.Cli.commands_emit_result_error(failure)
-    u.Cli.framework_exit(c.Cli.EXIT_CODE_FAILURE)
+    failure = flext_cli.r[bool].fail(message, exception=exception)
+    flext_cli.u.Cli.framework_exit_result(failure)
+    flext_cli.u.Cli.commands_emit_result_error(failure)
+    flext_cli.u.Cli.framework_exit(flext_cli.c.Cli.EXIT_CODE_FAILURE)
 
 
 def _load_payload(input_path: str) -> object:
@@ -84,7 +84,7 @@ def report_command(input_path: str = "-", output_path: str = "-") -> None:
     """
     try:
         text = render(_load_payload(input_path))
-    except c.ValidationError as exc:
+    except flext_cli.c.ValidationError as exc:
         if exc.errors()[0]["type"] == "json_invalid":
             _abort(f"report: invalid JSON: {exc}", exception=exc)
         _abort(str(exc), exception=exc)

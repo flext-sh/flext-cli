@@ -7,9 +7,13 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import re
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
-from flext_cli import c
+import flext_cli
+
+if TYPE_CHECKING:
+    from typing import ClassVar
+
 
 # mro-j47u (kimi): utilities consume local facades only, never private modules.
 
@@ -32,8 +36,8 @@ class FlextCliUtilitiesXlsxFormulaCodec:
             The formula text in its OOXML storage form.
 
         """
-        future = c.Cli.XLSX_FUTURE_FUNCTIONS
-        prefix = c.Cli.XLSX_FUTURE_FUNCTION_PREFIX
+        future = flext_cli.c.Cli.XLSX_FUTURE_FUNCTIONS
+        prefix = flext_cli.c.Cli.XLSX_FUTURE_FUNCTION_PREFIX
 
         def stored(match: re.Match[str]) -> str:
             run = match.group()

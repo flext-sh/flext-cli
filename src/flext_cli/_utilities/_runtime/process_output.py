@@ -6,11 +6,15 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import os
 import threading
-from typing import IO
+from typing import IO, TYPE_CHECKING
 
-from flext_cli import m, p
+import flext_cli
 from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessThreads
+
+if TYPE_CHECKING:
+    from flext_cli import p
 
 
 class FlextCliUtilitiesRuntimeProcessOutput(
@@ -28,6 +32,11 @@ class FlextCliUtilitiesRuntimeProcessOutput(
         capture_output, live_fds = plan.capture_output, plan.live_fds
         combine_output = state.durable_log is not None and state.durable_stderr is None
         pump_streams: list[tuple[threading.Thread, IO[bytes]]] = []
+        if os.name != "nt":
+            # Why: select cannot wait on Windows pipes; there the pumps poll.
+            state.pump_wake_fds = os.pipe()
+            for wake_fd in state.pump_wake_fds:
+                state.stack.callback(os.close, wake_fd)
         for source, sink, captured, live_fd, channel in zip(
             (process.stdout, process.stderr),
             (state.durable_log, state.durable_stderr),
@@ -48,7 +57,7 @@ class FlextCliUtilitiesRuntimeProcessOutput(
                 target=cls._pump_process_output,
                 args=(
                     source,
-                    m.Cli.RuntimeOutputTarget(
+                    flext_cli.m.Cli.RuntimeOutputTarget(
                         durable_log=sink,
                         captured_output=captured if capture_output else None,
                         live_fd=live_fd,
