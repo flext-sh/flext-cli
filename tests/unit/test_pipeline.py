@@ -7,12 +7,13 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import io
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from flext_core import FlextSettings
 
+import tests
 from flext_cli import cli
-from tests import m, p, tm, u
+from tests import p
 from tests.unit.cases.test_pipeline.testsflextclipipeline_part_01 import (
     TestsFlextCliPipelinePart01,
 )
@@ -22,6 +23,9 @@ from tests.unit.cases.test_pipeline.testsflextclipipeline_part_02 import (
 from tests.unit.cases.test_pipeline.testsflextclipipeline_part_03 import (
     TestsFlextCliPipelinePart03,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class TestsFlextCliPipeline(
@@ -39,12 +43,12 @@ class TestsFlextPipelineLoggingContext:
     def test_parallel_stages_receive_operation_context(tmp_path: Path) -> None:
         """Each submission receives its own copy of the caller's native context."""
         observed: list[p.LoggingRecord] = []
-        logger = u.create_module_logger(
+        logger = tests.u.create_module_logger(
             __name__,
             runtime_settings=FlextSettings(async_logging=False),
-            options=m.StructlogOptions(
+            options=tests.m.StructlogOptions(
                 observers=(observed.append,),
-                handlers=(u.create_logging_handler(stream=io.StringIO()),),
+                handlers=(tests.u.create_logging_handler(stream=io.StringIO()),),
             ),
         )
 
@@ -62,8 +66,8 @@ class TestsFlextPipelineLoggingContext:
             cli.stage(stage_id, handler=stage(stage_id))
             for stage_id in ("first", "second")
         ]
-        with u.logging_scope("pipeline", run_id="pipeline-operation"):
-            tm.ok(
+        with tests.u.logging_scope("pipeline", run_id="pipeline-operation"):
+            tests.tm.ok(
                 cli.pipeline(
                     stages,
                     context=cli.stage_context(tmp_path),
@@ -75,4 +79,4 @@ class TestsFlextPipelineLoggingContext:
             for record in observed
             if record.message == "stage correlation"
         ]
-        tm.that(correlated, eq=["pipeline-operation", "pipeline-operation"])
+        tests.tm.that(correlated, eq=["pipeline-operation", "pipeline-operation"])

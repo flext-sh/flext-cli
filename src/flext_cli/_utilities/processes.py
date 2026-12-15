@@ -16,16 +16,22 @@ import select
 import shlex
 import signal
 import time
-from collections.abc import Mapping, Sequence
 from math import isfinite
 from pathlib import Path
 from types import MappingProxyType
-from typing import IO
+from typing import TYPE_CHECKING
 
 from flext_core import r
 
-from flext_cli import c, m, p, t
+import flext_cli
+from flext_cli import c
 from flext_cli._utilities import FlextCliUtilitiesRuntime
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+    from typing import IO
+
+    from flext_cli import t
 
 
 class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
@@ -42,7 +48,7 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
 
         def __init__(
             self,
-            process: p.Cli.ProcessHandle,
+            process: flext_cli.p.Cli.ProcessHandle,
             *,
             cwd: t.Cli.TextPath | None,
             env: Mapping[str, str] | None,
@@ -86,7 +92,7 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
         def poll(self) -> int | None:
             return self._process.poll()
 
-        def terminate(self) -> p.Result[bool]:
+        def terminate(self) -> flext_cli.p.Result[bool]:
             """Signal the owned session group, or the child, to finish.
 
             Returns:
@@ -95,7 +101,7 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
             """
             return self._signal_owned(signal.SIGTERM, force=False)
 
-        def kill(self) -> p.Result[bool]:
+        def kill(self) -> flext_cli.p.Result[bool]:
             """Force the owned session group, or the child, to stop.
 
             Returns:
@@ -104,7 +110,9 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
             """
             return self._signal_owned(signal.SIGTERM, force=True)
 
-        def _signal_owned(self, signal_number: int, *, force: bool) -> p.Result[bool]:
+        def _signal_owned(
+            self, signal_number: int, *, force: bool
+        ) -> flext_cli.p.Result[bool]:
             """Tear down the process group this handle owns, or the single child.
 
             Returns:
@@ -115,7 +123,9 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
                 return self._signal_process_tree(
                     self._process,
                     0,
-                    m.Cli.ProcessTreeSignal(signal_number=signal_number, force=force),
+                    flext_cli.m.Cli.ProcessTreeSignal(
+                        signal_number=signal_number, force=force
+                    ),
                 )
             if self.poll() is not None:
                 return r[bool].ok(value=True)
@@ -128,7 +138,7 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
                 )
             return r[bool].ok(value=True)
 
-        def wait(self, timeout: float | None = None) -> p.Result[int]:
+        def wait(self, timeout: float | None = None) -> flext_cli.p.Result[int]:
             if self._communicated:
                 return r[int].ok(self._process.poll() or 0)
             communicated = FlextCliUtilitiesRuntime.child_communicate(
@@ -161,7 +171,7 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
             data: bytes,
             *,
             timeout: float = c.DEFAULT_TIMEOUT_SECONDS,
-        ) -> p.Result[int]:
+        ) -> flext_cli.p.Result[int]:
             """Send one byte message on the existing pipe without publishing EOF.
 
             Returns:
@@ -190,7 +200,7 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
                 remaining = remaining[written.value :]
             return r[int].ok(written_bytes)
 
-        def _open_stdin_descriptor(self) -> p.Result[int]:
+        def _open_stdin_descriptor(self) -> flext_cli.p.Result[int]:
             """Resolve the live stdin pipe descriptor before any delivery.
 
             Returns:
@@ -222,7 +232,7 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
             data: memoryview,
             deadline: float,
             written_bytes: int,
-        ) -> p.Result[int]:
+        ) -> flext_cli.p.Result[int]:
             """Use the existing managed pipe and preserve partial-delivery evidence.
 
             Returns:
@@ -260,7 +270,7 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
             delimiter: bytes,
             *,
             timeout: float,
-        ) -> p.Result[bytes]:
+        ) -> flext_cli.p.Result[bytes]:
             """Read through one exact delimiter within the supplied deadline.
 
             Returns:
@@ -281,7 +291,7 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
                 if read.failure:
                     return r[bytes].from_failure(read)
 
-        def _read_stdout(self, deadline: float) -> p.Result[bool]:
+        def _read_stdout(self, deadline: float) -> flext_cli.p.Result[bool]:
             """Append one available binary stdout chunk before ``deadline``.
 
             Returns:
@@ -303,7 +313,7 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
             self,
             stream: IO[bytes],
             deadline: float,
-        ) -> p.Result[bytes]:
+        ) -> flext_cli.p.Result[bytes]:
             """Read one available stdout chunk, empty at end of stream.
 
             Returns:
@@ -328,10 +338,10 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
         cmd: Sequence[str],
         cwd: t.Cli.TextPath | None = None,
         *,
-        options: p.Cli.ProcessOptions | None = None,
+        options: flext_cli.p.Cli.ProcessOptions | None = None,
         capture: bool = True,
         start_new_session: bool = False,
-    ) -> p.Result[p.Cli.ManagedProcess]:
+    ) -> flext_cli.p.Result[flext_cli.p.Cli.ManagedProcess]:
         """Start a managed child with captured or inherited standard streams.
 
         Capture preserves interactive pipes by default. Disabling it inherits
@@ -347,17 +357,17 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
             The existing managed child through its public ``p.Cli`` contract.
 
         """
-        launch = options if options is not None else m.Cli.ProcessOptions()
+        launch = options if options is not None else flext_cli.m.Cli.ProcessOptions()
         forwarded_fds = tuple(launch.pass_fds)
         if any(
             isinstance(file_descriptor, bool) or file_descriptor < 0
             for file_descriptor in forwarded_fds
         ):
-            return r[p.Cli.ManagedProcess].fail(
+            return r[flext_cli.p.Cli.ManagedProcess].fail(
                 "process pass_fds must contain non-negative file descriptors",
             )
         if os.name == "nt" and forwarded_fds:
-            return r[p.Cli.ManagedProcess].fail(
+            return r[flext_cli.p.Cli.ManagedProcess].fail(
                 "process pass_fds is unsupported on Windows",
             )
         resolved_env = cls._resolved_env(
@@ -367,9 +377,11 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
         )
         try:
             process = cls._spawn_streamed_process(
-                m.Cli.RuntimeSpawnCommand(cmd=tuple(cmd), cwd=cwd, env=resolved_env),
+                flext_cli.m.Cli.RuntimeSpawnCommand(
+                    cmd=tuple(cmd), cwd=cwd, env=resolved_env
+                ),
                 None,
-                options=m.Cli.RuntimeSpawnOptions(
+                options=flext_cli.m.Cli.RuntimeSpawnOptions(
                     capture_output=capture,
                     combine_output=False,
                     stdin_mode="pipe" if capture else "inherit",
@@ -378,11 +390,11 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
                 ),
             )
         except c.EXC_OS_VALUE as exc:
-            return r[p.Cli.ManagedProcess].fail(
+            return r[flext_cli.p.Cli.ManagedProcess].fail(
                 f"execution error: {shlex.join(list(cmd))}: {exc}",
                 exception=exc,
             )
-        return r[p.Cli.ManagedProcess].ok(
+        return r[flext_cli.p.Cli.ManagedProcess].ok(
             cls.ManagedProcess(
                 process,
                 cwd=cwd,

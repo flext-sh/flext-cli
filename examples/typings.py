@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 
-from flext_cli import FlextCli, FlextCliTypes
+import flext_cli
+from flext_cli import FlextCliTypes
 
 
 class ExamplesFlextCliTypes(FlextCliTypes):
@@ -17,7 +18,7 @@ class ExamplesFlextCliTypes(FlextCliTypes):
     type EnvValue = FlextCliTypes.JsonValue
     type EnvInput = Mapping[str, EnvValue] | EnvValue | None
     type ExampleModelInput = Mapping[str, EnvValue] | EnvValue | None
-    type CliApi = FlextCli
+    type CliApi = flext_cli.FlextCli
 
     type DataProcessor = Callable[[str], str]
     type ProcessorRegistry = Mapping[str, DataProcessor]

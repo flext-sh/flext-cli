@@ -8,18 +8,24 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING
 
 from flext_core import r
 
-from flext_cli import c, p, t
+import flext_cli
+from flext_cli import t
+
+if TYPE_CHECKING:
+    from flext_cli import p
 
 
 class FlextCliUtilitiesEnv:
     """Read and interpolate environment variables, exposed on ``u.Cli``."""
 
-    _VAR_PATTERN = re.compile(r"\$\{([^}]+)\}|\$([A-Za-z_][A-Za-z0-9_]*)")
+    _VAR_PATTERN = re.compile(r"\$\{([^}]+)\}|\$([A-Za-z_]\w*)", re.ASCII)
     _STRICT_PATTERN = re.compile(
-        r"\$\{(?P<name>[A-Za-z_][A-Za-z0-9_]*)(?::-(?P<default>[^{}]*))?\}",
+        r"\$\{(?P<name>[A-Za-z_]\w*)(?::-(?P<default>[^{}]*))?\}",
+        re.ASCII,
     )
     _ANY_PLACEHOLDER = re.compile(r"\$\{[^{}]*\}")
 
@@ -164,7 +170,7 @@ class FlextCliUtilitiesEnv:
 
         """
         current = template
-        for _ in range(c.Cli.ENV_EXPAND_MAX_PASSES):
+        for _ in range(flext_cli.c.Cli.ENV_EXPAND_MAX_PASSES):
             pieces: list[str] = []
             position = 0
             for match in FlextCliUtilitiesEnv._STRICT_PATTERN.finditer(current):
@@ -192,7 +198,7 @@ class FlextCliUtilitiesEnv:
                 return r[str].ok(expanded)
             current = expanded
         return r[str].fail(
-            f"no fixed point after {c.Cli.ENV_EXPAND_MAX_PASSES} expansion "
+            f"no fixed point after {flext_cli.c.Cli.ENV_EXPAND_MAX_PASSES} expansion "
             f"passes: {template!r}",
         )
 

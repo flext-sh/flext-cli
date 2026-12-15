@@ -17,7 +17,11 @@ class FlextCliProtocolsReport:
     """Own the structural contracts declared by its model source."""
 
     @runtime_checkable
-    class ReportItem(FlextProtocols.BaseModel, Protocol):
+    class _Normalized(FlextProtocols.BaseModel, Protocol):
+        """Structural data contract projected from the owning model."""
+
+    @runtime_checkable
+    class ReportItem(_Normalized, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -36,7 +40,7 @@ class FlextCliProtocolsReport:
             ...
 
     @runtime_checkable
-    class ReportSection(FlextProtocols.BaseModel, Protocol):
+    class ReportSection(_Normalized, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -50,7 +54,7 @@ class FlextCliProtocolsReport:
             ...
 
     @runtime_checkable
-    class Report(FlextProtocols.BaseModel, Protocol):
+    class Report(_Normalized, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property

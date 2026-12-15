@@ -10,9 +10,18 @@ import errno
 import os
 import sys
 from pathlib import Path
-from types import FrameType
+from typing import TYPE_CHECKING
 
-from tests import m, t, tm, u
+import flext_infra
+import pytest
+
+import tests
+from tests import tm, u
+
+if TYPE_CHECKING:
+    from types import FrameType
+
+    from tests import t
 
 
 class TestsFlextCliAtomicFileGuards:
@@ -55,10 +64,13 @@ class TestsFlextCliAtomicFileGuards:
             tm.that(state.content, eq=payload)
 
     @staticmethod
+    @pytest.mark.parametrize("closed", [False, True])
     def test_whole_file_read_rejects_short_payload_with_unchanged_stat(
         tmp_path: Path,
+        *,
+        closed: bool,
     ) -> None:
-        """A cursor moved by another holder cannot authenticate a short read."""
+        """A moved cursor or closed descriptor cannot authenticate a read."""
         path = tmp_path / "short.bin"
         path.write_bytes(b"x" * (1024 * 1024 + 1))
         descriptors: list[int] = []
@@ -85,12 +97,27 @@ class TestsFlextCliAtomicFileGuards:
         tm.that(len(first), eq=1024 * 1024)
         descriptor = descriptors[-1]
         expected = os.fstat(descriptor)
-        os.lseek(descriptor, 0, os.SEEK_END)
-        with u.Tests.raises(
-            OSError, match="atomic destination changed during authenticated read"
+        if closed:
+            os.close(descriptor)
+        else:
+            os.lseek(descriptor, 0, os.SEEK_END)
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            OSError,
+            match=(
+                "descriptor close"
+                if closed
+                else "atomic destination changed during authenticated read"
+            ),
         ) as rejected:
             next(chunks)
-        tm.that(rejected.value.errno, eq=errno.ESTALE)
+        if closed:
+            tm.that(rejected.value.errno, eq=errno.EIO)
+            causes = tm.instance(rejected.value.__cause__, ExceptionGroup)
+            tm.that(len(causes.exceptions), eq=2)
+            for cause in causes.exceptions:
+                tm.that(tm.instance(cause, OSError).errno, eq=errno.EBADF)
+        else:
+            tm.that(rejected.value.errno, eq=errno.ESTALE)
         observed = path.stat()
         tm.that(observed, eq=expected)
         tm.that(observed.st_mtime_ns, eq=expected.st_mtime_ns)
@@ -146,7 +173,7 @@ class TestsFlextCliAtomicFileGuards:
             u.Cli.atomic_create_binary_file_guarded(
                 path,
                 b"123456",
-                options=m.Cli.AtomicWriteOptions(permission_mode=0o600),
+                options=tests.m.Cli.AtomicWriteOptions(permission_mode=0o600),
                 max_bytes=5,
             ),
         )
@@ -164,7 +191,7 @@ class TestsFlextCliAtomicFileGuards:
             u.Cli.atomic_create_binary_file_guarded(
                 path,
                 b"data",
-                options=m.Cli.AtomicWriteOptions(
+                options=tests.m.Cli.AtomicWriteOptions(
                     permission_mode=0o600,
                     owner_uid=os.getuid() + 1,
                 ),
@@ -182,7 +209,7 @@ class TestsFlextCliAtomicFileGuards:
             u.Cli.atomic_create_binary_file_guarded(
                 path,
                 b"data",
-                options=m.Cli.AtomicWriteOptions(
+                options=tests.m.Cli.AtomicWriteOptions(
                     permission_mode=0o600,
                     owner_uid=os.getuid(),
                 ),

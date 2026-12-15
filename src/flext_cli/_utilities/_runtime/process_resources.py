@@ -9,11 +9,14 @@ from __future__ import annotations
 import contextlib
 import os
 import time
-from typing import BinaryIO
+from typing import TYPE_CHECKING, BinaryIO
 
 from flext_core import r
 
-from flext_cli import c, p
+import flext_cli
+
+if TYPE_CHECKING:
+    from flext_cli import p
 
 
 class FlextCliUtilitiesRuntimeProcessResources:
@@ -39,7 +42,7 @@ class FlextCliUtilitiesRuntimeProcessResources:
                     stack,
                 )
             )
-        except c.EXC_OS_VALUE as exc:
+        except flext_cli.c.EXC_OS_VALUE as exc:
             return r[tuple[BinaryIO | None, BinaryIO | None, bytes]].fail(
                 f"stdin preparation error: {exc}",
                 exception=exc,
@@ -66,13 +69,13 @@ class FlextCliUtilitiesRuntimeProcessResources:
         read_fd, write_fd = os.pipe()
         try:
             reader = os.fdopen(read_fd, "rb", buffering=0)
-        except c.EXC_OS_VALUE:
+        except flext_cli.c.EXC_OS_VALUE:
             os.close(read_fd)
             os.close(write_fd)
             raise
         try:
             writer = os.fdopen(write_fd, "wb", buffering=0)
-        except c.EXC_OS_VALUE:
+        except flext_cli.c.EXC_OS_VALUE:
             reader.close()
             os.close(write_fd)
             raise
@@ -91,13 +94,13 @@ class FlextCliUtilitiesRuntimeProcessResources:
         try:
             live_fd = FlextCliUtilitiesRuntimeProcessResources._open_stream_fd(
                 stack,
-                c.Cli.STDOUT_DESCRIPTOR,
+                flext_cli.c.Cli.STDOUT_DESCRIPTOR,
             )
             progress_fd = FlextCliUtilitiesRuntimeProcessResources._open_stream_fd(
                 stack,
-                c.Cli.STDERR_DESCRIPTOR,
+                flext_cli.c.Cli.STDERR_DESCRIPTOR,
             )
-        except c.EXC_OS_VALUE as exc:
+        except flext_cli.c.EXC_OS_VALUE as exc:
             return r[tuple[int | None, int | None]].fail(
                 f"live output preparation error: {exc}",
                 exception=exc,
@@ -132,7 +135,7 @@ class FlextCliUtilitiesRuntimeProcessResources:
         try:
             durable_log.flush()
             os.fsync(durable_log.fileno())
-        except c.EXC_OS_VALUE as exc:
+        except flext_cli.c.EXC_OS_VALUE as exc:
             errors.append(f"durable log flush error: {exc}")
         return tuple(errors)
 
@@ -140,7 +143,7 @@ class FlextCliUtilitiesRuntimeProcessResources:
     def _close_process_resources(stack: contextlib.ExitStack) -> tuple[str, ...]:
         try:
             stack.close()
-        except c.EXC_OS_VALUE as exc:
+        except flext_cli.c.EXC_OS_VALUE as exc:
             return (f"process resource close error: {exc}",)
         return ()
 

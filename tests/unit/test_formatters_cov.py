@@ -17,8 +17,9 @@ from collections.abc import Sequence
 
 import pytest
 
-from flext_cli import cli
-from tests import c, t, tm
+import flext_cli
+import tests
+from tests import c, t
 
 
 class TestsFlextCliFormattersCov:
@@ -35,21 +36,21 @@ class TestsFlextCliFormattersCov:
     ) -> None:
         """Verify that print renders message to stdout."""
         if style is not None:
-            cli.print(msg, style)
+            flext_cli.cli.print(msg, style)
         else:
-            cli.print(msg)
+            flext_cli.cli.print(msg)
 
         out = capsys.readouterr().out
-        tm.that(out, has=msg)
+        tests.tm.that(out, has=msg)
 
     @staticmethod
     def test_public_cli_print_renders_message_to_stdout(
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
         """Verify the canonical public cli.print endpoint."""
-        cli.print("public-cli-print")
+        flext_cli.cli.print("public-cli-print")
 
-        tm.that(capsys.readouterr().out, has="public-cli-print")
+        tests.tm.that(capsys.readouterr().out, has="public-cli-print")
 
     # ── render_rule: label rendered to stdout ────────────────────────
 
@@ -60,12 +61,12 @@ class TestsFlextCliFormattersCov:
         label: str,
     ) -> None:
         """Verify that render rule renders label to stdout."""
-        cli.render_rule(label)
+        flext_cli.cli.render_rule(label)
 
         out = capsys.readouterr().out
         # A rule always emits a horizontal line; its text appears when present.
-        tm.that(out.strip(), ne="")
-        tm.that(out, has=label)
+        tests.tm.that(out.strip(), ne="")
+        tests.tm.that(out, has=label)
 
     # ── render_panel: content rendered to stdout ─────────────────────
 
@@ -77,10 +78,10 @@ class TestsFlextCliFormattersCov:
         title: str,
     ) -> None:
         """Verify that render panel renders content to stdout."""
-        cli.render_panel(content, title=title)
+        flext_cli.cli.render_panel(content, title=title)
 
         out = capsys.readouterr().out
-        tm.that(out, has=content)
+        tests.tm.that(out, has=content)
 
     # ── render_table: columns and cells rendered to stdout ───────────
 
@@ -96,7 +97,7 @@ class TestsFlextCliFormattersCov:
         title: str,
     ) -> None:
         """Verify that render table renders columns and cells."""
-        cli.render_table(
+        flext_cli.cli.render_table(
             columns=list(columns),
             rows=[list(row) for row in rows],
             title=title,
@@ -104,7 +105,7 @@ class TestsFlextCliFormattersCov:
 
         out = capsys.readouterr().out
         for column in columns:
-            tm.that(out, has=column)
+            tests.tm.that(out, has=column)
         for row in rows:
             for cell in row:
-                tm.that(out, has=cell)
+                tests.tm.that(out, has=cell)

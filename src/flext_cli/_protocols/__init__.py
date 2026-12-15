@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from flext_cli._protocols.pptx_presentation import FlextCliProtocolsPptxPresentation
     from flext_cli._protocols.process import FlextCliProtocolsProcess
     from flext_cli._protocols.process_runtime import FlextCliProtocolsProcessRuntime
+    from flext_cli._protocols.report import FlextCliProtocolsReport
     from flext_cli._protocols.rules import FlextCliProtocolsRules
     from flext_cli._protocols.table_render import FlextCliProtocolsTableRender
     from flext_cli._protocols.template import FlextCliProtocolsTemplate
@@ -46,7 +47,38 @@ if TYPE_CHECKING:
     from flext_cli._protocols.xlsx_workbook import FlextCliProtocolsXlsxWorkbook
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliProtocolsAtomicFile": ".atomic_file",
+    "FlextCliProtocolsAtomicPublication": ".atomic_publication",
+    "FlextCliProtocolsAtomicQueries": ".atomic_queries",
+    "FlextCliProtocolsAtomicSymlink": ".atomic_symlink",
+    "FlextCliProtocolsBase": ".base",
+    "FlextCliProtocolsColor": ".color",
+    "FlextCliProtocolsConfig": ".config",
+    "FlextCliProtocolsDocx": ".docx",
+    "FlextCliProtocolsDocxDocument": ".docx_document",
+    "FlextCliProtocolsDocxStyles": ".docx_styles",
+    "FlextCliProtocolsDomain": ".domain",
+    "FlextCliProtocolsFileChange": ".file_change",
+    "FlextCliProtocolsFiles": ".files",
+    "FlextCliProtocolsFramework": ".framework",
+    "FlextCliProtocolsMarkdown": ".markdown",
+    "FlextCliProtocolsPipeline": ".pipeline",
+    "FlextCliProtocolsPptxPresentation": ".pptx_presentation",
+    "FlextCliProtocolsProcess": ".process",
+    "FlextCliProtocolsProcessRuntime": ".process_runtime",
+    "FlextCliProtocolsReport": ".report",
+    "FlextCliProtocolsRules": ".rules",
+    "FlextCliProtocolsTableRender": ".table_render",
+    "FlextCliProtocolsTemplate": ".template",
+    "FlextCliProtocolsXlsx": ".xlsx",
+    "FlextCliProtocolsXlsxArchive": ".xlsx_archive",
+    "FlextCliProtocolsXlsxRules": ".xlsx_rules",
+    "FlextCliProtocolsXlsxSnapshot": ".xlsx_snapshot",
+    "FlextCliProtocolsXlsxSnapshotStructure": ".xlsx_snapshot_structure",
+    "FlextCliProtocolsXlsxWorkbook": ".xlsx_workbook",
+}
+__all__ = (
     "FlextCliProtocolsAtomicFile",
     "FlextCliProtocolsAtomicPublication",
     "FlextCliProtocolsAtomicQueries",
@@ -66,6 +98,7 @@ __all__: tuple[str, ...] = (
     "FlextCliProtocolsPptxPresentation",
     "FlextCliProtocolsProcess",
     "FlextCliProtocolsProcessRuntime",
+    "FlextCliProtocolsReport",
     "FlextCliProtocolsRules",
     "FlextCliProtocolsTableRender",
     "FlextCliProtocolsTemplate",
@@ -77,68 +110,4 @@ __all__: tuple[str, ...] = (
     "FlextCliProtocolsXlsxWorkbook",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextCliProtocolsAtomicFile": ".atomic_file",
-        "FlextCliProtocolsAtomicPublication": ".atomic_publication",
-        "FlextCliProtocolsAtomicQueries": ".atomic_queries",
-        "FlextCliProtocolsAtomicSymlink": ".atomic_symlink",
-        "FlextCliProtocolsBase": ".base",
-        "FlextCliProtocolsColor": ".color",
-        "FlextCliProtocolsConfig": ".config",
-        "FlextCliProtocolsDocx": ".docx",
-        "FlextCliProtocolsDocxDocument": ".docx_document",
-        "FlextCliProtocolsDocxStyles": ".docx_styles",
-        "FlextCliProtocolsDomain": ".domain",
-        "FlextCliProtocolsFileChange": ".file_change",
-        "FlextCliProtocolsFiles": ".files",
-        "FlextCliProtocolsFramework": ".framework",
-        "FlextCliProtocolsMarkdown": ".markdown",
-        "FlextCliProtocolsPipeline": ".pipeline",
-        "FlextCliProtocolsPptxPresentation": ".pptx_presentation",
-        "FlextCliProtocolsProcess": ".process",
-        "FlextCliProtocolsProcessRuntime": ".process_runtime",
-        "FlextCliProtocolsRules": ".rules",
-        "FlextCliProtocolsTableRender": ".table_render",
-        "FlextCliProtocolsTemplate": ".template",
-        "FlextCliProtocolsXlsx": ".xlsx",
-        "FlextCliProtocolsXlsxArchive": ".xlsx_archive",
-        "FlextCliProtocolsXlsxRules": ".xlsx_rules",
-        "FlextCliProtocolsXlsxSnapshot": ".xlsx_snapshot",
-        "FlextCliProtocolsXlsxSnapshotStructure": ".xlsx_snapshot_structure",
-        "FlextCliProtocolsXlsxWorkbook": ".xlsx_workbook",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextCliProtocolsAtomicFile",
-        "FlextCliProtocolsAtomicPublication",
-        "FlextCliProtocolsAtomicQueries",
-        "FlextCliProtocolsAtomicSymlink",
-        "FlextCliProtocolsBase",
-        "FlextCliProtocolsColor",
-        "FlextCliProtocolsConfig",
-        "FlextCliProtocolsDocx",
-        "FlextCliProtocolsDocxDocument",
-        "FlextCliProtocolsDocxStyles",
-        "FlextCliProtocolsDomain",
-        "FlextCliProtocolsFileChange",
-        "FlextCliProtocolsFiles",
-        "FlextCliProtocolsFramework",
-        "FlextCliProtocolsMarkdown",
-        "FlextCliProtocolsPipeline",
-        "FlextCliProtocolsPptxPresentation",
-        "FlextCliProtocolsProcess",
-        "FlextCliProtocolsProcessRuntime",
-        "FlextCliProtocolsRules",
-        "FlextCliProtocolsTableRender",
-        "FlextCliProtocolsTemplate",
-        "FlextCliProtocolsXlsx",
-        "FlextCliProtocolsXlsxArchive",
-        "FlextCliProtocolsXlsxRules",
-        "FlextCliProtocolsXlsxSnapshot",
-        "FlextCliProtocolsXlsxSnapshotStructure",
-        "FlextCliProtocolsXlsxWorkbook",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

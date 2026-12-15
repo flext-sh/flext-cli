@@ -8,18 +8,18 @@ from __future__ import annotations
 
 import errno
 import os
-from collections.abc import Callable, Generator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from flext_core import c
 
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicFilePath,
-    FlextCliUtilitiesAtomicParentDescriptor,
-    FlextCliUtilitiesAtomicParentFailure,
-)
+from flext_cli import _utilities
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 class FlextCliUtilitiesAtomicFileDescriptor:
@@ -53,13 +53,15 @@ class FlextCliUtilitiesAtomicFileDescriptor:
             Each ``ParentDescriptor``.
 
         """
-        validated = FlextCliUtilitiesAtomicFilePath.validate_atomic_path(path)
+        validated = (_utilities.FlextCliUtilitiesAtomicFilePath).validate_atomic_path(
+            path
+        )
         FlextCliUtilitiesAtomicFileDescriptor._require_capabilities(
             validated,
             replace=replace,
             unlink=unlink,
         )
-        with FlextCliUtilitiesAtomicParentDescriptor.physical_directory(
+        with _utilities.FlextCliUtilitiesAtomicParentDescriptor.physical_directory(
             validated.parent,
         ) as opened:
             handle = FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor(
@@ -72,7 +74,9 @@ class FlextCliUtilitiesAtomicFileDescriptor:
             try:
                 yield handle
             except BaseException as operation_error:
-                FlextCliUtilitiesAtomicParentFailure.preserve_recheck_failure(
+                (
+                    _utilities.FlextCliUtilitiesAtomicParentFailure
+                ).preserve_recheck_failure(
                     handle.path,
                     operation_error,
                     lambda: (
@@ -94,18 +98,22 @@ class FlextCliUtilitiesAtomicFileDescriptor:
 
         """
         descriptor_state = os.fstat(parent.descriptor)
-        FlextCliUtilitiesAtomicFilePath.validate_directory_state(
+        _utilities.FlextCliUtilitiesAtomicFilePath.validate_directory_state(
             parent.path,
             descriptor_state,
         )
-        expected = FlextCliUtilitiesAtomicFilePath.path_identity(parent.state)
-        if FlextCliUtilitiesAtomicFilePath.path_identity(descriptor_state) != expected:
+        expected = (_utilities.FlextCliUtilitiesAtomicFilePath).path_identity(
+            parent.state
+        )
+        if (_utilities.FlextCliUtilitiesAtomicFilePath).path_identity(
+            descriptor_state
+        ) != expected:
             message = f"atomic file parent identity changed: {parent.path}"
             raise OSError(errno.ESTALE, message, parent.path)
         if parent.ancestry[-1] != expected:
             message = f"atomic file parent ancestry changed: {parent.path}"
             raise OSError(errno.ESTALE, message, parent.path)
-        FlextCliUtilitiesAtomicParentDescriptor.verify_lineage(
+        _utilities.FlextCliUtilitiesAtomicParentDescriptor.verify_lineage(
             parent.path,
             parent.lineage,
             parent.ancestry,
@@ -188,6 +196,7 @@ class FlextCliUtilitiesAtomicFileDescriptor:
             Each ``int``.
 
         """
+        operation_error: BaseException | None = None
         descriptor = FlextCliUtilitiesAtomicFileDescriptor.open_entry(
             parent,
             path,
@@ -195,15 +204,19 @@ class FlextCliUtilitiesAtomicFileDescriptor:
         )
         try:
             yield descriptor
-        except BaseException as operation_error:
-            FlextCliUtilitiesAtomicFileDescriptor.close_after_failure(
-                descriptor,
-                path,
-                operation_error,
-                label=c.HandlerType.OPERATION,
-            )
+        except BaseException as error:
+            operation_error = error
             raise
-        os.close(descriptor)
+        finally:
+            if operation_error is None:
+                os.close(descriptor)
+            else:
+                FlextCliUtilitiesAtomicFileDescriptor.close_after_failure(
+                    descriptor,
+                    path,
+                    operation_error,
+                    label=c.HandlerType.OPERATION,
+                )
 
     @staticmethod
     def unlink_entry(parent: ParentDescriptor, path: Path) -> None:
@@ -278,7 +291,9 @@ class FlextCliUtilitiesAtomicFileDescriptor:
 
     @staticmethod
     def _require_capabilities(path: Path, *, replace: bool, unlink: bool) -> None:
-        FlextCliUtilitiesAtomicParentDescriptor.require_traversal_capabilities(path)
+        (
+            _utilities.FlextCliUtilitiesAtomicParentDescriptor
+        ).require_traversal_capabilities(path)
         operations: list[tuple[str, object]] = []
         if replace:
             # CPython exposes ``src_dir_fd``/``dst_dir_fd`` on ``os.replace`` via
@@ -305,7 +320,9 @@ class FlextCliUtilitiesAtomicFileDescriptor:
             OSError: If ``validated.parent != parent.path``.
 
         """
-        validated = FlextCliUtilitiesAtomicFilePath.validate_atomic_path(path)
+        validated = (_utilities.FlextCliUtilitiesAtomicFilePath).validate_atomic_path(
+            path
+        )
         if validated.parent != parent.path:
             message = f"atomic file does not belong to authenticated parent: {path}"
             raise OSError(errno.EINVAL, message, path)
@@ -322,7 +339,7 @@ class FlextCliUtilitiesAtomicFileDescriptor:
         try:
             os.close(descriptor)
         except OSError as close_error:
-            FlextCliUtilitiesAtomicParentFailure.raise_combined_failure(
+            _utilities.FlextCliUtilitiesAtomicParentFailure.raise_combined_failure(
                 path,
                 operation_error,
                 (close_error,),

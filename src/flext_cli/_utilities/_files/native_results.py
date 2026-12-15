@@ -6,11 +6,14 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from flext_core import r
 
-from flext_cli import p
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from flext_cli import p
 
 
 class FlextCliUtilitiesFilesNativeResults:
@@ -55,7 +58,7 @@ class FlextCliUtilitiesFilesNativeResults:
                 value = operation(*args, **kwargs)
             except exceptions as exc:
                 detail = str(exc).strip() or exc.__class__.__name__
-                return r[T].fail(f"{code}: {detail}")
+                return r[T].fail(f"{code}: {detail}", exception=exc)
             return r[T].ok(value)
 
         return run

@@ -6,11 +6,15 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import os
 import threading
-from typing import IO
+from typing import IO, TYPE_CHECKING
 
-from flext_cli import m, p
+import flext_cli
 from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessThreads
+
+if TYPE_CHECKING:
+    from flext_cli import p
 
 
 class FlextCliUtilitiesRuntimeProcessOutput(
@@ -28,49 +32,47 @@ class FlextCliUtilitiesRuntimeProcessOutput(
         capture_output, live_fds = plan.capture_output, plan.live_fds
         combine_output = state.durable_log is not None and state.durable_stderr is None
         pump_streams: list[tuple[threading.Thread, IO[bytes]]] = []
-        for source, sink, captured, live_fd, channel in (
-            (
-                process.stdout,
-                state.durable_log,
-                state.stdout_output,
-                live_fds[0],
-                "stdout",
-            ),
-            (
-                process.stderr,
-                state.durable_stderr,
-                state.stderr_output,
-                live_fds[1],
-                "stderr",
-            ),
+        if os.name != "nt":
+            # Why: select cannot wait on Windows pipes; there the pumps poll.
+            state.pump_wake_fds = os.pipe()
+            for wake_fd in state.pump_wake_fds:
+                state.stack.callback(os.close, wake_fd)
+        for source, sink, captured, live_fd, channel in zip(
+            (process.stdout, process.stderr),
+            (state.durable_log, state.durable_stderr),
+            (state.stdout_output, state.stderr_output),
+            live_fds,
+            ("stdout", "stderr"),
+            strict=True,
         ):
             required = sink is not None or (
                 capture_output and not (combine_output and channel == "stderr")
             )
-            if required and source is None:
-                state.failures.append(f"process {channel} is not available")
-            elif source is not None:
-                state.stack.callback(source.close)
-                pump = threading.Thread(
-                    target=cls._pump_process_output,
-                    args=(
-                        source,
-                        m.Cli.RuntimeOutputTarget(
-                            durable_log=sink,
-                            captured_output=captured if capture_output else None,
-                            live_fd=live_fd,
-                        ),
-                        state,
+            if source is None:
+                if required:
+                    state.failures.append(f"process {channel} is not available")
+                continue
+            state.stack.callback(source.close)
+            pump = threading.Thread(
+                target=cls._pump_process_output,
+                args=(
+                    source,
+                    flext_cli.m.Cli.RuntimeOutputTarget(
+                        durable_log=sink,
+                        captured_output=captured if capture_output else None,
+                        live_fd=live_fd,
                     ),
-                    name=(
-                        "flext-cli-process-output"
-                        if combine_output and channel == "stdout"
-                        else f"flext-cli-process-{channel}"
-                    ),
-                    daemon=False,
-                )
-                pump.start()
-                pump_streams.append((pump, source))
+                    state,
+                ),
+                name=(
+                    "flext-cli-process-output"
+                    if combine_output and channel == "stdout"
+                    else f"flext-cli-process-{channel}"
+                ),
+                daemon=False,
+            )
+            pump.start()
+            pump_streams.append((pump, source))
         return tuple(pump_streams)
 
 

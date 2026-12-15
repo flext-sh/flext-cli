@@ -23,24 +23,15 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "ExamplesFlextCliProtocolsExamplesAdvanced": ".examples_advanced",
+    "ExamplesFlextCliProtocolsExamplesCommon": ".examples_common",
+    "ExamplesFlextCliProtocolsExamplesDatabase": ".examples_database",
+}
+__all__ = (
     "ExamplesFlextCliProtocolsExamplesAdvanced",
     "ExamplesFlextCliProtocolsExamplesCommon",
     "ExamplesFlextCliProtocolsExamplesDatabase",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "ExamplesFlextCliProtocolsExamplesAdvanced": ".examples_advanced",
-        "ExamplesFlextCliProtocolsExamplesCommon": ".examples_common",
-        "ExamplesFlextCliProtocolsExamplesDatabase": ".examples_database",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "ExamplesFlextCliProtocolsExamplesAdvanced",
-        "ExamplesFlextCliProtocolsExamplesCommon",
-        "ExamplesFlextCliProtocolsExamplesDatabase",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

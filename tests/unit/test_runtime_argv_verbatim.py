@@ -12,7 +12,11 @@ from __future__ import annotations
 
 import sys
 
-from tests import tm, u
+import flext_infra
+
+import tests
+
+pytestmark = [flext_infra.FlextInfraTestRunner.nodes.mark.slow]
 
 _ECHO_ARGV = "import sys; sys.stdout.write(repr(sys.argv[1:]))"
 
@@ -24,11 +28,14 @@ class TestsFlextCliRuntimeArgvVerbatim:
     def test_child_receives_whitespace_in_arguments_verbatim() -> None:
         """Surrounding and embedded whitespace survive the launch."""
         arguments = (" padded ", "\ttabbed\n", "inner  gap", "")
-        output = tm.ok(
-            u.Cli.run_raw([sys.executable, "-c", _ECHO_ARGV, *arguments]),
+        output = tests.tm.ok(
+            tests.u.Cli.run(
+                [sys.executable, "-c", _ECHO_ARGV, *arguments],
+                tests.m.Cli.RunRequest(check=False),
+            ),
         )
-        tm.ok(u.Cli.process_succeeded(output.outcome))
-        tm.that(output.stdout, eq=repr(list(arguments)))
+        tests.tm.ok(tests.u.Cli.process_succeeded(output.outcome))
+        tests.tm.that(output.stdout, eq=repr(list(arguments)))
 
 
 __all__: list[str] = ["TestsFlextCliRuntimeArgvVerbatim"]

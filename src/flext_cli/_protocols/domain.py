@@ -6,12 +6,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator, MutableMapping, Sequence
-from pathlib import Path
-from typing import Protocol, TextIO, runtime_checkable
+from collections.abc import Callable, MutableMapping, Sequence
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from flext_cli import t
 from flext_cli._protocols import FlextCliProtocolsBase
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator
+    from pathlib import Path
+    from typing import TextIO
 
 
 class FlextCliProtocolsDomain:

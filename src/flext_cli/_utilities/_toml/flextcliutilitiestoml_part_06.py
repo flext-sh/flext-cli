@@ -10,12 +10,16 @@ from typing import TYPE_CHECKING
 
 import tomlkit
 from flext_core import u
-from tomlkit.exceptions import ParseError
+from tomlkit.exceptions import KeyAlreadyPresent, ParseError
 from tomlkit.toml_document import TOMLDocument
 
-from flext_cli import c, e, p, r, t
-from flext_cli._utilities import FlextCliUtilitiesRuntime
-from flext_cli._utilities._toml import FlextCliUtilitiesTomlPart01
+import flext_cli
+from flext_cli import _utilities
+from flext_cli._utilities import _toml
+
+if TYPE_CHECKING:
+    from flext_cli import p
+
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -37,7 +41,7 @@ class FlextCliUtilitiesTomlPart06:
         """
         if not path.exists():
             return None
-        return tomlkit.parse(path.read_text(encoding=c.DEFAULT_ENCODING))
+        return tomlkit.parse(path.read_text(encoding=flext_cli.c.DEFAULT_ENCODING))
 
     @staticmethod
     def toml_read_document(
@@ -49,8 +53,8 @@ class FlextCliUtilitiesTomlPart06:
         Otherwise ``toml_read`` owns reading and parsing. This boundary carries its
         outcomes as typed failures that retain the native exception: a missing
         file fails as not found, an ``OSError`` as a failed read operation, and
-        a ``tomlkit`` ``ParseError`` as a validation failure. Any other
-        exception propagates unchanged.
+        a ``tomlkit`` ``ParseError`` or ``KeyAlreadyPresent`` as a validation
+        failure. Any other exception propagates unchanged.
 
         Returns:
             The parsed document, or the typed failure carrying the native cause.
@@ -63,19 +67,23 @@ class FlextCliUtilitiesTomlPart06:
                 else tomlkit.parse(source)
             )
         except OSError as exc:
-            return e.fail_operation("read TOML", exc, result_type=r[TOMLDocument])
-        except ParseError as exc:
-            return e.fail_validation(
+            return flext_cli.e.fail_operation(
+                "read TOML", exc, result_type=flext_cli.r[TOMLDocument]
+            )
+        except (ParseError, KeyAlreadyPresent) as exc:
+            return flext_cli.e.fail_validation(
                 f"TOML parse failed for: {path}",
                 error=exc,
-                result_type=r[TOMLDocument],
+                result_type=flext_cli.r[TOMLDocument],
             )
         if doc is None:
-            return e.fail_not_found("TOML file", str(path), result_type=r[TOMLDocument])
-        return r[TOMLDocument].ok(doc)
+            return flext_cli.e.fail_not_found(
+                "TOML file", str(path), result_type=flext_cli.r[TOMLDocument]
+            )
+        return flext_cli.r[TOMLDocument].ok(doc)
 
     @staticmethod
-    def toml_read_json(path: Path) -> p.Result[t.JsonMapping]:
+    def toml_read_json(path: Path) -> p.Result[flext_cli.t.JsonMapping]:
         """Read TOML and return the unwrapped root table as ``JsonMapping``.
 
         Returns:
@@ -83,22 +91,26 @@ class FlextCliUtilitiesTomlPart06:
 
         """
         if not path.exists():
-            return e.fail_not_found(
+            return flext_cli.e.fail_not_found(
                 "TOML file",
                 str(path),
-                result_type=r[t.JsonMapping],
+                result_type=flext_cli.r[flext_cli.t.JsonMapping],
             )
         try:
-            original_rendered = path.read_text(encoding=c.DEFAULT_ENCODING)
+            original_rendered = path.read_text(encoding=flext_cli.c.DEFAULT_ENCODING)
         except OSError as exc:
-            return e.fail_operation("read TOML", exc, result_type=r[t.JsonMapping])
-        mapping = FlextCliUtilitiesTomlPart01.toml_mapping_from_text(original_rendered)
-        if mapping is None:
-            return e.fail_validation(
-                f"TOML parse failed for: {path}",
-                result_type=r[t.JsonMapping],
+            return flext_cli.e.fail_operation(
+                "read TOML", exc, result_type=flext_cli.r[flext_cli.t.JsonMapping]
             )
-        return r[t.JsonMapping].ok(mapping)
+        mapping = (_toml.FlextCliUtilitiesTomlPart01).toml_mapping_from_text(
+            original_rendered
+        )
+        if mapping is None:
+            return flext_cli.e.fail_validation(
+                f"TOML parse failed for: {path}",
+                result_type=flext_cli.r[flext_cli.t.JsonMapping],
+            )
+        return flext_cli.r[flext_cli.t.JsonMapping].ok(mapping)
 
     @staticmethod
     def _resolve_taplo_config(path: Path) -> Path | None:
@@ -123,22 +135,24 @@ class FlextCliUtilitiesTomlPart06:
             The resulting ``p.Result[bool]``.
 
         """
-        if path.name != c.PYPROJECT_FILENAME:
-            return r[bool].ok(value=False)
+        if path.name != flext_cli.c.PYPROJECT_FILENAME:
+            return flext_cli.r[bool].ok(value=False)
         command = ["taplo", "format"]
         config_path = FlextCliUtilitiesTomlPart06._resolve_taplo_config(path)
         if config_path is not None:
             command.extend(["--config", str(config_path)])
         command.append(str(path))
         return (
-            FlextCliUtilitiesRuntime
-            .run_raw(command, cwd=path.parent)
+            _utilities.FlextCliUtilitiesRuntime
+            .run(command, flext_cli.m.Cli.RunRequest(cwd=path.parent, check=False))
             .map_error(lambda err: err or f"taplo format failed: {path}")
             .flat_map(
                 lambda output: (
-                    r[bool].ok(value=True)
-                    if FlextCliUtilitiesRuntime.process_succeeded(output.outcome)
-                    else r[bool].fail(
+                    flext_cli.r[bool].ok(value=True)
+                    if (_utilities.FlextCliUtilitiesRuntime).process_succeeded(
+                        output.outcome
+                    )
+                    else flext_cli.r[bool].fail(
                         (output.stderr or output.stdout).strip()
                         or f"taplo format failed: {path}",
                     )
@@ -156,9 +170,11 @@ class FlextCliUtilitiesTomlPart06:
         """
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
-            u.write_file(path, doc.as_string(), encoding=c.DEFAULT_ENCODING)
+            u.write_file(path, doc.as_string(), encoding=flext_cli.c.DEFAULT_ENCODING)
         except OSError as exc:
-            return e.fail_operation("TOML write", exc, result_type=r[bool])
+            return flext_cli.e.fail_operation(
+                "TOML write", exc, result_type=flext_cli.r[bool]
+            )
         return (
             FlextCliUtilitiesTomlPart06
             ._format_pyproject(path)

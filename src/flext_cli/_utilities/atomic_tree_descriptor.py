@@ -9,18 +9,17 @@ from __future__ import annotations
 import errno
 import hashlib
 import os
+import stat
 import sys
 from pathlib import Path
-from typing import Never
+from typing import TYPE_CHECKING
 
-from flext_cli import c
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicFileDescriptor,
-    FlextCliUtilitiesAtomicFilePath,
-    FlextCliUtilitiesAtomicFileRead,
-    FlextCliUtilitiesAtomicFileState,
-    FlextCliUtilitiesAtomicTreeDarwin,
-)
+import flext_cli
+from flext_cli import _utilities
+from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+
+if TYPE_CHECKING:
+    from typing import Never
 
 
 class FlextCliUtilitiesAtomicTreeDescriptor:
@@ -45,19 +44,19 @@ class FlextCliUtilitiesAtomicTreeDescriptor:
         with FlextCliUtilitiesAtomicFileDescriptor.entry_descriptor(
             parent,
             path,
-            c.Cli.READ_FLAGS,
+            flext_cli.c.Cli.READ_FLAGS,
         ) as descriptor:
             FlextCliUtilitiesAtomicTreeDescriptor.require_mount(
                 path,
                 required_mount_id,
                 FlextCliUtilitiesAtomicTreeDescriptor.tree_mount_id(descriptor, path),
             )
-            for chunk in FlextCliUtilitiesAtomicFileRead.descriptor_chunks(
+            for chunk in _utilities.FlextCliUtilitiesAtomicFileRead.descriptor_chunks(
                 descriptor, path, expected
             ):
                 size += len(chunk)
                 digest.update(chunk)
-        FlextCliUtilitiesAtomicFileState.assert_destination_unchanged(
+        _utilities.FlextCliUtilitiesAtomicFileState.assert_destination_unchanged(
             path,
             expected,
             parent=parent,
@@ -79,7 +78,7 @@ class FlextCliUtilitiesAtomicTreeDescriptor:
         """
         platform_name = FlextCliUtilitiesAtomicTreeDescriptor._tree_runtime_platform()
         if platform_name == "darwin":
-            return FlextCliUtilitiesAtomicTreeDarwin.darwin_mount_id(
+            return _utilities.FlextCliUtilitiesAtomicTreeDarwin.darwin_mount_id(
                 descriptor,
                 path,
             )
@@ -144,10 +143,12 @@ class FlextCliUtilitiesAtomicTreeDescriptor:
     ) -> None:
         """Require one directory FD to retain the complete observed state."""
         observed = os.fstat(descriptor)
-        FlextCliUtilitiesAtomicFilePath.validate_directory_state(path, observed)
-        if FlextCliUtilitiesAtomicFileRead.state_key(
+        (_utilities.FlextCliUtilitiesAtomicFilePath).validate_directory_state(
+            path, observed
+        )
+        if _utilities.FlextCliUtilitiesAtomicFileRead.state_key(
             observed,
-        ) != FlextCliUtilitiesAtomicFileRead.state_key(expected):
+        ) != _utilities.FlextCliUtilitiesAtomicFileRead.state_key(expected):
             FlextCliUtilitiesAtomicTreeDescriptor._raise_descriptor_changed(path)
 
     @staticmethod
@@ -158,9 +159,46 @@ class FlextCliUtilitiesAtomicTreeDescriptor:
     ) -> None:
         """Require one parent-relative name to retain the complete observed state."""
         observed = FlextCliUtilitiesAtomicFileDescriptor.entry_stat(parent, path)
-        if FlextCliUtilitiesAtomicFileRead.state_key(
+        if _utilities.FlextCliUtilitiesAtomicFileRead.state_key(
             observed,
-        ) != FlextCliUtilitiesAtomicFileRead.state_key(expected):
+        ) != _utilities.FlextCliUtilitiesAtomicFileRead.state_key(expected):
+            FlextCliUtilitiesAtomicTreeDescriptor._raise_descriptor_changed(path)
+
+    @staticmethod
+    def listed_entry_key(state: os.stat_result) -> tuple[int, ...]:
+        """Identify one immediate-namespace election without descending.
+
+        A listed directory is elected by its physical identity (device, inode,
+        mode, owner): its link count, size and timestamps describe its own
+        children, which kernel filesystems such as ``/proc`` change on every
+        process start. Identity-only is sufficient because the parent root's
+        full state witnesses child replacement. Every other kind keeps the
+        complete version key.
+
+        Returns:
+            The key one listing must observe unchanged for the entry.
+
+        """
+        if stat.S_ISDIR(state.st_mode):
+            return (
+                state.st_dev,
+                state.st_ino,
+                state.st_mode,
+                state.st_uid,
+                state.st_gid,
+            )
+        return _utilities.FlextCliUtilitiesAtomicFileRead.state_key(state)
+
+    @staticmethod
+    def require_listed_entry(
+        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        path: Path,
+        expected: os.stat_result,
+    ) -> None:
+        """Require one listed name to keep the election observed for it."""
+        if FlextCliUtilitiesAtomicTreeDescriptor.listed_entry_key(
+            FlextCliUtilitiesAtomicFileDescriptor.entry_stat(parent, path),
+        ) != FlextCliUtilitiesAtomicTreeDescriptor.listed_entry_key(expected):
             FlextCliUtilitiesAtomicTreeDescriptor._raise_descriptor_changed(path)
 
     @staticmethod

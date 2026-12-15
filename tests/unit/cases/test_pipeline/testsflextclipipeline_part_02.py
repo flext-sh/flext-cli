@@ -8,8 +8,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from flext_cli import cli
-from tests import r, tm, u
+import flext_infra
+
+import flext_cli
+import tests
 from tests.unit.cases.test_pipeline.testsflextclipipelinehandlers import (
     TestsFlextCliPipelineHandlers,
 )
@@ -26,11 +28,17 @@ class TestsFlextCliPipelinePart02(TestsFlextCliPipelineHandlers):
     def test_cycle_detection(self, tmp_path: Path) -> None:
         """Circular dependencies produce a failure result."""
         stages = [
-            cli.stage("a", depends_on=frozenset({"b"}), handler=self._ok_handler("a")),
-            cli.stage("b", depends_on=frozenset({"a"}), handler=self._ok_handler("b")),
+            flext_cli.cli.stage(
+                "a", depends_on=frozenset({"b"}), handler=self._ok_handler("a")
+            ),
+            flext_cli.cli.stage(
+                "b", depends_on=frozenset({"a"}), handler=self._ok_handler("b")
+            ),
         ]
-        result = cli.pipeline(stages, context=cli.stage_context(tmp_path))
-        tm.fail(result, has="cyclic dependency graph: a -> b -> a")
+        result = flext_cli.cli.pipeline(
+            stages, context=flext_cli.cli.stage_context(tmp_path)
+        )
+        tests.tm.fail(result, has="cyclic dependency graph: a -> b -> a")
 
     def test_unknown_dependency_fails_before_any_stage(self, tmp_path: Path) -> None:
         """A dependency on an undeclared stage fails loud; no stage runs."""
@@ -43,10 +51,14 @@ class TestsFlextCliPipelinePart02(TestsFlextCliPipelineHandlers):
             call_count += 1
             return self._ok_handler("a")(ctx)
 
-        stages = [cli.stage("a", depends_on=frozenset({"ghost"}), handler=counting)]
-        result = cli.pipeline(stages, context=cli.stage_context(tmp_path))
-        tm.fail(result, has="outside the graph: ghost")
-        tm.that(call_count, eq=0)
+        stages = [
+            flext_cli.cli.stage("a", depends_on=frozenset({"ghost"}), handler=counting)
+        ]
+        result = flext_cli.cli.pipeline(
+            stages, context=flext_cli.cli.stage_context(tmp_path)
+        )
+        tests.tm.fail(result, has="outside the graph: ghost")
+        tests.tm.that(call_count, eq=0)
 
     @staticmethod
     def test_failure_result_runs_stage_once(tmp_path: Path) -> None:
@@ -59,12 +71,14 @@ class TestsFlextCliPipelinePart02(TestsFlextCliPipelineHandlers):
             nonlocal call_count
             _ = ctx
             call_count += 1
-            return r[p.Cli.PipelineStageResult].fail("stage failed")
+            return tests.r[p.Cli.PipelineStageResult].fail("stage failed")
 
-        stages = [cli.stage("failure", handler=failing)]
-        result = cli.pipeline(stages, context=cli.stage_context(tmp_path))
-        tm.fail(result)
-        tm.that(call_count, eq=1)
+        stages = [flext_cli.cli.stage("failure", handler=failing)]
+        result = flext_cli.cli.pipeline(
+            stages, context=flext_cli.cli.stage_context(tmp_path)
+        )
+        tests.tm.fail(result)
+        tests.tm.that(call_count, eq=1)
 
     @staticmethod
     def test_stage_exception_escapes_first_execution(tmp_path: Path) -> None:
@@ -80,27 +94,33 @@ class TestsFlextCliPipelinePart02(TestsFlextCliPipelineHandlers):
             call_count += 1
             raise ValueError(error_message)
 
-        with u.Tests.raises(ValueError, match=error_message):
-            cli.pipeline(
-                [cli.stage("boom", handler=exploding)],
-                context=cli.stage_context(tmp_path),
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match=error_message
+        ):
+            flext_cli.cli.pipeline(
+                [flext_cli.cli.stage("boom", handler=exploding)],
+                context=flext_cli.cli.stage_context(tmp_path),
             )
-        tm.that(call_count, eq=1)
+        tests.tm.that(call_count, eq=1)
 
     @staticmethod
     def test_empty_pipeline(tmp_path: Path) -> None:
         """Empty pipeline returns ok with no stages."""
-        result = cli.pipeline([], context=cli.stage_context(tmp_path))
-        tm.ok(result)
-        tm.ok(result.value.success)
-        tm.that(len(result.value.stages), eq=0)
+        result = flext_cli.cli.pipeline(
+            [], context=flext_cli.cli.stage_context(tmp_path)
+        )
+        tests.tm.ok(result)
+        tests.tm.ok(result.value.success)
+        tests.tm.that(len(result.value.stages), eq=0)
 
     def test_total_duration_tracked(self, tmp_path: Path) -> None:
         """Pipeline tracks total duration."""
-        stages = [cli.stage("a", handler=self._ok_handler("a"))]
-        result = cli.pipeline(stages, context=cli.stage_context(tmp_path))
-        tm.ok(result)
-        tm.that(result.value.total_duration_ms, gte=0.0)
+        stages = [flext_cli.cli.stage("a", handler=self._ok_handler("a"))]
+        result = flext_cli.cli.pipeline(
+            stages, context=flext_cli.cli.stage_context(tmp_path)
+        )
+        tests.tm.ok(result)
+        tests.tm.that(result.value.total_duration_ms, gte=0.0)
 
     @staticmethod
     def test_stage_raise_escapes_without_result_normalization(
@@ -115,8 +135,10 @@ class TestsFlextCliPipelinePart02(TestsFlextCliPipelineHandlers):
             _ = ctx
             raise ValueError(error_message)
 
-        with u.Tests.raises(ValueError, match=error_message):
-            cli.pipeline(
-                [cli.stage("boom", handler=exploding)],
-                context=cli.stage_context(tmp_path),
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match=error_message
+        ):
+            flext_cli.cli.pipeline(
+                [flext_cli.cli.stage("boom", handler=exploding)],
+                context=flext_cli.cli.stage_context(tmp_path),
             )

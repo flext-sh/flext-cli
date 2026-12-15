@@ -14,10 +14,14 @@ from zipfile import BadZipFile
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_UNDERLINE
-from docx.table import Table
 from flext_core import r
 
-from flext_cli import c, m, p, t
+import flext_cli
+from flext_cli import p, t
+
+if TYPE_CHECKING:
+    from docx.table import Table
+
 
 if TYPE_CHECKING:
     from docx.document import Document as DocumentType
@@ -52,24 +56,36 @@ class FlextCliUtilitiesDocxReader:
         except (OSError, ValueError, KeyError, BadZipFile) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.DocxDocumentPlan].fail(
-                f"{c.Cli.DocxError.DOCUMENT_LOAD_FAILED}: {detail}",
+                f"{flext_cli.c.Cli.DocxError.DOCUMENT_LOAD_FAILED}: {detail}",
+                exception=exc,
             )
         try:
             plan = cls._snapshot_document(document)
         except (TypeError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[p.Cli.DocxDocumentPlan].fail(
-                f"{c.Cli.DocxError.RENDER_FAILED}: {detail}",
+                f"{flext_cli.c.Cli.DocxError.RENDER_FAILED}: {detail}",
+                exception=exc,
             )
         return r[p.Cli.DocxDocumentPlan].ok(plan)
 
     @classmethod
-    def _snapshot_document(cls, document: DocumentType) -> p.Cli.DocxDocumentPlan:
+    def _snapshot_document(
+        cls, document: DocumentType
+    ) -> flext_cli.m.Cli.DocxDocumentPlan:
         paragraphs = tuple(
-            cls._snapshot_paragraph(paragraph) for paragraph in document.paragraphs
+            flext_cli.m.Cli.DocxParagraphPlan.model_validate(
+                cls._snapshot_paragraph(paragraph), from_attributes=True
+            )
+            for paragraph in document.paragraphs
         )
-        tables = tuple(cls._snapshot_table(table) for table in document.tables)
-        return m.Cli.DocxDocumentPlan(
+        tables = tuple(
+            flext_cli.m.Cli.DocxTablePlan.model_validate(
+                cls._snapshot_table(table), from_attributes=True
+            )
+            for table in document.tables
+        )
+        return flext_cli.m.Cli.DocxDocumentPlan(
             paragraphs=paragraphs,
             tables=tables,
             sections=(),
@@ -78,27 +94,32 @@ class FlextCliUtilitiesDocxReader:
 
     @classmethod
     def _snapshot_paragraph(cls, paragraph: Paragraph) -> p.Cli.DocxParagraphPlan:
-        runs = tuple(cls._snapshot_run(run) for run in paragraph.runs)
+        runs = tuple(
+            flext_cli.m.Cli.DocxRunPlan.model_validate(
+                cls._snapshot_run(run), from_attributes=True
+            )
+            for run in paragraph.runs
+        )
         alignment = cls._snapshot_alignment(
             cast(
                 "p.Cli.DocxParagraphFormatSurface",
                 paragraph.paragraph_format,
             ).alignment,
         )
-        return m.Cli.DocxParagraphPlan(
+        return flext_cli.m.Cli.DocxParagraphPlan(
             runs=runs,
             style=paragraph.style.name if paragraph.style else None,
             alignment=alignment,
         )
 
     @classmethod
-    def _snapshot_run(cls, run: Run) -> p.Cli.DocxRunPlan:
+    def _snapshot_run(cls, run: Run) -> flext_cli.m.Cli.DocxRunPlan:
         font = run.font
         color = None
         if font.color and font.color.rgb:
-            color = m.Cli.DocxRgbColor(value=str(font.color.rgb))
-        style = m.Cli.DocxRunStyleSpec(
-            font=m.Cli.DocxFontSpec(
+            color = flext_cli.m.Cli.DocxRgbColor(value=str(font.color.rgb))
+        style = flext_cli.m.Cli.DocxRunStyleSpec(
+            font=flext_cli.m.Cli.DocxFontSpec(
                 name=font.name,
                 size=font.size.pt if font.size else None,
                 bold=font.bold,
@@ -108,23 +129,28 @@ class FlextCliUtilitiesDocxReader:
                 color=color,
             ),
         )
-        return m.Cli.DocxRunPlan(text=run.text, style=style)
+        return flext_cli.m.Cli.DocxRunPlan(text=run.text, style=style)
 
     @classmethod
     def _snapshot_table(cls, table: Table) -> p.Cli.DocxTablePlan:
-        rows: tuple[p.Cli.DocxTableRowPlan, ...] = ()
-        for row in table.rows:
-            cells = tuple(
-                m.Cli.DocxTableCellPlan(
-                    paragraphs=tuple(
-                        cls._snapshot_paragraph(paragraph)
-                        for paragraph in cell.paragraphs
-                    ),
-                )
-                for cell in row.cells
+        rows = tuple(
+            flext_cli.m.Cli.DocxTableRowPlan(
+                cells=tuple(
+                    flext_cli.m.Cli.DocxTableCellPlan(
+                        paragraphs=tuple(
+                            flext_cli.m.Cli.DocxParagraphPlan.model_validate(
+                                cls._snapshot_paragraph(paragraph),
+                                from_attributes=True,
+                            )
+                            for paragraph in cell.paragraphs
+                        ),
+                    )
+                    for cell in row.cells
+                ),
             )
-            rows = (*rows, m.Cli.DocxTableRowPlan(cells=cells))
-        return m.Cli.DocxTablePlan(rows=rows)
+            for row in table.rows
+        )
+        return flext_cli.m.Cli.DocxTablePlan(rows=rows)
 
     @classmethod
     def _snapshot_core_properties(cls, document: DocumentType) -> t.JsonMapping:

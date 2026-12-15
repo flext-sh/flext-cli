@@ -20,7 +20,15 @@ if TYPE_CHECKING:
     from flext_cli.services._cli.flextcliservicecli_part_06 import FlextCliCliPart06
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliCliPart01": ".flextcliservicecli_part_01",
+    "FlextCliCliPart02": ".flextcliservicecli_part_02",
+    "FlextCliCliPart03": ".flextcliservicecli_part_03",
+    "FlextCliCliPart04": ".flextcliservicecli_part_04",
+    "FlextCliCliPart05": ".flextcliservicecli_part_05",
+    "FlextCliCliPart06": ".flextcliservicecli_part_06",
+}
+__all__ = (
     "FlextCliCliPart01",
     "FlextCliCliPart02",
     "FlextCliCliPart03",
@@ -29,16 +37,4 @@ __all__: tuple[str, ...] = (
     "FlextCliCliPart06",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextCliCliPart01": ".flextcliservicecli_part_01",
-        "FlextCliCliPart02": ".flextcliservicecli_part_02",
-        "FlextCliCliPart03": ".flextcliservicecli_part_03",
-        "FlextCliCliPart04": ".flextcliservicecli_part_04",
-        "FlextCliCliPart05": ".flextcliservicecli_part_05",
-        "FlextCliCliPart06": ".flextcliservicecli_part_06",
-    },
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

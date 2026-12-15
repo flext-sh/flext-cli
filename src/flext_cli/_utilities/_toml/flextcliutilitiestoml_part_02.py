@@ -6,9 +6,9 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from copy import deepcopy
-from typing import TypeIs, cast
+from typing import TYPE_CHECKING, cast
 
 import tomlkit
 from tomlkit.container import OutOfOrderTableProxy
@@ -16,6 +16,10 @@ from tomlkit.items import AoT, Array, Item, Table
 from tomlkit.toml_document import TOMLDocument
 
 from flext_cli import t
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from typing import TypeIs
 
 
 class FlextCliUtilitiesTomlPart02:
@@ -50,8 +54,8 @@ class FlextCliUtilitiesTomlPart02:
         return isinstance(value, Table)
 
     @staticmethod
-    def _toml_consolidate_proxy(proxy: OutOfOrderTableProxy) -> Table:
-        """Materialize a fragmented out-of-order table as one explicit table.
+    def _toml_consolidate_proxy(proxy: OutOfOrderTableProxy | Table) -> Table:
+        """Materialize a fragmented or implicit table as one explicit table.
 
         A ``[section]`` split across the document by an intervening top-level
         table is valid TOML; tomlkit exposes it as an ``OutOfOrderTableProxy``.
@@ -64,12 +68,12 @@ class FlextCliUtilitiesTomlPart02:
         """
         table = tomlkit.table()
         proxy_view = cast("Mapping[str, object]", proxy)
-        for entry_key in list(proxy_view):
+        for entry_key in proxy_view:
             table[entry_key] = proxy_view[entry_key]
         return table
 
     @staticmethod
-    def toml_is_item(value: t.Cli.TomlRuntimeSource) -> TypeIs[Item]:
+    def _toml_is_item(value: t.Cli.TomlRuntimeSource) -> TypeIs[Item]:
         """Return True when the value is a TOML item.
 
         Returns:
@@ -108,7 +112,7 @@ class FlextCliUtilitiesTomlPart02:
         return value if isinstance(value, Table) else None
 
     @staticmethod
-    def toml_item_child(container: TOMLDocument | Table, key: str) -> Item | None:
+    def toml_item_child(container: t.Cli.TomlParent, key: str) -> Item | None:
         """Return a raw TOML item from a container.
 
         Returns:
@@ -118,7 +122,7 @@ class FlextCliUtilitiesTomlPart02:
         if key not in container:
             return None
         value = container[key]
-        return value if FlextCliUtilitiesTomlPart02.toml_is_item(value) else None
+        return value if FlextCliUtilitiesTomlPart02._toml_is_item(value) else None
 
     @staticmethod
     def toml_array_item_comments(
@@ -159,7 +163,7 @@ class FlextCliUtilitiesTomlPart02:
                     msg = "TOML array serialization duplicated a slot"
                     raise ValueError(msg)
                 item = tomlkit.parse(f"entry = {prefix}{suffix}").item("entry")
-                if not FlextCliUtilitiesTomlPart02.toml_is_item(item):
+                if not FlextCliUtilitiesTomlPart02._toml_is_item(item):
                     msg = "TOML array slot must parse into an item"
                     raise TypeError(msg)
                 comments[index] = item.trivia.comment
@@ -187,7 +191,7 @@ class FlextCliUtilitiesTomlPart02:
             # mutation targets a single contiguous section instead of silently
             # overwriting them with an empty table.
             return FlextCliUtilitiesTomlPart02._consolidated_table(
-                parent, key, cast("Mapping[str, object]", existing)
+                parent, key, existing
             )
         table = tomlkit.table()
         parent[key] = table
@@ -197,7 +201,7 @@ class FlextCliUtilitiesTomlPart02:
     def _consolidated_table(
         parent: TOMLDocument | Table,
         key: str,
-        entries: Mapping[str, object],
+        entries: OutOfOrderTableProxy | Table,
     ) -> Table:
         """Replace one implicit or fragmented child with one explicit table.
 
@@ -205,10 +209,7 @@ class FlextCliUtilitiesTomlPart02:
             The explicit table now holding every original entry under ``key``.
 
         """
-        table = tomlkit.table()
-        for entry_key in list(entries):
-            table[entry_key] = entries[entry_key]
-        del parent[key]
+        table = FlextCliUtilitiesTomlPart02._toml_consolidate_proxy(entries)
         parent[key] = table
         return table
 

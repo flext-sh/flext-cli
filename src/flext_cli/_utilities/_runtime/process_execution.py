@@ -6,12 +6,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import os
+import shutil
 import signal
 import threading
 import time
-from typing import BinaryIO, override
+from pathlib import Path
+from typing import TYPE_CHECKING, ClassVar, override
 
-from flext_cli import c, m, p, r
+import flext_cli
+from flext_cli import m, p
 from flext_cli._utilities._runtime import (
     FlextCliUtilitiesRuntimeProcessCleanup,
     FlextCliUtilitiesRuntimeProcessIsolation,
@@ -20,6 +24,9 @@ from flext_cli._utilities._runtime import (
     FlextCliUtilitiesRuntimeProcessStart,
     FlextCliUtilitiesRuntimeProcessTiming,
 )
+
+if TYPE_CHECKING:
+    from typing import BinaryIO
 
 
 class FlextCliUtilitiesRuntimeProcessExecution(
@@ -32,6 +39,69 @@ class FlextCliUtilitiesRuntimeProcessExecution(
 ):
     """Own one child process and its streaming resources."""
 
+    _resolved_executables: ClassVar[dict[tuple[str, str], str]] = {}
+    _resolved_executables_lock: ClassVar[threading.Lock] = threading.Lock()
+
+    @classmethod
+    def _resolve_executable(
+        cls,
+        request: p.Cli.RuntimeProcessRequest,
+    ) -> p.Result[p.Cli.RuntimeProcessRequest]:
+        """Resolve a bare program name once per effective child ``PATH``.
+
+        A name holding a path separator is the caller's explicit path and is
+        launched verbatim. An isolated request keeps its own absolute-target
+        check, and a ``PATH`` with an empty or relative entry depends on the
+        child's working directory, so both are launched verbatim. Otherwise a
+        bare name resolves through ``shutil.which`` and is cached per
+        ``(name, PATH)``, so the child exec never walks ``PATH``; a different
+        ``PATH`` resolves again and a cached path that is no longer
+        executable is evicted and resolved again.
+
+        Returns:
+            The request carrying the absolute executable, or a failure naming
+            the program absent from the effective ``PATH``.
+
+        """
+        program = request.cmd[0] if request.cmd else ""
+        environment = request.env if request.env is not None else os.environ
+        search_path = environment.get("PATH", os.defpath)
+        if (
+            request.isolation is not None
+            or not program
+            or Path(program).name != program
+            or not all(
+                Path(entry).is_absolute() for entry in search_path.split(os.pathsep)
+            )
+        ):
+            return flext_cli.r[p.Cli.RuntimeProcessRequest].ok(request)
+        key = (program, search_path)
+        with cls._resolved_executables_lock:
+            cached = cls._resolved_executables.pop(key, None)
+        resolved = (
+            cached
+            if cached is not None
+            and Path(cached).is_file()
+            and os.access(cached, os.X_OK)
+            else shutil.which(program, path=search_path)
+        )
+        if resolved is None:
+            return flext_cli.r[p.Cli.RuntimeProcessRequest].fail(
+                f"executable not found on PATH: {program}",
+                error_code=flext_cli.c.Cli.ERROR_CODE_EXECUTABLE_NOT_FOUND,
+            )
+        resolved = str(Path(resolved).absolute())
+        with cls._resolved_executables_lock:
+            while (
+                len(cls._resolved_executables)
+                >= flext_cli.c.Cli.EXECUTABLE_CACHE_MAX_ENTRIES
+            ):
+                cls._resolved_executables.pop(next(iter(cls._resolved_executables)))
+            cls._resolved_executables[key] = resolved
+        return flext_cli.r[p.Cli.RuntimeProcessRequest].ok(
+            request.model_copy(update={"cmd": (resolved, *request.cmd[1:])}),
+        )
+
     @classmethod
     @override
     def _execute_streamed_process(
@@ -39,6 +109,22 @@ class FlextCliUtilitiesRuntimeProcessExecution(
         request: p.Cli.RuntimeProcessRequest,
     ) -> p.Result[p.Cli.CommandBytesOutput]:
         """Own resources and complete one streamed child lifecycle.
+
+        Returns:
+            Captured bytes and the exact causal process outcome.
+
+        """
+        resolved = cls._resolve_executable(request)
+        if resolved.failure:
+            return flext_cli.r[p.Cli.CommandBytesOutput].from_failure(resolved)
+        return cls._execute_resolved_process(resolved.value)
+
+    @classmethod
+    def _execute_resolved_process(
+        cls,
+        request: p.Cli.RuntimeProcessRequest,
+    ) -> p.Result[p.Cli.CommandBytesOutput]:
+        """Run one request whose executable is already resolved.
 
         Returns:
             Captured bytes and the exact causal process outcome.
@@ -54,14 +140,16 @@ class FlextCliUtilitiesRuntimeProcessExecution(
             ),
         )
         if timing_result.failure:
-            return r[p.Cli.CommandBytesOutput].from_failure(timing_result)
+            return flext_cli.r[p.Cli.CommandBytesOutput].from_failure(timing_result)
         timing = timing_result.unwrap()
         state = m.Cli.RuntimeProcessState(final_deadline=timing.absolute_deadline)
         interrupted: BaseException | None = None
         try:
             cls._execute_lifecycle(request, state, timing)
         except (OSError, TypeError, ValueError) as exc:
-            exc.add_note(r[str].fail(str(exc), exception=exc).error or str(exc))
+            exc.add_note(
+                flext_cli.r[str].fail(str(exc), exception=exc).error or str(exc)
+            )
             state.primary_error = exc
             if state.process is not None:
                 signal_result = cls._signal_process_tree(
@@ -78,16 +166,23 @@ class FlextCliUtilitiesRuntimeProcessExecution(
             try:
                 cls._finalize_lifecycle(state, interrupted=interrupted)
             except BaseException as cleanup_exception:
-                if interrupted is None:
+                if interrupted is not None:
+                    primary_error = interrupted
+                elif (
+                    isinstance(cleanup_exception, Exception)
+                    and state.primary_error is not None
+                ):
+                    primary_error = state.primary_error
+                else:
                     raise
-                interrupted.add_note(
+                primary_error.add_note(
                     f"process cleanup failed: {cleanup_exception}; "
                     f"execution errors={state.failures}; "
                     f"cleanup errors={state.cleanup_errors}"
                 )
         if state.primary_error is not None:
-            return r[p.Cli.CommandBytesOutput].fail(
-                f"{c.Cli.OUTPUT_EXECUTION_ERROR}: {state.primary_error}",
+            return flext_cli.r[p.Cli.CommandBytesOutput].fail(
+                f"{flext_cli.c.Cli.OUTPUT_EXECUTION_ERROR}: {state.primary_error}",
                 exception=state.primary_error,
             )
         return cls._captured_process_result(
@@ -100,11 +195,11 @@ class FlextCliUtilitiesRuntimeProcessExecution(
         cls,
         request: p.Cli.RuntimeProcessRequest,
         state: m.Cli.RuntimeProcessState,
-        timing: p.Cli.RuntimeProcessTiming,
+        timing: m.Cli.RuntimeProcessTiming,
     ) -> None:
         if threading.current_thread() is threading.main_thread():
             state.restore_handlers.extend(
-                cls._install_forwarding_handlers(state.received_signals, state.wake),
+                cls._install_forwarding_handlers(state.received_signals),
             )
             state.forwarded_signals.extend(
                 int(signal_number) for signal_number in cls.process_forwarded_signals()
@@ -214,7 +309,8 @@ class FlextCliUtilitiesRuntimeProcessExecution(
                 stdin_reader.close()
             except (OSError, ValueError) as exc:
                 state.failures.append(
-                    r[str]
+                    flext_cli
+                    .r[str]
                     .fail(
                         f"parent stdin reader close error: {exc}",
                         exception=exc,
@@ -237,6 +333,22 @@ class FlextCliUtilitiesRuntimeProcessExecution(
             state.input_pump = (input_thread, stdin_writer)
         return waiter
 
+    @staticmethod
+    def _mark_timeout_interruption(
+        state: m.Cli.RuntimeProcessState,
+        interrupted: BaseException | None,
+    ) -> None:
+        """Record the deadline expiry the handler caused before cleanup."""
+        if (
+            isinstance(interrupted, SystemExit)
+            and interrupted.code == flext_cli.c.Cli.PROCESS_TIMEOUT_EXIT_CODE
+        ):
+            # The deadline handler ends the scope before the monitor returns;
+            # the outcome still reports the timeout it caused, and cleanup
+            # below arms its own grace instead of the expired deadline.
+            recorded: m.Cli.RuntimeProcessState = state
+            recorded.timed_out = True
+
     @classmethod
     def _finalize_lifecycle(
         cls,
@@ -244,30 +356,36 @@ class FlextCliUtilitiesRuntimeProcessExecution(
         *,
         interrupted: BaseException | None = None,
     ) -> None:
-        if (
-            state.process is not None
-            and state.waiter is not None
-            and not state.cleanup_complete
-        ):
-            state.return_code = cls._reap_and_drain(
-                state.process,
-                state.waiter,
-                state,
+        cls._mark_timeout_interruption(state, interrupted)
+        try:
+            if state.process is not None and not state.cleanup_complete:
+                if state.waiter is None:
+                    for stream in (state.process.stdout, state.process.stderr):
+                        if stream is not None:
+                            state.stack.callback(stream.close)
+                    state.waiter = cls._start_root_waiter(state.process, state)
+                state.return_code = cls._reap_and_drain(
+                    state.process,
+                    state.waiter,
+                    state,
+                )
+        finally:
+            for stream in (state.durable_log, state.durable_stderr):
+                if stream is not None:
+                    state.cleanup_errors.extend(cls._flush_durable_log(stream))
+            close_error = cls._windows_job_close(state.job_handle)
+            if close_error is not None:
+                state.cleanup_errors.append(close_error)
+            state.cleanup_errors.extend(cls._close_process_resources(state.stack))
+            state.cleanup_errors.extend(
+                cls._restore_forwarding_handlers(state.restore_handlers),
             )
-        for stream in (state.durable_log, state.durable_stderr):
-            if stream is not None:
-                state.cleanup_errors.extend(cls._flush_durable_log(stream))
-        close_error = cls._windows_job_close(state.job_handle)
-        if close_error is not None:
-            state.cleanup_errors.append(close_error)
-        state.cleanup_errors.extend(cls._close_process_resources(state.stack))
-        state.cleanup_errors.extend(
-            cls._restore_forwarding_handlers(state.restore_handlers),
-        )
-        primary_error = interrupted if interrupted is not None else state.primary_error
-        if primary_error is not None:
-            for diagnostic in (*state.failures, *state.cleanup_errors):
-                primary_error.add_note(diagnostic)
+            primary_error = (
+                interrupted if interrupted is not None else state.primary_error
+            )
+            if primary_error is not None:
+                for diagnostic in (*state.failures, *state.cleanup_errors):
+                    primary_error.add_note(diagnostic)
 
 
 __all__: list[str] = ["FlextCliUtilitiesRuntimeProcessExecution"]

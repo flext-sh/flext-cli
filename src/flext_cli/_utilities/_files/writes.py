@@ -7,17 +7,18 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import shutil
-from collections.abc import Callable, MutableSequence
 from io import BytesIO
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from flext_cli import c, m, p, r, t
-from flext_cli._utilities import (
-    FlextCliUtilitiesAtomicFile,
-    FlextCliUtilitiesAtomicFileDelete,
-    FlextCliUtilitiesAtomicFilePath,
-)
-from flext_cli._utilities._files import FlextCliUtilitiesFilesNativeResults
+import flext_cli
+from flext_cli import _utilities, c
+from flext_cli._utilities import _files
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, MutableSequence
+
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesFilesPart02:
@@ -45,9 +46,13 @@ class FlextCliUtilitiesFilesPart02:
             save(target)
         except catch as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[bytes].fail(f"{error}: {detail}")
+            return flext_cli.r[bytes].fail(f"{error}: {detail}", exception=exc)
         content = target.getvalue()
-        return r[bytes].ok(content) if content else r[bytes].fail(error)
+        return (
+            flext_cli.r[bytes].ok(content)
+            if content
+            else flext_cli.r[bytes].fail(error)
+        )
 
     @staticmethod
     def files_write_binary(
@@ -115,15 +120,17 @@ class FlextCliUtilitiesFilesPart02:
         """
         path = Path(file_path)
         try:
-            FlextCliUtilitiesAtomicFilePath.validate_atomic_path(path)
+            _utilities.FlextCliUtilitiesAtomicFilePath.validate_atomic_path(path)
         except OSError as exc:
-            return r[bool].fail(error_template.format(error=exc), exception=exc)
+            return flext_cli.r[bool].fail(
+                error_template.format(error=exc), exception=exc
+            )
         ensure_result = FlextCliUtilitiesFilesPart02.ensure_dir(path.parent)
         if ensure_result.failure:
-            return r[bool].from_failure(ensure_result)
-        return FlextCliUtilitiesFilesNativeResults.native_result(
-            FlextCliUtilitiesAtomicFile.write_atomic_state, error_template
-        )(path, data, m.Cli.AtomicWriteOptions(durability=durability)).map(
+            return flext_cli.r[bool].from_failure(ensure_result)
+        return _files.FlextCliUtilitiesFilesNativeResults.native_result(
+            _utilities.FlextCliUtilitiesAtomicFile.write_atomic_state, error_template
+        )(path, data, flext_cli.m.Cli.AtomicWriteOptions(durability=durability)).map(
             lambda _published: True
         )
 
@@ -143,14 +150,14 @@ class FlextCliUtilitiesFilesPart02:
             The resulting ``p.Result[bool]``.
 
         """
-        return FlextCliUtilitiesFilesNativeResults.native_result(
-            FlextCliUtilitiesAtomicFile.write_atomic_state,
+        return _files.FlextCliUtilitiesFilesNativeResults.native_result(
+            _utilities.FlextCliUtilitiesAtomicFile.write_atomic_state,
             c.Cli.ERR_ATOMIC_WRITE_TEXT_FILE_FAILED,
         )(
             before.path,
             content.encode(c.DEFAULT_ENCODING),
-            m.Cli.AtomicWriteOptions(
-                expected_state=m.Cli.AtomicFileState.model_validate(before),
+            flext_cli.m.Cli.AtomicWriteOptions(
+                expected_state=flext_cli.m.Cli.AtomicFileState.model_validate(before),
             ),
         ).map(lambda _published: True)
 
@@ -161,27 +168,30 @@ class FlextCliUtilitiesFilesPart02:
         *,
         permission_mode: int | None,
         published_paths: MutableSequence[Path] | None = None,
+        durability: c.Cli.WriteDurability = c.Cli.WriteDurability.DURABLE,
     ) -> p.Result[bool]:
         """Publish bytes and mode from one complete physical-state precondition.
 
         Cooperative writers must hold the same lock through planning and this
         call. This is not CAS against an actor that ignores that lock. The
-        immediate real parent must exist and is never created here. Publication
-        syncs the staged inode and containing directory before success.
+        immediate real parent must exist and is never created here. A durable
+        publication syncs the staged inode and containing directory before
+        success; ``SCRATCH`` keeps the guarded rename and skips every fsync.
 
         Returns:
             The resulting ``p.Result[bool]``.
 
         """
-        return FlextCliUtilitiesFilesNativeResults.native_result(
-            FlextCliUtilitiesAtomicFile.write_atomic_state,
+        return _files.FlextCliUtilitiesFilesNativeResults.native_result(
+            _utilities.FlextCliUtilitiesAtomicFile.write_atomic_state,
             c.Cli.ERR_BINARY_WRITE_FAILED,
         )(
             before.path,
             data,
-            m.Cli.AtomicWriteOptions(
-                expected_state=m.Cli.AtomicFileState.model_validate(before),
+            flext_cli.m.Cli.AtomicWriteOptions(
+                expected_state=flext_cli.m.Cli.AtomicFileState.model_validate(before),
                 permission_mode=permission_mode,
+                durability=durability,
             ),
             published_paths=published_paths,
         ).map(lambda _published: True)
@@ -205,15 +215,15 @@ class FlextCliUtilitiesFilesPart02:
 
         """
         try:
-            FlextCliUtilitiesAtomicFileDelete.remove_guarded_file(
+            _utilities.FlextCliUtilitiesAtomicFileDelete.remove_guarded_file(
                 state, published_paths=published_paths, durable=durable
             )
         except OSError as exc:
-            return r[bool].fail(
+            return flext_cli.r[bool].fail(
                 c.Cli.ERR_FILE_DELETION_FAILED.format(error=exc),
                 exception=exc,
             )
-        return r[bool].ok(value=True)
+        return flext_cli.r[bool].ok(value=True)
 
     @staticmethod
     def files_copy(
@@ -249,9 +259,9 @@ class FlextCliUtilitiesFilesPart02:
 
         """
         try:
-            return r[T].ok(operation_func())
+            return flext_cli.r[T].ok(operation_func())
         except c.EXC_BROAD_RUNTIME_OS as exc:
-            return r[T].fail(
+            return flext_cli.r[T].fail(
                 error_template.format(error=exc, **format_kwargs),
                 exception=exc,
             )
@@ -291,11 +301,11 @@ class FlextCliUtilitiesFilesPart02:
         try:
             target.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
-            return r[Path].fail(
+            return flext_cli.r[Path].fail(
                 c.Cli.ERR_ENSURE_DIR_FAILED.format(error=exc),
                 exception=exc,
             )
-        return r[Path].ok(target)
+        return flext_cli.r[Path].ok(target)
 
 
 __all__: list[str] = ["FlextCliUtilitiesFilesPart02"]
