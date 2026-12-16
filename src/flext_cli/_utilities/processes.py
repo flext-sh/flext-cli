@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import os
 import select
+import selectors
 import shlex
 import signal
 import time
@@ -244,12 +245,9 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
             if remaining <= 0:
                 return r[int].fail("process stdin deadline expired", error_data=context)
             try:
-                _readable, writable, _exceptional = select.select(
-                    (),
-                    (descriptor,),
-                    (),
-                    remaining,
-                )
+                with selectors.DefaultSelector() as selector:
+                    _ = selector.register(descriptor, selectors.EVENT_WRITE)
+                    writable = bool(selector.select(remaining))
                 if not writable:
                     return r[int].fail(
                         "process stdin deadline expired",
@@ -324,7 +322,9 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
             if remaining <= 0:
                 return r[bytes].fail(f"process stdout timeout: pid {self.pid}")
             try:
-                ready, _, _ = select.select((stream.fileno(),), (), (), remaining)
+                with selectors.DefaultSelector() as selector:
+                    _ = selector.register(stream.fileno(), selectors.EVENT_READ)
+                    ready = bool(selector.select(remaining))
                 if not ready:
                     return r[bytes].fail(f"process stdout timeout: pid {self.pid}")
                 content = os.read(stream.fileno(), 65536)

@@ -317,6 +317,26 @@ class TestsFlextCliAtomicPhysicalTree:
         )
 
     @staticmethod
+    def test_inventory_accepts_hardlinked_names_inside_the_tree(
+        tmp_path: Path,
+    ) -> None:
+        """Prune authority covers an inode whose every name is inside the tree."""
+        root = tmp_path / "tree"
+        root.mkdir()
+        payload = root / "payload.txt"
+        payload.write_text("payload", encoding="utf-8")
+        alias = root / "alias.txt"
+        alias.hardlink_to(payload)
+
+        result = u.Cli.atomic_inventory_physical_tree(root)
+
+        manifest = tm.ok(result)
+        tm.that(
+            {entry.path.name for entry in manifest.entries if entry.kind == "file"},
+            eq={"payload.txt", "alias.txt"},
+        )
+
+    @staticmethod
     def test_inventory_rejects_special_node_causally(tmp_path: Path) -> None:
         """Reject a FIFO without opening, reading, or removing it."""
         root = tmp_path / "tree"
