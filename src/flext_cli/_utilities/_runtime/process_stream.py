@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import os
-import select
+import selectors
 import threading
 from typing import TYPE_CHECKING
 
@@ -133,7 +133,10 @@ class FlextCliUtilitiesRuntimeProcessStream:
         if state.pump_wake_fds is None:
             state.pump_stop.wait(cls._STREAM_POLL_SECONDS)
             return
-        _ = select.select([source, state.pump_wake_fds[0]], (), ())
+        with selectors.DefaultSelector() as selector:
+            _ = selector.register(source, selectors.EVENT_READ)
+            _ = selector.register(state.pump_wake_fds[0], selectors.EVENT_READ)
+            _ = selector.select()
 
     @staticmethod
     def _request_pump_stop(state: p.Cli.RuntimeProcessState) -> None:

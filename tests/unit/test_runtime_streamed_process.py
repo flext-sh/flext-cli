@@ -7,6 +7,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import os
+import select
 import signal
 import sys
 import threading
@@ -657,3 +658,33 @@ class TestsFlextCliRuntimeStreamedProcess:
         tests.tm.fail(result)
         tests.tm.that(tests.tm.not_none(result.error), has="live output")
         tests.tm.that(output_file.read_bytes(), eq=b"durable-before-live\n")
+
+    @staticmethod
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    def test_output_wait_survives_descriptors_above_the_select_limit() -> None:
+        """A process holding more descriptors than select() accepts drains its child.
+
+        Why (flext-oa34g): the control plane held more than FD_SETSIZE
+        descriptors, so select() could not observe the child's pipe and the
+        whole deploy aborted with 'filedescriptor out of range in select()'.
+        """
+        held: list[int] = []
+        try:
+            while True:
+                descriptor = os.open(os.devnull, os.O_RDONLY)
+                held.append(descriptor)
+                try:
+                    _ = select.select((descriptor,), (), (), 0)
+                except ValueError:
+                    break
+            output = tests.tm.ok(
+                u.Cli.run(
+                    [sys.executable, "-c", "print('drained')"],
+                    tests.m.Cli.RunRequest(check=False),
+                ),
+            )
+        finally:
+            for descriptor in held:
+                os.close(descriptor)
+        tests.tm.ok(u.Cli.process_succeeded(output.outcome))
+        tests.tm.that(output.stdout, eq="drained\n")
