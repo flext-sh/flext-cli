@@ -129,11 +129,19 @@ class FlextCliUtilitiesRuntimeProcessStream:
         source: IO[bytes],
         state: p.Cli.RuntimeProcessState,
     ) -> None:
-        """Sleep until the pipe has data or a stop was requested, at no idle cost."""
+        """Sleep until the pipe has data or a stop was requested, at no idle cost.
+
+        Why poll: select() refuses every descriptor at or above FD_SETSIZE
+        (1024), and a caller that holds a large pinned transaction opens its
+        child pipes beyond it. poll() has no descriptor-number ceiling.
+        """
         if state.pump_wake_fds is None:
             state.pump_stop.wait(cls._STREAM_POLL_SECONDS)
             return
-        _ = select.select([source, state.pump_wake_fds[0]], (), ())
+        waiter = select.poll()
+        waiter.register(source.fileno(), select.POLLIN)
+        waiter.register(state.pump_wake_fds[0], select.POLLIN)
+        _ = waiter.poll()
 
     @staticmethod
     def _request_pump_stop(state: p.Cli.RuntimeProcessState) -> None:

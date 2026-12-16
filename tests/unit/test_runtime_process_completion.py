@@ -255,3 +255,23 @@ class TestsFlextCliRuntimeProcessCompletion:
             ),
             eq=handlers,
         )
+
+    @staticmethod
+    def test_a_child_pipe_above_the_select_limit_is_still_pumped() -> None:
+        """Descriptors past FD_SETSIZE are waited on with poll, not select.
+
+        Why: the deploy holds one pinned parent descriptor per accepted
+        artifact, so its child pipes land above 1024; select() refuses those
+        and the child's output was lost with a ValueError.
+        """
+        held = [os.open(os.devnull, os.O_RDONLY) for _ in range(1100)]
+        try:
+            result = tests.u.Cli.run(
+                [sys.executable, "-I", "-S", "-c", "print('beyond-select')"],
+                tests.m.Cli.RunRequest(timeout=10),
+            )
+        finally:
+            for descriptor in held:
+                os.close(descriptor)
+        output = tests.tm.ok(result)
+        tests.tm.that(output.stdout.strip(), eq="beyond-select")
