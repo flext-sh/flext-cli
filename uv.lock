@@ -564,8 +564,8 @@ dev = [
 
 [[package]]
 name = "flext-core"
-version = "0.12.9"
-source = { git = "https://github.com/flext-sh/flext-core.git?rev=0.12.0-dev#9ee707586f9d495756ed31070da97fc50b980bc4" }
+version = "0.12.10"
+source = { git = "https://github.com/flext-sh/flext-core.git?rev=0.12.0-dev#1dcd5c93f6cbadf0a5d895e6d8922f5e426a8066" }
 dependencies = [
     { name = "annotated-types" },
     { name = "packaging" },
@@ -579,8 +579,8 @@ dependencies = [
 
 [[package]]
 name = "flext-infra"
-version = "0.12.11"
-source = { git = "https://github.com/flext-sh/flext-infra.git?rev=0.12.0-dev#815000decf514a1cecec4586ee4172d5450913b2" }
+version = "0.12.13"
+source = { git = "https://github.com/flext-sh/flext-infra.git?rev=0.12.0-dev#742325ffb91d3fbf049cc70b8bba12fc1f559e18" }
 dependencies = [
     { name = "defusedxml" },
     { name = "flext-core" },
@@ -605,7 +605,7 @@ dependencies = [
 [[package]]
 name = "flext-tests"
 version = "0.12.0"
-source = { git = "https://github.com/flext-sh/flext-tests.git?rev=0.12.0-dev#92333e9f6cb0eeb15702b2e456ee3e7daef839d2" }
+source = { git = "https://github.com/flext-sh/flext-tests.git?rev=0.12.0-dev#f58ce04a5a0ac820bc55779a77a854c7a19bb5d8" }
 dependencies = [
     { name = "docker" },
     { name = "flext-core" },
