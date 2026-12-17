@@ -64,6 +64,10 @@ class TestsFlextCliDag:
         tm.fail(result, has="outside the graph: beta, zeta")
 
     @staticmethod
+    # Measured 2026-12-17: the first dag_closure call in a worker pays the
+    # shared graph-engine cold import under coverage and crossed the 2 s
+    # ordinary call budget (2.01-2.09 s) under concurrent host load.
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_closure_includes_roots_and_transitive_dependencies() -> None:
         """The closure holds the roots and everything they depend on."""
         closure = tm.ok(
@@ -72,6 +76,7 @@ class TestsFlextCliDag:
         tm.that(closure, eq=frozenset({"app", "api", "core"}))
 
     @staticmethod
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_closure_rejects_unknown_roots() -> None:
         """A root outside the graph is a typed failure, never silently skipped."""
         result = u.Cli.dag_closure(TestsFlextCliDag._EDGES, frozenset({"ghost"}))
