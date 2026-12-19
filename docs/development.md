@@ -512,7 +512,7 @@ make setup
 ```bash
 make setup # Complete development environment setup
 make check # All quality checks (lint + type + test)
-make test  # Run test suite
+make tests  # Run test suite
 make check   # Auto-format code
 make clean # Clean build artifacts
 ```
@@ -742,7 +742,7 @@ and
 
 ```bash
 # Run tests
-make test PROJECT=flext-cli
+make tests PROJECT=flext-cli
 
 # Type checking and linting
 make check PROJECT=flext-cli
