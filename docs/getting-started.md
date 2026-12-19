@@ -247,7 +247,7 @@ ai-hub run -- make check # Complete validation: lint + type + test
 # Individual checks
 ai-hub run -- make check # Ruff linting + type checking (strict)
 ai-hub run -- make check   # Auto-fix findings
-ai-hub run -- make test  # Test suite with coverage
+ai-hub run -- make tests  # Test suite with coverage
 
 # Formatting
 ai-hub run -- make check # Auto-format with Ruff
@@ -395,7 +395,7 @@ settings = FlextCliSettings(profile="development", debug=True, output_format="ta
 ```bash
 make check # Complete validation: lint + type + test
 make check   # Auto-format code
-make test  # Run comprehensive test suite
+make tests  # Run comprehensive test suite
 ```
 
 ### Implementation Verification
