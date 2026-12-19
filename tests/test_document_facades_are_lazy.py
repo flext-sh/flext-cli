@@ -93,6 +93,19 @@ class TestsFlextCliDocumentFacadesAreLazy:
         tests.tm.ok("openpyxl" in loaded)
 
     @staticmethod
+    def test_schema_operation_still_resolves_through_the_utility_facade() -> None:
+        loaded = _loaded_heavy_modules(
+            "import tempfile\n"
+            "from pathlib import Path\n"
+            "from flext_cli import u\n"
+            "with tempfile.TemporaryDirectory() as directory:\n"
+            "    schema = Path(directory) / 'schema.json'\n"
+            "    schema.write_text('{}')\n"
+            "    u.Cli.schema_validate({}, schema)",
+        )
+        tests.tm.ok("jsonschema" in loaded)
+
+    @staticmethod
     def test_docx_operation_still_resolves_through_the_utility_facade() -> None:
         loaded = _loaded_heavy_modules(
             "from flext_cli import u\nu.Cli.docx_read(b'not-a-document')",
