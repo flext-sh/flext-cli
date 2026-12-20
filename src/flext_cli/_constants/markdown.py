@@ -22,6 +22,8 @@ class FlextCliConstantsMarkdown:
         """markdown-it-py token types consumed by ``u.Cli.markdown_*``."""
 
         FENCE = "fence"
+        CODE_BLOCK = "code_block"
+        HTML_BLOCK = "html_block"
         INLINE = "inline"
         LINK_OPEN = "link_open"
         IMAGE = "image"
@@ -52,6 +54,14 @@ class FlextCliConstantsMarkdown:
     "Markup of bare URLs promoted to links by the linkify rule."
     MARKDOWN_FENCE_MARKS: ClassVar[Sequence[str]] = ("```", "~~~")
     "Opening sequences of CommonMark code fences."
+    MARKDOWN_NON_PROSE_TOKEN_TYPES: ClassVar[frozenset[str]] = frozenset({
+        MarkdownTokenType.FENCE,
+        MarkdownTokenType.CODE_BLOCK,
+        MarkdownTokenType.HTML_BLOCK,
+    })
+    "Block tokens whose lines are verbatim content, never prose syntax."
+    MARKDOWN_REFERENCE_DEFINITION_MAX_INDENT: ClassVar[int] = 3
+    "CommonMark indentation limit of one reference definition line."
     MARKDOWN_CONTAINER_CHARS: ClassVar[str] = " \t>"
     "Characters that form list-indentation and block-quote container prefixes."
     MARKDOWN_WRAP_DEFAULT_WIDTH: ClassVar[int] = 80
