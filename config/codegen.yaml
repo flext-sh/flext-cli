@@ -1,5 +1,0 @@
-Infra:
-  codegen:
-    repository:
-      namespace_scan_dirs:
-      - src

@@ -1,0 +1,35 @@
+# pack-refs with: peeled fully-peeled sorted 
+75fc6a8415286242ec8e41645128bd76107da4ec refs/heads/0.12.0-dev
+75fc6a8415286242ec8e41645128bd76107da4ec refs/heads/wip/flext-qokjb
+49b1985c99959d5ee265737ab98f826b76c775b5 refs/heads/wip/flext-w00h7
+75fc6a8415286242ec8e41645128bd76107da4ec refs/heads/wip/sweep-preserve/20261219T102931Z
+75fc6a8415286242ec8e41645128bd76107da4ec refs/remotes/origin/0.12.0-dev
+7edb5530ccc546bc103af6060a8e6f16a5ed25fd refs/tags/archive/agent-flext-cli-cachetools-runtime
+6f0b97fc7a747aaba5dec8e971a112d3a38b4bb6 refs/tags/archive/agent-flext-setup-p0-projections
+389defbbac146d026dc361932681a25b6068db50 refs/tags/archive/chore/gen-tip-20261116
+6b2516f233024f8f8726a4d5d9e5f1384b0b495b refs/tags/archive/front/flext-cli-20261117
+6b2516f233024f8f8726a4d5d9e5f1384b0b495b refs/tags/archive/preserve/front-flext-cli-20261117
+a62e0fbe19a22066387190803a9661e26458db63 refs/tags/archive/wip-mro-9efx-pr20-review
+834138d83ce7c99f574d79d17b22b29bc9844b1c refs/tags/archive/wip/sweep-preserve/flext-cli-09cdc31e
+6340704446422f9b2105531eadaf7d3d5b2539f0 refs/tags/archive/wip/sweep-preserve/toolchain-rollout-20261116-e67c11b5
+16a9cf2e122d149c6ae9d8ac10c03e6e53eac168 refs/tags/v0.12.0
+^c7e9a522d7c66085a0b6495c7604453b8da7c17c
+6dec652ff1ddc1691a911274e1cfcb40c88f93b5 refs/tags/v0.12.0-dev
+^8d2b418b9c5c84ae3fee47be6ac27e7636c410cb
+ebabda2391c6094b6c4f54dd76b0f0538aa8455d refs/tags/v0.12.0rc1
+^730f703de9d6013468b5d40bf0aaa52d909d32b9
+93dedfa1e8558c0ed7627dd81b7cd26b1a61ab50 refs/tags/v0.12.0rc2
+^3d864e578f4541ddeda4b3ae2db82e80f7fa54b1
+42753fbec6075796189780c5ee2bd63ce98de392 refs/tags/v0.12.1
+^fc412c37bff5b269dc7d0f2725c330265e0fc79a
+ff67d565137139c952be922ec019988cc36e5a29 refs/wip/checkpoint/flext-6z8dd-c24e928e
+8e0c98c3060921a11c03ebc850d915d66fb6a9e4 refs/wip/checkpoint/flext-oa34g-52af96c1
+725a708ca6a26b1490faab084b4f7da24174c0f5 refs/wip/checkpoint/flext-qatqi-52af96c1
+60d56794a6c532c36e2e83e435665c3346bff05b refs/wip/checkpoint/flext-qokjb-75fc6a84
+bb51ec76f2004b3dfd4669631c1b5b66fff76696 refs/wip/checkpoint/flext-s2ugf.3.16.2-52af96c1
+f33f15129d494a27eeff99d8f4227179e419cec8 refs/wip/checkpoint/flext-w00h7-49b1985c
+fe88f11107b442c6ba483c3fea293af35fce8cfe refs/wip/checkpoint/sweep/flext-cli-32cb74c3
+d0d9a9dda90dcbd3296ae83b0668571e162e7db0 refs/wip/checkpoint/sweep/flext-cli-60948831
+61179a95145e2f3264d3028ed80b6c0ebbe0b223 refs/wip/checkpoint/sweep/flext-cli-703ca53c
+5a3c3ec5f55615d35865d692d46554c43c4ab525 refs/wip/checkpoint/sweep/flext-cli-8bdf7287
+9792be1078222b96b28c6ecb5ece2553b7e41566 refs/wip/checkpoint/sweep/flext-cli-a1158a27
