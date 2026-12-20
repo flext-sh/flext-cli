@@ -145,20 +145,122 @@ class FlextCliUtilitiesMarkdownLinks:
         return label_start
 
     @staticmethod
+    def _markdown_verbatim_lines(text: str) -> frozenset[int]:
+        """Return the 0-based lines holding verbatim block content.
+
+        Returns:
+            Every source line a reference-definition scan must not read.
+
+        """
+        covered: set[int] = set()
+        for token in _utilities.FlextCliUtilitiesMarkdownParsing.markdown_tokens(text):
+            if (
+                token.type not in flext_cli.c.Cli.MARKDOWN_NON_PROSE_TOKEN_TYPES
+                or token.map is None
+            ):
+                continue
+            covered.update(range(*token.map))
+        return frozenset(covered)
+
+    @staticmethod
+    def _markdown_reference_target(content: str) -> tuple[int, int, int, str] | None:
+        """Parse one reference-definition line into its label and destination.
+
+        Returns:
+            The label start, destination start, destination end and the
+            destination text, or ``None`` when the line is not a definition.
+
+        """
+        indent = len(content) - len(content.lstrip(" "))
+        label_end = content.find("]:", indent + 1)
+        target_start = label_end + 2
+        while target_start < len(content) and content[target_start] in " \t":
+            target_start += 1
+        parsed: tuple[int, int, int, str] | None = None
+        if (
+            indent <= flext_cli.c.Cli.MARKDOWN_REFERENCE_DEFINITION_MAX_INDENT
+            and content.startswith("[", indent)
+            and label_end >= 0
+            and target_start < len(content)
+        ):
+            if content[target_start] == "<":
+                closing = content.find(">", target_start + 1)
+                if closing >= 0:
+                    parsed = (
+                        indent,
+                        target_start,
+                        closing + 1,
+                        content[target_start + 1 : closing],
+                    )
+            else:
+                target_end = target_start
+                while target_end < len(content) and content[target_end] not in " \t":
+                    target_end += 1
+                if target_end > target_start:
+                    parsed = (
+                        indent,
+                        target_start,
+                        target_end,
+                        content[target_start:target_end],
+                    )
+        return parsed
+
+    @staticmethod
+    def _markdown_reference_spans(
+        lines: Sequence[str],
+        verbatim: frozenset[int],
+    ) -> Sequence[tuple[p.Cli.MarkdownLink, tuple[int, int, int, int]]]:
+        """Locate reference definitions with their column offsets.
+
+        A definition carries the destination of every ``[label]`` use, so a
+        rewrite of a reference link changes the definition, never the use.
+        Verbatim block lines are skipped: a definition inside code is data.
+
+        Returns:
+            The located definitions with their column offsets on their line.
+
+        """
+        located: MutableSequence[
+            tuple[p.Cli.MarkdownLink, tuple[int, int, int, int]]
+        ] = []
+        for index, line in enumerate(lines):
+            if index in verbatim:
+                continue
+            parsed = FlextCliUtilitiesMarkdownLinks._markdown_reference_target(
+                line.rstrip("\r\n"),
+            )
+            if parsed is None:
+                continue
+            label_start, target_start, target_end, target = parsed
+            located.append((
+                flext_cli.m.Cli.MarkdownLink(target=target, line=index + 1),
+                (label_start, target_start, target_end, target_end),
+            ))
+        return located
+
+    @staticmethod
     def markdown_rewrite_link_targets(
         text: str,
         rewrite: Callable[[p.Cli.MarkdownLink], str | None],
     ) -> tuple[str, int]:
-        """Replace inline link destinations in place; labels stay byte-identical.
+        """Replace inline and reference-definition destinations in place.
+
+        Labels stay byte-identical.
 
         Returns:
             The rewritten document and the number of replaced destinations.
 
         """
         lines = text.splitlines(keepends=True)
-        spans = FlextCliUtilitiesMarkdownLinks._markdown_link_spans(
-            lines,
-            FlextCliUtilitiesMarkdownLinks.markdown_links(text),
+        spans = (
+            *FlextCliUtilitiesMarkdownLinks._markdown_link_spans(
+                lines,
+                FlextCliUtilitiesMarkdownLinks.markdown_links(text),
+            ),
+            *FlextCliUtilitiesMarkdownLinks._markdown_reference_spans(
+                lines,
+                FlextCliUtilitiesMarkdownLinks._markdown_verbatim_lines(text),
+            ),
         )
         replaced = 0
         touched: set[int] = set()

@@ -26,7 +26,7 @@
   `FlextCliSettings`, `settings`, `FlextCli`, `cli`, `FlextCliServiceBase`, `main`,
   `FlextCliConstants` (+5 more)
 - Exported module shortcuts: *none*
-- Generated module pages: `9`
+- Generated module pages: `10`
 
 ## Next Pages
 

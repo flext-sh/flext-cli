@@ -11,7 +11,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated
+from typing import Annotated
 
 from flext_core import FlextConfig
 
@@ -33,9 +33,9 @@ class FlextCliConfig(FlextConfig):
     ]
 
 
-if TYPE_CHECKING:
-    # The public singleton keeps its type through circular facade analysis.
-    config: FlextCliConfig
+# The public singleton keeps its type through circular facade analysis.
+config: FlextCliConfig
+"""The process-wide frozen config singleton; resolved on first read."""
 
 
 def __getattr__(name: str) -> FlextCliConfig:
