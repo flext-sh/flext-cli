@@ -164,6 +164,46 @@ class TestsFlextCliMarkdown:
         )
 
     @staticmethod
+    def test_rewrite_link_targets_reaches_reference_definitions() -> None:
+        """A reference definition carries its uses' destination and is rewritten."""
+        source = "See [law][law] and [law] again.\n\n[law]: https://one.example/x\n"
+        rewritten, count = tests.u.Cli.markdown_rewrite_link_targets(
+            source,
+            lambda link: (
+                "https://two.example/y"
+                if link.target == "https://one.example/x"
+                else None
+            ),
+        )
+        tests.tm.that(
+            (rewritten, count),
+            eq=(
+                "See [law][law] and [law] again.\n\n[law]: https://two.example/y\n",
+                1,
+            ),
+        )
+
+    @staticmethod
+    def test_rewrite_link_targets_leaves_definitions_inside_code() -> None:
+        """A definition-shaped line inside a fence is data, never rewritten."""
+        source = (
+            "```text\n[law]: https://one.example/x\n```\n\n"
+            "[law]: https://one.example/x\n"
+        )
+        rewritten, count = tests.u.Cli.markdown_rewrite_link_targets(
+            source,
+            lambda _link: "https://two.example/y",
+        )
+        tests.tm.that(
+            (rewritten, count),
+            eq=(
+                "```text\n[law]: https://one.example/x\n```\n\n"
+                "[law]: https://two.example/y\n",
+                1,
+            ),
+        )
+
+    @staticmethod
     def test_unlink_keeps_label_and_images() -> None:
         """Selected links collapse to their label; images are untouched."""
         rewritten = tests.u.Cli.markdown_unlink(
