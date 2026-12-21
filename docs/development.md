@@ -349,18 +349,18 @@ existing audited native-owner declaration moved from `runtime.py`, not an added
 exemption. Consumers must authenticate and load the original package asset, not
 copy its body into another execution engine.
 
-File output (`output=FILE`) keeps the separate `stderr_file` destination when
-the consumer needs separate native streams. `output_file` then receives stdout
-and `stderr_file` receives stderr; both are drained, flushed and synchronized by the same contained lifecycle,
-without retaining their contents in memory. Live mirroring uses the corresponding
-stdout/stderr descriptors. Without `stderr_file`, the existing combined-stream
-operation remains available. Destinations identifying the same physical file are
-rejected before either is opened or the child starts. A completed nonzero child
-exit or timeout remains visible in `ProcessOutcome`; transport completion alone
-does not establish `process_succeeded`.
-The durable sink follows Python's raw-I/O contract: `write` accepts a positional
-buffer and returns `int | None`. Partial writes are retried; `None` or non-positive
-progress produces the existing durable-write failure rather than losing output.
+File output (`output=FILE`) keeps the separate `stderr_file` destination when the
+consumer needs separate native streams. `output_file` then receives stdout and
+`stderr_file` receives stderr; both are drained, flushed and synchronized by the same
+contained lifecycle, without retaining their contents in memory. Live mirroring uses the
+corresponding stdout/stderr descriptors. Without `stderr_file`, the existing
+combined-stream operation remains available. Destinations identifying the same physical
+file are rejected before either is opened or the child starts. A completed nonzero child
+exit or timeout remains visible in `ProcessOutcome`; transport completion alone does not
+establish `process_succeeded`. The durable sink follows Python's raw-I/O contract:
+`write` accepts a positional buffer and returns `int | None`. Partial writes are
+retried; `None` or non-positive progress produces the existing durable-write failure
+rather than losing output.
 
 `atomic_iter_binary_file` consumes a required regular file through the existing
 physical-parent and descriptor guards. It yields byte blocks without buffering

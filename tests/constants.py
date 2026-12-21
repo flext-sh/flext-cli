@@ -15,7 +15,6 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from examples import ExamplesFlextCliConstants
-
 from tests._constants import (
     TestsFlextCliConstantsCore,
     TestsFlextCliConstantsPart01,

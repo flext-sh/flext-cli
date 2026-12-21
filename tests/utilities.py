@@ -13,11 +13,11 @@ from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
 import flext_infra
-from examples import ExamplesFlextCliUtilities
 from flext_tests import FlextTestsUtilities
 
 import flext_cli
 import tests
+from examples import ExamplesFlextCliUtilities
 from flext_cli import FlextCliUtilities
 from tests import p, t
 

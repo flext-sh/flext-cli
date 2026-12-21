@@ -17,9 +17,6 @@ from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
 from flext_core import r, u
-from jsonschema import Draft202012Validator
-from jsonschema.exceptions import SchemaError, ValidationError
-from jsonschema.validators import validator_for
 
 import flext_cli
 from flext_cli import _utilities, p, t
@@ -137,27 +134,7 @@ class FlextCliUtilitiesConfig:
         if schema_read.failure:
             return r[bool].from_failure(schema_read)
         schema = dict(schema_read.value)
-        validator_class = validator_for(schema, default=Draft202012Validator)
-        return u.try_(
-            lambda: FlextCliUtilitiesConfig._run_validator(
-                validator_class(schema), data
-            ),
-            catch=(ValidationError, SchemaError),
-            op_name="schema_validate",
-        )
-
-    @staticmethod
-    def _run_validator(
-        validator: p.Cli.JsonSchemaValidator, data: t.JsonMapping
-    ) -> bool:
-        """Run the selected validator; raise on first violation, else ``True``.
-
-        Returns:
-            The resulting ``bool``.
-
-        """
-        validator.validate(dict(data))
-        return True
+        return flext_cli.FlextCliSchemaValidator.validate(schema, data)
 
 
 __all__: MutableSequence[str] = ["FlextCliUtilitiesConfig"]

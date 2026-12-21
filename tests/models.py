@@ -9,10 +9,10 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from examples import ExamplesFlextCliModels, c
 from flext_tests import FlextTestsModels
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from examples import ExamplesFlextCliModels, c
 from flext_cli import FlextCliModels
 from tests._models import TestsFlextCliModelsPart01
 

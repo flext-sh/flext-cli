@@ -2,7 +2,7 @@
 # @flext-owner: flext-infra/config/codegen.yaml + flext-infra/src/flext_infra/templates/project/base/pyproject.toml.j2
 # @flext-adjust: MANAGED=conflict_sections + overwrite_project_keys. CUSTOM=preserve_project_keys and [tool.*] outside conflict_sections. Never edit this projection.
 # @flext-regenerate: make check
-# @flext-rendered-by: flext-infra 0.12.5
+# @flext-rendered-by: flext-infra 0.12.19
 [build-system]
 build-backend = "hatchling.build"
 requires = ["hatchling"]
@@ -27,13 +27,13 @@ dependencies = [
   "markdown-it-py>=3.0.0",
   "networkx>=3.5",
   "openpyxl>=3.1.5",
-  "pydantic-settings",
   "python-docx>=1.2.0",
   "python-pptx>=1.0.2",
   "ruamel.yaml>=0.19.1",
   "tomlkit>=0.15.3",
   "typer>=0.27.3",
   "typing-extensions>=4.16.0",
+  "pydantic",
 ]
 description = "FLEXT CLI - Developer Command Line Interface"
 keywords = ["cli", "command-line", "enterprise", "flext", "tools", "typed"]
@@ -78,6 +78,7 @@ dev = [
   "mkdocstrings-python>=2.0.9",
   "editables>=0.6",
   "pymdown-extensions",
+  "mdx-truly-sane-lists>=1.3",
   "pyrefly>=1.5.0,<1.6",
   "pytest>=9.1.1",
   "hypothesis",
@@ -169,6 +170,7 @@ omit = [
   "*/_protocols/*",
 ]
 source = ["src"]
+branch = true
 
 [tool.deptry]
 known_first_party = ["flext_cli"]
@@ -327,13 +329,13 @@ variance-mismatch = "error"
 [tool.pytest.ini_options]
 addopts = [
   "--benchmark-disable",
-  "--strict-markers",
+  "--strict",
   "--markdown-docs",
   "--durations=10",
   "--ignore=tests/fixtures",
 ]
 asyncio_default_fixture_loop_scope = "function"
-filterwarnings = ["error", "once::pytest.PytestAssertRewriteWarning"]
+filterwarnings = ["error"]
 flext_fixture_trees_root = "tests/fixtures"
 flext_make_ci_value = "Y"
 flext_make_ci_variable = "CI"
@@ -357,12 +359,13 @@ markers = [
   "singer: Singer protocol contract tests",
   "requires_engine: native check engine required by this test",
 ]
-minversion = "8.0"
+minversion = "9.1.1"
 python_classes = ["Test*"]
 python_files = ["*_test.py", "*_tests.py", "test_*.py"]
 testpaths = ["tests"]
 timeout = 20
 timeout_method = "signal"
+empty_parameter_set_mark = "fail_at_collect"
 
 [tool.ruff]
 extend-exclude = [
@@ -483,7 +486,7 @@ msg = "Use cli.create_app_with_common_params / cli.register_command from flext_c
 [tool.ruff.lint.isort]
 combine-as-imports = true
 force-single-line = false
-known-first-party = ["flext_cli"]
+known-first-party = ["examples", "flext_cli", "tests"]
 split-on-trailing-comma = false
 
 [tool.ruff.lint.per-file-ignores]
@@ -533,7 +536,7 @@ whitelines = 1
 [tool.uv]
 link-mode = "clone"
 override-dependencies = [
-  "rope @ git+https://github.com/marlon-costa-dc/rope.git@fcfb49b1506c81e28635576017a9733a4b884b8d",
+  "rope @ git+https://github.com/marlon-costa-dc/rope.git@2f24f7a7c5701fa9b0b8a59a69b8e3734e507021",
   "flext-core @ git+https://github.com/flext-sh/flext-core.git@0.12.0-dev",
   "flext-infra @ git+https://github.com/flext-sh/flext-infra.git@0.12.0-dev",
   "flext-tests @ git+https://github.com/flext-sh/flext-tests.git@0.12.0-dev",
