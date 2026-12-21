@@ -70,6 +70,18 @@ class TestsFlextCliDocumentFacadesAreLazy:
         tests.tm.that(loaded, eq=frozenset[str]())
 
     @staticmethod
+    def test_configuration_has_one_owner_and_defers_schema_validation() -> None:
+        loaded = _loaded_heavy_modules(
+            "from flext_cli import FlextCliUtilitiesCli, u\n"
+            "for name in ('config_decode', 'config_load', 'schema_validate'):\n"
+            "    assert getattr(u.Cli, name) is getattr(FlextCliUtilitiesCli, name)\n"
+            "    owners = [base.__name__ for base in u.Cli.__mro__ if name in "
+            "vars(base)]\n"
+            "    assert owners == ['FlextCliUtilitiesConfig']",
+        )
+        tests.tm.that(loaded, eq=frozenset[str]())
+
+    @staticmethod
     def test_markdown_parser_loads_on_first_fence_query() -> None:
         loaded = _loaded_heavy_modules(
             "from flext_cli import u\nu.Cli.markdown_fences('sample')",

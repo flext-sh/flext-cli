@@ -43,6 +43,7 @@ from flext_cli._utilities import (
     FlextCliUtilitiesAtomicTreeDescriptor,
     FlextCliUtilitiesAtomicTreeInventory,
     FlextCliUtilitiesCli,
+    FlextCliUtilitiesMarkdownParsing,
     FlextCliUtilitiesOptionBuilder,
 )
 
@@ -85,6 +86,7 @@ class FlextCliUtilities(FlextUtilities):
         FlextCliUtilitiesAtomicTreeInventory,
         FlextCliUtilitiesCli,
         FlextCliUtilitiesOptionBuilder,
+        FlextCliUtilitiesMarkdownParsing,
     ):
         """CLI utility namespace."""
 

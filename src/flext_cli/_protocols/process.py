@@ -23,11 +23,11 @@ from flext_cli._protocols._base import (
 if TYPE_CHECKING:
     from types import FrameType
 
+    from flext_core import p
+
 
 if TYPE_CHECKING:
     from collections.abc import Buffer
-
-    from flext_core import p
 
     from flext_cli._protocols._base import (
         FlextCliProtocolsBaseFlextclimodelsbasePart02,

@@ -14,11 +14,11 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from pathlib import Path
 
+    from flext_core import p
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-
-    from flext_core import p
 
     from flext_cli import t
 

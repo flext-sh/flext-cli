@@ -6,10 +6,10 @@
 
 <!-- TOC END -->
 
-`u.Cli.run` accepts an optional `isolation` field in its `m.Cli.RunRequest`
-(the field inherited from `m.Cli.ProcessOptions`), for every `output` mode. The existing process owner prepares and starts
-the isolated child; its deadline, byte streams, signals, cleanup and
-`ProcessOutcome` retain the ordinary runtime contract.
+`u.Cli.run` accepts an optional `isolation` field in its `m.Cli.RunRequest` (the field
+inherited from `m.Cli.ProcessOptions`), for every `output` mode. The existing process
+owner prepares and starts the isolated child; its deadline, byte streams, signals,
+cleanup and `ProcessOutcome` retain the ordinary runtime contract.
 
 Live lifecycle objects in `RuntimeProcessState` use `t.Port` declarations so the
 model validates their native identities without copying thread, event, stream,
@@ -50,25 +50,24 @@ once, retaining foreign domain fields through the canonical JSON-value type.
 Root, scope, candidate, stage, execution, exit codes, applicability, paths and
 findings remain in that report; no field-dropping projection establishes trust.
 
-Both tools must be native ELF with no interpreter and no `DT_NEEDED` libraries,
-matching the declared interpreter ABI. The execution owner invokes its sealed
-bytes through the same public `u.Cli.run` port (`output=BYTES`) with the original absolute deadline
-and an empty replacement environment. Each source-owned symbolic syscall is one
-argv item; stdout is native SDK-generated BPF, which the owner seals and passes
-directly to Bubblewrap. With no arguments the static compiler emits the decimal
+Both tools must be native ELF with no interpreter and no `DT_NEEDED` libraries, matching
+the declared interpreter ABI. The execution owner invokes its sealed bytes through the
+same public `u.Cli.run` port (`output=BYTES`) with the original absolute deadline and an
+empty replacement environment. Each source-owned symbolic syscall is one argv item;
+stdout is native SDK-generated BPF, which the owner seals and passes directly to
+Bubblewrap. With no arguments the static compiler emits the decimal
 `seccomp_arch_native()` token and a newline for its SDK ABI probe. That probe is
 distinct from the native denial observations. The policy identity hashes the
 NUL-terminated ASCII argv vector; bootstrap and execution use
-`u.Cli.native_process_policy_identity()` and
-`u.Cli.native_process_policy_arguments()`. Compiler failure
-retains the original process outcome and output. Caller-supplied raw BPF has no
-request field or admission route.
+`u.Cli.native_process_policy_identity()` and `u.Cli.native_process_policy_arguments()`.
+Compiler failure retains the original process outcome and output. Caller-supplied raw
+BPF has no request field or admission route.
 
-`src/flext_cli/config/process.yaml` owns the required symbolic network and `io_uring` syscall
-denials. The typed schema preserves those immutable external syscall obligations;
-they cannot be removed by configuration. The native compiler uses libseccomp's
-architecture-aware symbolic rule API, including multiplexed syscall rewriting,
-and never relies on a handwritten numeric syscall table.
+`src/flext_cli/config/process.yaml` owns the required symbolic network and `io_uring`
+syscall denials. The typed schema preserves those immutable external syscall
+obligations; they cannot be removed by configuration. The native compiler uses
+libseccomp's architecture-aware symbolic rule API, including multiplexed syscall
+rewriting, and never relies on a handwritten numeric syscall table.
 
 The same config declares `compiler_resource_parts` once. Bootstrap resolves those
 relative parts against the original installed RECORD of `config.Cli.name`;

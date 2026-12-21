@@ -12,16 +12,19 @@ from typing import TYPE_CHECKING
 from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
-    from examples import cli, config, main, settings
     from flext_core import d, e, h, r, x
     from flext_tests import td, tf, tk, tm
 
+    from examples import cli, config, main, settings
     from flext_cli import (
         FlextCli,
         FlextCliConfig,
         FlextCliConstants,
+        FlextCliHelpProjection,
+        FlextCliMarkdownParser,
         FlextCliModels,
         FlextCliProtocols,
+        FlextCliSchemaValidator,
         FlextCliServiceBase,
         FlextCliSettings,
         FlextCliTypes,
@@ -92,12 +95,15 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliDocx": "flext_cli.services",
     "FlextCliFileTools": "flext_cli.services",
     "FlextCliFormatters": "flext_cli.services",
+    "FlextCliHelpProjection": "flext_cli",
+    "FlextCliMarkdownParser": "flext_cli",
     "FlextCliModels": "flext_cli",
     "FlextCliPipeline": "flext_cli.services",
     "FlextCliPptx": "flext_cli.services",
     "FlextCliPrompts": "flext_cli.services",
     "FlextCliProtocols": "flext_cli",
     "FlextCliRuntime": "flext_cli.services",
+    "FlextCliSchemaValidator": "flext_cli",
     "FlextCliServiceBase": "flext_cli",
     "FlextCliSettings": "flext_cli",
     "FlextCliTables": "flext_cli.services",
@@ -162,12 +168,15 @@ __all__ = (
     "FlextCliDocx",
     "FlextCliFileTools",
     "FlextCliFormatters",
+    "FlextCliHelpProjection",
+    "FlextCliMarkdownParser",
     "FlextCliModels",
     "FlextCliPipeline",
     "FlextCliPptx",
     "FlextCliPrompts",
     "FlextCliProtocols",
     "FlextCliRuntime",
+    "FlextCliSchemaValidator",
     "FlextCliServiceBase",
     "FlextCliSettings",
     "FlextCliTables",
