@@ -15,10 +15,6 @@ from markdown_it.rules_inline import backtick
 import flext_cli
 
 if TYPE_CHECKING:
-    pass
-
-
-if TYPE_CHECKING:
     from markdown_it.rules_inline import StateInline
 
 
