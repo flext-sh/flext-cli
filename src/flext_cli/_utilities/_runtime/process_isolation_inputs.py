@@ -203,9 +203,11 @@ class FlextCliUtilitiesRuntimeProcessIsolationInputs(
 
         """
         for captured in files:
-            current = _files.FlextCliUtilitiesFilesPart03.atomic_read_binary_file_state(
-                captured.path, required=captured.content is not None
-            ).unwrap()
+            current = (
+                _files.FlextCliUtilitiesFilesBinaryReads.atomic_read_binary_file_state(
+                    captured.path, required=captured.content is not None
+                ).unwrap()
+            )
             if current != captured:
                 msg = f"isolated process input changed: {captured.path}"
                 raise ValueError(msg)
@@ -388,9 +390,8 @@ class FlextCliUtilitiesRuntimeProcessIsolationInputs(
         opened = state.stack.enter_context(
             _utilities.FlextCliUtilitiesAtomicParentDescriptor.physical_directory(root)
         )
-        current = _files.FlextCliUtilitiesFilesPart05.atomic_inventory_physical_tree(
-            root, backing
-        ).unwrap()
+        directories = _files.FlextCliUtilitiesFilesPhysicalDirectories
+        current = directories.atomic_inventory_physical_tree(root, backing).unwrap()
         if (opened.state.st_dev, opened.state.st_ino) != (
             backing.root.device,
             backing.root.inode,
@@ -459,7 +460,7 @@ class FlextCliUtilitiesRuntimeProcessIsolationInputs(
     ) -> None:
         backing = checkout.backing
         inventoried = (
-            _files.FlextCliUtilitiesFilesPart05
+            _files.FlextCliUtilitiesFilesPhysicalDirectories
         ).atomic_inventory_physical_tree(backing.root.path, backing)
         if inventoried.failure:
             msg = inventoried.error or "private checkout settlement inventory failed"
@@ -610,9 +611,9 @@ class FlextCliUtilitiesRuntimeProcessIsolationInputs(
         opened = state.stack.enter_context(
             _utilities.FlextCliUtilitiesAtomicParentDescriptor.physical_directory(path)
         )
-        current = (_files.FlextCliUtilitiesFilesPart05).atomic_inventory_physical_tree(
-            path
-        )
+        current = (
+            _files.FlextCliUtilitiesFilesPhysicalDirectories
+        ).atomic_inventory_physical_tree(path)
         if (opened.state.st_dev, opened.state.st_ino) != (
             output.root.device,
             output.root.inode,

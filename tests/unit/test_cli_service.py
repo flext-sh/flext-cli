@@ -17,29 +17,21 @@ from __future__ import annotations
 
 import flext_infra
 
-from tests.unit.cases.test_cli_service.testsflextcliservice_part_01 import (
-    TestsFlextCliServicePart01,
-)
-from tests.unit.cases.test_cli_service.testsflextcliservice_part_02 import (
-    TestsFlextCliServicePart02,
-)
-from tests.unit.cases.test_cli_service.testsflextcliservice_part_03 import (
-    TestsFlextCliServicePart03,
-)
-from tests.unit.cases.test_cli_service.testsflextcliservice_part_04 import (
-    TestsFlextCliServicePart04,
-)
-from tests.unit.cases.test_cli_service.testsflextcliservice_part_05 import (
-    TestsFlextCliServicePart05,
+from tests.unit.cases.test_cli_service import (
+    TestsFlextCliServiceAppExecution,
+    TestsFlextCliServiceCommonParams,
+    TestsFlextCliServiceModelOptions,
+    TestsFlextCliServiceParamFlags,
+    TestsFlextCliServiceResultRoutes,
 )
 
 
 @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
 class TestsFlextCliService(
-    TestsFlextCliServicePart01,
-    TestsFlextCliServicePart02,
-    TestsFlextCliServicePart03,
-    TestsFlextCliServicePart04,
-    TestsFlextCliServicePart05,
+    TestsFlextCliServiceCommonParams,
+    TestsFlextCliServiceModelOptions,
+    TestsFlextCliServiceParamFlags,
+    TestsFlextCliServiceAppExecution,
+    TestsFlextCliServiceResultRoutes,
 ):
     """Public behavioral suite for the flext-cli CLI facade."""

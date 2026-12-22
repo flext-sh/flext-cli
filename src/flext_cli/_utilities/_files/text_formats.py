@@ -23,8 +23,8 @@ if TYPE_CHECKING:
     from flext_cli import p
 
 
-class FlextCliUtilitiesFilesPart01:
-    """Implementation part for FlextCliUtilitiesFilesPart01."""
+class FlextCliUtilitiesFilesTextFormats:
+    """Text format reads and writes."""
 
     @staticmethod
     def files_delete(file_path: t.Cli.TextPath) -> p.Result[bool]:
@@ -44,7 +44,7 @@ class FlextCliUtilitiesFilesPart01:
             else:
                 path.unlink()
 
-        return _files.FlextCliUtilitiesFilesPart02.files_execute_bool(
+        return _files.FlextCliUtilitiesFilesWrites.files_execute_bool(
             _delete,
             flext_cli.c.Cli.ERR_FILE_DELETION_FAILED,
         )
@@ -57,7 +57,7 @@ class FlextCliUtilitiesFilesPart01:
             The resulting ``p.Result[str]``.
 
         """
-        return _files.FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesWrites.files_execute(
             lambda: Path(file_path).read_text(encoding=flext_cli.c.DEFAULT_ENCODING),
             flext_cli.c.Cli.ERR_TEXT_READ_FAILED,
         )
@@ -75,7 +75,7 @@ class FlextCliUtilitiesFilesPart01:
             Path(file_path).write_text(content, encoding=flext_cli.c.DEFAULT_ENCODING)
             return True
 
-        return _files.FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesWrites.files_execute(
             _write,
             flext_cli.c.Cli.ERR_TEXT_WRITE_FAILED,
         )
@@ -95,7 +95,7 @@ class FlextCliUtilitiesFilesPart01:
                 _utilities.FlextCliUtilitiesConversion
             ).JSON_VALUE_ADAPTER.validate_json(raw)
 
-        return _files.FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesWrites.files_execute(
             _load,
             flext_cli.c.Cli.ERR_JSON_LOAD_FAILED,
         )
@@ -118,7 +118,7 @@ class FlextCliUtilitiesFilesPart01:
             loaded: M = model_type.model_validate_json(raw)
             return loaded
 
-        return _files.FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesWrites.files_execute(
             _load,
             flext_cli.c.Cli.ERR_JSON_LOAD_FAILED,
         )
@@ -196,10 +196,10 @@ class FlextCliUtilitiesFilesPart01:
                     writer.writerow(list(row))
             return True
 
-        return _files.FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesWrites.files_execute(
             _write,
             flext_cli.c.Cli.ERR_CSV_WRITE_FAILED,
         )
 
 
-__all__: list[str] = ["FlextCliUtilitiesFilesPart01"]
+__all__: list[str] = ["FlextCliUtilitiesFilesTextFormats"]

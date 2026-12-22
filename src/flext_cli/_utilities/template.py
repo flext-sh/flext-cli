@@ -107,7 +107,7 @@ class FlextCliUtilitiesTemplate:
                     )
                     raise TemplateNotFound(template)
                 snapshot = (
-                    _files.FlextCliUtilitiesFilesPart03
+                    _files.FlextCliUtilitiesFilesBinaryReads
                 ).atomic_read_binary_file_state(
                     source,
                     required=True,

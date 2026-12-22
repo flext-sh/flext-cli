@@ -15,7 +15,7 @@ from filelock import FileLock
 import flext_cli
 from flext_cli import _utilities, c
 from flext_cli._utilities import _files
-from flext_cli._utilities._files import FlextCliUtilitiesFilesPart03
+from flext_cli._utilities._files import FlextCliUtilitiesFilesBinaryReads
 
 if TYPE_CHECKING:
     from collections.abc import MutableSequence, Sequence
@@ -91,7 +91,7 @@ class FlextCliUtilitiesFileChanges:
                 f"observed={len(changes)} lock={lock_path}"
             )
             verified = (
-                _files.FlextCliUtilitiesFilesPart06
+                _files.FlextCliUtilitiesFilesGuardedPublication
             ).atomic_verify_binary_file_states(
                 tuple(change.before for change in changes),
                 nonsecret_source_paths=nonsecret_source_paths,
@@ -150,7 +150,7 @@ class FlextCliUtilitiesFileChanges:
         digests = tuple(
             None
             if content is None
-            else FlextCliUtilitiesFilesPart03.sha256_bytes(content)
+            else FlextCliUtilitiesFilesBinaryReads.sha256_bytes(content)
             for content in (before, desired)
         )
         return f"{evidence} before_sha256={digests[0]} desired_sha256={digests[1]}"
@@ -163,7 +163,7 @@ class FlextCliUtilitiesFileChanges:
     ) -> p.Result[bool]:
         if change.desired_content is None:
             return (
-                _files.FlextCliUtilitiesFilesPart02
+                _files.FlextCliUtilitiesFilesWrites
             ).atomic_delete_binary_file_guarded(
                 change.before,
                 published_paths=published_paths,
@@ -184,13 +184,13 @@ class FlextCliUtilitiesFileChanges:
                 return flext_cli.r[bool].fail(
                     c.Cli.ERR_ENSURE_DIR_FAILED.format(error=exc), exception=exc
                 )
-            observed = FlextCliUtilitiesFilesPart03.atomic_read_binary_file_state(
+            observed = FlextCliUtilitiesFilesBinaryReads.atomic_read_binary_file_state(
                 change.path,
             )
             if observed.failure:
                 return flext_cli.r[bool].from_failure(observed)
             before = observed.value
-        return _files.FlextCliUtilitiesFilesPart02.atomic_write_binary_file_guarded(
+        return _files.FlextCliUtilitiesFilesWrites.atomic_write_binary_file_guarded(
             before,
             change.desired_content,
             permission_mode=change.desired_mode,

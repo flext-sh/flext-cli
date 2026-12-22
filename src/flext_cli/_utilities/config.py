@@ -76,7 +76,7 @@ class FlextCliUtilitiesConfig:
         if suffix == flext_cli.c.CONFIG_JSON_SUFFIX:
             return _utilities.FlextCliUtilitiesJson.json_read(path)
         if suffix == flext_cli.c.CONFIG_TOML_SUFFIX:
-            return _toml.FlextCliUtilitiesTomlPart06.toml_read_json(path)
+            return _toml.FlextCliUtilitiesTomlDocuments.toml_read_json(path)
         return r[t.JsonMapping].fail(
             f"{flext_cli.c.Cli.ERR_CONFIG_UNSUPPORTED_FORMAT}: {path}"
         )

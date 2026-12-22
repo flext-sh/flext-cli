@@ -36,3 +36,6 @@ class TestsFlextCliPipelineHandlers:
             )
 
         return handler
+
+
+__all__: list[str] = ["TestsFlextCliPipelineHandlers"]

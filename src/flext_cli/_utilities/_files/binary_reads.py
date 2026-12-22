@@ -28,8 +28,8 @@ if TYPE_CHECKING:
     from flext_cli import t
 
 
-class FlextCliUtilitiesFilesPart03:
-    """Implementation part for FlextCliUtilitiesFilesPart03."""
+class FlextCliUtilitiesFilesBinaryReads:
+    """Binary file reads."""
 
     @staticmethod
     def atomic_read_binary_file_receipt(
@@ -150,7 +150,7 @@ class FlextCliUtilitiesFilesPart03:
             ) as handle:
                 return [dict(row) for row in csv.DictReader(handle)]
 
-        return _files.FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesWrites.files_execute(
             _load,
             flext_cli.c.Cli.ERR_CSV_READ_FAILED,
         )
@@ -163,7 +163,7 @@ class FlextCliUtilitiesFilesPart03:
             The resulting ``p.Result[bytes]``.
 
         """
-        return _files.FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesWrites.files_execute(
             lambda: Path(file_path).read_bytes(),
             flext_cli.c.Cli.ERR_BINARY_READ_FAILED,
         )
@@ -191,7 +191,7 @@ class FlextCliUtilitiesFilesPart03:
             The resulting ``p.Result[p.Cli.AtomicFileState]``.
 
         """
-        return FlextCliUtilitiesFilesPart03.atomic_read_binary_file_capture(
+        return FlextCliUtilitiesFilesBinaryReads.atomic_read_binary_file_capture(
             file_path,
             required=required,
             owner_uid=owner_uid,
@@ -263,7 +263,7 @@ class FlextCliUtilitiesFilesPart03:
             sha256=(
                 None
                 if content is None
-                else FlextCliUtilitiesFilesPart03.sha256_bytes(content)
+                else FlextCliUtilitiesFilesBinaryReads.sha256_bytes(content)
             ),
             version_key=(
                 None
@@ -371,7 +371,7 @@ class FlextCliUtilitiesFilesPart03:
             names = sorted(entry.name for entry in path.iterdir() if entry.is_dir())
             return tuple(names)
 
-        return _files.FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesWrites.files_execute(
             _list,
             flext_cli.c.Cli.ERR_TEXT_READ_FAILED,
         )
@@ -412,4 +412,4 @@ class FlextCliUtilitiesFilesPart03:
         return hasher.hexdigest()
 
 
-__all__: list[str] = ["FlextCliUtilitiesFilesPart03"]
+__all__: list[str] = ["FlextCliUtilitiesFilesBinaryReads"]

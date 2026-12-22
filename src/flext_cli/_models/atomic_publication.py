@@ -13,7 +13,7 @@ from typing import ClassVar, Literal
 from flext_core import m
 
 from flext_cli import c, t
-from flext_cli._models._base import FlextCliModelsBasePart02
+from flext_cli._models._base import FlextCliModelsBaseAtomicPaths
 
 
 class FlextCliModelsAtomicPublication:
@@ -56,7 +56,7 @@ class FlextCliModelsAtomicPublication:
 
         model_config: ClassVar[t.ConfigDict] = m.ConfigDict(frozen=True, strict=True)
 
-        expected_state: FlextCliModelsBasePart02.AtomicFileState | None = m.Field(
+        expected_state: FlextCliModelsBaseAtomicPaths.AtomicFileState | None = m.Field(
             default=None,
             description="Complete physical precondition, or None for none.",
         )

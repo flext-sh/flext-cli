@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from flext_cli import p, t
 
 
-class FlextCliUtilitiesFilesPart02:
+class FlextCliUtilitiesFilesWrites:
     """Atomic file operations and directory helpers.
 
     Guarded atomic operations retain the native filesystem exception as the
@@ -69,7 +69,7 @@ class FlextCliUtilitiesFilesPart02:
             The resulting ``p.Result[bool]``.
 
         """
-        return FlextCliUtilitiesFilesPart02._validated_atomic_write(
+        return FlextCliUtilitiesFilesWrites._validated_atomic_write(
             file_path,
             data,
             c.Cli.ERR_BINARY_WRITE_FAILED,
@@ -91,7 +91,7 @@ class FlextCliUtilitiesFilesPart02:
             The resulting ``p.Result[bool]``.
 
         """
-        return FlextCliUtilitiesFilesPart02._validated_atomic_write(
+        return FlextCliUtilitiesFilesWrites._validated_atomic_write(
             file_path,
             content.encode(c.DEFAULT_ENCODING),
             c.Cli.ERR_ATOMIC_WRITE_TEXT_FILE_FAILED,
@@ -125,7 +125,7 @@ class FlextCliUtilitiesFilesPart02:
             return flext_cli.r[bool].fail(
                 error_template.format(error=exc), exception=exc
             )
-        ensure_result = FlextCliUtilitiesFilesPart02.ensure_dir(path.parent)
+        ensure_result = FlextCliUtilitiesFilesWrites.ensure_dir(path.parent)
         if ensure_result.failure:
             return flext_cli.r[bool].from_failure(ensure_result)
         return _files.FlextCliUtilitiesFilesNativeResults.native_result(
@@ -241,7 +241,7 @@ class FlextCliUtilitiesFilesPart02:
             shutil.copy2(source_path, destination_path)
             return True
 
-        return FlextCliUtilitiesFilesPart02.files_execute(
+        return FlextCliUtilitiesFilesWrites.files_execute(
             _copy,
             c.Cli.ERR_FILE_COPY_FAILED,
         )
@@ -283,7 +283,7 @@ class FlextCliUtilitiesFilesPart02:
             _ = operation_func()
             return True
 
-        return FlextCliUtilitiesFilesPart02.files_execute(
+        return FlextCliUtilitiesFilesWrites.files_execute(
             _run,
             error_template,
             **format_kwargs,
@@ -308,4 +308,4 @@ class FlextCliUtilitiesFilesPart02:
         return flext_cli.r[Path].ok(target)
 
 
-__all__: list[str] = ["FlextCliUtilitiesFilesPart02"]
+__all__: list[str] = ["FlextCliUtilitiesFilesWrites"]
