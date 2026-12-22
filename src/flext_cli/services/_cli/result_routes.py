@@ -10,7 +10,7 @@ from inspect import cleandoc
 from typing import TYPE_CHECKING
 
 import flext_cli
-from flext_cli import t
+from flext_cli import c, m, t
 from flext_cli.services._cli import FlextCliCliAppExecution
 
 if TYPE_CHECKING:
@@ -29,6 +29,7 @@ class FlextCliCliResultRoutes(FlextCliCliAppExecution):
         model_cls: t.ModelClass[M],
         handler: p.Cli.ResultCommandHandler[M, TResult],
         success_formatter: t.Cli.SuccessMessageFormatter[TResult],
+        success_type: c.Cli.MessageTypes = c.Cli.MessageTypes.SUCCESS,
     ) -> p.Cli.ResultCommandRoute:
         """Bind a typed operation to the existing heterogeneous CLI contract.
 
@@ -60,6 +61,39 @@ class FlextCliCliResultRoutes(FlextCliCliAppExecution):
             help_text=metadata.help_text,
             model_cls=model_cls,
             handler=execute,
+            success_type=success_type,
+        )
+
+    @staticmethod
+    def styled_routes(
+        routes: Sequence[p.Cli.ResultCommandRoute],
+        *,
+        success_type: c.Cli.MessageTypes,
+    ) -> tuple[p.Cli.ResultCommandRoute, ...]:
+        """Rebuild result routes with one success output style.
+
+        The route model validates every rebuilt route, so an unknown style
+        fails here. The received routes stay unchanged.
+
+        Args:
+            routes: Ordered result routes to restyle.
+            success_type: Output style of a successful text value.
+
+        Returns:
+            New routes in the same order, differing only in ``success_type``.
+
+        """
+        return tuple(
+            m.Cli.ResultCommandRoute(
+                name=route.name,
+                help_text=route.help_text,
+                model_cls=route.model_cls,
+                handler=route.handler,
+                success_message=route.success_message,
+                success_formatter=route.success_formatter,
+                success_type=success_type,
+            )
+            for route in routes
         )
 
     @classmethod
