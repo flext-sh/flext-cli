@@ -15,6 +15,8 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import pytest
+
 import flext_cli
 import tests
 from tests import t
@@ -27,6 +29,7 @@ class TestsFlextCliModelCommandCoercion:
     """Model command options run through a real application, in process."""
 
     @staticmethod
+    @pytest.mark.slow
     def test_model_command_survives_entrypoint_import() -> None:
         """Importing the entrypoint preserves the public model command operations."""
         code = """
