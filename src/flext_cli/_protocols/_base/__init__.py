@@ -12,86 +12,78 @@ from typing import TYPE_CHECKING
 from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
-    from flext_cli._protocols._base.flextclimodelsbase_part_01 import (
-        FlextCliProtocolsBaseFlextclimodelsbasePart01,
+    from flext_cli._protocols._base.atomic_directory_chain import (
+        FlextCliProtocolsBaseAtomicDirectoryChain,
     )
-    from flext_cli._protocols._base.flextclimodelsbase_part_02 import (
-        FlextCliProtocolsBaseFlextclimodelsbasePart02,
+    from flext_cli._protocols._base.atomic_observations import (
+        FlextCliProtocolsBaseAtomicObservations,
     )
-    from flext_cli._protocols._base.flextclimodelsbase_part_03 import (
-        FlextCliProtocolsBaseFlextclimodelsbasePart03,
+    from flext_cli._protocols._base.atomic_paths import FlextCliProtocolsBaseAtomicPaths
+    from flext_cli._protocols._base.atomic_physical_tree import (
+        FlextCliProtocolsBaseAtomicPhysicalTree,
     )
-    from flext_cli._protocols._base.flextclimodelsbase_part_04 import (
-        FlextCliProtocolsBaseFlextclimodelsbasePart04,
+    from flext_cli._protocols._base.cli_settings import FlextCliProtocolsBaseCliSettings
+    from flext_cli._protocols._base.command_handlers import (
+        FlextCliProtocolsBaseCommandHandlers,
     )
-    from flext_cli._protocols._base.flextclimodelsbase_part_05 import (
-        FlextCliProtocolsBaseFlextclimodelsbasePart05,
+    from flext_cli._protocols._base.command_options import (
+        FlextCliProtocolsBaseCommandOptions,
     )
-    from flext_cli._protocols._base.flextclimodelsbase_part_06 import (
-        FlextCliProtocolsBaseFlextclimodelsbasePart06,
+    from flext_cli._protocols._base.command_output import (
+        FlextCliProtocolsBaseCommandOutput,
     )
-    from flext_cli._protocols._base.flextclimodelsbase_part_07 import (
-        FlextCliProtocolsBaseFlextclimodelsbasePart07,
+    from flext_cli._protocols._base.command_routes import (
+        FlextCliProtocolsBaseCommandRoutes,
     )
-    from flext_cli._protocols._base.flextclimodelsbase_part_08 import (
-        FlextCliProtocolsBaseFlextclimodelsbasePart08,
+    from flext_cli._protocols._base.command_runner import (
+        FlextCliProtocolsBaseCommandRunner,
     )
-    from flext_cli._protocols._base.flextclimodelsbase_part_09 import (
-        FlextCliProtocolsBaseFlextclimodelsbasePart09,
+    from flext_cli._protocols._base.json_payloads import (
+        FlextCliProtocolsBaseJsonPayloads,
     )
-    from flext_cli._protocols._base.flextclimodelsbase_part_10 import (
-        FlextCliProtocolsBaseFlextclimodelsbasePart10,
+    from flext_cli._protocols._base.office_render import (
+        FlextCliProtocolsBaseOfficeRender,
     )
-    from flext_cli._protocols._base.flextcliprotocolsbase_part_01 import (
-        FlextCliProtocolsBasePart01,
+    from flext_cli._protocols._base.process_handle import (
+        FlextCliProtocolsBaseProcessHandle,
     )
-    from flext_cli._protocols._base.flextcliprotocolsbase_part_02 import (
-        FlextCliProtocolsBasePart02,
-    )
-    from flext_cli._protocols._base.flextcliprotocolsbase_part_03 import (
-        FlextCliProtocolsBasePart03,
-    )
-    from flext_cli._protocols._base.flextcliprotocolsbase_part_04 import (
-        FlextCliProtocolsBasePart04,
-    )
-    from flext_cli._protocols._base.flextcliprotocolsbase_part_05 import (
-        FlextCliProtocolsBasePart05,
-    )
+    from flext_cli._protocols._base.table_config import FlextCliProtocolsBaseTableConfig
+    from flext_cli._protocols._base.yaml_module import FlextCliProtocolsBaseYamlModule
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
-    "FlextCliProtocolsBaseFlextclimodelsbasePart01": ".flextclimodelsbase_part_01",
-    "FlextCliProtocolsBaseFlextclimodelsbasePart02": ".flextclimodelsbase_part_02",
-    "FlextCliProtocolsBaseFlextclimodelsbasePart03": ".flextclimodelsbase_part_03",
-    "FlextCliProtocolsBaseFlextclimodelsbasePart04": ".flextclimodelsbase_part_04",
-    "FlextCliProtocolsBaseFlextclimodelsbasePart05": ".flextclimodelsbase_part_05",
-    "FlextCliProtocolsBaseFlextclimodelsbasePart06": ".flextclimodelsbase_part_06",
-    "FlextCliProtocolsBaseFlextclimodelsbasePart07": ".flextclimodelsbase_part_07",
-    "FlextCliProtocolsBaseFlextclimodelsbasePart08": ".flextclimodelsbase_part_08",
-    "FlextCliProtocolsBaseFlextclimodelsbasePart09": ".flextclimodelsbase_part_09",
-    "FlextCliProtocolsBaseFlextclimodelsbasePart10": ".flextclimodelsbase_part_10",
-    "FlextCliProtocolsBasePart01": ".flextcliprotocolsbase_part_01",
-    "FlextCliProtocolsBasePart02": ".flextcliprotocolsbase_part_02",
-    "FlextCliProtocolsBasePart03": ".flextcliprotocolsbase_part_03",
-    "FlextCliProtocolsBasePart04": ".flextcliprotocolsbase_part_04",
-    "FlextCliProtocolsBasePart05": ".flextcliprotocolsbase_part_05",
+    "FlextCliProtocolsBaseAtomicDirectoryChain": ".atomic_directory_chain",
+    "FlextCliProtocolsBaseAtomicObservations": ".atomic_observations",
+    "FlextCliProtocolsBaseAtomicPaths": ".atomic_paths",
+    "FlextCliProtocolsBaseAtomicPhysicalTree": ".atomic_physical_tree",
+    "FlextCliProtocolsBaseCliSettings": ".cli_settings",
+    "FlextCliProtocolsBaseCommandHandlers": ".command_handlers",
+    "FlextCliProtocolsBaseCommandOptions": ".command_options",
+    "FlextCliProtocolsBaseCommandOutput": ".command_output",
+    "FlextCliProtocolsBaseCommandRoutes": ".command_routes",
+    "FlextCliProtocolsBaseCommandRunner": ".command_runner",
+    "FlextCliProtocolsBaseJsonPayloads": ".json_payloads",
+    "FlextCliProtocolsBaseOfficeRender": ".office_render",
+    "FlextCliProtocolsBaseProcessHandle": ".process_handle",
+    "FlextCliProtocolsBaseTableConfig": ".table_config",
+    "FlextCliProtocolsBaseYamlModule": ".yaml_module",
 }
 __all__ = (
-    "FlextCliProtocolsBaseFlextclimodelsbasePart01",
-    "FlextCliProtocolsBaseFlextclimodelsbasePart02",
-    "FlextCliProtocolsBaseFlextclimodelsbasePart03",
-    "FlextCliProtocolsBaseFlextclimodelsbasePart04",
-    "FlextCliProtocolsBaseFlextclimodelsbasePart05",
-    "FlextCliProtocolsBaseFlextclimodelsbasePart06",
-    "FlextCliProtocolsBaseFlextclimodelsbasePart07",
-    "FlextCliProtocolsBaseFlextclimodelsbasePart08",
-    "FlextCliProtocolsBaseFlextclimodelsbasePart09",
-    "FlextCliProtocolsBaseFlextclimodelsbasePart10",
-    "FlextCliProtocolsBasePart01",
-    "FlextCliProtocolsBasePart02",
-    "FlextCliProtocolsBasePart03",
-    "FlextCliProtocolsBasePart04",
-    "FlextCliProtocolsBasePart05",
+    "FlextCliProtocolsBaseAtomicDirectoryChain",
+    "FlextCliProtocolsBaseAtomicObservations",
+    "FlextCliProtocolsBaseAtomicPaths",
+    "FlextCliProtocolsBaseAtomicPhysicalTree",
+    "FlextCliProtocolsBaseCliSettings",
+    "FlextCliProtocolsBaseCommandHandlers",
+    "FlextCliProtocolsBaseCommandOptions",
+    "FlextCliProtocolsBaseCommandOutput",
+    "FlextCliProtocolsBaseCommandRoutes",
+    "FlextCliProtocolsBaseCommandRunner",
+    "FlextCliProtocolsBaseJsonPayloads",
+    "FlextCliProtocolsBaseOfficeRender",
+    "FlextCliProtocolsBaseProcessHandle",
+    "FlextCliProtocolsBaseTableConfig",
+    "FlextCliProtocolsBaseYamlModule",
 )
 
 install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

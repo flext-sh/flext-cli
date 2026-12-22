@@ -13,10 +13,10 @@ from flext_core import FlextContainer
 
 import flext_cli
 from flext_cli import p, s, services
-from flext_cli.services._cli import FlextCliCliPart06
+from flext_cli.services._cli import FlextCliCliServiceRoutes
 
 
-class FlextCliCli(s[p.Cli.RuntimeStatus], FlextCliCliPart06):
+class FlextCliCli(s[p.Cli.RuntimeStatus], FlextCliCliServiceRoutes):
     """Public facade for FlextCliCli."""
 
     def _apply_common_params_to_config(self, *, params: p.Cli.CliParamsConfig) -> None:

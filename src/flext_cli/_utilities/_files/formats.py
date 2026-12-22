@@ -26,8 +26,8 @@ if TYPE_CHECKING:
     from flext_cli import p
 
 
-class FlextCliUtilitiesFilesPart04:
-    """Implementation part for FlextCliUtilitiesFilesPart04."""
+class FlextCliUtilitiesFilesFormats:
+    """File format detection and conversion."""
 
     @staticmethod
     def files_detect_format_from_content(
@@ -159,7 +159,7 @@ class FlextCliUtilitiesFilesPart04:
                 ),
             )
 
-        return _files.FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesWrites.files_execute(
             _copy,
             "copy_directory: {error}",
         )
@@ -181,7 +181,7 @@ class FlextCliUtilitiesFilesPart04:
         def _create() -> Path:
             return Path(tempfile.mkdtemp(prefix=prefix, suffix=suffix, dir=parent_path))
 
-        return _files.FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesWrites.files_execute(
             _create,
             "create_temporary_directory: {error}",
         )
@@ -204,10 +204,10 @@ class FlextCliUtilitiesFilesPart04:
             shutil.rmtree(path)
             return True
 
-        return _files.FlextCliUtilitiesFilesPart02.files_execute(
+        return _files.FlextCliUtilitiesFilesWrites.files_execute(
             _remove,
             "remove_directory: {error}",
         )
 
 
-__all__: list[str] = ["FlextCliUtilitiesFilesPart04"]
+__all__: list[str] = ["FlextCliUtilitiesFilesFormats"]

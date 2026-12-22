@@ -4,17 +4,6 @@ Builds fresh comment-preserving ``ruamel.yaml`` engines per load/dump call
 (plug-in discovery runs once per process) and owns the ``r[T]`` load/dump
 operations. Composed into ``FlextCliUtilitiesYaml`` via MRO in ``yaml.py``.
 
-NOTE (multi-agent): mro-i6nq.13 — extracted from the removed
-``_yaml_roundtrip_parts/..._part_01`` (engine + load/dump half). The
-conversion helpers live in ``_yaml/_convert.py``; do not re-create a second
-ruamel engine in a leaf module.
-
-NOTE (multi-agent): ai-hub-gwbu.1 — ruamel ``YAML`` instances keep mutable
-reader/scanner state during a parse and are not thread-safe. A module-level
-shared instance corrupted concurrent loads under ``crg-maintain --jobs 3``
-(``IndexError: string index out of range`` in ``ruamel/yaml/reader.py``).
-Engines are therefore built per call; never reintroduce a shared instance.
-
 NOTE (multi-agent): flext-xps6d (ai-hub aihub-uy6hl) — ``YAML()`` scans
 ``site-packages/ruamel/yaml/*/__plug_in__.py`` on every construction. The
 scan result is immutable for the process, so the engine discovers it once

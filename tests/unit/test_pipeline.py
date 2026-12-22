@@ -14,14 +14,10 @@ from flext_core import FlextSettings
 import tests
 from flext_cli import cli
 from tests import p
-from tests.unit.cases.test_pipeline.testsflextclipipeline_part_01 import (
-    TestsFlextCliPipelinePart01,
-)
-from tests.unit.cases.test_pipeline.testsflextclipipeline_part_02 import (
-    TestsFlextCliPipelinePart02,
-)
-from tests.unit.cases.test_pipeline.testsflextclipipeline_part_03 import (
-    TestsFlextCliPipelinePart03,
+from tests.unit.cases.test_pipeline import (
+    TestsFlextCliPipelineConcurrency,
+    TestsFlextCliPipelineExecution,
+    TestsFlextCliPipelineFailures,
 )
 
 if TYPE_CHECKING:
@@ -29,9 +25,9 @@ if TYPE_CHECKING:
 
 
 class TestsFlextCliPipeline(
-    TestsFlextCliPipelinePart01,
-    TestsFlextCliPipelinePart02,
-    TestsFlextCliPipelinePart03,
+    TestsFlextCliPipelineExecution,
+    TestsFlextCliPipelineFailures,
+    TestsFlextCliPipelineConcurrency,
 ):
     """Public facade for TestsFlextCliPipeline."""
 

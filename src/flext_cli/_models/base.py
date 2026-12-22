@@ -11,32 +11,32 @@ from flext_cli._models import (
     FlextCliModelsAtomicSymlink,
 )
 from flext_cli._models._base import (
-    FlextCliModelsBasePart01,
-    FlextCliModelsBasePart02,
-    FlextCliModelsBasePart03,
-    FlextCliModelsBasePart04,
-    FlextCliModelsBasePart05,
-    FlextCliModelsBasePart06,
-    FlextCliModelsBasePart07,
-    FlextCliModelsBasePart08,
-    FlextCliModelsBasePart09,
-    FlextCliModelsBasePart10,
+    FlextCliModelsBaseAtomicDirectoryChain,
+    FlextCliModelsBaseAtomicObservations,
+    FlextCliModelsBaseAtomicPaths,
+    FlextCliModelsBaseAtomicPhysicalTree,
+    FlextCliModelsBaseCommandOptions,
+    FlextCliModelsBaseCommandOutput,
+    FlextCliModelsBaseCommandRoutes,
+    FlextCliModelsBaseJsonPayloads,
+    FlextCliModelsBaseOfficeRender,
+    FlextCliModelsBaseTableConfig,
 )
 
 
 class FlextCliModelsBase(
     FlextCliModelsAtomicPublication,
     FlextCliModelsAtomicSymlink,
-    FlextCliModelsBasePart01,
-    FlextCliModelsBasePart02,
-    FlextCliModelsBasePart03,
-    FlextCliModelsBasePart04,
-    FlextCliModelsBasePart05,
-    FlextCliModelsBasePart06,
-    FlextCliModelsBasePart07,
-    FlextCliModelsBasePart08,
-    FlextCliModelsBasePart09,
-    FlextCliModelsBasePart10,
+    FlextCliModelsBaseCommandOutput,
+    FlextCliModelsBaseAtomicPaths,
+    FlextCliModelsBaseCommandRoutes,
+    FlextCliModelsBaseTableConfig,
+    FlextCliModelsBaseOfficeRender,
+    FlextCliModelsBaseCommandOptions,
+    FlextCliModelsBaseJsonPayloads,
+    FlextCliModelsBaseAtomicDirectoryChain,
+    FlextCliModelsBaseAtomicPhysicalTree,
+    FlextCliModelsBaseAtomicObservations,
 ):
     """Public facade for FlextCliModelsBase."""
 

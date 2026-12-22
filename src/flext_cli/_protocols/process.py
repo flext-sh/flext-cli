@@ -16,8 +16,8 @@ from flext_core import FlextProtocols
 
 from flext_cli import c, t
 from flext_cli._protocols._base import (
-    FlextCliProtocolsBaseFlextclimodelsbasePart01,
-    FlextCliProtocolsBasePart02,
+    FlextCliProtocolsBaseCommandOutput,
+    FlextCliProtocolsBaseProcessHandle,
 )
 
 if TYPE_CHECKING:
@@ -30,8 +30,8 @@ if TYPE_CHECKING:
     from collections.abc import Buffer
 
     from flext_cli._protocols._base import (
-        FlextCliProtocolsBaseFlextclimodelsbasePart02,
-        FlextCliProtocolsBaseFlextclimodelsbasePart09,
+        FlextCliProtocolsBaseAtomicPaths,
+        FlextCliProtocolsBaseAtomicPhysicalTree,
     )
 
 
@@ -162,55 +162,49 @@ class FlextCliProtocolsProcess:
         @property
         def artifact_receipt(
             self,
-        ) -> FlextCliProtocolsBaseFlextclimodelsbasePart02.AtomicFileReceipt:
+        ) -> FlextCliProtocolsBaseAtomicPaths.AtomicFileReceipt:
             """Immutable receipt for the qualified native executable."""
             ...
 
         @property
         def declaration_inputs(
             self,
-        ) -> tuple[
-            FlextCliProtocolsBaseFlextclimodelsbasePart02.AtomicFileReceipt, ...
-        ]:
+        ) -> tuple[FlextCliProtocolsBaseAtomicPaths.AtomicFileReceipt, ...]:
             """Captured qualification declarations."""
             ...
 
         @property
         def installation_inputs(
             self,
-        ) -> tuple[
-            FlextCliProtocolsBaseFlextclimodelsbasePart02.AtomicFileReceipt, ...
-        ]:
+        ) -> tuple[FlextCliProtocolsBaseAtomicPaths.AtomicFileReceipt, ...]:
             """Captured native installation inputs."""
             ...
 
         @property
         def source_inputs(
             self,
-        ) -> tuple[
-            FlextCliProtocolsBaseFlextclimodelsbasePart02.AtomicFileReceipt, ...
-        ]:
+        ) -> tuple[FlextCliProtocolsBaseAtomicPaths.AtomicFileReceipt, ...]:
             """Captured source inputs for native qualification."""
             ...
 
         @property
         def native_build_outcome(
             self,
-        ) -> FlextCliProtocolsBaseFlextclimodelsbasePart01.ProcessOutcome:
+        ) -> FlextCliProtocolsBaseCommandOutput.ProcessOutcome:
             """Causal outcome of the native compiler build."""
             ...
 
         @property
         def native_abi_probe_outcome(
             self,
-        ) -> FlextCliProtocolsBaseFlextclimodelsbasePart01.ProcessOutcome:
+        ) -> FlextCliProtocolsBaseCommandOutput.ProcessOutcome:
             """Causal outcome of the native ABI qualification probe."""
             ...
 
         @property
         def native_policy_probe_outcome(
             self,
-        ) -> FlextCliProtocolsBaseFlextclimodelsbasePart01.ProcessOutcome:
+        ) -> FlextCliProtocolsBaseCommandOutput.ProcessOutcome:
             """Original native socket and io_uring denial probe outcome."""
             ...
 
@@ -229,14 +223,12 @@ class FlextCliProtocolsProcess:
         @property
         def probe_compiler_receipt(
             self,
-        ) -> FlextCliProtocolsBaseFlextclimodelsbasePart02.AtomicFileReceipt:
+        ) -> FlextCliProtocolsBaseAtomicPaths.AtomicFileReceipt:
             """Exact compiler whose filter supplied the native denial probes."""
             ...
 
         @property
-        def abi_reference(
-            self,
-        ) -> FlextCliProtocolsBaseFlextclimodelsbasePart02.AtomicFileReceipt:
+        def abi_reference(self) -> FlextCliProtocolsBaseAtomicPaths.AtomicFileReceipt:
             """Captured independently elected native ABI reference."""
             ...
 
@@ -256,7 +248,7 @@ class FlextCliProtocolsProcess:
         inherit_stdin: bool
         live: bool
         heartbeat_seconds: float | None
-        deadline: FlextCliProtocolsBaseFlextclimodelsbasePart01.ProcessDeadline | None
+        deadline: FlextCliProtocolsBaseCommandOutput.ProcessDeadline | None
         pass_fds: t.InstanceOfSequence[int]
         stderr_file: t.Cli.TextPath | None
 
@@ -311,16 +303,12 @@ class FlextCliProtocolsProcess:
         """Structural data contract projected from the owning model."""
 
         @property
-        def issuer_receipt(
-            self,
-        ) -> FlextCliProtocolsBaseFlextclimodelsbasePart02.AtomicFileState:
+        def issuer_receipt(self) -> FlextCliProtocolsBaseAtomicPaths.AtomicFileState:
             """Exact existing bootstrap report containing this evidence row."""
             ...
 
         @property
-        def artifact(
-            self,
-        ) -> FlextCliProtocolsBaseFlextclimodelsbasePart02.AtomicFileState:
+        def artifact(self) -> FlextCliProtocolsBaseAtomicPaths.AtomicFileState:
             """Captured exact compiler bytes matching the installed receipt."""
             ...
 
@@ -452,7 +440,7 @@ class FlextCliProtocolsProcess:
         @property
         def launcher_declaration(
             self,
-        ) -> FlextCliProtocolsBaseFlextclimodelsbasePart02.AtomicFileState:
+        ) -> FlextCliProtocolsBaseAtomicPaths.AtomicFileState:
             """Independently elected canonical launcher declaration."""
             ...
 
@@ -466,14 +454,14 @@ class FlextCliProtocolsProcess:
         @property
         def compiler_declaration(
             self,
-        ) -> FlextCliProtocolsBaseFlextclimodelsbasePart02.AtomicFileState:
+        ) -> FlextCliProtocolsBaseAtomicPaths.AtomicFileState:
             """Independently elected canonical compiler declaration."""
             ...
 
         @property
         def sources(
             self,
-        ) -> tuple[FlextCliProtocolsBaseFlextclimodelsbasePart02.AtomicFileState, ...]:
+        ) -> tuple[FlextCliProtocolsBaseAtomicPaths.AtomicFileState, ...]:
             """Captured source, metadata and resource bytes."""
             ...
 
@@ -481,8 +469,7 @@ class FlextCliProtocolsProcess:
         def runtime_trees(
             self,
         ) -> tuple[
-            FlextCliProtocolsBaseFlextclimodelsbasePart09.AtomicPhysicalTreeManifest,
-            ...,
+            FlextCliProtocolsBaseAtomicPhysicalTree.AtomicPhysicalTreeManifest, ...
         ]:
             """Authenticated read-only interpreter and system roots."""
             ...
@@ -490,7 +477,7 @@ class FlextCliProtocolsProcess:
         @property
         def runtime_files(
             self,
-        ) -> tuple[FlextCliProtocolsBaseFlextclimodelsbasePart02.AtomicFileState, ...]:
+        ) -> tuple[FlextCliProtocolsBaseAtomicPaths.AtomicFileState, ...]:
             """Authenticated read-only runtime files outside those roots."""
             ...
 
@@ -514,7 +501,7 @@ class FlextCliProtocolsProcess:
         live: bool
         heartbeat_seconds: float | None
         timeout: int | None
-        deadline: FlextCliProtocolsBaseFlextclimodelsbasePart01.ProcessDeadline | None
+        deadline: FlextCliProtocolsBaseCommandOutput.ProcessDeadline | None
 
         @property
         def isolation(
@@ -534,7 +521,7 @@ class FlextCliProtocolsProcess:
     class RuntimeProcessState(FlextProtocols.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
-        process: FlextCliProtocolsBasePart02.ProcessHandle | None
+        process: FlextCliProtocolsBaseProcessHandle.ProcessHandle | None
         waiter: threading.Thread | None
         durable_log: FlextCliProtocolsProcess.RuntimeBinaryStream | None
         durable_stderr: FlextCliProtocolsProcess.RuntimeBinaryStream | None
@@ -596,17 +583,14 @@ class FlextCliProtocolsProcess:
         @property
         def output_directory(
             self,
-        ) -> FlextCliProtocolsBaseFlextclimodelsbasePart09.AtomicPhysicalTreeManifest:
+        ) -> FlextCliProtocolsBaseAtomicPhysicalTree.AtomicPhysicalTreeManifest:
             """Initially empty caller-owned fixture output tree."""
             ...
 
         @property
         def persistent_directory(
             self,
-        ) -> (
-            FlextCliProtocolsBaseFlextclimodelsbasePart09.AtomicPhysicalTreeManifest
-            | None
-        ):
+        ) -> FlextCliProtocolsBaseAtomicPhysicalTree.AtomicPhysicalTreeManifest | None:
             """Dedicated persistent fixture data."""
             ...
 
@@ -624,7 +608,7 @@ class FlextCliProtocolsProcess:
         @property
         def backing(
             self,
-        ) -> FlextCliProtocolsBaseFlextclimodelsbasePart09.AtomicPhysicalTreeManifest:
+        ) -> FlextCliProtocolsBaseAtomicPhysicalTree.AtomicPhysicalTreeManifest:
             """Authenticated private physical working directory."""
             ...
 

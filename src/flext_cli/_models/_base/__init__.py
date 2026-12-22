@@ -12,61 +12,47 @@ from typing import TYPE_CHECKING
 from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
-    from flext_cli._models._base.flextclimodelsbase_part_01 import (
-        FlextCliModelsBasePart01,
+    from flext_cli._models._base.atomic_directory_chain import (
+        FlextCliModelsBaseAtomicDirectoryChain,
     )
-    from flext_cli._models._base.flextclimodelsbase_part_02 import (
-        FlextCliModelsBasePart02,
+    from flext_cli._models._base.atomic_observations import (
+        FlextCliModelsBaseAtomicObservations,
     )
-    from flext_cli._models._base.flextclimodelsbase_part_03 import (
-        FlextCliModelsBasePart03,
+    from flext_cli._models._base.atomic_paths import FlextCliModelsBaseAtomicPaths
+    from flext_cli._models._base.atomic_physical_tree import (
+        FlextCliModelsBaseAtomicPhysicalTree,
     )
-    from flext_cli._models._base.flextclimodelsbase_part_04 import (
-        FlextCliModelsBasePart04,
-    )
-    from flext_cli._models._base.flextclimodelsbase_part_05 import (
-        FlextCliModelsBasePart05,
-    )
-    from flext_cli._models._base.flextclimodelsbase_part_06 import (
-        FlextCliModelsBasePart06,
-    )
-    from flext_cli._models._base.flextclimodelsbase_part_07 import (
-        FlextCliModelsBasePart07,
-    )
-    from flext_cli._models._base.flextclimodelsbase_part_08 import (
-        FlextCliModelsBasePart08,
-    )
-    from flext_cli._models._base.flextclimodelsbase_part_09 import (
-        FlextCliModelsBasePart09,
-    )
-    from flext_cli._models._base.flextclimodelsbase_part_10 import (
-        FlextCliModelsBasePart10,
-    )
+    from flext_cli._models._base.command_options import FlextCliModelsBaseCommandOptions
+    from flext_cli._models._base.command_output import FlextCliModelsBaseCommandOutput
+    from flext_cli._models._base.command_routes import FlextCliModelsBaseCommandRoutes
+    from flext_cli._models._base.json_payloads import FlextCliModelsBaseJsonPayloads
+    from flext_cli._models._base.office_render import FlextCliModelsBaseOfficeRender
+    from flext_cli._models._base.table_config import FlextCliModelsBaseTableConfig
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
-    "FlextCliModelsBasePart01": ".flextclimodelsbase_part_01",
-    "FlextCliModelsBasePart02": ".flextclimodelsbase_part_02",
-    "FlextCliModelsBasePart03": ".flextclimodelsbase_part_03",
-    "FlextCliModelsBasePart04": ".flextclimodelsbase_part_04",
-    "FlextCliModelsBasePart05": ".flextclimodelsbase_part_05",
-    "FlextCliModelsBasePart06": ".flextclimodelsbase_part_06",
-    "FlextCliModelsBasePart07": ".flextclimodelsbase_part_07",
-    "FlextCliModelsBasePart08": ".flextclimodelsbase_part_08",
-    "FlextCliModelsBasePart09": ".flextclimodelsbase_part_09",
-    "FlextCliModelsBasePart10": ".flextclimodelsbase_part_10",
+    "FlextCliModelsBaseAtomicDirectoryChain": ".atomic_directory_chain",
+    "FlextCliModelsBaseAtomicObservations": ".atomic_observations",
+    "FlextCliModelsBaseAtomicPaths": ".atomic_paths",
+    "FlextCliModelsBaseAtomicPhysicalTree": ".atomic_physical_tree",
+    "FlextCliModelsBaseCommandOptions": ".command_options",
+    "FlextCliModelsBaseCommandOutput": ".command_output",
+    "FlextCliModelsBaseCommandRoutes": ".command_routes",
+    "FlextCliModelsBaseJsonPayloads": ".json_payloads",
+    "FlextCliModelsBaseOfficeRender": ".office_render",
+    "FlextCliModelsBaseTableConfig": ".table_config",
 }
 __all__ = (
-    "FlextCliModelsBasePart01",
-    "FlextCliModelsBasePart02",
-    "FlextCliModelsBasePart03",
-    "FlextCliModelsBasePart04",
-    "FlextCliModelsBasePart05",
-    "FlextCliModelsBasePart06",
-    "FlextCliModelsBasePart07",
-    "FlextCliModelsBasePart08",
-    "FlextCliModelsBasePart09",
-    "FlextCliModelsBasePart10",
+    "FlextCliModelsBaseAtomicDirectoryChain",
+    "FlextCliModelsBaseAtomicObservations",
+    "FlextCliModelsBaseAtomicPaths",
+    "FlextCliModelsBaseAtomicPhysicalTree",
+    "FlextCliModelsBaseCommandOptions",
+    "FlextCliModelsBaseCommandOutput",
+    "FlextCliModelsBaseCommandRoutes",
+    "FlextCliModelsBaseJsonPayloads",
+    "FlextCliModelsBaseOfficeRender",
+    "FlextCliModelsBaseTableConfig",
 )
 
 install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

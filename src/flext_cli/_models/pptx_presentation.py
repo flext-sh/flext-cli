@@ -10,7 +10,7 @@ from flext_core import m
 
 import flext_cli
 from flext_cli import t
-from flext_cli._models._base import FlextCliModelsBasePart05
+from flext_cli._models._base import FlextCliModelsBaseOfficeRender
 
 
 class FlextCliModelsPptxPresentation:
@@ -33,12 +33,12 @@ class FlextCliModelsPptxPresentation:
             description="Core document properties.",
         )
 
-    class PptxRenderRequest(FlextCliModelsBasePart05.OfficeRenderRequest):
+    class PptxRenderRequest(FlextCliModelsBaseOfficeRender.OfficeRenderRequest):
         plan: FlextCliModelsPptxPresentation.PptxPresentationPlan = m.Field(
             description="Validated presentation plan.",
         )
 
-    class PptxRenderResult(FlextCliModelsBasePart05.OfficeRenderResult):
+    class PptxRenderResult(FlextCliModelsBaseOfficeRender.OfficeRenderResult):
         plan: FlextCliModelsPptxPresentation.PptxPresentationPlan = m.Field(
             description="Exact source plan.",
         )

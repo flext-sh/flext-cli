@@ -4,10 +4,6 @@ Plain<->commented conversions and ruamel scalar normalization. Composed into
 ``FlextCliUtilitiesYaml`` via MRO in ``yaml.py``.
 Boolean token reuse depends on the public upstream Core constants owner.
 
-NOTE (multi-agent): mro-i6nq.13 — extracted from the removed
-``_yaml_roundtrip_parts/..._part_01`` (conversion half). The engine +
-load/dump surface lives in ``_yaml/_engine.py``.
-
 Copyright (c) 2025 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
 """
