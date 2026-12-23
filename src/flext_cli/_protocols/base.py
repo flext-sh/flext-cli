@@ -18,8 +18,8 @@ from flext_cli._protocols._base import (
     FlextCliProtocolsBaseAtomicObservations,
     FlextCliProtocolsBaseAtomicPaths,
     FlextCliProtocolsBaseAtomicPhysicalTree,
+    FlextCliProtocolsBaseCommandExecution,
     FlextCliProtocolsBaseCommandOptions,
-    FlextCliProtocolsBaseCommandOutput,
     FlextCliProtocolsBaseCommandRoutes,
     FlextCliProtocolsBaseJsonPayloads,
     FlextCliProtocolsBaseOfficeRender,
@@ -33,7 +33,7 @@ from flext_cli._protocols._base import (
 class FlextCliProtocolsBase(
     FlextCliProtocolsAtomicPublication,
     FlextCliProtocolsAtomicSymlink,
-    FlextCliProtocolsBaseCommandOutput,
+    FlextCliProtocolsBaseCommandExecution,
     FlextCliProtocolsBaseAtomicPaths,
     FlextCliProtocolsBaseCommandRoutes,
     FlextCliProtocolsBaseTableConfig,

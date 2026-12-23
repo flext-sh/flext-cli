@@ -2,7 +2,7 @@
 """Source-derived structural model contracts.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
-src/flext_cli/_protocols/_base/command_output
+src/flext_cli/_protocols/_base/command_execution
 SPDX-License-Identifier: MIT
 """
 
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from flext_cli import t
 
 
-class FlextCliProtocolsBaseCommandOutput:
+class FlextCliProtocolsBaseCommandExecution:
     """Own the structural contracts declared by its model source."""
 
     @runtime_checkable
@@ -44,7 +44,7 @@ class FlextCliProtocolsBaseCommandOutput:
         """Structural data contract projected from the owning model."""
 
         @property
-        def outcome(self) -> FlextCliProtocolsBaseCommandOutput.ProcessOutcome:
+        def outcome(self) -> FlextCliProtocolsBaseCommandExecution.ProcessOutcome:
             """Causal process completion state."""
             ...
 
@@ -140,5 +140,5 @@ class FlextCliProtocolsBaseCommandOutput:
 
 
 __all__: list[str] = [
-    "FlextCliProtocolsBaseCommandOutput",
+    "FlextCliProtocolsBaseCommandExecution",
 ]

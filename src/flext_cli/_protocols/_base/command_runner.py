@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 
 if TYPE_CHECKING:
-    from flext_cli._protocols._base import FlextCliProtocolsBaseCommandOutput
+    from flext_cli._protocols._base import FlextCliProtocolsBaseCommandExecution
 
 if TYPE_CHECKING:
     from flext_core import p
@@ -34,7 +34,7 @@ class FlextCliProtocolsBaseCommandRunner(FlextCliProtocolsBaseProcessHandle):
             self,
             cmd: Sequence[str],
             request: FlextCliProtocolsProcess.RunRequest | None = None,
-        ) -> p.Result[FlextCliProtocolsBaseCommandOutput.CommandOutput]:
+        ) -> p.Result[FlextCliProtocolsBaseCommandExecution.CommandOutput]:
             """Execute one child process as the request declares."""
             ...
 

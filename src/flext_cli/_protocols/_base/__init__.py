@@ -23,14 +23,14 @@ if TYPE_CHECKING:
         FlextCliProtocolsBaseAtomicPhysicalTree,
     )
     from flext_cli._protocols._base.cli_settings import FlextCliProtocolsBaseCliSettings
+    from flext_cli._protocols._base.command_execution import (
+        FlextCliProtocolsBaseCommandExecution,
+    )
     from flext_cli._protocols._base.command_handlers import (
         FlextCliProtocolsBaseCommandHandlers,
     )
     from flext_cli._protocols._base.command_options import (
         FlextCliProtocolsBaseCommandOptions,
-    )
-    from flext_cli._protocols._base.command_output import (
-        FlextCliProtocolsBaseCommandOutput,
     )
     from flext_cli._protocols._base.command_routes import (
         FlextCliProtocolsBaseCommandRoutes,
@@ -65,7 +65,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliProtocolsBaseCliSettings": ".cli_settings",
     "FlextCliProtocolsBaseCommandHandlers": ".command_handlers",
     "FlextCliProtocolsBaseCommandOptions": ".command_options",
-    "FlextCliProtocolsBaseCommandOutput": ".command_output",
+    "FlextCliProtocolsBaseCommandExecution": ".command_execution",
     "FlextCliProtocolsBaseCommandRoutes": ".command_routes",
     "FlextCliProtocolsBaseCommandRunner": ".command_runner",
     "FlextCliProtocolsBaseJsonPayloads": ".json_payloads",
@@ -82,9 +82,9 @@ __all__ = (
     "FlextCliProtocolsBaseAtomicPaths",
     "FlextCliProtocolsBaseAtomicPhysicalTree",
     "FlextCliProtocolsBaseCliSettings",
+    "FlextCliProtocolsBaseCommandExecution",
     "FlextCliProtocolsBaseCommandHandlers",
     "FlextCliProtocolsBaseCommandOptions",
-    "FlextCliProtocolsBaseCommandOutput",
     "FlextCliProtocolsBaseCommandRoutes",
     "FlextCliProtocolsBaseCommandRunner",
     "FlextCliProtocolsBaseJsonPayloads",

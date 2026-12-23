@@ -14,8 +14,13 @@ from flext_core import u
 from tomlkit.container import OutOfOrderTableProxy
 from tomlkit.items import Array, InlineTable, Table
 
-from flext_cli import _utilities, t
-from flext_cli._utilities import _toml
+from flext_cli import t
+from flext_cli._utilities import FlextCliUtilitiesConversion
+from flext_cli._utilities._toml import (
+    FlextCliUtilitiesTomlConversion,
+    FlextCliUtilitiesTomlPaths,
+    FlextCliUtilitiesTomlTables,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -41,16 +46,12 @@ class FlextCliUtilitiesTomlSync:
         again from that root before every mutation; a proxy is not a valid root.
         Native conversion and validation errors propagate unchanged.
         """
-        validated = (
-            _utilities.FlextCliUtilitiesConversion
-        ).JSON_MAPPING_ADAPTER.validate_python(
+        validated = (FlextCliUtilitiesConversion).JSON_MAPPING_ADAPTER.validate_python(
             payload,
             strict=True,
         )
-        _toml.FlextCliUtilitiesTomlConversion.toml_document_from_mapping(validated)
-        current = (
-            _utilities.FlextCliUtilitiesConversion
-        ).JSON_MAPPING_ADAPTER.validate_python(
+        FlextCliUtilitiesTomlConversion.toml_document_from_mapping(validated)
+        current = (FlextCliUtilitiesConversion).JSON_MAPPING_ADAPTER.validate_python(
             document.unwrap(),
             strict=True,
         )
@@ -125,33 +126,48 @@ class FlextCliUtilitiesTomlSync:
                     FlextCliUtilitiesTomlSync._delete_toml_key(document, path, key)
         for key, value in payload.items():
             current_value = current.get(key)
-            parent, native_key = FlextCliUtilitiesTomlSync._toml_slot(
-                document, path, key
-            )
-            child: object = parent.get(native_key)
-            if (
-                isinstance(parent, InlineTable)
-                and isinstance(child, OutOfOrderTableProxy)
-                and isinstance(value, Mapping)
-                and isinstance(current_value, Mapping)
-            ):
-                merged = FlextCliUtilitiesTomlSync._merged_mapping(
-                    current_value, value, prune=prune
-                )
-                if not FlextCliUtilitiesTomlSync._toml_values_equal(
-                    current_value, merged
-                ):
-                    del parent[native_key]
-                    parent[native_key] = merged
-                continue
             if isinstance(value, Mapping) and isinstance(current_value, Mapping):
-                FlextCliUtilitiesTomlSync._sync_document_values(
+                FlextCliUtilitiesTomlSync._sync_mapping(
                     document, (*path, key), value, current_value, prune=prune
                 )
             elif not FlextCliUtilitiesTomlSync._toml_values_equal(current_value, value):
+                parent, native_key = FlextCliUtilitiesTomlSync._toml_slot(
+                    document, path, key
+                )
+                child: object = parent.get(native_key)
                 FlextCliUtilitiesTomlSync._sync_leaf(
                     document, path, key, value, (parent, native_key, child)
                 )
+
+    @staticmethod
+    def _sync_mapping(
+        document: TOMLDocument | Table | InlineTable,
+        path: tuple[str, ...],
+        value: t.JsonMapping,
+        current_value: t.JsonMapping,
+        *,
+        prune: bool,
+    ) -> None:
+        """Merge one mapping, replacing a fragment held by an inline table whole."""
+        parent, native_key = FlextCliUtilitiesTomlSync._toml_slot(
+            document, path[:-1], path[-1]
+        )
+        if not (
+            isinstance(parent, InlineTable)
+            and isinstance(parent.get(native_key), OutOfOrderTableProxy)
+        ):
+            FlextCliUtilitiesTomlSync._sync_document_values(
+                document, path, value, current_value, prune=prune
+            )
+            return
+        merged = FlextCliUtilitiesTomlSync._merged_mapping(
+            current_value, value, prune=prune
+        )
+        if not FlextCliUtilitiesTomlSync._toml_values_equal(
+            dict(current_value), merged
+        ):
+            del parent[native_key]
+            parent[native_key] = merged
 
     @staticmethod
     def _sync_leaf(
@@ -269,8 +285,8 @@ class FlextCliUtilitiesTomlSync:
             The resulting ``bool``.
 
         """
-        current = _toml.FlextCliUtilitiesTomlPaths.toml_value(container, key)
-        normalized_expected = (_toml.FlextCliUtilitiesTomlConversion).toml_unwrap_item(
+        current = FlextCliUtilitiesTomlPaths.toml_value(container, key)
+        normalized_expected = (FlextCliUtilitiesTomlConversion).toml_unwrap_item(
             expected
         )
         if FlextCliUtilitiesTomlSync._toml_values_equal(current, normalized_expected):
@@ -294,18 +310,16 @@ class FlextCliUtilitiesTomlSync:
             The resulting ``bool``.
 
         """
-        normalized_expected = (
-            _toml.FlextCliUtilitiesTomlConversion.toml_string_list_change(
-                _toml.FlextCliUtilitiesTomlConversion.toml_as_string_list(
-                    _toml.FlextCliUtilitiesTomlPaths.toml_value(container, key),
-                ),
-                expected,
-                sort_values=sort_values,
-            )
+        normalized_expected = FlextCliUtilitiesTomlConversion.toml_string_list_change(
+            FlextCliUtilitiesTomlConversion.toml_as_string_list(
+                FlextCliUtilitiesTomlPaths.toml_value(container, key),
+            ),
+            expected,
+            sort_values=sort_values,
         )
         if normalized_expected is None:
             return False
-        original = _toml.FlextCliUtilitiesTomlTables.toml_item_child(container, key)
+        original = FlextCliUtilitiesTomlTables.toml_item_child(container, key)
         if isinstance(original, Array):
             for index, value in enumerate(normalized_expected[: len(original)]):
                 if original[index] != value:
@@ -315,7 +329,7 @@ class FlextCliUtilitiesTomlSync:
             elif len(original) < len(normalized_expected):
                 original.add_line(*normalized_expected[len(original) :])
             return True
-        container[key] = (_toml.FlextCliUtilitiesTomlConversion).toml_array(
+        container[key] = (FlextCliUtilitiesTomlConversion).toml_array(
             normalized_expected
         )
         return True
@@ -367,7 +381,7 @@ class FlextCliUtilitiesTomlSync:
             The resulting ``bool``.
 
         """
-        current = _toml.FlextCliUtilitiesTomlConversion.toml_as_string_list(
+        current = FlextCliUtilitiesTomlConversion.toml_as_string_list(
             container.get(key, None),
         )
         merged = sorted({*current, *required})

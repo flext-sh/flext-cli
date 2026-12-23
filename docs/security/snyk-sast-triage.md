@@ -22,7 +22,7 @@ Coluna **Decisão**: `corrigir` / `falso-positivo` / `risco-aceito`.
 
 | #   | sev | categoria                          | arquivo                                                                       | linha | CWE | Decisão |
 | --- | --- | ---------------------------------- | ----------------------------------------------------------------------------- | ----- | --- | ------- |
-| 1   | low | Use of Hardcoded Passwords         | `tests/unit/_cases/test_examples_smoke/testsflextcliexamplessmoke_part_05.py` | 78    | -   |         |
+| 1   | low | Use of Hardcoded Passwords         | `tests/unit/cases/test_examples_smoke/validation.py`                          | 115   | -   |         |
 | 2   | low | Hardcoded Non-Cryptographic Secret | `tests/unit/test_examples_models_utilities_cov.py`                            | 153   | -   |         |
 | 3   | low | Hardcoded Non-Cryptographic Secret | `tests/unit/test_examples_models_utilities_cov.py`                            | 169   | -   |         |
 | 4   | low | Hardcoded Non-Cryptographic Secret | `tests/unit/test_examples_models_utilities_cov.py`                            | 243   | -   |         |

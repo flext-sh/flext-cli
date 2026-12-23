@@ -14,10 +14,10 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 from docx import Document
 from docx.document import Document as DocumentType
 
-import flext_cli
-from flext_cli import _utilities
-from flext_cli._utilities import _files
+from flext_cli import c, m, p, r
+from flext_cli._utilities import FlextCliUtilitiesFiles
 from flext_cli._utilities._documents import FlextCliUtilitiesDocxLayout
+from flext_cli._utilities._files import FlextCliUtilitiesFilesNativeResults
 
 if TYPE_CHECKING:
     from flext_cli import t
@@ -34,8 +34,8 @@ class FlextCliUtilitiesDocxRenderer(FlextCliUtilitiesDocxLayout):
     @classmethod
     def docx_render(
         cls,
-        request: flext_cli.p.Cli.DocxRenderRequest,
-    ) -> flext_cli.p.Result[flext_cli.p.Cli.DocxRenderResult]:
+        request: p.Cli.DocxRenderRequest,
+    ) -> p.Result[p.Cli.DocxRenderResult]:
         """Render typed paragraphs, tables, and sections into document bytes.
 
         Returns:
@@ -44,17 +44,15 @@ class FlextCliUtilitiesDocxRenderer(FlextCliUtilitiesDocxLayout):
         """
         document_result = cls._document_for_request(request)
         if document_result.failure:
-            return flext_cli.r[flext_cli.p.Cli.DocxRenderResult].from_failure(
-                document_result
-            )
+            return r[p.Cli.DocxRenderResult].from_failure(document_result)
         document = document_result.value
         try:
             cls._apply_document(document, request.plan)
             cls._apply_source_date(document, request.source_date_epoch)
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return flext_cli.r[flext_cli.p.Cli.DocxRenderResult].fail(
-                f"{flext_cli.c.Cli.DocxError.RENDER_FAILED}: {detail}",
+            return r[p.Cli.DocxRenderResult].fail(
+                f"{c.Cli.DocxError.RENDER_FAILED}: {detail}",
                 exception=exc,
             )
         content = cls._serialize_document(
@@ -62,11 +60,11 @@ class FlextCliUtilitiesDocxRenderer(FlextCliUtilitiesDocxLayout):
             source_date_epoch=request.source_date_epoch,
         )
         if content.failure:
-            return flext_cli.r[flext_cli.p.Cli.DocxRenderResult].from_failure(content)
-        return flext_cli.r[flext_cli.p.Cli.DocxRenderResult].ok(
-            flext_cli.m.Cli.DocxRenderResult(
+            return r[p.Cli.DocxRenderResult].from_failure(content)
+        return r[p.Cli.DocxRenderResult].ok(
+            m.Cli.DocxRenderResult(
                 content=content.value,
-                plan=flext_cli.m.Cli.DocxDocumentPlan.model_validate(
+                plan=m.Cli.DocxDocumentPlan.model_validate(
                     request.plan, from_attributes=True
                 ),
             ),
@@ -75,13 +73,13 @@ class FlextCliUtilitiesDocxRenderer(FlextCliUtilitiesDocxLayout):
     @classmethod
     def _document_for_request(
         cls,
-        request: flext_cli.p.Cli.DocxRenderRequest,
-    ) -> flext_cli.p.Result[DocumentType]:
+        request: p.Cli.DocxRenderRequest,
+    ) -> p.Result[DocumentType]:
         if request.template is None:
-            return flext_cli.r[DocumentType].ok(Document())
-        return _files.FlextCliUtilitiesFilesNativeResults.coded_result(
+            return r[DocumentType].ok(Document())
+        return FlextCliUtilitiesFilesNativeResults.coded_result(
             Document,
-            flext_cli.c.Cli.DocxError.DOCUMENT_LOAD_FAILED,
+            c.Cli.DocxError.DOCUMENT_LOAD_FAILED,
             (OSError, ValueError, KeyError),
         )(BytesIO(request.template))
 
@@ -104,9 +102,9 @@ class FlextCliUtilitiesDocxRenderer(FlextCliUtilitiesDocxLayout):
         document: DocumentType,
         *,
         source_date_epoch: int | None = None,
-    ) -> flext_cli.p.Result[bytes]:
-        serialized = _utilities.FlextCliUtilitiesFiles.files_save_bytes(
-            document.save, str(flext_cli.c.Cli.DocxError.SERIALIZE_FAILED)
+    ) -> p.Result[bytes]:
+        serialized = FlextCliUtilitiesFiles.files_save_bytes(
+            document.save, str(c.Cli.DocxError.SERIALIZE_FAILED)
         )
         if serialized.failure or source_date_epoch is None:
             return serialized
@@ -117,11 +115,11 @@ class FlextCliUtilitiesDocxRenderer(FlextCliUtilitiesDocxLayout):
         cls,
         content: bytes,
         source_date_epoch: int,
-    ) -> flext_cli.p.Result[bytes]:
+    ) -> p.Result[bytes]:
         member_date = cls._stable_member_date(source_date_epoch)
-        return _utilities.FlextCliUtilitiesFiles.files_save_bytes(
+        return FlextCliUtilitiesFiles.files_save_bytes(
             lambda target: cls._rewrite_members(content, target, member_date),
-            str(flext_cli.c.Cli.DocxError.SERIALIZE_FAILED),
+            str(c.Cli.DocxError.SERIALIZE_FAILED),
             catch=(OSError, ValueError),
         )
 
@@ -165,7 +163,7 @@ class FlextCliUtilitiesDocxRenderer(FlextCliUtilitiesDocxLayout):
     def _apply_document(
         cls,
         document: DocumentType,
-        plan: flext_cli.p.Cli.DocxDocumentPlan,
+        plan: p.Cli.DocxDocumentPlan,
     ) -> None:
         cls._apply_core_properties(document, plan.core_properties)
         for paragraph in plan.paragraphs:

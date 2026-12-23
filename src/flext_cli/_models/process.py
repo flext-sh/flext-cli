@@ -18,7 +18,7 @@ from flext_cli import c, p, t
 from flext_cli._models._base import (
     FlextCliModelsBaseAtomicPaths,
     FlextCliModelsBaseAtomicPhysicalTree,
-    FlextCliModelsBaseCommandOutput,
+    FlextCliModelsBaseCommandExecution,
 )
 
 
@@ -76,19 +76,22 @@ class FlextCliModelsProcess:
             min_length=1,
             description="Captured source inputs for native qualification",
         )
-        native_build_outcome: FlextCliModelsBaseCommandOutput.ProcessOutcome = m.Field(
-            description="Causal outcome of the native compiler build",
+        native_build_outcome: FlextCliModelsBaseCommandExecution.ProcessOutcome = (
+            m.Field(
+                description="Causal outcome of the native compiler build",
+            )
         )
-        native_abi_probe_outcome: FlextCliModelsBaseCommandOutput.ProcessOutcome = (
+        native_abi_probe_outcome: FlextCliModelsBaseCommandExecution.ProcessOutcome = (
             m.Field(
                 description="Causal outcome of the native ABI qualification probe",
             )
         )
-        native_policy_probe_outcome: FlextCliModelsBaseCommandOutput.ProcessOutcome = (
+        native_policy_probe_outcome: Annotated[
+            FlextCliModelsBaseCommandExecution.ProcessOutcome,
             m.Field(
                 description="Original native socket and io_uring denial probe outcome",
-            )
-        )
+            ),
+        ]
         policy_sha256: str = m.Field(
             pattern=r"^[0-9a-f]{64}$",
             description="Exact process-owner policy request proven by native probes",

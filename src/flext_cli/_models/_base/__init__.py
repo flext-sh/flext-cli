@@ -22,8 +22,10 @@ if TYPE_CHECKING:
     from flext_cli._models._base.atomic_physical_tree import (
         FlextCliModelsBaseAtomicPhysicalTree,
     )
+    from flext_cli._models._base.command_execution import (
+        FlextCliModelsBaseCommandExecution,
+    )
     from flext_cli._models._base.command_options import FlextCliModelsBaseCommandOptions
-    from flext_cli._models._base.command_output import FlextCliModelsBaseCommandOutput
     from flext_cli._models._base.command_routes import FlextCliModelsBaseCommandRoutes
     from flext_cli._models._base.json_payloads import FlextCliModelsBaseJsonPayloads
     from flext_cli._models._base.office_render import FlextCliModelsBaseOfficeRender
@@ -38,7 +40,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliModelsBaseAtomicPaths": ".atomic_paths",
     "FlextCliModelsBaseAtomicPhysicalTree": ".atomic_physical_tree",
     "FlextCliModelsBaseCommandOptions": ".command_options",
-    "FlextCliModelsBaseCommandOutput": ".command_output",
+    "FlextCliModelsBaseCommandExecution": ".command_execution",
     "FlextCliModelsBaseCommandRoutes": ".command_routes",
     "FlextCliModelsBaseJsonPayloads": ".json_payloads",
     "FlextCliModelsBaseOfficeRender": ".office_render",
@@ -51,8 +53,8 @@ __all__ = (
     "FlextCliModelsBaseAtomicObservations",
     "FlextCliModelsBaseAtomicPaths",
     "FlextCliModelsBaseAtomicPhysicalTree",
+    "FlextCliModelsBaseCommandExecution",
     "FlextCliModelsBaseCommandOptions",
-    "FlextCliModelsBaseCommandOutput",
     "FlextCliModelsBaseCommandRoutes",
     "FlextCliModelsBaseJsonPayloads",
     "FlextCliModelsBaseOfficeRender",

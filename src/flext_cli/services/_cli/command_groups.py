@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_cli
+from flext_cli import u
 from flext_cli.services._cli import FlextCliCliModelOptions
 
 if TYPE_CHECKING:
@@ -33,7 +33,7 @@ class FlextCliCliCommandGroups(FlextCliCliModelOptions):
             group: Group application to attach.
 
         """
-        flext_cli.u.Cli.framework_add_group(app, name=name, group=group)
+        u.Cli.framework_add_group(app, name=name, group=group)
 
     @staticmethod
     def create_group(*, help_text: str, name: str | None = None) -> p.Cli.Application:
@@ -47,7 +47,7 @@ class FlextCliCliCommandGroups(FlextCliCliModelOptions):
             The resulting ``p.Cli.Application``.
 
         """
-        return flext_cli.u.Cli.framework_create_app(
+        return u.Cli.framework_create_app(
             name=name,
             help_text=help_text,
             add_completion=True,

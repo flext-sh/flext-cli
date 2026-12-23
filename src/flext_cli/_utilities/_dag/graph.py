@@ -12,10 +12,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import networkx as nx
-from flext_core import r
 
-from flext_cli import t
-from flext_cli._utilities import _dag
+from flext_cli import r, t
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -29,6 +27,21 @@ class FlextCliUtilitiesDagGraph:
     ``edges`` maps every node to the nodes it depends on. Closure requires a
     closed graph: a dependency that is not itself a key is a typed failure.
     """
+
+    @staticmethod
+    def dag_unknown(edges: t.Cli.DagEdges) -> Sequence[str]:
+        """Return every referenced dependency that is not a declared node.
+
+        Returns:
+            The unknown references, sorted.
+
+        """
+        return sorted({
+            dependency
+            for dependencies in edges.values()
+            for dependency in dependencies
+            if dependency not in edges
+        })
 
     @staticmethod
     def _dag_graph(edges: t.Cli.DagEdges) -> t.Cli.DagGraph:
@@ -55,7 +68,7 @@ class FlextCliUtilitiesDagGraph:
             The graph, or the failure naming every reference outside it.
 
         """
-        unknown = _dag.FlextCliUtilitiesDagWaves.dag_unknown(edges)
+        unknown = FlextCliUtilitiesDagGraph.dag_unknown(edges)
         if unknown:
             return r[t.Cli.DagGraph].fail(
                 "dependency graph references names outside the graph: "

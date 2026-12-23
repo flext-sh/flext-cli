@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from flext_cli import t
-from flext_cli._utilities import _toml
+from flext_cli._utilities._toml import FlextCliUtilitiesTomlConversion
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -32,14 +32,12 @@ class FlextCliUtilitiesTomlStringLists:
             The resulting ``bool``.
 
         """
-        normalized_expected = (
-            _toml.FlextCliUtilitiesTomlConversion.toml_string_list_change(
-                (_toml.FlextCliUtilitiesTomlConversion).toml_as_string_list(
-                    container.get(key, None)
-                ),
-                expected,
-                sort_values=sort_values,
-            )
+        normalized_expected = FlextCliUtilitiesTomlConversion.toml_string_list_change(
+            (FlextCliUtilitiesTomlConversion).toml_as_string_list(
+                container.get(key, None)
+            ),
+            expected,
+            sort_values=sort_values,
         )
         if normalized_expected is None:
             return False

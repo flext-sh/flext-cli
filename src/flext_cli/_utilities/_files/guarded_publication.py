@@ -10,9 +10,12 @@ import traceback
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
-import flext_cli
-from flext_cli import _utilities, p, t
-from flext_cli._utilities import _files
+from flext_cli import c, p, r, t
+from flext_cli._utilities import FlextCliUtilitiesAtomicFile
+from flext_cli._utilities._files import (
+    FlextCliUtilitiesFilesBinaryReads,
+    FlextCliUtilitiesFilesNativeResults,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -44,24 +47,24 @@ class FlextCliUtilitiesFilesGuardedPublication:
 
         """
         if max_bytes is not None and len(data) > max_bytes:
-            return flext_cli.r[p.Cli.AtomicFileState].fail(
+            return r[p.Cli.AtomicFileState].fail(
                 f"atomic create content exceeds {max_bytes} bytes: {file_path}",
             )
-        before = _files.FlextCliUtilitiesFilesBinaryReads.atomic_read_binary_file_state(
+        before = FlextCliUtilitiesFilesBinaryReads.atomic_read_binary_file_state(
             file_path,
             required=False,
             owner_uid=options.owner_uid,
         )
         if before.failure:
-            return flext_cli.r[p.Cli.AtomicFileState].from_failure(before)
+            return r[p.Cli.AtomicFileState].from_failure(before)
         if before.value.content is not None:
-            return flext_cli.r[p.Cli.AtomicFileState].fail(
+            return r[p.Cli.AtomicFileState].fail(
                 f"atomic create destination already exists: {before.value.path}",
             )
         # Return this publication's proof, never a later path observation.
-        return _files.FlextCliUtilitiesFilesNativeResults.native_result(
-            _utilities.FlextCliUtilitiesAtomicFile.write_atomic_state,
-            flext_cli.c.Cli.ERR_BINARY_WRITE_FAILED,
+        return FlextCliUtilitiesFilesNativeResults.native_result(
+            FlextCliUtilitiesAtomicFile.write_atomic_state,
+            c.Cli.ERR_BINARY_WRITE_FAILED,
         )(
             before.value.path,
             data,
@@ -97,18 +100,18 @@ class FlextCliUtilitiesFilesGuardedPublication:
                     existing, expected, identity=expected.path in strict_paths
                 )
             ):
-                return flext_cli.r[Literal[True]].fail(
+                return r[Literal[True]].fail(
                     f"atomic source has conflicting snapshots: {expected.path}",
                 )
             by_path[expected.path] = expected
         for expected in by_path.values():
             observed = (
-                _files.FlextCliUtilitiesFilesBinaryReads
+                FlextCliUtilitiesFilesBinaryReads
             ).atomic_read_binary_file_state(
                 expected.path,
             )
             if observed.failure:
-                return flext_cli.r[Literal[True]].from_failure(observed)
+                return r[Literal[True]].from_failure(observed)
             if not FlextCliUtilitiesFilesGuardedPublication._same_file_observation(
                 expected, observed.value, identity=expected.path in strict_paths
             ):
@@ -124,7 +127,7 @@ class FlextCliUtilitiesFilesGuardedPublication:
                     and source_path.suffix in {".py", ".pyi"}
                     else ""
                 )
-                return flext_cli.r[Literal[True]].fail(
+                return r[Literal[True]].fail(
                     f"atomic source changed: {expected.path}; "
                     f"content_changed={observed.value.content != expected.content}; "
                     f"same_model_type={type(observed.value) is type(expected)}; "
@@ -136,7 +139,7 @@ class FlextCliUtilitiesFilesGuardedPublication:
                         for frame in traceback.extract_stack(limit=8)[:-1]
                     )
                 )
-        return flext_cli.r[Literal[True]].ok(value=True)
+        return r[Literal[True]].ok(value=True)
 
     @staticmethod
     def _same_file_observation(
@@ -166,7 +169,7 @@ class FlextCliUtilitiesFilesGuardedPublication:
 
         """
         digest = (
-            _files.FlextCliUtilitiesFilesBinaryReads.sha256_bytes(content)
+            FlextCliUtilitiesFilesBinaryReads.sha256_bytes(content)
             if content is not None
             else None
         )

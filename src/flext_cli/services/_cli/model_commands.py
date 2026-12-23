@@ -10,10 +10,8 @@ from collections.abc import MutableSequence
 from inspect import Parameter, Signature
 from typing import TYPE_CHECKING
 
-import flext_cli
-from flext_cli import t
-from flext_cli.services import _cli
-from flext_cli.services._cli import FlextCliCliCommandGroups
+from flext_cli import c, t
+from flext_cli.services._cli import FlextCliCliCommandGroups, FlextCliCliModelOptions
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -45,13 +43,11 @@ class FlextCliCliModelCommands(FlextCliCliCommandGroups):
             The command preserving the handler's return type.
 
         """
-        command: _cli.FlextCliCliModelOptions._ModelCommand[M, TResult] = (
-            cls._ModelCommand(
-                handler=handler,
-                model_cls=model_cls,
-                signature=cls._model_signature(model_cls, settings),
-                settings=settings,
-            )
+        command: FlextCliCliModelOptions._ModelCommand[M, TResult] = cls._ModelCommand(
+            handler=handler,
+            model_cls=model_cls,
+            signature=cls._model_signature(model_cls, settings),
+            settings=settings,
         )
         return command
 
@@ -75,7 +71,7 @@ class FlextCliCliModelCommands(FlextCliCliCommandGroups):
             if field_info.exclude is True:
                 if field_info.is_required():
                     raise TypeError(
-                        flext_cli.c.Cli.ERR_REQUIRED_EXCLUDED_FIELD_FMT.format(
+                        c.Cli.ERR_REQUIRED_EXCLUDED_FIELD_FMT.format(
                             model=model_cls.__name__,
                             field_name=field_name,
                         ),

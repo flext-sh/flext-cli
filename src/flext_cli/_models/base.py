@@ -15,8 +15,8 @@ from flext_cli._models._base import (
     FlextCliModelsBaseAtomicObservations,
     FlextCliModelsBaseAtomicPaths,
     FlextCliModelsBaseAtomicPhysicalTree,
+    FlextCliModelsBaseCommandExecution,
     FlextCliModelsBaseCommandOptions,
-    FlextCliModelsBaseCommandOutput,
     FlextCliModelsBaseCommandRoutes,
     FlextCliModelsBaseJsonPayloads,
     FlextCliModelsBaseOfficeRender,
@@ -29,7 +29,7 @@ from flext_cli._models._base import (
 class FlextCliModelsBase(
     FlextCliModelsAtomicPublication,
     FlextCliModelsAtomicSymlink,
-    FlextCliModelsBaseCommandOutput,
+    FlextCliModelsBaseCommandExecution,
     FlextCliModelsBaseAtomicPaths,
     FlextCliModelsBaseCommandRoutes,
     FlextCliModelsBaseTableConfig,

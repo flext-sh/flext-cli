@@ -10,8 +10,7 @@ from typing import Annotated
 
 from flext_core import m
 
-import flext_cli
-from flext_cli import t
+from flext_cli import c, t
 from flext_cli._models import FlextCliModelsDocxStyles
 from flext_cli._models._base import FlextCliModelsBaseOfficeRender
 
@@ -116,7 +115,7 @@ class FlextCliModelsDocxDocument:
             description="Document sections.",
         )
         core_properties: t.JsonMapping = m.Field(
-            default_factory=lambda: flext_cli.c.Cli.EMPTY_JSON_MAPPING,
+            default_factory=lambda: c.Cli.EMPTY_JSON_MAPPING,
             description="Core document properties.",
         )
 

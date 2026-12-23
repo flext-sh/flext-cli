@@ -11,8 +11,7 @@ from inspect import Parameter, Signature
 from types import GenericAlias
 from typing import Never, cast, get_origin
 
-import flext_cli
-from flext_cli import p, t, u
+from flext_cli import c, m, p, t, u
 
 
 class FlextCliCliModelOptions:
@@ -50,7 +49,7 @@ class FlextCliCliModelOptions:
                 parameters=(
                     *options,
                     Parameter(
-                        flext_cli.c.Cli.MODEL_COMMAND_CONTEXT_PARAMETER,
+                        c.Cli.MODEL_COMMAND_CONTEXT_PARAMETER,
                         Parameter.KEYWORD_ONLY,
                         annotation=context_annotation,
                     ),
@@ -61,7 +60,7 @@ class FlextCliCliModelOptions:
             self.__annotations__ = {
                 **{option.name: option.annotation for option in options},
                 "return": signature.return_annotation,
-                flext_cli.c.Cli.MODEL_COMMAND_CONTEXT_PARAMETER: context_annotation,
+                c.Cli.MODEL_COMMAND_CONTEXT_PARAMETER: context_annotation,
             }
             self._handler = handler
             self._model_cls = model_cls
@@ -91,7 +90,7 @@ class FlextCliCliModelOptions:
             # from the model's own default stays out of model_fields_set, so
             # validators that tell "given" from "default" keep working.
             supplied = u.Cli.framework_supplied_options(
-                kwargs, flext_cli.c.Cli.MODEL_COMMAND_CONTEXT_PARAMETER
+                kwargs, c.Cli.MODEL_COMMAND_CONTEXT_PARAMETER
             )
             fields = self._model_cls.model_fields
             if self._settings is not None:
@@ -114,7 +113,7 @@ class FlextCliCliModelOptions:
                 model = self._model_cls.model_validate(
                     values, by_name=True, strict=False
                 )
-            except flext_cli.m.ValidationError as exc:
+            except m.ValidationError as exc:
                 u.Cli.framework_reject_input(
                     exc,
                     self._spellings,
@@ -129,7 +128,7 @@ class FlextCliCliModelOptions:
         """Exit non-zero, rendering the failure only for a direct invocation."""
         u.Cli.framework_exit_result(result)
         u.Cli.commands_emit_result_error(result)
-        u.Cli.framework_exit(flext_cli.c.Cli.EXIT_CODE_FAILURE)
+        u.Cli.framework_exit(c.Cli.EXIT_CODE_FAILURE)
 
     @classmethod
     def model_option_spec(
@@ -162,7 +161,7 @@ class FlextCliCliModelOptions:
         )
         help_text = getattr(field_info, "description", None) or ""
         if json_annotation is not None:
-            help_text = f"{help_text} {flext_cli.c.Cli.CLI_JSON_OPTION_HELP}".strip()
+            help_text = f"{help_text} {c.Cli.CLI_JSON_OPTION_HELP}".strip()
         is_required = field_info.is_required()
         default_value: t.Cli.CliValue | None = (
             None
@@ -176,7 +175,7 @@ class FlextCliCliModelOptions:
             option_decls = [f"--{dashed_name}/--no-{dashed_name}"]
         if custom_param_decls is not None:
             option_decls = custom_param_decls
-        spec = flext_cli.m.Cli.OptionSpec(
+        spec = m.Cli.OptionSpec(
             declarations=tuple(option_decls),
             help_text=help_text,
             default=default_value,

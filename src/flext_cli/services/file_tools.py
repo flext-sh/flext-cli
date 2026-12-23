@@ -10,8 +10,7 @@ from collections.abc import MutableSequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import flext_cli
-from flext_cli import m, p, s
+from flext_cli import m, p, s, u
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -33,7 +32,7 @@ class FlextCliFileTools(s[p.Cli.RuntimeStatus]):
             The resulting ``p.Result[t.JsonValue]``.
 
         """
-        return flext_cli.u.Cli.files_read_json(Path(file_path))
+        return u.Cli.files_read_json(Path(file_path))
 
     @staticmethod
     def read_text_file(file_path: t.Cli.TextPath) -> p.Result[str]:
@@ -46,7 +45,7 @@ class FlextCliFileTools(s[p.Cli.RuntimeStatus]):
             The resulting ``p.Result[str]``.
 
         """
-        return flext_cli.u.Cli.files_read_text(Path(file_path))
+        return u.Cli.files_read_text(Path(file_path))
 
     @staticmethod
     def read_json_model[M: m.BaseModel](
@@ -63,7 +62,7 @@ class FlextCliFileTools(s[p.Cli.RuntimeStatus]):
             The resulting ``p.Result[M]``.
 
         """
-        return flext_cli.u.Cli.files_read_json_model(Path(file_path), model_type)
+        return u.Cli.files_read_json_model(Path(file_path), model_type)
 
     @staticmethod
     def write_json_file(
@@ -82,7 +81,7 @@ class FlextCliFileTools(s[p.Cli.RuntimeStatus]):
             The resulting ``p.Result[bool]``.
 
         """
-        return flext_cli.u.Cli.json_write(Path(file_path), data, options=options)
+        return u.Cli.json_write(Path(file_path), data, options=options)
 
     @staticmethod
     def write_yaml_file(
@@ -99,7 +98,7 @@ class FlextCliFileTools(s[p.Cli.RuntimeStatus]):
             The resulting ``p.Result[bool]``.
 
         """
-        return flext_cli.u.Cli.yaml_dump(Path(file_path), data)
+        return u.Cli.yaml_dump(Path(file_path), data)
 
     @staticmethod
     def copy_file(
@@ -116,7 +115,7 @@ class FlextCliFileTools(s[p.Cli.RuntimeStatus]):
             The resulting ``p.Result[bool]``.
 
         """
-        return flext_cli.u.Cli.files_copy(Path(source_path), Path(destination_path))
+        return u.Cli.files_copy(Path(source_path), Path(destination_path))
 
     @staticmethod
     def delete_path(file_path: t.Cli.TextPath) -> p.Result[bool]:
@@ -129,7 +128,7 @@ class FlextCliFileTools(s[p.Cli.RuntimeStatus]):
             The resulting ``p.Result[bool]``.
 
         """
-        return flext_cli.u.Cli.files_delete(Path(file_path))
+        return u.Cli.files_delete(Path(file_path))
 
     @staticmethod
     def list_directory_names(file_path: t.Cli.TextPath) -> p.Result[Sequence[str]]:
@@ -142,7 +141,7 @@ class FlextCliFileTools(s[p.Cli.RuntimeStatus]):
             Sorted child directory names for one path.
 
         """
-        return flext_cli.u.Cli.files_list_directory_names(Path(file_path))
+        return u.Cli.files_list_directory_names(Path(file_path))
 
     @staticmethod
     def load_file_auto_dict(file_path: t.Cli.TextPath) -> p.Result[t.JsonMapping]:
@@ -155,7 +154,7 @@ class FlextCliFileTools(s[p.Cli.RuntimeStatus]):
             The resulting ``p.Result[t.JsonMapping]``.
 
         """
-        return flext_cli.u.Cli.files_load_auto_mapping(Path(file_path))
+        return u.Cli.files_load_auto_mapping(Path(file_path))
 
 
 __all__: MutableSequence[str] = ["FlextCliFileTools"]

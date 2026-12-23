@@ -10,8 +10,17 @@ import errno
 import os
 from typing import TYPE_CHECKING
 
-from flext_cli import _utilities
-from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+from flext_cli._utilities import (
+    FlextCliUtilitiesAtomicDirectoryCleanup,
+    FlextCliUtilitiesAtomicDirectoryDescriptor,
+    FlextCliUtilitiesAtomicDirectoryModel,
+    FlextCliUtilitiesAtomicDirectoryState,
+    FlextCliUtilitiesAtomicFileDescriptor,
+    FlextCliUtilitiesAtomicFileDurability,
+    FlextCliUtilitiesAtomicFileMode,
+    FlextCliUtilitiesAtomicFileModel,
+    FlextCliUtilitiesAtomicFilePath,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -40,13 +49,11 @@ class FlextCliUtilitiesAtomicDirectoryCreate:
             OSError: If ``mode is None``.
 
         """
-        path = (_utilities.FlextCliUtilitiesAtomicFilePath).validate_atomic_path(
-            before.path
-        )
-        (_utilities.FlextCliUtilitiesAtomicDirectoryModel).require_absent(
+        path = (FlextCliUtilitiesAtomicFilePath).validate_atomic_path(before.path)
+        (FlextCliUtilitiesAtomicDirectoryModel).require_absent(
             before, purpose="created"
         )
-        mode = _utilities.FlextCliUtilitiesAtomicFileMode.validate_mode(
+        mode = FlextCliUtilitiesAtomicFileMode.validate_mode(
             permission_mode,
             label="permission_mode",
         )
@@ -54,27 +61,25 @@ class FlextCliUtilitiesAtomicDirectoryCreate:
             message = "permission_mode is required for atomic directory creation"
             raise OSError(errno.EINVAL, message, path)
         (
-            _utilities.FlextCliUtilitiesAtomicDirectoryDescriptor
+            FlextCliUtilitiesAtomicDirectoryDescriptor
         ).require_directory_create_capabilities(path)
         with FlextCliUtilitiesAtomicFileDescriptor.parent_descriptor(path) as parent:
-            _utilities.FlextCliUtilitiesAtomicFileModel.require_parent(
+            FlextCliUtilitiesAtomicFileModel.require_parent(
                 before, parent.state, subject="directory"
             )
             observed = (
-                _utilities.FlextCliUtilitiesAtomicDirectoryState
+                FlextCliUtilitiesAtomicDirectoryState
             ).directory_destination_state(
                 path,
                 parent=parent,
             )
-            _utilities.FlextCliUtilitiesAtomicDirectoryModel.require_directory_observed(
+            FlextCliUtilitiesAtomicDirectoryModel.require_directory_observed(
                 before, observed
             )
             created = False
             identity: tuple[int, int] | None = None
             try:
-                (_utilities.FlextCliUtilitiesAtomicDirectoryDescriptor).create_entry(
-                    parent, path
-                )
+                (FlextCliUtilitiesAtomicDirectoryDescriptor).create_entry(parent, path)
                 created = True
                 initial = FlextCliUtilitiesAtomicDirectoryCreate._require_created_state(
                     parent,
@@ -92,16 +97,14 @@ class FlextCliUtilitiesAtomicDirectoryCreate:
                 )
             except BaseException as operation_error:
                 if created:
-                    (
-                        _utilities.FlextCliUtilitiesAtomicDirectoryCleanup
-                    ).remove_created_directory(
+                    (FlextCliUtilitiesAtomicDirectoryCleanup).remove_created_directory(
                         parent,
                         path,
                         identity,
                         operation_error,
                     )
                 raise
-            return _utilities.FlextCliUtilitiesAtomicDirectoryModel.from_observed(
+            return FlextCliUtilitiesAtomicDirectoryModel.from_observed(
                 path,
                 parent.state,
                 authenticated,
@@ -112,9 +115,7 @@ class FlextCliUtilitiesAtomicDirectoryCreate:
         parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
         path: Path,
     ) -> os.stat_result:
-        initial = (
-            _utilities.FlextCliUtilitiesAtomicDirectoryState
-        ).directory_destination_state(
+        initial = (FlextCliUtilitiesAtomicDirectoryState).directory_destination_state(
             path,
             parent=parent,
         )
@@ -132,19 +133,19 @@ class FlextCliUtilitiesAtomicDirectoryCreate:
         *,
         durable: bool,
     ) -> os.stat_result:
-        final = _utilities.FlextCliUtilitiesAtomicDirectoryState.initialize_empty_state(
+        final = FlextCliUtilitiesAtomicDirectoryState.initialize_empty_state(
             parent,
             path,
             initial,
             mode,
             durable=durable,
         )
-        _utilities.FlextCliUtilitiesAtomicFilePath.require_identity(
+        FlextCliUtilitiesAtomicFilePath.require_identity(
             path, final, (initial.st_dev, initial.st_ino), subject="directory"
         )
         if durable:
-            _utilities.FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
-        return _utilities.FlextCliUtilitiesAtomicDirectoryState.read_empty_state(
+            FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
+        return FlextCliUtilitiesAtomicDirectoryState.read_empty_state(
             parent,
             path,
             final,

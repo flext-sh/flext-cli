@@ -30,7 +30,7 @@ class FlextCliProtocolsBaseProcessHandle(FlextCliProtocolsBaseCliSettings):
         NOTE (multi-agent): settings are flat ``cli_*`` scalars (§2.6); the
         nested ``Cli`` branch and its pyrefly ``Final`` workaround were
         removed with it. The flat field contract comes from
-        ``CliSettings`` (part_01) via protocol composition.
+        ``CliSettings`` in ``cli_settings.py`` via protocol composition.
         """
 
         @classmethod

@@ -14,8 +14,8 @@ from flext_core import m
 from flext_cli import c, t
 
 
-class FlextCliModelsBaseCommandOutput:
-    """Declares process outcomes and command output envelopes."""
+class FlextCliModelsBaseCommandExecution:
+    """Declares process inputs, outcomes and command output envelopes."""
 
     class ProcessOutcome(m.Value):
         """Causal completion state for one fully reaped process."""
@@ -37,7 +37,7 @@ class FlextCliModelsBaseCommandOutput:
         """Causal envelope shared by textual and byte-exact command payloads."""
 
         outcome: Annotated[
-            FlextCliModelsBaseCommandOutput.ProcessOutcome,
+            FlextCliModelsBaseCommandExecution.ProcessOutcome,
             m.Field(description="Causal process completion state"),
         ]
         duration: Annotated[
@@ -146,4 +146,4 @@ class FlextCliModelsBaseCommandOutput:
             return resolved
 
 
-__all__: list[str] = ["FlextCliModelsBaseCommandOutput"]
+__all__: list[str] = ["FlextCliModelsBaseCommandExecution"]

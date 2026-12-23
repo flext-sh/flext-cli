@@ -1,4 +1,4 @@
-"""JSON Schema engine loaded on the first schema validation request.
+"""JSON Schema engine behind ``u.Cli.schema_validate``.
 
 Copyright (c) 2025 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -16,7 +16,7 @@ from jsonschema.validators import validator_for
 from flext_cli import p, t
 
 
-class FlextCliSchemaValidator:
+class FlextCliUtilitiesSchemaValidator:
     """Select and run the JSON Schema draft declared by the document."""
 
     @staticmethod
@@ -29,7 +29,7 @@ class FlextCliSchemaValidator:
         """
         validator_class = validator_for(schema, default=Draft202012Validator)
         return u.try_(
-            lambda: FlextCliSchemaValidator._run_validator(
+            lambda: FlextCliUtilitiesSchemaValidator._run_validator(
                 validator_class(schema), data
             ),
             catch=(ValidationError, SchemaError),
@@ -50,4 +50,4 @@ class FlextCliSchemaValidator:
         return True
 
 
-__all__: MutableSequence[str] = ["FlextCliSchemaValidator"]
+__all__: MutableSequence[str] = ["FlextCliUtilitiesSchemaValidator"]
