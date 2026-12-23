@@ -13,9 +13,10 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, cast, overload
 
-from flext_core import c
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.scalarstring import DoubleQuotedScalarString, LiteralScalarString
+
+from flext_cli import c
 
 if TYPE_CHECKING:
     from typing import SupportsFloat, SupportsIndex, SupportsInt, TypeGuard

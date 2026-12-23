@@ -9,7 +9,16 @@ from __future__ import annotations
 import errno
 from typing import TYPE_CHECKING
 
-from flext_cli import _utilities
+from flext_cli._utilities import (
+    FlextCliUtilitiesAtomicDirectoryDescriptor,
+    FlextCliUtilitiesAtomicDirectoryModel,
+    FlextCliUtilitiesAtomicDirectoryState,
+    FlextCliUtilitiesAtomicFileDescriptor,
+    FlextCliUtilitiesAtomicFileDurability,
+    FlextCliUtilitiesAtomicFileModel,
+    FlextCliUtilitiesAtomicFilePath,
+    FlextCliUtilitiesAtomicFileRead,
+)
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -36,67 +45,55 @@ class FlextCliUtilitiesAtomicDirectoryDelete:
             is not None``.
 
         """
-        path = (_utilities.FlextCliUtilitiesAtomicFilePath).validate_atomic_path(
-            state.path
-        )
-        _utilities.FlextCliUtilitiesAtomicDirectoryModel.require_directory_existing(
+        path = (FlextCliUtilitiesAtomicFilePath).validate_atomic_path(state.path)
+        FlextCliUtilitiesAtomicDirectoryModel.require_directory_existing(
             state, purpose="deleted"
         )
-        (
-            _utilities.FlextCliUtilitiesAtomicDirectoryDescriptor
-        ).require_delete_capabilities(path)
-        with (_utilities.FlextCliUtilitiesAtomicFileDescriptor).parent_descriptor(
-            path
-        ) as parent:
-            _utilities.FlextCliUtilitiesAtomicFileModel.require_parent(
+        (FlextCliUtilitiesAtomicDirectoryDescriptor).require_delete_capabilities(path)
+        with (FlextCliUtilitiesAtomicFileDescriptor).parent_descriptor(path) as parent:
+            FlextCliUtilitiesAtomicFileModel.require_parent(
                 state, parent.state, subject="directory"
             )
             observed = (
-                _utilities.FlextCliUtilitiesAtomicDirectoryState
+                FlextCliUtilitiesAtomicDirectoryState
             ).directory_destination_state(
                 path,
                 parent=parent,
             )
-            _utilities.FlextCliUtilitiesAtomicDirectoryModel.require_directory_observed(
+            FlextCliUtilitiesAtomicDirectoryModel.require_directory_observed(
                 state, observed
             )
             if observed is None:
                 message = f"atomic directory disappeared before delete: {path}"
                 raise OSError(errno.ESTALE, message, path)
-            authenticated = (
-                _utilities.FlextCliUtilitiesAtomicDirectoryState
-            ).read_empty_state(
+            authenticated = (FlextCliUtilitiesAtomicDirectoryState).read_empty_state(
                 parent,
                 path,
                 observed,
             )
-            _utilities.FlextCliUtilitiesAtomicDirectoryModel.require_directory_observed(
+            FlextCliUtilitiesAtomicDirectoryModel.require_directory_observed(
                 state, authenticated
             )
             current = (
-                _utilities.FlextCliUtilitiesAtomicDirectoryState
+                FlextCliUtilitiesAtomicDirectoryState
             ).directory_destination_state(
                 path,
                 parent=parent,
             )
-            _utilities.FlextCliUtilitiesAtomicDirectoryModel.require_directory_observed(
+            FlextCliUtilitiesAtomicDirectoryModel.require_directory_observed(
                 state, current
             )
-            if current is None or _utilities.FlextCliUtilitiesAtomicFileRead.state_key(
+            if current is None or FlextCliUtilitiesAtomicFileRead.state_key(
                 current,
-            ) != _utilities.FlextCliUtilitiesAtomicFileRead.state_key(
+            ) != FlextCliUtilitiesAtomicFileRead.state_key(
                 authenticated,
             ):
                 message = f"atomic directory changed immediately before rmdir: {path}"
                 raise OSError(errno.ESTALE, message, path)
-            (_utilities.FlextCliUtilitiesAtomicDirectoryDescriptor).remove_entry(
-                parent, path
-            )
+            (FlextCliUtilitiesAtomicDirectoryDescriptor).remove_entry(parent, path)
             if durable:
-                _utilities.FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
-            if (
-                _utilities.FlextCliUtilitiesAtomicDirectoryState
-            ).directory_destination_state(
+                FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
+            if (FlextCliUtilitiesAtomicDirectoryState).directory_destination_state(
                 path,
                 parent=parent,
             ) is not None:

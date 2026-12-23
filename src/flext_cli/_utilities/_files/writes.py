@@ -11,9 +11,13 @@ from io import BytesIO
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import flext_cli
-from flext_cli import _utilities, c
-from flext_cli._utilities import _files
+from flext_cli import c, m, r
+from flext_cli._utilities import (
+    FlextCliUtilitiesAtomicFile,
+    FlextCliUtilitiesAtomicFileDelete,
+    FlextCliUtilitiesAtomicFilePath,
+)
+from flext_cli._utilities._files import FlextCliUtilitiesFilesNativeResults
 
 if TYPE_CHECKING:
     from collections.abc import Callable, MutableSequence
@@ -46,13 +50,9 @@ class FlextCliUtilitiesFilesWrites:
             save(target)
         except catch as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return flext_cli.r[bytes].fail(f"{error}: {detail}", exception=exc)
+            return r[bytes].fail(f"{error}: {detail}", exception=exc)
         content = target.getvalue()
-        return (
-            flext_cli.r[bytes].ok(content)
-            if content
-            else flext_cli.r[bytes].fail(error)
-        )
+        return r[bytes].ok(content) if content else r[bytes].fail(error)
 
     @staticmethod
     def files_write_binary(
@@ -120,17 +120,15 @@ class FlextCliUtilitiesFilesWrites:
         """
         path = Path(file_path)
         try:
-            _utilities.FlextCliUtilitiesAtomicFilePath.validate_atomic_path(path)
+            FlextCliUtilitiesAtomicFilePath.validate_atomic_path(path)
         except OSError as exc:
-            return flext_cli.r[bool].fail(
-                error_template.format(error=exc), exception=exc
-            )
+            return r[bool].fail(error_template.format(error=exc), exception=exc)
         ensure_result = FlextCliUtilitiesFilesWrites.ensure_dir(path.parent)
         if ensure_result.failure:
-            return flext_cli.r[bool].from_failure(ensure_result)
-        return _files.FlextCliUtilitiesFilesNativeResults.native_result(
-            _utilities.FlextCliUtilitiesAtomicFile.write_atomic_state, error_template
-        )(path, data, flext_cli.m.Cli.AtomicWriteOptions(durability=durability)).map(
+            return r[bool].from_failure(ensure_result)
+        return FlextCliUtilitiesFilesNativeResults.native_result(
+            FlextCliUtilitiesAtomicFile.write_atomic_state, error_template
+        )(path, data, m.Cli.AtomicWriteOptions(durability=durability)).map(
             lambda _published: True
         )
 
@@ -150,14 +148,14 @@ class FlextCliUtilitiesFilesWrites:
             The resulting ``p.Result[bool]``.
 
         """
-        return _files.FlextCliUtilitiesFilesNativeResults.native_result(
-            _utilities.FlextCliUtilitiesAtomicFile.write_atomic_state,
+        return FlextCliUtilitiesFilesNativeResults.native_result(
+            FlextCliUtilitiesAtomicFile.write_atomic_state,
             c.Cli.ERR_ATOMIC_WRITE_TEXT_FILE_FAILED,
         )(
             before.path,
             content.encode(c.DEFAULT_ENCODING),
-            flext_cli.m.Cli.AtomicWriteOptions(
-                expected_state=flext_cli.m.Cli.AtomicFileState.model_validate(before),
+            m.Cli.AtomicWriteOptions(
+                expected_state=m.Cli.AtomicFileState.model_validate(before),
             ),
         ).map(lambda _published: True)
 
@@ -182,14 +180,14 @@ class FlextCliUtilitiesFilesWrites:
             The resulting ``p.Result[bool]``.
 
         """
-        return _files.FlextCliUtilitiesFilesNativeResults.native_result(
-            _utilities.FlextCliUtilitiesAtomicFile.write_atomic_state,
+        return FlextCliUtilitiesFilesNativeResults.native_result(
+            FlextCliUtilitiesAtomicFile.write_atomic_state,
             c.Cli.ERR_BINARY_WRITE_FAILED,
         )(
             before.path,
             data,
-            flext_cli.m.Cli.AtomicWriteOptions(
-                expected_state=flext_cli.m.Cli.AtomicFileState.model_validate(before),
+            m.Cli.AtomicWriteOptions(
+                expected_state=m.Cli.AtomicFileState.model_validate(before),
                 permission_mode=permission_mode,
                 durability=durability,
             ),
@@ -215,15 +213,15 @@ class FlextCliUtilitiesFilesWrites:
 
         """
         try:
-            _utilities.FlextCliUtilitiesAtomicFileDelete.remove_guarded_file(
+            FlextCliUtilitiesAtomicFileDelete.remove_guarded_file(
                 state, published_paths=published_paths, durable=durable
             )
         except OSError as exc:
-            return flext_cli.r[bool].fail(
+            return r[bool].fail(
                 c.Cli.ERR_FILE_DELETION_FAILED.format(error=exc),
                 exception=exc,
             )
-        return flext_cli.r[bool].ok(value=True)
+        return r[bool].ok(value=True)
 
     @staticmethod
     def files_copy(
@@ -259,9 +257,9 @@ class FlextCliUtilitiesFilesWrites:
 
         """
         try:
-            return flext_cli.r[T].ok(operation_func())
+            return r[T].ok(operation_func())
         except c.EXC_BROAD_RUNTIME_OS as exc:
-            return flext_cli.r[T].fail(
+            return r[T].fail(
                 error_template.format(error=exc, **format_kwargs),
                 exception=exc,
             )
@@ -301,11 +299,11 @@ class FlextCliUtilitiesFilesWrites:
         try:
             target.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
-            return flext_cli.r[Path].fail(
+            return r[Path].fail(
                 c.Cli.ERR_ENSURE_DIR_FAILED.format(error=exc),
                 exception=exc,
             )
-        return flext_cli.r[Path].ok(target)
+        return r[Path].ok(target)
 
 
 __all__: list[str] = ["FlextCliUtilitiesFilesWrites"]

@@ -8,10 +8,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from flext_core import e, r
-
-import flext_cli
-from flext_cli._utilities import _toml
+from flext_cli import c, e, r
+from flext_cli._utilities._toml import (
+    FlextCliUtilitiesTomlConversion,
+    FlextCliUtilitiesTomlDocuments,
+)
 
 if TYPE_CHECKING:
     from flext_cli import p, t
@@ -33,12 +34,12 @@ class FlextCliUtilitiesTomlMappingWrites:
 
         """
         try:
-            document = (
-                _toml.FlextCliUtilitiesTomlConversion
-            ).toml_document_from_mapping(mapping)
-        except flext_cli.c.EXC_TYPE_VALIDATION as exc:
+            document = (FlextCliUtilitiesTomlConversion).toml_document_from_mapping(
+                mapping
+            )
+        except c.EXC_TYPE_VALIDATION as exc:
             return e.fail_validation("TOML build", error=exc, result_type=r[bool])
-        return _toml.FlextCliUtilitiesTomlDocuments.toml_write_document(path, document)
+        return FlextCliUtilitiesTomlDocuments.toml_write_document(path, document)
 
 
 __all__: list[str] = ["FlextCliUtilitiesTomlMappingWrites"]

@@ -17,11 +17,12 @@ from typing import TYPE_CHECKING, override
 
 import click
 import typer
-from flext_core import e, r, u
+from flext_core import u
 from typer.core import TyperCommand, TyperGroup
 from typer.models import OptionInfo
 
-from flext_cli import _utilities, c, p, t
+from flext_cli import c, e, p, r, t
+from flext_cli._utilities import FlextCliUtilitiesConversion
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, MutableMapping, Sequence
@@ -116,9 +117,9 @@ class FlextCliUtilitiesRuntimeTyper:
                 prog_name=prog_name,
                 standalone_mode=standalone_mode,
             )
-            return (
-                _utilities.FlextCliUtilitiesConversion
-            ).JSON_VALUE_ADAPTER.validate_python(result)
+            return (FlextCliUtilitiesConversion).JSON_VALUE_ADAPTER.validate_python(
+                result
+            )
 
     class TypedContextCommand(TyperCommand):
         """Typer command whose contexts are Typer's public ``typer.Context``.

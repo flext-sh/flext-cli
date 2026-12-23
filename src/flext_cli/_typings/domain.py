@@ -9,13 +9,25 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from inspect import Parameter
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from flext_core import p, t
 from tomlkit.container import Container, OutOfOrderTableProxy
 from tomlkit.items import AoT, Array, Item, Table
 from tomlkit.toml_document import TOMLDocument
 
-from flext_cli import _constants, _typings
+from flext_cli._constants import FlextCliConstantsEnums
+from flext_cli._typings import FlextCliTypesBase
+
+if TYPE_CHECKING:
+    from flext_cli._typings import (
+        WD_PARAGRAPH_ALIGNMENT,
+        CommentedMap,
+        CommentedSeq,
+        CommentToken,
+        ConditionalFormatting,
+        Rule,
+    )
 
 
 class FlextCliTypesDomain:
@@ -30,15 +42,15 @@ class FlextCliTypesDomain:
     # them.
     type YamlCollection = t.JsonList | t.JsonMapping
     type YamlValue = YamlScalar | YamlCollection
-    type YamlNode = _typings.CommentedMap | _typings.CommentedSeq | YamlScalar
-    type YamlSequence = _typings.CommentedSeq | list[YamlValue]
-    type YamlCommentSlot = _typings.CommentToken | list[_typings.CommentToken] | None
+    type YamlNode = CommentedMap | CommentedSeq | YamlScalar
+    type YamlSequence = CommentedSeq | list[YamlValue]
+    type YamlCommentSlot = CommentToken | list[CommentToken] | None
     """One ruamel ``Comment`` slot: a token, a token list, or empty."""
-    type XlsxConditionalFormatting = _typings.ConditionalFormatting
+    type XlsxConditionalFormatting = ConditionalFormatting
     """openpyxl conditional-format range entry (registry key)."""
-    type XlsxConditionalFormatRule = _typings.Rule
+    type XlsxConditionalFormatRule = Rule
     """openpyxl conditional-format rule registered over one range."""
-    type DocxParagraphAlignment = _typings.WD_PARAGRAPH_ALIGNMENT
+    type DocxParagraphAlignment = WD_PARAGRAPH_ALIGNMENT
     """python-docx paragraph alignment enumeration member."""
 
     type ResultValue = t.JsonPayload
@@ -61,7 +73,7 @@ class FlextCliTypesDomain:
         Sequence[tuple[TFileRuleKind, t.JsonMapping]],
     ]
     type RuleLoadOption[TRuleKind, TFileRuleKind] = (
-        _typings.FlextCliTypesBase.CliValue
+        FlextCliTypesBase.CliValue
         | Path
         | FlextCliTypesDomain.RuleCatalog[TRuleKind]
         | FlextCliTypesDomain.RuleCatalog[TFileRuleKind]
@@ -73,7 +85,7 @@ class FlextCliTypesDomain:
 
     type TableHeaders = str | Sequence[str]
     type IntTextValue = int | str
-    type MessageType = _constants.FlextCliConstantsEnums.MessageTypes
+    type MessageType = FlextCliConstantsEnums.MessageTypes
     type CommandParameter = Parameter
     type ModelLike = t.BaseModelType
     type OptionRegistry = Mapping[str, Mapping[str, t.Scalar | Sequence[str]]]
@@ -111,11 +123,9 @@ class FlextCliTypesDomain:
         | t.JsonMapping
         | t.JsonPayload
     )
-    type TypeKind = _constants.FlextCliConstantsEnums.TypeKind
+    type TypeKind = FlextCliConstantsEnums.TypeKind
     type TypedExtractValue = str | bool | t.JsonMapping
-    type TableDataSource = (
-        _typings.FlextCliTypesBase.TabularData | Sequence[t.JsonMapping]
-    )
+    type TableDataSource = FlextCliTypesBase.TabularData | Sequence[t.JsonMapping]
     type TextPath = str | Path
     type JsonWriteData = t.JsonPayload | t.JsonMapping
 

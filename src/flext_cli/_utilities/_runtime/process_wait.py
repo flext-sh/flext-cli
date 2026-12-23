@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_cli
+from flext_cli import c
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -24,7 +24,7 @@ class FlextCliUtilitiesRuntimeProcessWait:
     ) -> None:
         try:
             state.return_codes.append(process.wait())
-        except flext_cli.c.EXC_OS_VALUE as exc:
+        except c.EXC_OS_VALUE as exc:
             state.failures.append(f"root process wait error: {exc}")
         finally:
             state.process_done.set()

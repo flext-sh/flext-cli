@@ -14,8 +14,7 @@ from typing import TYPE_CHECKING
 from flext_core import u
 from typing_extensions import TypeForm
 
-import flext_cli
-from flext_cli import t
+from flext_cli import c, t
 
 if TYPE_CHECKING:
     from typing import ClassVar
@@ -59,9 +58,9 @@ class FlextCliUtilitiesConversion:
             A canonical default for one type kind.
 
         """
-        if type_kind == flext_cli.c.Cli.TypeKind.STR:
+        if type_kind == c.Cli.TypeKind.STR:
             return default if isinstance(default, str) else ""
-        if type_kind == flext_cli.c.Cli.TypeKind.BOOL:
+        if type_kind == c.Cli.TypeKind.BOOL:
             return default if isinstance(default, bool) else False
         if isinstance(default, Mapping):
             return {

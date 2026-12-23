@@ -9,8 +9,7 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING
 
-import flext_cli
-from flext_cli import m, p
+from flext_cli import m, p, u
 from flext_cli.services._cli import FlextCliCliResultRoutes
 
 if TYPE_CHECKING:
@@ -68,7 +67,7 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
                     else partial(success_formatter, operation.name)
                 ),
             )
-            for operation in flext_cli.u.service_operations(service_type, owner=owner)
+            for operation in u.service_operations(service_type, owner=owner)
         )
 
     @staticmethod
@@ -98,10 +97,10 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
             The resulting ``str``.
 
         """
-        normalized = flext_cli.u.normalize_to_json_value(value)
+        normalized = u.normalize_to_json_value(value)
         if isinstance(normalized, str):
             return normalized
-        return flext_cli.u.to_json(normalized).decode()
+        return u.to_json(normalized).decode()
 
 
 __all__: list[str] = ["FlextCliCliServiceRoutes"]

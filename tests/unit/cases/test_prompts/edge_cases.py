@@ -11,8 +11,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tests
-from tests import c, p
+from tests import c, m, p, tm
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -28,21 +27,21 @@ class TestsFlextCliPromptsEdgeCases:
         message: str,
     ) -> None:
         """Verify that prompt accepts edge case messages."""
-        prompts = make_prompts(state=tests.m.Cli.PromptRuntimeState(interactive=False))
+        prompts = make_prompts(state=m.Cli.PromptRuntimeState(interactive=False))
         result = prompts.prompt(message, default="text")
-        tests.tm.ok(result, eq="text")
+        tm.ok(result, eq="text")
 
     @staticmethod
     def test_repeated_prompt_operations_remain_fast(
         make_prompts: Callable[..., p.Tests.Prompts],
     ) -> None:
         """Verify that repeated prompt operations remain fast."""
-        prompts = make_prompts(state=tests.m.Cli.PromptRuntimeState(interactive=False))
+        prompts = make_prompts(state=m.Cli.PromptRuntimeState(interactive=False))
         started_at = time.time()
         for index in range(100):
             result = prompts.prompt(f"Prompt {index}", default="text")
-            tests.tm.ok(result, eq="text")
-        tests.tm.that(time.time() - started_at, lt=0.5)
+            tm.ok(result, eq="text")
+        tm.that(time.time() - started_at, lt=0.5)
 
 
 __all__: list[str] = ["TestsFlextCliPromptsEdgeCases"]
