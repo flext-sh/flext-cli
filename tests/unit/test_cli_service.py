@@ -15,7 +15,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 from tests.unit.cases.test_cli_service import (
     TestsFlextCliServiceAppExecution,
@@ -26,7 +26,7 @@ from tests.unit.cases.test_cli_service import (
 )
 
 
-@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
+@FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
 class TestsFlextCliService(
     TestsFlextCliServiceCommonParams,
     TestsFlextCliServiceModelOptions,

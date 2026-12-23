@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from flext_core import u
 
-import flext_cli
+from flext_cli import c, m
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -28,12 +28,12 @@ class FlextCliUtilitiesCmd:
             The canonical public CLI runtime status model.
 
         """
-        return flext_cli.m.Cli.RuntimeStatus(
-            status=flext_cli.c.Cli.ServiceStatus.OPERATIONAL,
-            service=flext_cli.c.Cli.FLEXT_CLI,
+        return m.Cli.RuntimeStatus(
+            status=c.Cli.ServiceStatus.OPERATIONAL,
+            service=c.Cli.FLEXT_CLI,
             timestamp=u.generate("timestamp"),
-            version=flext_cli.c.Cli.CLI_VERSION,
-            components=flext_cli.m.Cli.RuntimeComponents(
+            version=c.Cli.CLI_VERSION,
+            components=m.Cli.RuntimeComponents(
                 settings="available",
                 formatters="available",
                 prompts="available",

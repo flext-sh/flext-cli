@@ -8,7 +8,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from flext_cli._utilities import _documents
+from flext_cli._utilities._documents import (
+    FlextCliUtilitiesDocxReader,
+    FlextCliUtilitiesDocxRenderer,
+    FlextCliUtilitiesPptxReader,
+    FlextCliUtilitiesPptxRenderer,
+)
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -25,7 +30,7 @@ class FlextCliUtilitiesDocuments:
             The resulting ``p.Result[p.Cli.DocxDocumentPlan]``.
 
         """
-        return _documents.FlextCliUtilitiesDocxReader.docx_read(source)
+        return FlextCliUtilitiesDocxReader.docx_read(source)
 
     @staticmethod
     def docx_render(
@@ -37,7 +42,7 @@ class FlextCliUtilitiesDocuments:
             The resulting ``p.Result[p.Cli.DocxRenderResult]``.
 
         """
-        return _documents.FlextCliUtilitiesDocxRenderer.docx_render(request)
+        return FlextCliUtilitiesDocxRenderer.docx_render(request)
 
     @staticmethod
     def read_presentation(source: bytes) -> p.Result[p.Cli.PptxPresentationPlan]:
@@ -47,7 +52,7 @@ class FlextCliUtilitiesDocuments:
             The resulting ``p.Result[p.Cli.PptxPresentationPlan]``.
 
         """
-        return _documents.FlextCliUtilitiesPptxReader.read_presentation(source)
+        return FlextCliUtilitiesPptxReader.read_presentation(source)
 
     @staticmethod
     def render_presentation(
@@ -59,7 +64,7 @@ class FlextCliUtilitiesDocuments:
             The resulting ``p.Result[p.Cli.PptxRenderResult]``.
 
         """
-        return _documents.FlextCliUtilitiesPptxRenderer.render_presentation(request)
+        return FlextCliUtilitiesPptxRenderer.render_presentation(request)
 
 
 __all__: list[str] = ["FlextCliUtilitiesDocuments"]

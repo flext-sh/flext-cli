@@ -12,10 +12,13 @@ from typing import TYPE_CHECKING
 
 from filelock import FileLock
 
-import flext_cli
-from flext_cli import _utilities, c
-from flext_cli._utilities import _files
-from flext_cli._utilities._files import FlextCliUtilitiesFilesBinaryReads
+from flext_cli import c, r, settings
+from flext_cli._utilities import FlextCliUtilitiesOutput
+from flext_cli._utilities._files import (
+    FlextCliUtilitiesFilesBinaryReads,
+    FlextCliUtilitiesFilesGuardedPublication,
+    FlextCliUtilitiesFilesWrites,
+)
 
 if TYPE_CHECKING:
     from collections.abc import MutableSequence, Sequence
@@ -84,14 +87,14 @@ class FlextCliUtilitiesFileChanges:
             The completed paths, or the first failure with its completed-path receipt.
 
         """
-        result_type = flext_cli.r[tuple[Path, ...]]
+        result_type = r[tuple[Path, ...]]
         with FlextCliUtilitiesFileChanges.file_changes_lock(lock_path):
-            _utilities.FlextCliUtilitiesOutput.debug(
+            FlextCliUtilitiesOutput.debug(
                 f"file_changes: verify pid={os.getpid()} "
                 f"observed={len(changes)} lock={lock_path}"
             )
             verified = (
-                _files.FlextCliUtilitiesFilesGuardedPublication
+                FlextCliUtilitiesFilesGuardedPublication
             ).atomic_verify_binary_file_states(
                 tuple(change.before for change in changes),
                 nonsecret_source_paths=nonsecret_source_paths,
@@ -104,7 +107,7 @@ class FlextCliUtilitiesFileChanges:
                 evidence = FlextCliUtilitiesFileChanges._publication_evidence(
                     change, nonsecret_source_paths
                 )
-                _utilities.FlextCliUtilitiesOutput.debug(
+                FlextCliUtilitiesOutput.debug(
                     f"file_changes: publish pid={os.getpid()} {evidence}"
                 )
                 published = FlextCliUtilitiesFileChanges._publish(
@@ -162,12 +165,10 @@ class FlextCliUtilitiesFileChanges:
         published_paths: MutableSequence[Path],
     ) -> p.Result[bool]:
         if change.desired_content is None:
-            return (
-                _files.FlextCliUtilitiesFilesWrites
-            ).atomic_delete_binary_file_guarded(
+            return (FlextCliUtilitiesFilesWrites).atomic_delete_binary_file_guarded(
                 change.before,
                 published_paths=published_paths,
-                durable=flext_cli.settings.cli_publish_durable,
+                durable=settings.cli_publish_durable,
             )
         before = change.before
         if before.parent_device is None:
@@ -181,23 +182,23 @@ class FlextCliUtilitiesFileChanges:
                     directory.mkdir(mode=directory_mode)
                     directory.chmod(directory_mode)
             except OSError as exc:
-                return flext_cli.r[bool].fail(
+                return r[bool].fail(
                     c.Cli.ERR_ENSURE_DIR_FAILED.format(error=exc), exception=exc
                 )
             observed = FlextCliUtilitiesFilesBinaryReads.atomic_read_binary_file_state(
                 change.path,
             )
             if observed.failure:
-                return flext_cli.r[bool].from_failure(observed)
+                return r[bool].from_failure(observed)
             before = observed.value
-        return _files.FlextCliUtilitiesFilesWrites.atomic_write_binary_file_guarded(
+        return FlextCliUtilitiesFilesWrites.atomic_write_binary_file_guarded(
             before,
             change.desired_content,
             permission_mode=change.desired_mode,
             published_paths=published_paths,
             durability=(
                 c.Cli.WriteDurability.DURABLE
-                if flext_cli.settings.cli_publish_durable
+                if settings.cli_publish_durable
                 else c.Cli.WriteDurability.SCRATCH
             ),
         )

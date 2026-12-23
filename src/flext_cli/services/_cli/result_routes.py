@@ -9,8 +9,7 @@ from __future__ import annotations
 from inspect import cleandoc
 from typing import TYPE_CHECKING
 
-import flext_cli
-from flext_cli import c, m, t
+from flext_cli import c, m, r, t, u
 from flext_cli.services._cli import FlextCliCliAppExecution
 
 if TYPE_CHECKING:
@@ -53,10 +52,10 @@ class FlextCliCliResultRoutes(FlextCliCliAppExecution):
                 raise TypeError(message)
             result = handler(params)
             if result.failure:
-                return flext_cli.r[str].from_failure(result)
-            return flext_cli.r[str].ok(success_formatter(result.value))
+                return r[str].from_failure(result)
+            return r[str].ok(success_formatter(result.value))
 
-        return flext_cli.m.Cli.ResultCommandRoute(
+        return m.Cli.ResultCommandRoute(
             name=name,
             help_text=metadata.help_text,
             model_cls=model_cls,
@@ -130,7 +129,7 @@ class FlextCliCliResultRoutes(FlextCliCliAppExecution):
                 settings=settings,
             )
 
-        flext_cli.u.Cli.framework_register_route(
+        u.Cli.framework_register_route(
             app,
             name=route.name,
             help_text=route.help_text,
@@ -168,16 +167,14 @@ class FlextCliCliResultRoutes(FlextCliCliAppExecution):
         def execute(params: t.Cli.ModelLike) -> bool:
             result = route.handler(params)
             if result.failure:
-                cls._exit_failure(flext_cli.r[t.Cli.ResultValue].from_failure(result))
-            message = flext_cli.u.Cli.commands_resolve_success_message(
+                cls._exit_failure(r[t.Cli.ResultValue].from_failure(result))
+            message = u.Cli.commands_resolve_success_message(
                 result_value=result.value,
                 success_message=route.success_message,
                 success_formatter=route.success_formatter,
             )
             if message:
-                flext_cli.u.Cli.commands_emit_success_message(
-                    message, route.success_type
-                )
+                u.Cli.commands_emit_success_message(message, route.success_type)
             return True
 
         return execute
@@ -246,7 +243,7 @@ class FlextCliCliResultRoutes(FlextCliCliAppExecution):
 
         """
         owner = FlextCliCliResultRoutes
-        command = flext_cli.m.Cli.CommandMetadata(
+        command = m.Cli.CommandMetadata(
             name=metadata.name,
             help_text=metadata.help_text or cleandoc(model_cls.__doc__ or ""),
         )
@@ -291,23 +288,21 @@ class FlextCliCliResultRoutes(FlextCliCliAppExecution):
 
         """
         if result.success:
-            return flext_cli.c.Cli.EXIT_CODE_SUCCESS
-        if (
-            usage_code := flext_cli.u.Cli.framework_report_usage_error(result)
-        ) is not None:
+            return c.Cli.EXIT_CODE_SUCCESS
+        if (usage_code := u.Cli.framework_report_usage_error(result)) is not None:
             return usage_code
-        flext_cli.u.Cli.commands_emit_result_error(result)
+        u.Cli.commands_emit_result_error(result)
         if failure_exit_code is not None:
             return failure_exit_code
         if result.error_data is not None:
-            exit_code = result.error_data.get(flext_cli.c.Cli.PROCESS_EXIT_CODE_KEY)
+            exit_code = result.error_data.get(c.Cli.PROCESS_EXIT_CODE_KEY)
             if (
                 isinstance(exit_code, int)
                 and not isinstance(exit_code, bool)
-                and exit_code != flext_cli.c.Cli.EXIT_CODE_SUCCESS
+                and exit_code != c.Cli.EXIT_CODE_SUCCESS
             ):
                 return exit_code
-        return flext_cli.c.Cli.EXIT_CODE_FAILURE
+        return c.Cli.EXIT_CODE_FAILURE
 
 
 __all__: list[str] = ["FlextCliCliResultRoutes"]

@@ -13,11 +13,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_infra
 import pytest
+from flext_infra import FlextInfraTestRunner
 
-import tests
-from tests import c, p
+from tests import c, m, p, tm
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -45,7 +44,7 @@ class TestsFlextCliPromptsCov:
         """Verify that prompt normalizes input and falls back to default."""
         prompts = make_prompts(inputs=[raw_input])
         result = prompts.prompt("message", default=default)
-        tests.tm.ok(result, eq=expected)
+        tm.ok(result, eq=expected)
 
     @staticmethod
     @pytest.mark.parametrize("quiet", [True, False])
@@ -56,10 +55,10 @@ class TestsFlextCliPromptsCov:
     ) -> None:
         """Verify that prompt returns default when non interactive."""
         prompts = make_prompts(
-            state=tests.m.Cli.PromptRuntimeState(interactive=False, quiet=quiet)
+            state=m.Cli.PromptRuntimeState(interactive=False, quiet=quiet)
         )
         result = prompts.prompt("message", default="fallback")
-        tests.tm.ok(result, eq="fallback")
+        tm.ok(result, eq="fallback")
 
     @staticmethod
     def test_prompt_propagates_input_reader_failure(
@@ -67,7 +66,7 @@ class TestsFlextCliPromptsCov:
     ) -> None:
         """An input-port failure escapes ``prompt`` with its original cause."""
         prompts = make_prompts(error=ValueError("boom"))
-        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match="boom"):
+        with FlextInfraTestRunner.nodes.raises(ValueError, match="boom"):
             prompts.prompt("message", default="default")
 
     @staticmethod
@@ -92,7 +91,7 @@ class TestsFlextCliPromptsCov:
         """Verify that confirm parses yes no and default."""
         prompts = make_prompts(inputs=[answer])
         result = prompts.confirm("message", default=default)
-        tests.tm.ok(result, eq=expected, is_=bool)
+        tm.ok(result, eq=expected, is_=bool)
 
     @staticmethod
     def test_confirm_retries_past_invalid_input_until_valid(
@@ -101,7 +100,7 @@ class TestsFlextCliPromptsCov:
         """Verify that confirm retries past invalid input until valid."""
         prompts = make_prompts(inputs=["maybe", "huh", "y"])
         result = prompts.confirm("message", default=False)
-        tests.tm.ok(result, eq=True, is_=bool)
+        tm.ok(result, eq=True, is_=bool)
 
     @staticmethod
     @pytest.mark.parametrize("default", [True, False])
@@ -111,9 +110,9 @@ class TestsFlextCliPromptsCov:
         default: bool,
     ) -> None:
         """Verify that confirm returns default when non interactive."""
-        prompts = make_prompts(state=tests.m.Cli.PromptRuntimeState(interactive=False))
+        prompts = make_prompts(state=m.Cli.PromptRuntimeState(interactive=False))
         result = prompts.confirm("message", default=default)
-        tests.tm.ok(result, eq=default, is_=bool)
+        tm.ok(result, eq=default, is_=bool)
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -131,8 +130,8 @@ class TestsFlextCliPromptsCov:
         """Cancellation and end of input are declared outcomes with their cause."""
         prompts = make_prompts(error=error)
         result = prompts.confirm("message", default=False)
-        tests.tm.fail(result, has=expected)
-        tests.tm.that(result.exception is error, truth=True)
+        tm.fail(result, has=expected)
+        tm.that(result.exception is error, truth=True)
 
     @staticmethod
     def test_confirm_propagates_input_reader_failure(
@@ -140,7 +139,7 @@ class TestsFlextCliPromptsCov:
     ) -> None:
         """Any other input-port failure escapes ``confirm`` unchanged."""
         prompts = make_prompts(error=ValueError("bad"))
-        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match="bad"):
+        with FlextInfraTestRunner.nodes.raises(ValueError, match="bad"):
             prompts.confirm("message", default=False)
 
     @staticmethod
@@ -152,7 +151,7 @@ class TestsFlextCliPromptsCov:
         _, secret = scripted_password_pair()
         prompts = make_prompts(password=secret)
         result = prompts.prompt_password("Password:", min_length=len(secret))
-        tests.tm.ok(result, eq=secret)
+        tm.ok(result, eq=secret)
 
     @staticmethod
     def test_prompt_password_fails_when_too_short(
@@ -163,16 +162,16 @@ class TestsFlextCliPromptsCov:
         secret, _ = scripted_password_pair()
         prompts = make_prompts(password=secret)
         result = prompts.prompt_password("Password:", min_length=len(secret) + 1)
-        tests.tm.fail(result)
+        tm.fail(result)
 
     @staticmethod
     def test_prompt_password_fails_when_non_interactive(
         make_prompts: Callable[..., p.Tests.Prompts],
     ) -> None:
         """Verify that prompt password fails when non interactive."""
-        prompts = make_prompts(state=tests.m.Cli.PromptRuntimeState(interactive=False))
+        prompts = make_prompts(state=m.Cli.PromptRuntimeState(interactive=False))
         result = prompts.prompt_password("Password:")
-        tests.tm.fail(result, has=c.Cli.ERR_INTERACTIVE_MODE_DISABLED)
+        tm.fail(result, has=c.Cli.ERR_INTERACTIVE_MODE_DISABLED)
 
     @staticmethod
     def test_prompt_password_propagates_reader_failure(
@@ -180,5 +179,5 @@ class TestsFlextCliPromptsCov:
     ) -> None:
         """A password-port failure escapes ``prompt_password`` unchanged."""
         prompts = make_prompts(error=ValueError("no tty"))
-        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match="no tty"):
+        with FlextInfraTestRunner.nodes.raises(ValueError, match="no tty"):
             prompts.prompt_password("Password:")

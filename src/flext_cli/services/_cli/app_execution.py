@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_cli
+from flext_cli import u
 from flext_cli.services._cli import FlextCliCliModelCommands
 
 if TYPE_CHECKING:
@@ -42,7 +42,7 @@ class FlextCliCliAppExecution(FlextCliCliModelCommands):
             The resulting ``p.Result[bool]``.
 
         """
-        return flext_cli.u.Cli.framework_execute(app, prog_name=prog_name, args=args)
+        return u.Cli.framework_execute(app, prog_name=prog_name, args=args)
 
     @staticmethod
     def execute_external_command(
@@ -62,9 +62,7 @@ class FlextCliCliAppExecution(FlextCliCliModelCommands):
             The resulting ``p.Result[bool]``.
 
         """
-        return flext_cli.u.Cli.framework_execute_external(
-            command, prog_name=prog_name, args=args
-        )
+        return u.Cli.framework_execute_external(command, prog_name=prog_name, args=args)
 
     @staticmethod
     def register_callback(app: p.Cli.Application, *, command: t.Cli.CliCommand) -> None:
@@ -75,7 +73,7 @@ class FlextCliCliAppExecution(FlextCliCliModelCommands):
             command: Callback command to register.
 
         """
-        flext_cli.u.Cli.framework_register_callback(app, command)
+        u.Cli.framework_register_callback(app, command)
 
     @staticmethod
     def exit(code: int = 0) -> None:
@@ -85,7 +83,7 @@ class FlextCliCliAppExecution(FlextCliCliModelCommands):
             code: Process exit code; zero when omitted.
 
         """
-        flext_cli.u.Cli.framework_exit(code)
+        u.Cli.framework_exit(code)
 
     @staticmethod
     def register_command(
@@ -104,7 +102,7 @@ class FlextCliCliAppExecution(FlextCliCliModelCommands):
             command: Command callable to register.
 
         """
-        flext_cli.u.Cli.framework_register_command(
+        u.Cli.framework_register_command(
             app,
             name=name,
             help_text=help_text,

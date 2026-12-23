@@ -10,11 +10,10 @@ import errno
 import os
 import sys
 from pathlib import Path
-
-from flext_tests import tm
-
-import tests
 from typing import TYPE_CHECKING
+
+from tests import tm
+from tests import u
 
 if TYPE_CHECKING:
     from tests import t
@@ -50,14 +49,14 @@ class TestsFlextCliAtomicInventoryConsumer:
         sys.addaudithook(fail_inventory)
         if failure == "interrupt":
             try:
-                tests.u.Cli.atomic_inventory_physical_directory(directory)
+                u.Cli.atomic_inventory_physical_directory(directory)
             except BaseExceptionGroup as error:
                 tm.that(isinstance(error.exceptions[0], KeyboardInterrupt), eq=True)
                 tm.that(isinstance(error.exceptions[1], OSError), eq=True)
             else:
                 tm.reject("cancellation was normalized")
             return
-        result = tests.u.Cli.atomic_inventory_physical_directory(directory)
+        result = u.Cli.atomic_inventory_physical_directory(directory)
         tm.fail(result)
         error = result.exception
         assert isinstance(error, OSError)

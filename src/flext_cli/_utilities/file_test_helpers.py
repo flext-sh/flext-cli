@@ -16,8 +16,9 @@ from typing import TYPE_CHECKING
 
 from flext_core import u
 
-import flext_cli
-from flext_cli import _models, _utilities
+from flext_cli import c, r, t
+from flext_cli._models import FlextCliModelsFiles
+from flext_cli._utilities import FlextCliUtilitiesJson, FlextCliUtilitiesToml
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -34,7 +35,7 @@ class FlextCliUtilitiesFileTestHelpers:
     def files_assert_exists(
         path: Path,
         *,
-        options: _models.FlextCliModelsFiles.FileAssertionOptions | None = None,
+        options: FlextCliModelsFiles.FileAssertionOptions | None = None,
     ) -> Path:
         """Assert the requested file-system properties.
 
@@ -48,7 +49,7 @@ class FlextCliUtilitiesFileTestHelpers:
         predicates = (
             options
             if options is not None
-            else _models.FlextCliModelsFiles.FileAssertionOptions()
+            else FlextCliModelsFiles.FileAssertionOptions()
         )
         FlextCliUtilitiesFileTestHelpers._assert_path_kind(path, predicates)
         if predicates.not_empty is True:
@@ -69,7 +70,7 @@ class FlextCliUtilitiesFileTestHelpers:
     @staticmethod
     def _assert_path_kind(
         path: Path,
-        predicates: _models.FlextCliModelsFiles.FileAssertionOptions,
+        predicates: FlextCliModelsFiles.FileAssertionOptions,
     ) -> None:
         for required, matches, kind in (
             (predicates.is_file, path.is_file, "file"),
@@ -81,22 +82,22 @@ class FlextCliUtilitiesFileTestHelpers:
                 raise AssertionError(msg)
 
     @staticmethod
-    def files_parse_content(path: Path, fmt: str) -> p.Result[flext_cli.t.JsonMapping]:
+    def files_parse_content(path: Path, fmt: str) -> p.Result[t.JsonMapping]:
         """Parse JSON, YAML or TOML through the existing format owner.
 
         Returns:
             The parsed mapping or the format owner's original failure.
 
         """
-        if fmt == flext_cli.c.Cli.FILE_FORMAT_JSON:
-            result = _utilities.FlextCliUtilitiesJson.json_read(path)
-        elif fmt == flext_cli.c.Cli.FILE_FORMAT_YAML:
+        if fmt == c.Cli.FILE_FORMAT_JSON:
+            result = FlextCliUtilitiesJson.json_read(path)
+        elif fmt == c.Cli.FILE_FORMAT_YAML:
             result = u.Yaml.yaml_safe_load(path)
-        elif fmt == flext_cli.c.Cli.FILE_FORMAT_TOML:
-            result = _utilities.FlextCliUtilitiesToml.toml_read_json(path)
+        elif fmt == c.Cli.FILE_FORMAT_TOML:
+            result = FlextCliUtilitiesToml.toml_read_json(path)
         else:
             msg = f"Cannot parse format: {fmt}"
-            return flext_cli.r[flext_cli.t.JsonMapping].fail(msg)
+            return r[t.JsonMapping].fail(msg)
         return result
 
 

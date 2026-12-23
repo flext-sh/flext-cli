@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, overload
 
 from flext_core import u
 
-import flext_cli
+from flext_cli import c, m, settings
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -108,9 +108,9 @@ class FlextCliUtilitiesSettings:
             The canonical CLI settings snapshot.
 
         """
-        path = flext_cli.settings.config_dir
+        path = settings.config_dir
         exists = path.exists()
-        return flext_cli.m.Cli.SettingsSnapshot(
+        return m.Cli.SettingsSnapshot(
             settings_dir=str(path),
             settings_exists=exists,
             settings_readable=exists and os.access(path, os.R_OK),
@@ -126,22 +126,20 @@ class FlextCliUtilitiesSettings:
             The resulting ``Sequence[str]``.
 
         """
-        base = flext_cli.settings.config_dir
-        ok = flext_cli.c.Cli.SYMBOL_SUCCESS_MARK
-        fail = flext_cli.c.Cli.SYMBOL_FAILURE_MARK
+        base = settings.config_dir
+        ok = c.Cli.SYMBOL_SUCCESS_MARK
+        fail = c.Cli.SYMBOL_FAILURE_MARK
         lines = [
             f"{ok} Settings directory exists"
             if base.exists()
             else f"{fail} Settings directory missing",
         ]
-        for subdir in flext_cli.c.Cli.STANDARD_SUBDIRS:
+        for subdir in c.Cli.STANDARD_SUBDIRS:
             path = base / subdir
             lines.append(
-                flext_cli.c.Cli.MSG_SUBDIR_EXISTS.format(symbol=ok, subdir=subdir)
+                c.Cli.MSG_SUBDIR_EXISTS.format(symbol=ok, subdir=subdir)
                 if path.exists()
-                else flext_cli.c.Cli.MSG_SUBDIR_MISSING.format(
-                    symbol=fail, subdir=subdir
-                ),
+                else c.Cli.MSG_SUBDIR_MISSING.format(symbol=fail, subdir=subdir),
             )
         return lines
 

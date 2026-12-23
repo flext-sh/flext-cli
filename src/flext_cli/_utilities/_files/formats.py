@@ -14,11 +14,11 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from flext_core import r, u
+from flext_core import u
 
-import flext_cli
-from flext_cli import _utilities, c, t
-from flext_cli._utilities import _files
+from flext_cli import c, m, r, t
+from flext_cli._utilities import FlextCliUtilitiesJson, FlextCliUtilitiesYaml
+from flext_cli._utilities._files import FlextCliUtilitiesFilesWrites
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -33,8 +33,8 @@ class FlextCliUtilitiesFilesFormats:
     def files_detect_format_from_content(
         content: str
         | bytes
-        | flext_cli.m.ConfigMap
-        | flext_cli.m.Dict
+        | m.ConfigMap
+        | m.Dict
         | p.BaseModel
         | t.JsonMapping
         | Sequence[Sequence[str]],
@@ -54,7 +54,7 @@ class FlextCliUtilitiesFilesFormats:
             return fmt
         if isinstance(content, bytes):
             return str(c.Cli.FILE_FORMAT_BIN)
-        if isinstance(content, (flext_cli.m.BaseModel, Mapping)):
+        if isinstance(content, (m.BaseModel, Mapping)):
             ext = Path(name).suffix.lower()
             return (
                 str(c.Cli.FILE_FORMAT_YAML)
@@ -92,9 +92,9 @@ class FlextCliUtilitiesFilesFormats:
         """
         path = Path(file_path)
         if path.suffix.lower() == ".json":
-            read_result = _utilities.FlextCliUtilitiesJson.json_read(path)
+            read_result = FlextCliUtilitiesJson.json_read(path)
         elif path.suffix.lower() in {".yaml", ".yml"}:
-            read_result = _utilities.FlextCliUtilitiesYaml.yaml_safe_load(path)
+            read_result = FlextCliUtilitiesYaml.yaml_safe_load(path)
         else:
             return r[t.JsonMapping].fail(
                 f"Unsupported format: {path.suffix or '<none>'}",
@@ -159,7 +159,7 @@ class FlextCliUtilitiesFilesFormats:
                 ),
             )
 
-        return _files.FlextCliUtilitiesFilesWrites.files_execute(
+        return FlextCliUtilitiesFilesWrites.files_execute(
             _copy,
             "copy_directory: {error}",
         )
@@ -181,7 +181,7 @@ class FlextCliUtilitiesFilesFormats:
         def _create() -> Path:
             return Path(tempfile.mkdtemp(prefix=prefix, suffix=suffix, dir=parent_path))
 
-        return _files.FlextCliUtilitiesFilesWrites.files_execute(
+        return FlextCliUtilitiesFilesWrites.files_execute(
             _create,
             "create_temporary_directory: {error}",
         )
@@ -204,7 +204,7 @@ class FlextCliUtilitiesFilesFormats:
             shutil.rmtree(path)
             return True
 
-        return _files.FlextCliUtilitiesFilesWrites.files_execute(
+        return FlextCliUtilitiesFilesWrites.files_execute(
             _remove,
             "remove_directory: {error}",
         )

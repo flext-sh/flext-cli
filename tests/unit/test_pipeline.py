@@ -11,9 +11,8 @@ from typing import TYPE_CHECKING
 
 from flext_core import FlextSettings
 
-import tests
 from flext_cli import cli
-from tests import p
+from tests import m, p, tm, u
 from tests.unit.cases.test_pipeline import (
     TestsFlextCliPipelineConcurrency,
     TestsFlextCliPipelineExecution,
@@ -39,12 +38,12 @@ class TestsFlextPipelineLoggingContext:
     def test_parallel_stages_receive_operation_context(tmp_path: Path) -> None:
         """Each submission receives its own copy of the caller's native context."""
         observed: list[p.LoggingRecord] = []
-        logger = tests.u.create_module_logger(
+        logger = u.create_module_logger(
             __name__,
             runtime_settings=FlextSettings(async_logging=False),
-            options=tests.m.StructlogOptions(
+            options=m.StructlogOptions(
                 observers=(observed.append,),
-                handlers=(tests.u.create_logging_handler(stream=io.StringIO()),),
+                handlers=(u.create_logging_handler(stream=io.StringIO()),),
             ),
         )
 
@@ -62,8 +61,8 @@ class TestsFlextPipelineLoggingContext:
             cli.stage(stage_id, handler=stage(stage_id))
             for stage_id in ("first", "second")
         ]
-        with tests.u.logging_scope("pipeline", run_id="pipeline-operation"):
-            tests.tm.ok(
+        with u.logging_scope("pipeline", run_id="pipeline-operation"):
+            tm.ok(
                 cli.pipeline(
                     stages,
                     context=cli.stage_context(tmp_path),
@@ -75,4 +74,4 @@ class TestsFlextPipelineLoggingContext:
             for record in observed
             if record.message == "stage correlation"
         ]
-        tests.tm.that(correlated, eq=["pipeline-operation", "pipeline-operation"])
+        tm.that(correlated, eq=["pipeline-operation", "pipeline-operation"])

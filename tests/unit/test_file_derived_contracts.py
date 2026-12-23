@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import flext_cli
-import tests
+from flext_cli import cli
+from tests import tm, u
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -23,7 +23,7 @@ class TestsFlextCliFileDerivedContracts:
     @staticmethod
     def test_sha256_content_returns_hex_digest() -> None:
         """Return one SHA-256 hexadecimal digest for text content."""
-        tests.tm.that(len(tests.u.Cli.sha256_content("hello")), eq=64)
+        tm.that(len(u.Cli.sha256_content("hello")), eq=64)
 
     @staticmethod
     def test_sha256_file_matches_content_digest(tmp_path: Path) -> None:
@@ -31,9 +31,7 @@ class TestsFlextCliFileDerivedContracts:
         path = tmp_path / "data.txt"
         path.write_text("hello", encoding="utf-8")
 
-        tests.tm.that(
-            tests.u.Cli.sha256_file(path), eq=tests.u.Cli.sha256_content("hello")
-        )
+        tm.that(u.Cli.sha256_file(path), eq=u.Cli.sha256_content("hello"))
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -49,9 +47,9 @@ class TestsFlextCliFileDerivedContracts:
         path = tmp_path / filename
         path.write_text(payload, encoding="utf-8")
 
-        result = flext_cli.cli.load_file_auto_dict(path)
+        result = cli.load_file_auto_dict(path)
 
-        tests.tm.ok(result, eq={"a": 1})
+        tm.ok(result, eq={"a": 1})
 
     @staticmethod
     def test_load_file_auto_dict_rejects_unsupported_extension(
@@ -61,7 +59,7 @@ class TestsFlextCliFileDerivedContracts:
         path = tmp_path / "data.xml"
         path.write_text("<root/>", encoding="utf-8")
 
-        tests.tm.fail(flext_cli.cli.load_file_auto_dict(path))
+        tm.fail(cli.load_file_auto_dict(path))
 
     @staticmethod
     def test_load_file_auto_dict_rejects_non_mapping_payload(
@@ -71,21 +69,21 @@ class TestsFlextCliFileDerivedContracts:
         path = tmp_path / "list.json"
         path.write_text("[1,2,3]", encoding="utf-8")
 
-        tests.tm.fail(flext_cli.cli.load_file_auto_dict(path))
+        tm.fail(cli.load_file_auto_dict(path))
 
     @staticmethod
     def test_create_and_remove_temporary_directory(tmp_path: Path) -> None:
         """Round-trip a temporary directory through public lifecycle helpers."""
-        result = tests.u.Cli.files_create_temporary_directory(
+        result = u.Cli.files_create_temporary_directory(
             prefix="flext-cli-test-",
             parent_path=tmp_path,
         )
 
-        tests.tm.ok(result)
-        tests.tm.ok(result.value.is_dir())
-        tests.tm.that(result.value.parent, eq=tmp_path)
-        tests.tm.ok(tests.u.Cli.files_remove_directory(result.value))
-        tests.tm.fail(result.value.exists())
+        tm.ok(result)
+        tm.ok(result.value.is_dir())
+        tm.that(result.value.parent, eq=tmp_path)
+        tm.ok(u.Cli.files_remove_directory(result.value))
+        tm.fail(result.value.exists())
 
     @staticmethod
     def test_copy_directory_respects_dirs_exist_ok(tmp_path: Path) -> None:
@@ -97,16 +95,10 @@ class TestsFlextCliFileDerivedContracts:
         destination.mkdir()
         (destination / "existing.txt").write_text("old", encoding="utf-8")
 
-        tests.tm.fail(tests.u.Cli.files_copy_directory(source, destination))
-        tests.tm.ok(
-            tests.u.Cli.files_copy_directory(source, destination, dirs_exist_ok=True)
-        )
-        tests.tm.that(
-            (destination / "payload.txt").read_text(encoding="utf-8"), eq="new"
-        )
-        tests.tm.that(
-            (destination / "existing.txt").read_text(encoding="utf-8"), eq="old"
-        )
+        tm.fail(u.Cli.files_copy_directory(source, destination))
+        tm.ok(u.Cli.files_copy_directory(source, destination, dirs_exist_ok=True))
+        tm.that((destination / "payload.txt").read_text(encoding="utf-8"), eq="new")
+        tm.that((destination / "existing.txt").read_text(encoding="utf-8"), eq="old")
 
     @staticmethod
     def test_remove_directory_rejects_regular_file(tmp_path: Path) -> None:
@@ -114,5 +106,5 @@ class TestsFlextCliFileDerivedContracts:
         path = tmp_path / "not-a-directory.txt"
         path.write_text("content", encoding="utf-8")
 
-        tests.tm.fail(tests.u.Cli.files_remove_directory(path))
-        tests.tm.ok(path.exists())
+        tm.fail(u.Cli.files_remove_directory(path))
+        tm.ok(path.exists())

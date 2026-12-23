@@ -11,15 +11,14 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 import tomlkit
-from flext_core import r
 from tomlkit.container import OutOfOrderTableProxy
 from tomlkit.exceptions import KeyAlreadyPresent
 from tomlkit.items import Item
 from tomlkit.toml_document import TOMLDocument
 
-import flext_cli
-from flext_cli import _utilities, t
-from flext_cli._utilities import _toml
+from flext_cli import c, r, t
+from flext_cli._utilities import FlextCliUtilitiesConversion
+from flext_cli._utilities._toml import FlextCliUtilitiesTomlTables
 
 if TYPE_CHECKING:
     from tomlkit.items import AoT, Array, Table
@@ -56,9 +55,7 @@ class FlextCliUtilitiesTomlConversion:
             The resulting JSON-compatible value.
 
         """
-        return (
-            _utilities.FlextCliUtilitiesConversion
-        ).JSON_VALUE_ADAPTER.validate_python(
+        return (FlextCliUtilitiesConversion).JSON_VALUE_ADAPTER.validate_python(
             value.unwrap()
             if isinstance(value, TOMLDocument | Item | OutOfOrderTableProxy)
             else value,
@@ -157,7 +154,7 @@ class FlextCliUtilitiesTomlConversion:
         parsed: TOMLDocument | None
         try:
             parsed = tomlkit.parse(text)
-        except (KeyAlreadyPresent, *flext_cli.c.EXC_TYPE_VALIDATION):
+        except (KeyAlreadyPresent, *c.EXC_TYPE_VALIDATION):
             parsed = None
         return parsed
 
@@ -195,9 +192,7 @@ class FlextCliUtilitiesTomlConversion:
         except tomllib.TOMLDecodeError as exc:
             return r[t.JsonMapping].fail(str(exc), exception=exc)
         return r[t.JsonMapping].ok(
-            (
-                _utilities.FlextCliUtilitiesConversion
-            ).JSON_MAPPING_ADAPTER.validate_python(loaded),
+            (FlextCliUtilitiesConversion).JSON_MAPPING_ADAPTER.validate_python(loaded),
         )
 
     @staticmethod
@@ -210,9 +205,9 @@ class FlextCliUtilitiesTomlConversion:
         """
         document = FlextCliUtilitiesTomlConversion.toml_document()
         for key, value in mapping.items():
-            document[key] = (
-                _toml.FlextCliUtilitiesTomlTables
-            ).toml_item_from_json_value(value)
+            document[key] = (FlextCliUtilitiesTomlTables).toml_item_from_json_value(
+                value
+            )
         return document
 
 

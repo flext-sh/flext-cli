@@ -15,7 +15,8 @@ from typing import Annotated, ClassVar, Literal, Self
 
 from flext_core import m
 
-from flext_cli import _models, t
+from flext_cli import t
+from flext_cli._models import FlextCliModelsAtomicState
 from flext_cli._models._base import FlextCliModelsBaseAtomicDirectoryChain
 
 
@@ -97,12 +98,12 @@ class FlextCliModelsBaseAtomicPhysicalTree:
 
         @m.model_validator(mode="after")
         def _validate_kind_state(self) -> Self:
-            _models.FlextCliModelsAtomicState.validate_atomic_state_path(
+            FlextCliModelsAtomicState.validate_atomic_state_path(
                 self.path,
                 label="atomic physical-tree entry",
                 allow_root=self.kind == "directory",
             )
-            _models.FlextCliModelsAtomicState.validate_non_reparse_state(
+            FlextCliModelsAtomicState.validate_non_reparse_state(
                 self.file_attributes,
                 self.reparse_tag,
                 label="atomic physical-tree entry",
@@ -212,7 +213,7 @@ class FlextCliModelsBaseAtomicPhysicalTree:
 
         @m.model_validator(mode="after")
         def _validate_root_and_order(self) -> Self:
-            _models.FlextCliModelsAtomicState.validate_atomic_state_path(
+            FlextCliModelsAtomicState.validate_atomic_state_path(
                 self.root.path,
                 label="atomic physical-tree manifest root",
             )

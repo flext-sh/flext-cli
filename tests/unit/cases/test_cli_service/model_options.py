@@ -8,9 +8,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_cli
-import tests
-from tests import m, t
+from flext_cli import cli
+from tests import c, m, t, tm, u
 
 if TYPE_CHECKING:
     from tests import p
@@ -25,11 +24,11 @@ class TestsFlextCliServiceModelOptions:
 
         facade.
         """
-        app, captured = tests.u.Tests.sample_group_app(
+        app, captured = u.Tests.sample_group_app(
             m.Tests.RepeatableInput,
             command_name="repeat",
         )
-        exec_result = tests.u.Tests.invoke_app(
+        exec_result = u.Tests.invoke_app(
             app,
             args=[
                 "sample",
@@ -41,10 +40,10 @@ class TestsFlextCliServiceModelOptions:
             ],
         )
 
-        tests.tm.ok(exec_result)
-        tests.tm.ok(tests.u.Cli.process_succeeded(exec_result.value.outcome))
-        tests.tm.that(len(captured), eq=1)
-        tests.tm.that(captured[0].make_arg, eq=["FILES=a b c.py", "VERBOSE=1"])
+        tm.ok(exec_result)
+        tm.ok(u.Cli.process_succeeded(exec_result.value.outcome))
+        tm.that(len(captured), eq=1)
+        tm.that(captured[0].make_arg, eq=["FILES=a b c.py", "VERBOSE=1"])
 
     @staticmethod
     def test_model_command_returns_handler_value() -> None:
@@ -54,24 +53,24 @@ class TestsFlextCliServiceModelOptions:
         def handle(params: p.Tests.SampleInput) -> t.JsonValue:
             value: t.JsonValue = {
                 "name": params.name,
-                tests.c.Aggregation.COUNT: params.count,
+                c.Aggregation.COUNT: params.count,
                 "dry_run": params.dry_run,
                 "output_format": params.output_format,
             }
             returned.append(value)
             return value
 
-        app = flext_cli.cli.create_app_with_common_params(
+        app = cli.create_app_with_common_params(
             name="handler-app",
             help_text="Handler app",
         )
-        flext_cli.cli.register_command(
+        cli.register_command(
             app,
             name="run",
             help_text="Run",
-            command=flext_cli.cli.model_command(m.Tests.SampleInput, handle),
+            command=cli.model_command(m.Tests.SampleInput, handle),
         )
-        invocation = tests.u.Tests.invoke_app(
+        invocation = u.Tests.invoke_app(
             app,
             args=[
                 "run",
@@ -81,19 +80,19 @@ class TestsFlextCliServiceModelOptions:
                 "3",
                 "--dry-run",
                 "--output-format",
-                tests.c.Cli.OutputFormats.JSON,
+                c.Cli.OutputFormats.JSON,
             ],
         )
 
         expected: t.JsonMapping = {
             "name": "alice",
-            tests.c.Aggregation.COUNT: 3,
+            c.Aggregation.COUNT: 3,
             "dry_run": True,
-            "output_format": tests.c.Cli.OutputFormats.JSON,
+            "output_format": c.Cli.OutputFormats.JSON,
         }
-        tests.tm.ok(invocation)
-        tests.tm.ok(tests.u.Cli.process_succeeded(invocation.value.outcome))
-        tests.tm.that(returned, eq=[expected])
+        tm.ok(invocation)
+        tm.ok(u.Cli.process_succeeded(invocation.value.outcome))
+        tm.that(returned, eq=[expected])
 
     @staticmethod
     def test_model_command_uses_custom_param_decls_from_field_extra() -> None:
@@ -107,20 +106,18 @@ class TestsFlextCliServiceModelOptions:
                 json_schema_extra={"typer_param_decls": ["-f", "--flaggy"]},
             )
 
-        app = flext_cli.cli.create_app_with_common_params(
-            name="decl-app", help_text="Decl app"
-        )
-        flext_cli.cli.register_command(
+        app = cli.create_app_with_common_params(name="decl-app", help_text="Decl app")
+        cli.register_command(
             app,
             name="run",
             help_text="Run",
-            command=flext_cli.cli.model_command(CustomDeclModel, lambda _params: True),
+            command=cli.model_command(CustomDeclModel, lambda _params: True),
         )
-        help_result = tests.u.Tests.invoke_app(app, args=["run", "--help"])
+        help_result = u.Tests.invoke_app(app, args=["run", "--help"])
 
-        tests.tm.ok(help_result)
-        tests.tm.ok(tests.u.Cli.process_succeeded(help_result.value.outcome))
-        tests.tm.that(help_result.value.stdout, has="--flaggy")
+        tm.ok(help_result)
+        tm.ok(u.Cli.process_succeeded(help_result.value.outcome))
+        tm.that(help_result.value.stdout, has="--flaggy")
 
 
 __all__: list[str] = ["TestsFlextCliServiceModelOptions"]

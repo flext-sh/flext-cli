@@ -11,7 +11,7 @@ import os
 from ctypes import wintypes
 from typing import TYPE_CHECKING
 
-from flext_core import r
+from flext_cli import r
 
 if TYPE_CHECKING:
     from typing import ClassVar

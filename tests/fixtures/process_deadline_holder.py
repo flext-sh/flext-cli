@@ -1,6 +1,7 @@
 """Hold one supervised child under a process deadline, for deadline-scope tests.
 
-Run as ``python process_deadline_holder.py <root> <mode> <deadline_seconds>``.
+Run as ``python -m tests.fixtures.process_deadline_holder <root> <mode> <seconds>``
+from the project root.
 ``deadline`` lets the deadline expire; ``expire`` expires it on demand from a
 worker thread once the child recorded its pid; ``child`` is the supervised
 child itself, which records its pid in ``<root>/child.pid`` and waits.
@@ -17,10 +18,10 @@ import sys
 import threading
 import time
 from pathlib import Path
-
-
-import flext_cli
 from typing import TYPE_CHECKING
+
+from tests import u
+from tests import m
 
 if TYPE_CHECKING:
     from typing import ClassVar
@@ -36,7 +37,7 @@ class TestsFlextCliProcessDeadlineHolder:
     def _expire_once_child_runs(pid_file: Path) -> None:
         while not pid_file.is_file():
             time.sleep(0.05)
-        flext_cli.u.Cli.process_deadline_expire()
+        u.Cli.process_deadline_expire()
 
     @staticmethod
     def _storm_operator_signals(pid_file: Path) -> None:
@@ -68,15 +69,22 @@ class TestsFlextCliProcessDeadlineHolder:
                 target=cls._storm_operator_signals, args=(pid_file,), daemon=True
             ).start()
         deadline = (
-            flext_cli.m.Cli.ProcessDeadline(
+            m.Cli.ProcessDeadline(
                 expires_at_monotonic=time.monotonic() + deadline_seconds,
                 termination_grace_seconds=cls.GRACE_SECONDS,
             )
             if deadline_seconds
             else None
         )
-        with flext_cli.u.Cli.process_deadline_scope(deadline):
-            flext_cli.u.Cli.run([sys.executable, __file__, str(root), "child", "0"])
+        with u.Cli.process_deadline_scope(deadline):
+            u.Cli.run([
+                sys.executable,
+                "-m",
+                "tests.fixtures.process_deadline_holder",
+                str(root),
+                "child",
+                "0",
+            ])
         return 0
 
 
