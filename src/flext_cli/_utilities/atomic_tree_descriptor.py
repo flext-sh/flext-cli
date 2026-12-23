@@ -14,9 +14,14 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import flext_cli
-from flext_cli import _utilities
-from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+from flext_cli import c
+from flext_cli._utilities import (
+    FlextCliUtilitiesAtomicFileDescriptor,
+    FlextCliUtilitiesAtomicFilePath,
+    FlextCliUtilitiesAtomicFileRead,
+    FlextCliUtilitiesAtomicFileState,
+    FlextCliUtilitiesAtomicTreeDarwin,
+)
 
 if TYPE_CHECKING:
     from typing import Never
@@ -44,19 +49,19 @@ class FlextCliUtilitiesAtomicTreeDescriptor:
         with FlextCliUtilitiesAtomicFileDescriptor.entry_descriptor(
             parent,
             path,
-            flext_cli.c.Cli.READ_FLAGS,
+            c.Cli.READ_FLAGS,
         ) as descriptor:
             FlextCliUtilitiesAtomicTreeDescriptor.require_mount(
                 path,
                 required_mount_id,
                 FlextCliUtilitiesAtomicTreeDescriptor.tree_mount_id(descriptor, path),
             )
-            for chunk in _utilities.FlextCliUtilitiesAtomicFileRead.descriptor_chunks(
+            for chunk in FlextCliUtilitiesAtomicFileRead.descriptor_chunks(
                 descriptor, path, expected
             ):
                 size += len(chunk)
                 digest.update(chunk)
-        _utilities.FlextCliUtilitiesAtomicFileState.assert_destination_unchanged(
+        FlextCliUtilitiesAtomicFileState.assert_destination_unchanged(
             path,
             expected,
             parent=parent,
@@ -78,7 +83,7 @@ class FlextCliUtilitiesAtomicTreeDescriptor:
         """
         platform_name = FlextCliUtilitiesAtomicTreeDescriptor._tree_runtime_platform()
         if platform_name == "darwin":
-            return _utilities.FlextCliUtilitiesAtomicTreeDarwin.darwin_mount_id(
+            return FlextCliUtilitiesAtomicTreeDarwin.darwin_mount_id(
                 descriptor,
                 path,
             )
@@ -143,12 +148,10 @@ class FlextCliUtilitiesAtomicTreeDescriptor:
     ) -> None:
         """Require one directory FD to retain the complete observed state."""
         observed = os.fstat(descriptor)
-        (_utilities.FlextCliUtilitiesAtomicFilePath).validate_directory_state(
-            path, observed
-        )
-        if _utilities.FlextCliUtilitiesAtomicFileRead.state_key(
+        (FlextCliUtilitiesAtomicFilePath).validate_directory_state(path, observed)
+        if FlextCliUtilitiesAtomicFileRead.state_key(
             observed,
-        ) != _utilities.FlextCliUtilitiesAtomicFileRead.state_key(expected):
+        ) != FlextCliUtilitiesAtomicFileRead.state_key(expected):
             FlextCliUtilitiesAtomicTreeDescriptor._raise_descriptor_changed(path)
 
     @staticmethod
@@ -159,9 +162,9 @@ class FlextCliUtilitiesAtomicTreeDescriptor:
     ) -> None:
         """Require one parent-relative name to retain the complete observed state."""
         observed = FlextCliUtilitiesAtomicFileDescriptor.entry_stat(parent, path)
-        if _utilities.FlextCliUtilitiesAtomicFileRead.state_key(
+        if FlextCliUtilitiesAtomicFileRead.state_key(
             observed,
-        ) != _utilities.FlextCliUtilitiesAtomicFileRead.state_key(expected):
+        ) != FlextCliUtilitiesAtomicFileRead.state_key(expected):
             FlextCliUtilitiesAtomicTreeDescriptor._raise_descriptor_changed(path)
 
     @staticmethod
@@ -187,7 +190,7 @@ class FlextCliUtilitiesAtomicTreeDescriptor:
                 state.st_uid,
                 state.st_gid,
             )
-        return _utilities.FlextCliUtilitiesAtomicFileRead.state_key(state)
+        return FlextCliUtilitiesAtomicFileRead.state_key(state)
 
     @staticmethod
     def require_listed_entry(

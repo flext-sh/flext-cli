@@ -15,17 +15,16 @@ from collections.abc import MutableSequence
 from io import StringIO
 from typing import TYPE_CHECKING
 
-import flext_infra
 import pytest
+from flext_infra import FlextInfraTestRunner
 
-import tests
-from tests import c, p
+from tests import c, m, p, tm, u
 
 if TYPE_CHECKING:
     from typing import ClassVar
 
 
-pytestmark = [flext_infra.FlextInfraTestRunner.nodes.mark.slow]
+pytestmark = [FlextInfraTestRunner.nodes.mark.slow]
 
 
 class TestsFlextCliRuntimeProcessDrain:
@@ -47,13 +46,13 @@ class TestsFlextCliRuntimeProcessDrain:
 
     @staticmethod
     def _observe_logging(records: MutableSequence[p.LoggingRecord]) -> None:
-        tests.u.configure_structlog(
-            settings=tests.m.StructlogOptions(
+        u.configure_structlog(
+            settings=m.StructlogOptions(
                 async_logging=False,
-                handlers=(tests.u.create_logging_handler(stream=StringIO()),),
+                handlers=(u.create_logging_handler(stream=StringIO()),),
                 observers=(records.append,),
             ),
-            runtime_settings=tests.u.resolve_logging_settings(
+            runtime_settings=u.resolve_logging_settings(
                 log_level=c.LogLevel.DEBUG, debug=False, trace=False
             ),
         )
@@ -72,7 +71,7 @@ class TestsFlextCliRuntimeProcessDrain:
         threads_before = threading.active_count()
         started = time.monotonic()
 
-        result = tests.u.Cli.run([
+        result = u.Cli.run([
             sys.executable,
             "-I",
             "-S",
@@ -81,22 +80,22 @@ class TestsFlextCliRuntimeProcessDrain:
         ])
 
         elapsed = time.monotonic() - started
-        holder = int(tests.tm.ok(result).stdout.strip())
+        holder = int(tm.ok(result).stdout.strip())
         try:
-            tests.tm.that(tests.tm.ok(result).outcome.raw_return_code, eq=0)
-            tests.tm.that(elapsed, lt=self.HOLD_SECONDS - 1)
-            tests.tm.that(threading.active_count() - threads_before, lte=0)
+            tm.that(tm.ok(result).outcome.raw_return_code, eq=0)
+            tm.that(elapsed, lt=self.HOLD_SECONDS - 1)
+            tm.that(threading.active_count() - threads_before, lte=0)
             warnings = [
                 record
                 for record in records
                 if record.level == c.LogLevel.WARNING.lower()
                 and "held open by a descendant" in record.message
             ]
-            tests.tm.that(len(warnings), eq=1)
-            tests.tm.that(warnings[0].context["holder_pids"], eq=[holder])
+            tm.that(len(warnings), eq=1)
+            tm.that(warnings[0].context["holder_pids"], eq=[holder])
             streams = str(warnings[0].context["streams"])
-            tests.tm.that(streams, has="flext-cli-process-stderr")
-            tests.tm.that(streams, has="flext-cli-process-stdout")
+            tm.that(streams, has="flext-cli-process-stderr")
+            tm.that(streams, has="flext-cli-process-stdout")
         finally:
             os.kill(holder, signal.SIGKILL)
 
@@ -106,7 +105,7 @@ class TestsFlextCliRuntimeProcessDrain:
         records: MutableSequence[p.LoggingRecord] = []
         self._observe_logging(records)
 
-        result = tests.u.Cli.run([
+        result = u.Cli.run([
             sys.executable,
             "-I",
             "-S",
@@ -114,14 +113,12 @@ class TestsFlextCliRuntimeProcessDrain:
             self.STDOUT_ONLY_PARENT,
         ])
 
-        holder = int(tests.tm.ok(result).stdout.strip())
+        holder = int(tm.ok(result).stdout.strip())
         try:
             warnings = [r for r in records if "held open by a descendant" in r.message]
-            tests.tm.that(len(warnings), eq=1)
-            tests.tm.that(
-                warnings[0].context["streams"], eq=["flext-cli-process-stdout"]
-            )
-            tests.tm.that(warnings[0].context["holder_pids"], eq=[holder])
+            tm.that(len(warnings), eq=1)
+            tm.that(warnings[0].context["streams"], eq=["flext-cli-process-stdout"])
+            tm.that(warnings[0].context["holder_pids"], eq=[holder])
         finally:
             os.kill(holder, signal.SIGKILL)
 
@@ -132,16 +129,16 @@ class TestsFlextCliRuntimeProcessDrain:
         self._observe_logging(records)
         started = time.monotonic()
 
-        result = tests.u.Cli.run(
+        result = u.Cli.run(
             [sys.executable, "-I", "-S", "-c", self.ESCAPING_PARENT],
-            tests.m.Cli.RunRequest(timeout=self.HOLD_SECONDS * 4),
+            m.Cli.RunRequest(timeout=self.HOLD_SECONDS * 4),
         )
 
         elapsed = time.monotonic() - started
-        holder = int(tests.tm.ok(result).stdout.strip())
+        holder = int(tm.ok(result).stdout.strip())
         try:
-            tests.tm.that(elapsed, lt=self.HOLD_SECONDS - 1)
-            tests.tm.that(
+            tm.that(elapsed, lt=self.HOLD_SECONDS - 1)
+            tm.that(
                 len([r for r in records if "held open by a descendant" in r.message]),
                 eq=1,
             )
@@ -151,11 +148,11 @@ class TestsFlextCliRuntimeProcessDrain:
     @staticmethod
     def test_child_still_running_past_its_timeout_times_out() -> None:
         """A genuinely running child keeps the timeout semantics."""
-        result = tests.u.Cli.run(
+        result = u.Cli.run(
             [sys.executable, "-I", "-S", "-c", "import time;time.sleep(30)"],
-            tests.m.Cli.RunRequest(timeout=1),
+            m.Cli.RunRequest(timeout=1),
         )
 
-        tests.tm.fail(result)
-        data = tests.tm.not_none(result.error_data)
-        tests.tm.that(data[c.Cli.PROCESS_TIMED_OUT_KEY], eq=True)
+        tm.fail(result)
+        data = tm.not_none(result.error_data)
+        tm.that(data[c.Cli.PROCESS_TIMED_OUT_KEY], eq=True)

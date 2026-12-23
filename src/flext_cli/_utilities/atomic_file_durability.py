@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import os
 
-from flext_cli import _utilities
-from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+from flext_cli._utilities import (
+    FlextCliUtilitiesAtomicFileDescriptor,
+    FlextCliUtilitiesAtomicFilePath,
+)
 
 
 class FlextCliUtilitiesAtomicFileDurability:
@@ -31,11 +33,9 @@ class FlextCliUtilitiesAtomicFileDurability:
     ) -> None:
         """Sync every physical directory changed by one completed replacement."""
         FlextCliUtilitiesAtomicFileDurability.sync_parent(source)
-        if _utilities.FlextCliUtilitiesAtomicFilePath.path_identity(
+        if FlextCliUtilitiesAtomicFilePath.path_identity(
             source.state,
-        ) != (_utilities.FlextCliUtilitiesAtomicFilePath).path_identity(
-            destination.state
-        ):
+        ) != (FlextCliUtilitiesAtomicFilePath).path_identity(destination.state):
             FlextCliUtilitiesAtomicFileDurability.sync_parent(destination)
 
 

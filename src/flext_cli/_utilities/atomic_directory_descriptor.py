@@ -10,8 +10,10 @@ import errno
 import os
 from typing import TYPE_CHECKING
 
-from flext_cli import _utilities
-from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+from flext_cli._utilities import (
+    FlextCliUtilitiesAtomicDirectoryNoreplace,
+    FlextCliUtilitiesAtomicFileDescriptor,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -106,7 +108,7 @@ class FlextCliUtilitiesAtomicDirectoryDescriptor:
         FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(
             destination_parent,
         )
-        _utilities.FlextCliUtilitiesAtomicDirectoryNoreplace.rename_noreplace(
+        FlextCliUtilitiesAtomicDirectoryNoreplace.rename_noreplace(
             (source_parent.descriptor, source.name),
             (destination_parent.descriptor, destination.name),
             path=destination,

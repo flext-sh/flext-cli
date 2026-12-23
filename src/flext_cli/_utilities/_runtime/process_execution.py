@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, override
 
 import flext_cli
-from flext_cli import m, p
+from flext_cli import c, m, p, r
 from flext_cli._utilities._runtime import (
     FlextCliUtilitiesRuntimeProcessCleanup,
     FlextCliUtilitiesRuntimeProcessIsolation,
@@ -74,7 +74,7 @@ class FlextCliUtilitiesRuntimeProcessExecution(
                 Path(entry).is_absolute() for entry in search_path.split(os.pathsep)
             )
         ):
-            return flext_cli.r[p.Cli.RuntimeProcessRequest].ok(request)
+            return r[p.Cli.RuntimeProcessRequest].ok(request)
         key = (program, search_path)
         with cls._resolved_executables_lock:
             cached = cls._resolved_executables.pop(key, None)
@@ -86,19 +86,16 @@ class FlextCliUtilitiesRuntimeProcessExecution(
             else shutil.which(program, path=search_path)
         )
         if resolved is None:
-            return flext_cli.r[p.Cli.RuntimeProcessRequest].fail(
+            return r[p.Cli.RuntimeProcessRequest].fail(
                 f"executable not found on PATH: {program}",
-                error_code=flext_cli.c.Cli.ERROR_CODE_EXECUTABLE_NOT_FOUND,
+                error_code=c.Cli.ERROR_CODE_EXECUTABLE_NOT_FOUND,
             )
         resolved = str(Path(resolved).absolute())
         with cls._resolved_executables_lock:
-            while (
-                len(cls._resolved_executables)
-                >= flext_cli.c.Cli.EXECUTABLE_CACHE_MAX_ENTRIES
-            ):
+            while len(cls._resolved_executables) >= c.Cli.EXECUTABLE_CACHE_MAX_ENTRIES:
                 cls._resolved_executables.pop(next(iter(cls._resolved_executables)))
             cls._resolved_executables[key] = resolved
-        return flext_cli.r[p.Cli.RuntimeProcessRequest].ok(
+        return r[p.Cli.RuntimeProcessRequest].ok(
             request.model_copy(update={"cmd": (resolved, *request.cmd[1:])}),
         )
 
@@ -116,7 +113,7 @@ class FlextCliUtilitiesRuntimeProcessExecution(
         """
         resolved = cls._resolve_executable(request)
         if resolved.failure:
-            return flext_cli.r[p.Cli.CommandBytesOutput].from_failure(resolved)
+            return r[p.Cli.CommandBytesOutput].from_failure(resolved)
         return cls._execute_resolved_process(resolved.value)
 
     @classmethod
@@ -140,16 +137,14 @@ class FlextCliUtilitiesRuntimeProcessExecution(
             ),
         )
         if timing_result.failure:
-            return flext_cli.r[p.Cli.CommandBytesOutput].from_failure(timing_result)
+            return r[p.Cli.CommandBytesOutput].from_failure(timing_result)
         timing = timing_result.unwrap()
         state = m.Cli.RuntimeProcessState(final_deadline=timing.absolute_deadline)
         interrupted: BaseException | None = None
         try:
             cls._execute_lifecycle(request, state, timing)
         except (OSError, TypeError, ValueError) as exc:
-            exc.add_note(
-                flext_cli.r[str].fail(str(exc), exception=exc).error or str(exc)
-            )
+            exc.add_note(r[str].fail(str(exc), exception=exc).error or str(exc))
             state.primary_error = exc
             if state.process is not None:
                 signal_result = cls._signal_process_tree(
@@ -181,8 +176,8 @@ class FlextCliUtilitiesRuntimeProcessExecution(
                     f"cleanup errors={state.cleanup_errors}"
                 )
         if state.primary_error is not None:
-            return flext_cli.r[p.Cli.CommandBytesOutput].fail(
-                f"{flext_cli.c.Cli.OUTPUT_EXECUTION_ERROR}: {state.primary_error}",
+            return r[p.Cli.CommandBytesOutput].fail(
+                f"{c.Cli.OUTPUT_EXECUTION_ERROR}: {state.primary_error}",
                 exception=state.primary_error,
             )
         return cls._captured_process_result(
@@ -341,7 +336,7 @@ class FlextCliUtilitiesRuntimeProcessExecution(
         """Record the deadline expiry the handler caused before cleanup."""
         if (
             isinstance(interrupted, SystemExit)
-            and interrupted.code == flext_cli.c.Cli.PROCESS_TIMEOUT_EXIT_CODE
+            and interrupted.code == c.Cli.PROCESS_TIMEOUT_EXIT_CODE
         ):
             # The deadline handler ends the scope before the monitor returns;
             # the outcome still reports the timeout it caused, and cleanup
