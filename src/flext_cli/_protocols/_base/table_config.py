@@ -8,6 +8,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from flext_core import FlextProtocols
@@ -90,6 +91,59 @@ class FlextCliProtocolsBaseTableConfig:
         @property
         def disable_numparse(self) -> t.Cli.TableDisableNumparse:
             """Disable number parsing (bool or list of column indices)."""
+            ...
+
+    @runtime_checkable
+    class TableRenderRequest(FlextProtocols.BaseModel, Protocol):
+        """Structural data contract projected from the owning model."""
+
+        @property
+        def columns(self) -> Sequence[str]:
+            """Ordered table column labels."""
+            ...
+
+        @property
+        def rows(self) -> Sequence[Sequence[str]]:
+            """Ordered table row values."""
+            ...
+
+        @property
+        def title(self) -> str:
+            """Optional table title."""
+            ...
+
+    @runtime_checkable
+    class DataReportRequest(FlextProtocols.BaseModel, Protocol):
+        """Structural data contract projected from the owning model."""
+
+        @property
+        def columns(self) -> Sequence[str]:
+            """Ordered report column labels, one line each."""
+            ...
+
+        @property
+        def rows(self) -> Sequence[Sequence[str]]:
+            """Ordered report row values, one line each."""
+            ...
+
+        @property
+        def title(self) -> str:
+            """Optional report title, one line."""
+            ...
+
+        @property
+        def message(self) -> str:
+            """Trailing verdict line emitted after the table."""
+            ...
+
+        @property
+        def table_format(self) -> c.Cli.TabularFormat:
+            """Table rendering format for the data report."""
+            ...
+
+        @property
+        def show_header(self) -> bool:
+            """Whether to render the header row."""
             ...
 
 

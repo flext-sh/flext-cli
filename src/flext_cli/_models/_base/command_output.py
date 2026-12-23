@@ -6,13 +6,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar
 
 from flext_core import m
 
-import flext_cli
-from flext_cli import t
+from flext_cli import c, t
 
 
 class FlextCliModelsBaseCommandOutput:
@@ -97,108 +96,54 @@ class FlextCliModelsBaseCommandOutput:
             m.Field(description="Reserved graceful termination and drain budget"),
         ]
 
-    class RuntimeComponents(m.BaseModel):
-        """Availability state for canonical CLI runtime components."""
+    class ProcessEnvironmentSpec(m.BaseModel):
+        """Validated process environment contract for runtime command execution."""
 
         model_config: ClassVar[t.ConfigDict] = m.ConfigDict(extra="forbid", frozen=True)
-        settings: Annotated[str, m.Field(description="Settings component state")]
-        formatters: Annotated[str, m.Field(description="Formatters component state")]
-        prompts: Annotated[str, m.Field(description="Prompts component state")]
-        rules: Annotated[str, m.Field(description="Rules component state")]
-
-    class RuntimeStatus(m.BaseModel):
-        """Canonical public CLI runtime status payload."""
-
-        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(extra="forbid", frozen=True)
-        status: Annotated[str, m.Field(description="Overall service state")]
-        service: Annotated[str, m.Field(description="Service identifier")]
-        timestamp: Annotated[str, m.Field(description="Status generation timestamp")]
-        version: Annotated[str, m.Field(description="CLI version")]
-        components: Annotated[
-            FlextCliModelsBaseCommandOutput.RuntimeComponents,
-            m.Field(description="Component availability states"),
-        ]
-
-    class DisplayData(m.BaseModel):
-        """Key-value display data — Pydantic v2 contract. Use m.Cli.DisplayData."""
-
-        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(
-            extra="forbid",
-            validate_assignment=True,
-        )
-        data: Annotated[
-            t.JsonMapping,
+        base_env: Annotated[
+            Mapping[str, str],
             m.Field(
-                description="Field-value pairs for display",
+                description="Base environment inherited from the current process",
             ),
-        ] = m.Field(default_factory=lambda: flext_cli.c.Cli.EMPTY_JSON_MAPPING)
+        ] = m.Field(default_factory=lambda: c.Cli.EMPTY_STR_MAPPING)
+        overrides: Annotated[
+            Mapping[str, str],
+            m.Field(
+                description="Explicit environment overrides for the child process",
+            ),
+        ] = m.Field(default_factory=lambda: c.Cli.EMPTY_STR_MAPPING)
+        remove_keys: Annotated[
+            Sequence[str],
+            m.Field(
+                description="Environment keys removed before applying overrides",
+            ),
+        ] = m.Field(default_factory=tuple)
 
-        @m.model_serializer
-        def _serialize(self) -> t.JsonMapping:
-            """Serialize the wrapper as its display payload.
+        @m.computed_field
+        @property
+        def resolved(self) -> dict[str, str]:
+            """Resolved environment mapping after removals and overrides."""
+            return self.resolve()
+
+        def resolve(self) -> dict[str, str]:
+            """Type-safe accessor for the computed environment mapping.
 
             Returns:
-                The resulting ``t.JsonMapping``.
+                The resulting ``dict[str, str]``.
 
             """
-            return dict(self.data)
-
-    class LoadedConfig(m.BaseModel):
-        """Loaded config wrapper — Pydantic v2 contract. Use m.Cli.LoadedConfig."""
-
-        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(
-            extra="forbid",
-            validate_assignment=True,
-        )
-        content: Annotated[
-            t.JsonMapping,
-            m.Field(
-                description="Loaded configuration content (dict or other JSON value)",
-            ),
-        ]
-
-    class CliNormalizedJson(m.RootModel[t.JsonValue]):
-        """Normalize raw JSON value with flat JSON serialization semantics.
-
-        ``RootModel`` provides positional construction (``CliNormalizedJson(value)``)
-        and root-level serialization natively — no custom ``__init__`` or
-        ``model_serializer`` required.
-        """
-
-        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(frozen=True)
-        root: Annotated[
-            t.JsonValue,
-            m.Field(description="Normalized JSON-compatible value"),
-        ]
-
-    class NormalizedJsonList(m.BaseModel):
-        """Resolve normalized JSON to dict with defaults — m.Cli.NormalizedJsonList."""
-
-        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(
-            extra="forbid",
-            validate_assignment=True,
-        )
-        value: Annotated[
-            t.JsonValue, m.Field(description="The normalized JSON value")
-        ] = m.Field(default_factory=dict)
-        default: Annotated[
-            t.JsonMapping,
-            m.Field(
-                description="Default mapping if value is not a dict",
-            ),
-        ] = m.Field(default_factory=lambda: flext_cli.c.Cli.EMPTY_JSON_MAPPING)
-
-        @property
-        def resolved(self) -> t.JsonMapping:
-            """Resolve value to dict or return default."""
-            if isinstance(self.value, Mapping):
-                return self.value
-            return self.default
-
-    class SuccessSummaryDetails(m.RootModel[Mapping[str, str]]):
-        """Key-value success summary details. Use m.Cli.SuccessSummaryDetails."""
-
-        root: Mapping[str, str]
+            remove_keys = frozenset(self.remove_keys)
+            resolved = {
+                key: value
+                for key, value in self.base_env.items()
+                if key not in remove_keys
+            }
+            resolved.update({
+                key: value
+                for key, value in self.overrides.items()
+                if key not in remove_keys
+            })
+            return resolved
 
 
 __all__: list[str] = ["FlextCliModelsBaseCommandOutput"]

@@ -23,6 +23,8 @@ from flext_cli._protocols._base import (
     FlextCliProtocolsBaseCommandRoutes,
     FlextCliProtocolsBaseJsonPayloads,
     FlextCliProtocolsBaseOfficeRender,
+    FlextCliProtocolsBasePromptSession,
+    FlextCliProtocolsBaseRuntimeStatus,
     FlextCliProtocolsBaseTableConfig,
     FlextCliProtocolsBaseYamlModule,
 )
@@ -36,6 +38,8 @@ class FlextCliProtocolsBase(
     FlextCliProtocolsBaseCommandRoutes,
     FlextCliProtocolsBaseTableConfig,
     FlextCliProtocolsBaseOfficeRender,
+    FlextCliProtocolsBasePromptSession,
+    FlextCliProtocolsBaseRuntimeStatus,
     FlextCliProtocolsBaseCommandOptions,
     FlextCliProtocolsBaseJsonPayloads,
     FlextCliProtocolsBaseAtomicDirectoryChain,

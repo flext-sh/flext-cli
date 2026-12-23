@@ -6,13 +6,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Annotated, ClassVar, Self
+from typing import Annotated, ClassVar, Self, override
 
 from flext_core import m, t
 
-from flext_cli import _models, c
+from flext_cli import _models
 
 
 class FlextCliModelsBaseAtomicPaths:
@@ -246,93 +245,29 @@ class FlextCliModelsBaseAtomicPaths:
                 raise ValueError(msg)
             return self
 
-    class PromptRuntimeState(m.FlexibleInternalModel):
-        """Centralized runtime state for CLI prompt behavior."""
+    class AtomicDirectoryState(AtomicPhysicalIdentity):
+        """Exact empty-directory presence and physical identity."""
 
-        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(
-            extra="forbid",
-            validate_assignment=True,
+        atomic_state_label: ClassVar[str] = "atomic directory state"
+        atomic_presence_message: ClassVar[str] = (
+            "atomic directory state requires mode, device, inode, and link "
+            "count exactly when it exists"
         )
 
-        interactive: bool = m.Field(
-            default=True, description="Whether prompt interaction is enabled"
-        )
-        quiet: bool = m.Field(
-            default=False, description="Whether prompt output is suppressed"
-        )
-        default_timeout: Annotated[
-            int,
-            m.Field(description="Default prompt timeout in seconds"),
-        ] = c.Cli.PROMPT_DEFAULT_TIMEOUT
+        exists: Annotated[
+            bool,
+            m.Field(strict=True, description="Whether the directory exists"),
+        ]
 
-    class AuthCredentialsPayload(m.BaseModel):
-        """Validated auth payload for token or username/password flows."""
-
-        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(
-            extra="forbid",
-            validate_assignment=True,
-        )
-        token: Annotated[
-            str | None,
-            m.Field(None, description="Direct authentication token", strict=True),
-        ] = None
-        username: Annotated[
-            str,
-            m.Field("", description="Authentication username", strict=True),
-        ] = ""
-        password: Annotated[
-            str,
-            m.Field("", description="Authentication password", strict=True),
-        ] = ""
-
-    class ProcessEnvironmentSpec(m.BaseModel):
-        """Validated process environment contract for runtime command execution."""
-
-        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(extra="forbid", frozen=True)
-        base_env: Annotated[
-            Mapping[str, str],
-            m.Field(
-                description="Base environment inherited from the current process",
-            ),
-        ] = m.Field(default_factory=lambda: c.Cli.EMPTY_STR_MAPPING)
-        overrides: Annotated[
-            Mapping[str, str],
-            m.Field(
-                description="Explicit environment overrides for the child process",
-            ),
-        ] = m.Field(default_factory=lambda: c.Cli.EMPTY_STR_MAPPING)
-        remove_keys: Annotated[
-            Sequence[str],
-            m.Field(
-                description="Environment keys removed before applying overrides",
-            ),
-        ] = m.Field(default_factory=tuple)
-
-        @m.computed_field
-        @property
-        def resolved(self) -> dict[str, str]:
-            """Resolved environment mapping after removals and overrides."""
-            return self.resolve()
-
-        def resolve(self) -> dict[str, str]:
-            """Type-safe accessor for the computed environment mapping.
+        @override
+        def _physically_present(self) -> bool:
+            """Return whether the directory exists.
 
             Returns:
-                The resulting ``dict[str, str]``.
+                The declared ``exists`` flag.
 
             """
-            remove_keys = frozenset(self.remove_keys)
-            resolved = {
-                key: value
-                for key, value in self.base_env.items()
-                if key not in remove_keys
-            }
-            resolved.update({
-                key: value
-                for key, value in self.overrides.items()
-                if key not in remove_keys
-            })
-            return resolved
+            return self.exists
 
 
 __all__: list[str] = ["FlextCliModelsBaseAtomicPaths"]

@@ -20,6 +20,8 @@ from flext_cli._models._base import (
     FlextCliModelsBaseCommandRoutes,
     FlextCliModelsBaseJsonPayloads,
     FlextCliModelsBaseOfficeRender,
+    FlextCliModelsBasePromptSession,
+    FlextCliModelsBaseRuntimeStatus,
     FlextCliModelsBaseTableConfig,
 )
 
@@ -32,6 +34,8 @@ class FlextCliModelsBase(
     FlextCliModelsBaseCommandRoutes,
     FlextCliModelsBaseTableConfig,
     FlextCliModelsBaseOfficeRender,
+    FlextCliModelsBasePromptSession,
+    FlextCliModelsBaseRuntimeStatus,
     FlextCliModelsBaseCommandOptions,
     FlextCliModelsBaseJsonPayloads,
     FlextCliModelsBaseAtomicDirectoryChain,

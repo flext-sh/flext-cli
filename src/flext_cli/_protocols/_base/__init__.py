@@ -47,6 +47,12 @@ if TYPE_CHECKING:
     from flext_cli._protocols._base.process_handle import (
         FlextCliProtocolsBaseProcessHandle,
     )
+    from flext_cli._protocols._base.prompt_session import (
+        FlextCliProtocolsBasePromptSession,
+    )
+    from flext_cli._protocols._base.runtime_status import (
+        FlextCliProtocolsBaseRuntimeStatus,
+    )
     from flext_cli._protocols._base.table_config import FlextCliProtocolsBaseTableConfig
     from flext_cli._protocols._base.yaml_module import FlextCliProtocolsBaseYamlModule
 
@@ -65,6 +71,8 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliProtocolsBaseJsonPayloads": ".json_payloads",
     "FlextCliProtocolsBaseOfficeRender": ".office_render",
     "FlextCliProtocolsBaseProcessHandle": ".process_handle",
+    "FlextCliProtocolsBasePromptSession": ".prompt_session",
+    "FlextCliProtocolsBaseRuntimeStatus": ".runtime_status",
     "FlextCliProtocolsBaseTableConfig": ".table_config",
     "FlextCliProtocolsBaseYamlModule": ".yaml_module",
 }
@@ -82,6 +90,8 @@ __all__ = (
     "FlextCliProtocolsBaseJsonPayloads",
     "FlextCliProtocolsBaseOfficeRender",
     "FlextCliProtocolsBaseProcessHandle",
+    "FlextCliProtocolsBasePromptSession",
+    "FlextCliProtocolsBaseRuntimeStatus",
     "FlextCliProtocolsBaseTableConfig",
     "FlextCliProtocolsBaseYamlModule",
 )

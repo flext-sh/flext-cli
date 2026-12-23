@@ -6,39 +6,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import Annotated, ClassVar
+from typing import Annotated
 
-from flext_core import m, t
+from flext_core import m
 
 
 class FlextCliModelsBaseOfficeRender:
     """Declares the office render request and result bases."""
-
-    class SettingsSnapshot(m.Value):
-        """Snapshot of current CLI settings information."""
-
-        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(frozen=True, extra="forbid")
-
-        settings_dir: Annotated[str, m.Field(description="Settings directory path")] = (
-            ""
-        )
-
-        settings_exists: Annotated[
-            bool,
-            m.Field(description="Whether settings directory exists"),
-        ] = False
-
-        settings_readable: Annotated[
-            bool,
-            m.Field(description="Whether settings directory is readable"),
-        ] = False
-
-        settings_writable: Annotated[
-            bool,
-            m.Field(description="Whether settings directory is writable"),
-        ] = False
-
-        timestamp: Annotated[str, m.Field(description="Timestamp of snapshot")] = ""
 
     class OfficeRenderRequest(m.FrozenModel):
         """Shared request shape of every office-document renderer."""

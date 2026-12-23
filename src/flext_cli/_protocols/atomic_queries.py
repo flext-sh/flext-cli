@@ -20,7 +20,6 @@ if TYPE_CHECKING:
         FlextCliProtocolsBaseAtomicDirectoryChain,
         FlextCliProtocolsBaseAtomicPaths,
         FlextCliProtocolsBaseAtomicPhysicalTree,
-        FlextCliProtocolsBaseCommandRoutes,
     )
 
 
@@ -78,7 +77,7 @@ class FlextCliProtocolsAtomicQueries:
             ...,
         ]
         membership_policy: t.StrTuple | None
-        directories: tuple[FlextCliProtocolsBaseCommandRoutes.AtomicDirectoryState, ...]
+        directories: tuple[FlextCliProtocolsBaseAtomicPaths.AtomicDirectoryState, ...]
 
     @runtime_checkable
     class AtomicDirectoryQueryBoundary(AtomicDirectoryObservationRefs, Protocol):
@@ -91,7 +90,7 @@ class FlextCliProtocolsAtomicQueries:
                 FlextCliProtocolsBaseAtomicPaths.AtomicFileState,
             ],
         ]
-        created: Mapping[Path, FlextCliProtocolsBaseCommandRoutes.AtomicDirectoryState]
+        created: Mapping[Path, FlextCliProtocolsBaseAtomicPaths.AtomicDirectoryState]
         ancestors: Mapping[Path, None]
 
 
