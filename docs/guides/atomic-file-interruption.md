@@ -61,11 +61,11 @@ names through the native refactoring route; changing facade base order or wideni
 the directory inputs does not resolve their semantic collision.
 
 The cold source closure is `atomic_file_state`, `atomic_file_read`,
-`atomic_file_descriptor`, `atomic_parent_descriptor`, `atomic_parent_failure` and
+`atomic_file_descriptor`, `atomic_file_parent_descriptor`, `atomic_file_parent_failure` and
 `atomic_file_path`. These sources depend at runtime only on stdlib and each other,
 with relative imports retaining descriptor-class identity inside each loading
-namespace. The native read primitive owns its open flags; the public constants
-surface projects them, not the reverse. Ordinary SDK imports retain their normal
+namespace. The native read primitive owns its open flags and every reader takes
+them from it; no constant repeats them. Ordinary SDK imports retain their normal
 package initialization. A cold consumer may load an explicitly source-published
 bootstrap namespace containing this complete declared closure without executing or
 fabricating `flext_cli` or `_utilities` package initializers. That projection is

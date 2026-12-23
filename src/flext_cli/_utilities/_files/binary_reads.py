@@ -20,7 +20,7 @@ from flext_core import r
 
 import flext_cli
 from flext_cli import _utilities, p
-from flext_cli._utilities import _files
+from flext_cli._utilities import FlextCliUtilitiesAtomicFileRead, _files
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -304,7 +304,7 @@ class FlextCliUtilitiesFilesPart03:
                 message = f"required atomic file is missing: {path}"
                 raise FileNotFoundError(errno.ENOENT, message, path)
             with _utilities.FlextCliUtilitiesAtomicFileDescriptor.entry_descriptor(
-                parent, path, flext_cli.c.Cli.READ_FLAGS
+                parent, path, FlextCliUtilitiesAtomicFileRead.READ_FLAGS
             ) as descriptor:
                 yield from _utilities.FlextCliUtilitiesAtomicFileRead.descriptor_chunks(
                     descriptor, path, state

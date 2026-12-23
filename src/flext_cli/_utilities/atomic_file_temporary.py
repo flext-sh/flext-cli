@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 class FlextCliUtilitiesAtomicFileTemporary:
     """Canonical namespace owner."""
 
-    _SECURE_CREATE_MODE: ClassVar[int] = 0o600
+    _FILE_CREATE_MODE: ClassVar[int] = 0o600
 
     @staticmethod
     def temporary_path(
@@ -72,7 +72,7 @@ class FlextCliUtilitiesAtomicFileTemporary:
             parent,
             temporary,
             flags,
-            mode=FlextCliUtilitiesAtomicFileTemporary._SECURE_CREATE_MODE,
+            mode=FlextCliUtilitiesAtomicFileTemporary._FILE_CREATE_MODE,
         )
 
     @staticmethod

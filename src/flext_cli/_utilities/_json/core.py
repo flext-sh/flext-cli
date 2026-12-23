@@ -282,7 +282,7 @@ class FlextCliUtilitiesJsonCore:
             _write, catch=flext_cli.c.EXC_OS_VALIDATION, op_name="json_write"
         )
         if written.failure:
-            _utilities.FlextCliUtilitiesOutput.logging(
+            u.log(
                 "json_write failed",
                 level=flext_cli.c.LogLevel.DEBUG,
                 error=written.error,

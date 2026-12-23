@@ -9,10 +9,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from flext_cli._protocols import (
-    FlextCliProtocolsXlsxArchive,
-    FlextCliProtocolsXlsxRules,
-    FlextCliProtocolsXlsxSnapshot,
-    FlextCliProtocolsXlsxWorkbook,
+    FlextCliProtocolsXlsxEngineArchive,
+    FlextCliProtocolsXlsxEngineRules,
+    FlextCliProtocolsXlsxEngineSnapshot,
+    FlextCliProtocolsXlsxEngineWorkbook,
 )
 from flext_cli._protocols._xlsx import (
     FlextCliProtocolsXlsxXlsxArchive,
@@ -48,10 +48,10 @@ class FlextCliProtocolsXlsx(
     FlextCliProtocolsXlsxXlsxStylePrimitives,
     FlextCliProtocolsXlsxXlsxStyleFills,
     FlextCliProtocolsXlsxXlsxCells,
-    FlextCliProtocolsXlsxArchive,
-    FlextCliProtocolsXlsxSnapshot,
-    FlextCliProtocolsXlsxWorkbook,
-    FlextCliProtocolsXlsxRules,
+    FlextCliProtocolsXlsxEngineArchive,
+    FlextCliProtocolsXlsxEngineSnapshot,
+    FlextCliProtocolsXlsxEngineWorkbook,
+    FlextCliProtocolsXlsxEngineRules,
 ):
     """Consumer protocols for plans, requests, results, and services."""
 
@@ -61,7 +61,9 @@ class FlextCliProtocolsXlsx(
     # mro-j2yt.1 (xlsx_reference_api): public structural formatting boundary.
 
     @runtime_checkable
-    class XlsxService(FlextCliProtocolsXlsxSnapshot.XlsxSnapshotService, Protocol):
+    class XlsxService(
+        FlextCliProtocolsXlsxEngineSnapshot.XlsxSnapshotService, Protocol
+    ):
         def xlsx_parse_range(
             self,
             request: FlextCliProtocolsXlsxXlsxCells.XlsxParseRangeRequest,

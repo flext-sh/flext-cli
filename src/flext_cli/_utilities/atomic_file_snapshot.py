@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 
 import flext_cli
 from flext_cli import _utilities, p
+from flext_cli._utilities import FlextCliUtilitiesAtomicFileRead
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -49,7 +50,7 @@ class FlextCliUtilitiesAtomicFileSnapshot:
                     parent_inode=None if parent is None else parent.state.st_ino,
                 )
             with _utilities.FlextCliUtilitiesAtomicFileDescriptor.entry_descriptor(
-                parent, path, _utilities.FlextCliUtilitiesAtomicFileRead.READ_FLAGS
+                parent, path, FlextCliUtilitiesAtomicFileRead.READ_FLAGS
             ) as descriptor:
                 digest = hashlib.sha256()
                 size = 0
@@ -118,7 +119,7 @@ class FlextCliUtilitiesAtomicFileSnapshot:
             with _utilities.FlextCliUtilitiesAtomicFileDescriptor.entry_descriptor(
                 parent,
                 receipt.path,
-                (_utilities.FlextCliUtilitiesAtomicFileRead).READ_FLAGS,
+                FlextCliUtilitiesAtomicFileRead.READ_FLAGS,
             ) as descriptor:
                 digest = hashlib.sha256()
                 for chunk in (

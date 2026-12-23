@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from flext_cli._utilities._xlsx.xlsx_archive_checks import (
         FlextCliUtilitiesXlsxArchiveChecks,
     )
+    from flext_cli._utilities._xlsx.xlsx_catalog import FlextCliUtilitiesXlsxCatalog
     from flext_cli._utilities._xlsx.xlsx_cells import FlextCliUtilitiesXlsxCells
     from flext_cli._utilities._xlsx.xlsx_conditional import (
         FlextCliUtilitiesXlsxConditional,
@@ -50,9 +51,6 @@ if TYPE_CHECKING:
     from flext_cli._utilities._xlsx.xlsx_style_builders import (
         FlextCliUtilitiesXlsxStyleBuilders,
     )
-    from flext_cli._utilities._xlsx.xlsx_style_catalog import (
-        FlextCliUtilitiesXlsxStyleCatalog,
-    )
     from flext_cli._utilities._xlsx.xlsx_style_codec import (
         FlextCliUtilitiesXlsxStyleCodec,
     )
@@ -75,6 +73,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliUtilitiesXlsxAddresses": ".xlsx_addresses",
     "FlextCliUtilitiesXlsxArchive": ".xlsx_archive",
     "FlextCliUtilitiesXlsxArchiveChecks": ".xlsx_archive_checks",
+    "FlextCliUtilitiesXlsxCatalog": ".xlsx_catalog",
     "FlextCliUtilitiesXlsxCells": ".xlsx_cells",
     "FlextCliUtilitiesXlsxConditional": ".xlsx_conditional",
     "FlextCliUtilitiesXlsxDefinedNameValues": ".xlsx_defined_name_values",
@@ -90,7 +89,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliUtilitiesXlsxSnapshotStructure": ".xlsx_snapshot_structure",
     "FlextCliUtilitiesXlsxSnapshotValues": ".xlsx_snapshot_values",
     "FlextCliUtilitiesXlsxStyleBuilders": ".xlsx_style_builders",
-    "FlextCliUtilitiesXlsxStyleCatalog": ".xlsx_style_catalog",
     "FlextCliUtilitiesXlsxStyleCodec": ".xlsx_style_codec",
     "FlextCliUtilitiesXlsxStyleReaders": ".xlsx_style_readers",
     "FlextCliUtilitiesXlsxTables": ".xlsx_tables",
@@ -102,6 +100,7 @@ __all__ = (
     "FlextCliUtilitiesXlsxAddresses",
     "FlextCliUtilitiesXlsxArchive",
     "FlextCliUtilitiesXlsxArchiveChecks",
+    "FlextCliUtilitiesXlsxCatalog",
     "FlextCliUtilitiesXlsxCells",
     "FlextCliUtilitiesXlsxConditional",
     "FlextCliUtilitiesXlsxDefinedNameValues",
@@ -117,7 +116,6 @@ __all__ = (
     "FlextCliUtilitiesXlsxSnapshotStructure",
     "FlextCliUtilitiesXlsxSnapshotValues",
     "FlextCliUtilitiesXlsxStyleBuilders",
-    "FlextCliUtilitiesXlsxStyleCatalog",
     "FlextCliUtilitiesXlsxStyleCodec",
     "FlextCliUtilitiesXlsxStyleReaders",
     "FlextCliUtilitiesXlsxTables",

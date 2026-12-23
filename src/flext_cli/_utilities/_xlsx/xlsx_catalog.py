@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from openpyxl.cell.cell import Cell, MergedCell
 
 
-class FlextCliUtilitiesXlsxStyleCatalog(
+class FlextCliUtilitiesXlsxCatalog(
     FlextCliUtilitiesXlsxStyleCodec,
     FlextCliUtilitiesXlsxWorkbookIo,
 ):
@@ -88,7 +88,7 @@ class FlextCliUtilitiesXlsxStyleCatalog(
             for row in worksheet.iter_rows():
                 for cell in row:
                     if cell.style_id in seen or not (
-                        FlextCliUtilitiesXlsxStyleCatalog._cell_in_use(cell)
+                        FlextCliUtilitiesXlsxCatalog._cell_in_use(cell)
                     ):
                         continue
                     seen.add(cell.style_id)
@@ -205,4 +205,4 @@ class FlextCliUtilitiesXlsxStyleCatalog(
         )
 
 
-__all__: tuple[str, ...] = ("FlextCliUtilitiesXlsxStyleCatalog",)
+__all__: tuple[str, ...] = ("FlextCliUtilitiesXlsxCatalog",)

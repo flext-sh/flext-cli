@@ -13,7 +13,10 @@ from typing import TYPE_CHECKING
 
 import flext_cli
 from flext_cli import _utilities
-from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+from flext_cli._utilities import (
+    FlextCliUtilitiesAtomicFileDescriptor,
+    FlextCliUtilitiesAtomicFileRead,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -183,7 +186,7 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
             message = f"atomic receipt size differs: {path}"
             raise OSError(errno.ESTALE, message, path)
         with FlextCliUtilitiesAtomicFileDescriptor.entry_descriptor(
-            parent, path, flext_cli.c.Cli.READ_FLAGS
+            parent, path, FlextCliUtilitiesAtomicFileRead.READ_FLAGS
         ) as descriptor:
             digest = hashlib.sha256()
             for chunk in _utilities.FlextCliUtilitiesAtomicFileRead.descriptor_chunks(
