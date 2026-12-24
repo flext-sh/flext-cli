@@ -60,7 +60,7 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
                     help_text=operation.summary,
                 ),
                 model_cls=operation.request or m.Cli.EmptyRequest,
-                handler=partial(cls._execute_operation, operation, provide),
+                handler=partial(u.invoke_operation, operation, provide),
                 success_formatter=(
                     cls._render_result_value
                     if success_formatter is None
@@ -68,25 +68,6 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
                 ),
             )
             for operation in u.service_operations(service_type, owner=owner)
-        )
-
-    @staticmethod
-    def _execute_operation[R: p.Base](
-        operation: p.ServiceOperation,
-        provide: t.Cli.NullaryOperation[p.Service[R]],
-        params: t.Cli.ModelLike,
-    ) -> p.Result[t.Cli.ResultValue]:
-        """Invoke the catalogued function without a late method-name lookup.
-
-        Returns:
-            The resulting ``p.Result[t.Cli.ResultValue]``.
-
-        """
-        service = provide()
-        return (
-            operation.handler(service)
-            if operation.request is None
-            else operation.handler(service, params)
         )
 
     @staticmethod
