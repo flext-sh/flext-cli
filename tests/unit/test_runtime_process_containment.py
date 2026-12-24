@@ -276,6 +276,28 @@ class TestsFlextCliRuntimeProcessContainment:
         _assert_owned_descendant_stopped(process_info, survivor_probe, survivor_ack)
 
     @staticmethod
+    @pytest.mark.slow
+    @pytest.mark.skipif(sys.platform != "linux", reason="reads the Linux /proc")
+    def test_finished_command_never_reads_the_host_process_table() -> None:
+        """A command whose group is gone costs no scan of unrelated processes."""
+        probe = (
+            "import re,sys\n"
+            "from flext_cli import u\n"
+            "reads=[]\n"
+            "def audit(event,args):\n"
+            " if event=='open' and re.fullmatch(r'/proc/[0-9]+/stat',str(args[0])):\n"
+            "  reads.append(args[0])\n"
+            "sys.addaudithook(audit)\n"
+            "assert u.Cli.run([sys.executable,'-c','pass']).success\n"
+            "print(len(reads))"
+        )
+
+        result = tests.u.Cli().run([sys.executable, "-c", probe])
+
+        tests.tm.ok(result)
+        tests.tm.that(result.value.stdout.strip(), eq="0")
+
+    @staticmethod
     @pytest.mark.parametrize("signal_number", [signal.SIGINT, signal.SIGTERM])
     def test_manual_signal_is_forwarded_without_exit_normalization(
         tmp_path: Path,
@@ -369,21 +391,17 @@ class TestsFlextCliRuntimeProcessContainment:
             "signal.signal(getattr(signal,'SIGBREAK',signal.SIGINT),handler);"
             "time.sleep(30)"
         )
+        cli = tests.u.Cli()
+        request = tests.m.Cli.RunRequest(
+            deadline=_deadline(seconds=1.2, grace=0.6),
+            check=False,
+            output=c.Cli.ProcessOutputMode.FILE,
+            output_file=output_file,
+        )
         started = time.monotonic()
 
-        result = (
-            tests.u
-            .Cli()
-            .run(
-                [sys.executable, "-c", script],
-                tests.m.Cli.RunRequest(
-                    deadline=_deadline(seconds=1.2, grace=0.6),
-                    check=False,
-                    output=c.Cli.ProcessOutputMode.FILE,
-                    output_file=output_file,
-                ),
-            )
-            .map(lambda output: output.outcome)
+        result = cli.run([sys.executable, "-c", script], request).map(
+            lambda output: output.outcome
         )
 
         tests.tm.ok(result)
