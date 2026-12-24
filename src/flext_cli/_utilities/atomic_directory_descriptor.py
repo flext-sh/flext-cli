@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 class FlextCliUtilitiesAtomicDirectoryDescriptor:
     """Canonical namespace owner."""
 
-    _SECURE_CREATE_MODE: ClassVar[int] = 0o700
+    _SECURE_DIRECTORY_CREATE_MODE: ClassVar[int] = 0o700
 
     @staticmethod
     def require_read_capabilities(path: Path) -> None:
@@ -74,7 +74,7 @@ class FlextCliUtilitiesAtomicDirectoryDescriptor:
         FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(parent)
         os.mkdir(
             path.name,
-            FlextCliUtilitiesAtomicDirectoryDescriptor._SECURE_CREATE_MODE,
+            FlextCliUtilitiesAtomicDirectoryDescriptor._SECURE_DIRECTORY_CREATE_MODE,
             dir_fd=parent.descriptor,
         )
 

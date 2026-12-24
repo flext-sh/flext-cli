@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     )
     from flext_cli._config import FlextCliConfig, config
     from flext_cli._settings import FlextCliSettings, settings
+    from flext_cli._utilities import FlextCliUtilitiesCli
     from flext_cli.api import FlextCli, cli
     from flext_cli.base import FlextCliServiceBase, s
     from flext_cli.cli import main
@@ -38,7 +39,7 @@ if TYPE_CHECKING:
     from flext_cli.report import report_command
     from flext_cli.schema_validator import FlextCliSchemaValidator
     from flext_cli.typings import FlextCliTypes, t
-    from flext_cli.utilities import FlextCliUtilities, FlextCliUtilitiesCli, u
+    from flext_cli.utilities import FlextCliUtilities, u
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
@@ -54,7 +55,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliSettings": "._settings",
     "FlextCliTypes": ".typings",
     "FlextCliUtilities": ".utilities",
-    "FlextCliUtilitiesCli": ".utilities",
+    "FlextCliUtilitiesCli": "._utilities",
     "FlextCliVersion": ".__version__",
     "__author__": ".__version__",
     "__author_email__": ".__version__",
