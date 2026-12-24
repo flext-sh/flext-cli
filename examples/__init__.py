@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from examples.protocols import ExamplesFlextCliProtocols, p
     from examples.typings import ExamplesFlextCliTypes, t
     from examples.utilities import ExamplesFlextCliUtilities, u
-    from flext_cli import cli, config, main, s, settings
+    from flext_cli import cli, config, main, report_command, s, settings
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
@@ -54,6 +54,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "main": "flext_cli",
     "p": ".protocols",
     "r": "flext_core",
+    "report_command": "flext_cli",
     "s": "flext_cli",
     "settings": "flext_cli",
     "t": ".typings",
@@ -84,6 +85,7 @@ __all__ = (
     "main",
     "p",
     "r",
+    "report_command",
     "s",
     "settings",
     "t",

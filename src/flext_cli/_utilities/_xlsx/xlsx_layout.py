@@ -8,11 +8,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from flext_core import r
 from openpyxl.cell.cell import Cell
 from openpyxl.comments import Comment
 
-import flext_cli
+from flext_cli import c, r
 from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxAddresses
 
 if TYPE_CHECKING:
@@ -36,7 +35,7 @@ class FlextCliUtilitiesXlsxLayout(FlextCliUtilitiesXlsxAddresses):
             return cls._apply_layout_unchecked(worksheet, plan)
         except (AttributeError, KeyError, TypeError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[bool].fail(f"{flext_cli.c.Cli.XlsxError.RENDER_FAILED}: {detail}")
+            return r[bool].fail(f"{c.Cli.XlsxError.RENDER_FAILED}: {detail}")
 
     @classmethod
     def _apply_layout_unchecked(

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_cli
+from flext_cli import cli
 
 if TYPE_CHECKING:
     from tests import p
@@ -30,9 +30,12 @@ class TestsFlextCliPipelineHandlers:
             ctx: p.Cli.PipelineStageContext,
         ) -> p.Result[p.Cli.PipelineStageResult]:
             ctx.shared[output_key] = stage_id
-            return flext_cli.cli.ok_stage(
+            return cli.ok_stage(
                 stage_id,
                 output={output_key: stage_id},
             )
 
         return handler
+
+
+__all__: list[str] = ["TestsFlextCliPipelineHandlers"]

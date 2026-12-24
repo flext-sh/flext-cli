@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import tests
+from tests import tm, u
 
 
 class TestsFlextCliMarkdown:
@@ -36,8 +36,8 @@ class TestsFlextCliMarkdown:
     @staticmethod
     def test_fences_carry_language_body_lines_and_nesting() -> None:
         """Backtick and tilde fences are located with verbatim bodies."""
-        fences = tests.u.Cli.markdown_fences(TestsFlextCliMarkdown._DOCUMENT)
-        tests.tm.that(
+        fences = u.Cli.markdown_fences(TestsFlextCliMarkdown._DOCUMENT)
+        tm.that(
             [
                 (f.language, f.info, f.code, f.opening_line, f.closing_line, f.nested)
                 for f in fences
@@ -51,8 +51,8 @@ class TestsFlextCliMarkdown:
     @staticmethod
     def test_links_exclude_code_and_autolinks_and_keep_lines() -> None:
         """Links inside code never surface; reference and image links do."""
-        links = tests.u.Cli.markdown_links(TestsFlextCliMarkdown._DOCUMENT)
-        tests.tm.that(
+        links = u.Cli.markdown_links(TestsFlextCliMarkdown._DOCUMENT)
+        tm.that(
             [(link.target, link.line, link.image) for link in links],
             eq=[
                 ("docs/guide.md", 3, False),
@@ -68,25 +68,25 @@ class TestsFlextCliMarkdown:
         literal = f"`example\n[inside]({target})`\n"
         source = f"{literal}[outside]({target})\n"
 
-        links = tests.u.Cli.markdown_links(source)
-        tests.tm.that(
+        links = u.Cli.markdown_links(source)
+        tm.that(
             [(link.target, link.line, link.image) for link in links],
             eq=[(target, 3, False)],
         )
-        tests.tm.that(
-            tests.u.Cli.markdown_unlink(source, lambda link: link.target == target),
+        tm.that(
+            u.Cli.markdown_unlink(source, lambda link: link.target == target),
             eq=f"{literal}outside\n",
         )
-        tests.tm.that(
-            tests.u.Cli.markdown_rewrite_link_targets(source, lambda _link: "new.md"),
+        tm.that(
+            u.Cli.markdown_rewrite_link_targets(source, lambda _link: "new.md"),
             eq=(f"{literal}[outside](new.md)\n", 1),
         )
 
     @staticmethod
     def test_code_span_prefix_restarts_on_the_closing_line() -> None:
         """A following span sees the rendered tail on its own physical line."""
-        spans = tests.u.Cli.markdown_code_spans("pre `` a\nb\nc `` then `d`\n")
-        tests.tm.that(
+        spans = u.Cli.markdown_code_spans("pre `` a\nb\nc `` then `d`\n")
+        tm.that(
             [(span.content, span.prefix, span.line) for span in spans],
             eq=[("a b c", "pre ", 1), ("d", "c then ", 3)],
         )
@@ -94,14 +94,14 @@ class TestsFlextCliMarkdown:
     @staticmethod
     def test_link_destinations_are_verbatim() -> None:
         """Destinations keep spaces and characters exactly as authored."""
-        links = tests.u.Cli.markdown_links("[a](<my file.md>) [b](%7Ex.md)\n")
-        tests.tm.that([link.target for link in links], eq=["my file.md", "%7Ex.md"])
+        links = u.Cli.markdown_links("[a](<my file.md>) [b](%7Ex.md)\n")
+        tm.that([link.target for link in links], eq=["my file.md", "%7Ex.md"])
 
     @staticmethod
     def test_code_spans_report_preceding_prose() -> None:
         """Each span carries the rendered prose before it on its line."""
-        spans = tests.u.Cli.markdown_code_spans("**Run** `make check` then ``a ` b``\n")
-        tests.tm.that(
+        spans = u.Cli.markdown_code_spans("**Run** `make check` then ``a ` b``\n")
+        tm.that(
             [(span.content, span.prefix, span.line) for span in spans],
             eq=[("make check", "Run ", 1), ("a ` b", "Run make check then ", 1)],
         )
@@ -109,8 +109,8 @@ class TestsFlextCliMarkdown:
     @staticmethod
     def test_headings_cover_atx_and_setext() -> None:
         """ATX and setext headings are inventoried with level and line."""
-        headings = tests.u.Cli.markdown_headings("Top\n===\n\n## Next `x`\n")
-        tests.tm.that(
+        headings = u.Cli.markdown_headings("Top\n===\n\n## Next `x`\n")
+        tm.that(
             [(heading.level, heading.text, heading.line) for heading in headings],
             eq=[(1, "Top", 1), (2, "Next `x`", 4)],
         )
@@ -119,12 +119,12 @@ class TestsFlextCliMarkdown:
     def test_rewrite_fences_keeps_container_prefix_and_prose() -> None:
         """A rewritten nested body keeps its list indentation; prose is unchanged."""
         document = TestsFlextCliMarkdown._DOCUMENT
-        nested = tests.u.Cli.markdown_fences(document)[0]
-        rewritten = tests.u.Cli.markdown_rewrite_fences(
+        nested = u.Cli.markdown_fences(document)[0]
+        rewritten = u.Cli.markdown_rewrite_fences(
             document,
             dict.fromkeys([nested], (nested.info, "value = 2\n\nother = 3")),
         )
-        tests.tm.that(
+        tm.that(
             rewritten,
             eq=document.replace("  value = 1\n", "  value = 2\n\n  other = 3\n"),
         )
@@ -133,32 +133,32 @@ class TestsFlextCliMarkdown:
     def test_rewrite_fences_inside_block_quote() -> None:
         """Quote markers are re-applied to every rewritten body line."""
         document = "> ```py\n> a\n> ```\n"
-        (fence,) = tests.u.Cli.markdown_fences(document)
-        rewritten = tests.u.Cli.markdown_rewrite_fences(
+        (fence,) = u.Cli.markdown_fences(document)
+        rewritten = u.Cli.markdown_rewrite_fences(
             document,
             dict.fromkeys([fence], ("python", "b\n")),
         )
-        tests.tm.that(rewritten, eq="> ```python\n> b\n> ```\n")
+        tm.that(rewritten, eq="> ```python\n> b\n> ```\n")
 
     @staticmethod
     def test_rewrite_fences_closes_unterminated_fence() -> None:
         """An unterminated fence is closed after its rewritten body."""
         document = "text\n\n```python\nx=1\n"
-        (fence,) = tests.u.Cli.markdown_fences(document)
-        rewritten = tests.u.Cli.markdown_rewrite_fences(
+        (fence,) = u.Cli.markdown_fences(document)
+        rewritten = u.Cli.markdown_rewrite_fences(
             document,
             dict.fromkeys([fence], (fence.info, "x = 1\n")),
         )
-        tests.tm.that(rewritten, eq="text\n\n```python\nx = 1\n```\n")
+        tm.that(rewritten, eq="text\n\n```python\nx = 1\n```\n")
 
     @staticmethod
     def test_rewrite_link_targets_counts_and_preserves_labels() -> None:
         """Only selected inline destinations change; code spans stay intact."""
-        rewritten, count = tests.u.Cli.markdown_rewrite_link_targets(
+        rewritten, count = u.Cli.markdown_rewrite_link_targets(
             "[a `x`](one) and [b](<two>) and `[c](one)`\n",
             lambda link: f"{link.target}.md" if link.target != "two" else None,
         )
-        tests.tm.that(
+        tm.that(
             (rewritten, count),
             eq=("[a `x`](one.md) and [b](<two>) and `[c](one)`\n", 1),
         )
@@ -167,7 +167,7 @@ class TestsFlextCliMarkdown:
     def test_rewrite_link_targets_reaches_reference_definitions() -> None:
         """A reference definition carries its uses' destination and is rewritten."""
         source = "See [law][law] and [law] again.\n\n[law]: https://one.example/x\n"
-        rewritten, count = tests.u.Cli.markdown_rewrite_link_targets(
+        rewritten, count = u.Cli.markdown_rewrite_link_targets(
             source,
             lambda link: (
                 "https://two.example/y"
@@ -175,7 +175,7 @@ class TestsFlextCliMarkdown:
                 else None
             ),
         )
-        tests.tm.that(
+        tm.that(
             (rewritten, count),
             eq=(
                 "See [law][law] and [law] again.\n\n[law]: https://two.example/y\n",
@@ -190,11 +190,11 @@ class TestsFlextCliMarkdown:
             "```text\n[law]: https://one.example/x\n```\n\n"
             "[law]: https://one.example/x\n"
         )
-        rewritten, count = tests.u.Cli.markdown_rewrite_link_targets(
+        rewritten, count = u.Cli.markdown_rewrite_link_targets(
             source,
             lambda _link: "https://two.example/y",
         )
-        tests.tm.that(
+        tm.that(
             (rewritten, count),
             eq=(
                 (
@@ -208,18 +208,16 @@ class TestsFlextCliMarkdown:
     @staticmethod
     def test_unlink_keeps_label_and_images() -> None:
         """Selected links collapse to their label; images are untouched."""
-        rewritten = tests.u.Cli.markdown_unlink(
+        rewritten = u.Cli.markdown_unlink(
             "See [the `guide`](a.md), [web](https://x.io) ![i](a.png)\n",
             lambda link: not link.image and not link.target.startswith("https:"),
         )
-        tests.tm.that(
-            rewritten, eq="See the `guide`, [web](https://x.io) ![i](a.png)\n"
-        )
+        tm.that(rewritten, eq="See the `guide`, [web](https://x.io) ![i](a.png)\n")
 
     @staticmethod
     def test_unlink_realigns_the_table_it_shortens() -> None:
         """A table aligned before unlinking stays aligned; other tables are kept."""
-        rewritten = tests.u.Cli.markdown_unlink(
+        rewritten = u.Cli.markdown_unlink(
             "| Guide             | Rule |\n"
             "| ----------------- | ---- |\n"
             "| [setup](setup.md) | D8   |\n"
@@ -228,7 +226,7 @@ class TestsFlextCliMarkdown:
             "| --- |\n",
             lambda link: not link.image,
         )
-        tests.tm.that(
+        tm.that(
             rewritten,
             eq=(
                 "| Guide | Rule |\n"
@@ -243,7 +241,7 @@ class TestsFlextCliMarkdown:
     @staticmethod
     def test_align_tables_pads_every_table_and_keeps_prose() -> None:
         """Every table is aligned to its widest cell; text around it is kept."""
-        aligned = tests.u.Cli.markdown_align_tables(
+        aligned = u.Cli.markdown_align_tables(
             "Intro.\n"
             "\n"
             "| Verb | Inputs |\n"
@@ -251,7 +249,7 @@ class TestsFlextCliMarkdown:
             "| `setup` | FLEXT, RECREATE |\n"
             "| `gen` | — |\n"
         )
-        tests.tm.that(
+        tm.that(
             aligned,
             eq=(
                 "Intro.\n"
@@ -278,9 +276,9 @@ class TestsFlextCliMarkdown:
         )
         width = 24
 
-        wrapped = tests.u.Cli.markdown_wrap(document, width)
+        wrapped = u.Cli.markdown_wrap(document, width)
 
-        tests.tm.that(
+        tm.that(
             wrapped,
             eq=(
                 f"# {long_line}\n"
@@ -300,4 +298,4 @@ class TestsFlextCliMarkdown:
                 f"```text\n{long_line}\n```\n"
             ),
         )
-        tests.tm.that(tests.u.Cli.markdown_wrap(wrapped, width), eq=wrapped)
+        tm.that(u.Cli.markdown_wrap(wrapped, width), eq=wrapped)

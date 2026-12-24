@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from flext_core import FlextProtocols
 
-from flext_cli._protocols._base import FlextCliProtocolsBaseFlextclimodelsbasePart05
+from flext_cli._protocols._base import FlextCliProtocolsBaseOfficeRender
 
 if TYPE_CHECKING:
     from flext_cli import t
@@ -163,7 +163,7 @@ class FlextCliProtocolsDocxDocument:
 
     @runtime_checkable
     class DocxRenderRequest(
-        FlextCliProtocolsBaseFlextclimodelsbasePart05.OfficeRenderRequest, Protocol
+        FlextCliProtocolsBaseOfficeRender.OfficeRenderRequest, Protocol
     ):
         """Structural data contract projected from the owning model."""
 
@@ -179,7 +179,7 @@ class FlextCliProtocolsDocxDocument:
 
     @runtime_checkable
     class DocxRenderResult(
-        FlextCliProtocolsBaseFlextclimodelsbasePart05.OfficeRenderResult, Protocol
+        FlextCliProtocolsBaseOfficeRender.OfficeRenderResult, Protocol
     ):
         """Structural data contract projected from the owning model."""
 

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import tests
+from tests import c, m, tm, u
 
 if TYPE_CHECKING:
     from tests import p
@@ -38,15 +38,15 @@ class TestsFlextCliModelCommandsCov:
             returned.append(model.value)
             return model.value
 
-        outcome = tests.u.Tests.invoke_model_command(
-            tests.m.Tests.ModelCommandSample,
+        outcome = u.Tests.invoke_model_command(
+            m.Tests.ModelCommandSample,
             handler,
             ["--name", "invalid", "--value", "not-an-int"],
         )
 
-        tests.tm.fail(tests.u.Cli.process_succeeded(outcome.outcome))
-        tests.tm.that(outcome.stderr, has=["--value", "not-an-int"])
-        tests.tm.that(returned, empty=True)
+        tm.fail(u.Cli.process_succeeded(outcome.outcome))
+        tm.that(outcome.stderr, has=["--value", "not-an-int"])
+        tm.that(returned, empty=True)
 
     # ---- model_command --------------------------------------------------
 
@@ -60,14 +60,14 @@ class TestsFlextCliModelCommandsCov:
             returned.append(result)
             return result
 
-        outcome = tests.u.Tests.invoke_model_command(
-            tests.m.Tests.ModelCommandSample,
+        outcome = u.Tests.invoke_model_command(
+            m.Tests.ModelCommandSample,
             handler,
             ["--name", "x", "--value", "3"],
         )
 
-        tests.tm.ok(tests.u.Cli.process_succeeded(outcome.outcome))
-        tests.tm.that(returned, eq=["x-3"])
+        tm.ok(u.Cli.process_succeeded(outcome.outcome))
+        tm.that(returned, eq=["x-3"])
 
     @staticmethod
     def test_model_command_applies_field_default_for_omitted_optional() -> None:
@@ -78,14 +78,14 @@ class TestsFlextCliModelCommandsCov:
             returned.append(model.value)
             return True
 
-        outcome = tests.u.Tests.invoke_model_command(
-            tests.m.Tests.ModelCommandSample,
+        outcome = u.Tests.invoke_model_command(
+            m.Tests.ModelCommandSample,
             handler,
             ["--name", "y"],
         )
 
-        tests.tm.ok(tests.u.Cli.process_succeeded(outcome.outcome))
-        tests.tm.that(returned, eq=[42])
+        tm.ok(u.Cli.process_succeeded(outcome.outcome))
+        tm.that(returned, eq=[42])
 
     @staticmethod
     def test_model_command_resolves_values_without_mutating_settings() -> None:
@@ -93,24 +93,24 @@ class TestsFlextCliModelCommandsCov:
         # model (commit f5f83dee): settings seeds option defaults only, and
         # resolved values reach the handler through the validated model.
         """Verify that model command resolves values without mutating settings."""
-        settings = tests.m.Tests.ModelCommandSample(name="from_settings", value=0)
+        settings = m.Tests.ModelCommandSample(name="from_settings", value=0)
         returned: list[str] = []
 
         def handler(model: p.Tests.ModelCommandSample) -> str:
             returned.append(model.name)
             return model.name
 
-        outcome = tests.u.Tests.invoke_model_command(
-            tests.m.Tests.ModelCommandSample,
+        outcome = u.Tests.invoke_model_command(
+            m.Tests.ModelCommandSample,
             handler,
-            ["--name", tests.c.MergeStrategy.OVERRIDE, "--value", "1"],
+            ["--name", c.MergeStrategy.OVERRIDE, "--value", "1"],
             settings=settings,
         )
 
-        tests.tm.ok(tests.u.Cli.process_succeeded(outcome.outcome))
-        tests.tm.that(returned, eq=[tests.c.MergeStrategy.OVERRIDE])
-        tests.tm.that(settings.name, eq="from_settings")
-        tests.tm.that(settings.value, eq=0)
+        tm.ok(u.Cli.process_succeeded(outcome.outcome))
+        tm.that(returned, eq=[c.MergeStrategy.OVERRIDE])
+        tm.that(settings.name, eq="from_settings")
+        tm.that(settings.value, eq=0)
 
     @staticmethod
     def test_model_command_raises_validation_error_for_missing_required() -> None:
@@ -121,16 +121,16 @@ class TestsFlextCliModelCommandsCov:
             returned.append(model.key)
             return model.key
 
-        outcome = tests.u.Tests.invoke_model_command(
-            tests.m.Tests.ModelCommandRequired,
+        outcome = u.Tests.invoke_model_command(
+            m.Tests.ModelCommandRequired,
             handler,
             [],
         )
 
-        tests.tm.fail(tests.u.Cli.process_succeeded(outcome.outcome))
-        tests.tm.ok(tests.u.Cli.cli_usage_error(outcome.stderr))
-        tests.tm.that(outcome.stderr, has="--key")
-        tests.tm.that(returned, empty=True)
+        tm.fail(u.Cli.process_succeeded(outcome.outcome))
+        tm.ok(u.Cli.cli_usage_error(outcome.stderr))
+        tm.that(outcome.stderr, has="--key")
+        tm.that(returned, empty=True)
 
     @staticmethod
     def test_model_command_binds_all_required_fields_to_model() -> None:
@@ -142,11 +142,11 @@ class TestsFlextCliModelCommandsCov:
             returned.append(result)
             return result
 
-        outcome = tests.u.Tests.invoke_model_command(
-            tests.m.Tests.ModelCommandRequired,
+        outcome = u.Tests.invoke_model_command(
+            m.Tests.ModelCommandRequired,
             handler,
             ["--key", "a", "--count", "5"],
         )
 
-        tests.tm.ok(tests.u.Cli.process_succeeded(outcome.outcome))
-        tests.tm.that(returned, eq=["a=5"])
+        tm.ok(u.Cli.process_succeeded(outcome.outcome))
+        tm.that(returned, eq=["a=5"])

@@ -9,8 +9,7 @@ from __future__ import annotations
 from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
-import flext_cli
-from flext_cli import c, p, s
+from flext_cli import c, m, p, r, s, u
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -40,7 +39,7 @@ class FlextCliPipeline(s[p.Cli.RuntimeStatus]):
             The resulting ``m.Cli.PipelineStageContext``.
 
         """
-        return flext_cli.m.Cli.PipelineStageContext.model_validate({
+        return m.Cli.PipelineStageContext.model_validate({
             "repository_root": repository_root,
             "shared": {} if shared is None else shared,
             "settings": {} if settings is None else settings,
@@ -67,7 +66,7 @@ class FlextCliPipeline(s[p.Cli.RuntimeStatus]):
             The resulting ``m.Cli.PipelineStageSpec``.
 
         """
-        return flext_cli.m.Cli.PipelineStageSpec.model_validate({
+        return m.Cli.PipelineStageSpec.model_validate({
             "stage_id": stage_id,
             "depends_on": frozenset(depends_on),
             "handler": handler,
@@ -97,7 +96,7 @@ class FlextCliPipeline(s[p.Cli.RuntimeStatus]):
             The resulting ``m.Cli.PipelineStageResult``.
 
         """
-        return flext_cli.m.Cli.PipelineStageResult.model_validate({
+        return m.Cli.PipelineStageResult.model_validate({
             "stage_id": stage_id,
             "status": status,
             "output": {} if output is None else output,
@@ -121,7 +120,7 @@ class FlextCliPipeline(s[p.Cli.RuntimeStatus]):
             One successful stage result via the canonical ``r`` API.
 
         """
-        return flext_cli.r[p.Cli.PipelineStageResult].ok(
+        return r[p.Cli.PipelineStageResult].ok(
             cls.stage_result(
                 stage_id,
                 status=c.Cli.PipelineStageStatus.OK,
@@ -184,9 +183,7 @@ class FlextCliPipeline(s[p.Cli.RuntimeStatus]):
             The resulting ``p.Result[p.Cli.PipelineResult]``.
 
         """
-        return flext_cli.u.Cli.execute_pipeline(
-            stages, context, logger=logger or self.logger
-        )
+        return u.Cli.execute_pipeline(stages, context, logger=logger or self.logger)
 
 
 __all__: MutableSequence[str] = ["FlextCliPipeline"]

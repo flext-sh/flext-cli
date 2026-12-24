@@ -12,8 +12,8 @@ from pathlib import Path
 from types import GenericAlias, NoneType, UnionType
 from typing import TYPE_CHECKING, Annotated, TypeAliasType, get_args, get_origin
 
-import flext_cli
-from flext_cli import _utilities
+from flext_cli import c, m, p
+from flext_cli._utilities import FlextCliUtilitiesConversion
 
 if TYPE_CHECKING:
     from flext_cli import t
@@ -66,9 +66,9 @@ class FlextCliUtilitiesOptionsAnnotations:
             origin = get_origin(origin.__value__)
         carrier = resolved if origin is None else origin
         if isinstance(carrier, type) and (
-            issubclass(carrier, flext_cli.m.BaseModel)
+            issubclass(carrier, m.BaseModel)
             or issubclass(carrier, Mapping)
-            or flext_cli.p.BaseModel in carrier.__mro__
+            or p.BaseModel in carrier.__mro__
         ):
             return True
         return origin is not None and any(
@@ -122,7 +122,7 @@ class FlextCliUtilitiesOptionsAnnotations:
             )
             non_none_args = tuple(arg for arg in resolved_args if arg is not NoneType)
             if (
-                len(resolved_args) == flext_cli.c.Cli.OPTIONAL_UNION_ARG_COUNT
+                len(resolved_args) == c.Cli.OPTIONAL_UNION_ARG_COUNT
                 and len(non_none_args) == 1
             ):
                 return non_none_args[0]
@@ -211,13 +211,13 @@ class FlextCliUtilitiesOptionsAnnotations:
             The resulting ``t.Cli.DefaultAtom | None``.
 
         """
-        if isinstance(value, flext_cli.c.PRIMITIVES_TYPES):
+        if isinstance(value, c.PRIMITIVES_TYPES):
             return value
         if isinstance(value, Path):
             return str(value)
         if cls.string_sequence(value):
             normalized_sequence = (
-                _utilities.FlextCliUtilitiesConversion
+                FlextCliUtilitiesConversion
             ).STR_SEQUENCE_ADAPTER.validate_python(value)
             return tuple(normalized_sequence)
         return None
