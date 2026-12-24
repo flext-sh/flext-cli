@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import TypeAliasType
 
 import pytest
 from flext_infra import FlextInfraTestRunner
@@ -25,6 +26,22 @@ from tests import c, m, t, tm, u
 
 class TestsFlextCliTypings:
     """Behavioural contract of flext_cli.typings.FlextCliTypes."""
+
+    # --- Published CLI aliases -------------------------------------------
+
+    @staticmethod
+    @pytest.mark.parametrize(
+        "name",
+        sorted(
+            name
+            for name in dir(t.Cli)
+            if isinstance(getattr(t.Cli, name), TypeAliasType)
+        ),
+    )
+    def test_every_published_alias_evaluates(name: str) -> None:
+        """A consumer may read any alias value; a type-only import is a NameError."""
+        alias: TypeAliasType = getattr(t.Cli, name)
+        tm.ok(alias.__value__ is not None)
 
     # --- Published CLI adapters: accept valid payloads -------------------
 

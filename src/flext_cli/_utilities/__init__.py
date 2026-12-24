@@ -146,7 +146,6 @@ if TYPE_CHECKING:
     from flext_cli._utilities.prompts import FlextCliUtilitiesPrompts
     from flext_cli._utilities.report import FlextCliUtilitiesReport
     from flext_cli._utilities.runtime import FlextCliUtilitiesRuntime
-    from flext_cli._utilities.schema_validator import FlextCliUtilitiesSchemaValidator
     from flext_cli._utilities.settings import FlextCliUtilitiesSettings
     from flext_cli._utilities.tables import FlextCliUtilitiesTables
     from flext_cli._utilities.template import FlextCliUtilitiesTemplate
@@ -224,7 +223,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliUtilitiesReport": ".report",
     "FlextCliUtilitiesRuntime": ".runtime",
     "FlextCliUtilitiesRuntimeTyper": ".framework",
-    "FlextCliUtilitiesSchemaValidator": ".schema_validator",
     "FlextCliUtilitiesSettings": ".settings",
     "FlextCliUtilitiesTables": ".tables",
     "FlextCliUtilitiesTemplate": ".template",
@@ -304,7 +302,6 @@ __all__ = (
     "FlextCliUtilitiesReport",
     "FlextCliUtilitiesRuntime",
     "FlextCliUtilitiesRuntimeTyper",
-    "FlextCliUtilitiesSchemaValidator",
     "FlextCliUtilitiesSettings",
     "FlextCliUtilitiesTables",
     "FlextCliUtilitiesTemplate",
