@@ -5,8 +5,8 @@
 - **Decision date:** 2026-12-24
 - **Target phase:** MVP
 - **Shared record:**
-  [PRD set, measured state and reuse matrix](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/plans/2026-12-24-runtime-configuration/00-index.md);
-  this PRD is the second of four
+  [PRD set, measured state and reuse matrix](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/prd/platform/runtime-configuration.md);
+  this PRD is the second of three
 - **Governing ADRs:**
   [ADR-005](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/005-config-settings-constants-templates-schemas-ssot.md)
   (§§1 and 2: flext-cli owns config, output and template behavior),
@@ -36,8 +36,8 @@
 
 Some configuration must stay as written when it is loaded, and receive its paths later:
 the home of an agent, a staging tree, a test sandbox. FLEXT has no operation for that
-second step, so AI Hub wrote its own, with its own check that a value can move between
-homes. ADR-005 gives template and output behavior to flext-cli.
+second step, so a consumer has to write its own, with its own check that a value can
+move between homes. ADR-005 gives template and output behavior to flext-cli.
 
 ## Goals
 
@@ -56,7 +56,7 @@ homes. ADR-005 gives template and output behavior to flext-cli.
 
 | User                             | Need                                | Use case                                   |
 | -------------------------------- | ----------------------------------- | ------------------------------------------ |
-| Agent renderer of AI Hub         | One policy written in several homes | Binds the agent domain to each target home |
+| Agent renderer of a consumer     | One policy written in several homes | Binds the agent domain to each target home |
 | Project generator of flext-infra | Paths of the project it generates   | Renders a template with `home=`            |
 | Author of a test                 | Nothing written outside a sandbox   | Binds the same value to a temporary home   |
 
@@ -83,10 +83,10 @@ loads on first use. Every consumer reaches them as `u.Cli.*` by inheritance, wit
 code:
 
 ```python
-u.Cli.bind_home(config.AiHub.agents, home=target_home).unwrap()
+u.Cli.bind_home(config.Acme.agents, home=target_home).unwrap()
 ```
 
-AI Hub replaces its own binding and its portability check; no alias stays.
+A consumer replaces its own binding and its portability check; no alias stays.
 
 ## Acceptance criteria
 
@@ -103,7 +103,7 @@ R-002 and R-003 have no criterion yet. `make check` covers R-004.
 | Metric                                 | Numeric target | Measurement method               | Review point            |
 | -------------------------------------- | -------------: | -------------------------------- | ----------------------- |
 | Modules added to a fresh import of `u` |              0 | `sys.modules` in a fresh process | the pull request        |
-| Own binding engines left in AI Hub     |              0 | search in its `src/`             | the migration of AI Hub |
+| Own binding engines left in a consumer |              0 | search in its `src/`             | its migration           |
 
 ## User journey
 
@@ -124,10 +124,10 @@ flowchart LR
 
 ## Assumptions and risks
 
-| Assumption or risk                                                                                                                                                                 | Validation or response                                                        |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `directories_for` exists in flext-core; the grammar and `PLACEHOLDERS` are still required by its PRD                                                                               | Start after they are released                                                 |
-| `u` is far above the budget of R-005 today ([measured](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/plans/2026-12-24-hierarchical-reuse/plan.md#current-state-measured)) | AC-003 is checked now; "below 100" also depends on the hierarchical reuse PRD |
+| Assumption or risk                                                                                                                                                        | Validation or response                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `directories_for` exists in flext-core; the grammar and `PLACEHOLDERS` are still required by its PRD                                                                      | Start after they are released                                                 |
+| `u` is far above the budget of R-005 today ([measured](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/prd/platform/hierarchical-reuse.md#current-state-measured)) | AC-003 is checked now; "below 100" also depends on the hierarchical reuse PRD |
 
 ## Open questions
 
