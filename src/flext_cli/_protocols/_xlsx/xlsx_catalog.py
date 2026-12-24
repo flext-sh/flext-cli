@@ -2,7 +2,7 @@
 """Source-derived structural model contracts.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
-src/flext_cli/_protocols/_xlsx/xlsx_style_catalog
+src/flext_cli/_protocols/_xlsx/xlsx_catalog
 SPDX-License-Identifier: MIT
 """
 
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from flext_cli._protocols._xlsx import FlextCliProtocolsXlsxXlsxStyles
 
 
-class FlextCliProtocolsXlsxXlsxStyleCatalog:
+class FlextCliProtocolsXlsxXlsxCatalog:
     """Own the structural contracts declared by its model source."""
 
     @runtime_checkable
@@ -54,7 +54,7 @@ class FlextCliProtocolsXlsxXlsxStyleCatalog:
         @property
         def style_map(
             self,
-        ) -> tuple[FlextCliProtocolsXlsxXlsxStyleCatalog.XlsxStyleMapEntry, ...]:
+        ) -> tuple[FlextCliProtocolsXlsxXlsxCatalog.XlsxStyleMapEntry, ...]:
             """Source style assignments."""
             ...
 
@@ -95,11 +95,11 @@ class FlextCliProtocolsXlsxXlsxStyleCatalog:
         @property
         def style_map(
             self,
-        ) -> tuple[FlextCliProtocolsXlsxXlsxStyleCatalog.XlsxStyleMapEntry, ...]:
+        ) -> tuple[FlextCliProtocolsXlsxXlsxCatalog.XlsxStyleMapEntry, ...]:
             """Source style assignments."""
             ...
 
 
 __all__: list[str] = [
-    "FlextCliProtocolsXlsxXlsxStyleCatalog",
+    "FlextCliProtocolsXlsxXlsxCatalog",
 ]

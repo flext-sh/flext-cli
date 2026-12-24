@@ -160,6 +160,86 @@ class TestsFlextCliServiceRoutes:
         tm.ok(u.Cli.process_succeeded(outcome.outcome))
         tm.that(outcome.stdout, has='{"ready":1}')
 
+    @pytest.mark.parametrize(
+        ("style", "expected"),
+        [
+            (None, "✅ hello ana\n"),
+            (c.Cli.MessageTypes.SUCCESS, "✅ hello ana\n"),
+            (c.Cli.MessageTypes.PLAIN, "hello ana\n"),
+        ],
+    )
+    def test_route_style_decides_the_marker_of_the_value(
+        self, style: c.Cli.MessageTypes | None, expected: str
+    ) -> None:
+        """Only a plain route prints the operation text without a marker."""
+        app = cli.create_app_with_common_params(name="greeter", help_text="Greeter")
+        routes = cli.service_routes(self.Greeter, provide=self.Greeter)
+        cli.register_result_routes(
+            app,
+            routes if style is None else cli.styled_routes(routes, success_type=style),
+        )
+
+        text = tm.ok(u.Tests.invoke_app(app, args=["greet-all", "--name", "ana"]))
+        payload = tm.ok(u.Tests.invoke_app(app, args=["report"]))
+
+        tm.that(text.stdout, eq=expected)
+        tm.that(payload.stdout, eq='{"ready":1}\n')
+
+    @staticmethod
+    def test_result_route_declares_its_output_style() -> None:
+        """The factory keeps the success style unless the caller names another."""
+
+        def route(**style: c.Cli.MessageTypes) -> p.Cli.ResultCommandRoute:
+            return cli.result_route(
+                metadata=m.Cli.CommandMetadata(name="styled", help_text="Style."),
+                model_cls=m.Tests.ServiceGreeting,
+                handler=lambda request: r[str].ok(request.name),
+                success_formatter=str,
+                **style,
+            )
+
+        tm.that(route().success_type, eq=c.Cli.MessageTypes.SUCCESS)
+        tm.that(
+            route(success_type=c.Cli.MessageTypes.PLAIN).success_type,
+            eq=c.Cli.MessageTypes.PLAIN,
+        )
+
+    @staticmethod
+    def _complete_route() -> m.Cli.ResultCommandRoute:
+        def execute(_request: t.Cli.ModelLike) -> p.Result[str]:
+            return r[str].ok("done")
+
+        return m.Cli.ResultCommandRoute(
+            name="complete",
+            help_text="Every field set.",
+            model_cls=m.Tests.ServiceGreeting,
+            handler=execute,
+            success_message="finished",
+            success_formatter=str,
+        )
+
+    def test_styled_routes_change_only_the_style(self) -> None:
+        """Every other field keeps its value and the source route is untouched."""
+        source = self._complete_route()
+        before = dict(source)
+
+        (styled,) = cli.styled_routes((source,), success_type=c.Cli.MessageTypes.PLAIN)
+
+        fields = m.Cli.ResultCommandRoute.model_fields
+        tm.that(dict(source), eq=before)
+        tm.that(
+            {name: getattr(styled, name) for name in fields},
+            eq=before | {"success_type": c.Cli.MessageTypes.PLAIN},
+        )
+
+    @pytest.mark.parametrize("style", ["unknown"])
+    def test_styled_routes_reject_an_unknown_style(
+        self, style: c.Cli.MessageTypes
+    ) -> None:
+        """The route model validates the style instead of keeping a wrong one."""
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError, match="success_type"):
+            cli.styled_routes((self._complete_route(),), success_type=style)
+
     def test_execution_uses_catalogued_function_identity(self) -> None:
         """The provider supplies self, not a late replacement for the operation."""
         app = self._app(self.AlternateGreeter)
