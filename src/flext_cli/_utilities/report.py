@@ -13,8 +13,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_cli
-from flext_cli import _utilities
+from flext_cli import c, m
+from flext_cli._utilities import FlextCliUtilitiesTables
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -34,14 +34,14 @@ class FlextCliUtilitiesReport:
             The resulting ``p.Result[str]``.
 
         """
-        config = flext_cli.m.Cli.TableConfig(
+        config = m.Cli.TableConfig(
             headers=tuple(request.columns),
             title=request.title or None,
             show_header=request.show_header,
-            table_format=flext_cli.c.Cli.TabularFormat(request.table_format),
+            table_format=c.Cli.TabularFormat(request.table_format),
         )
         return (
-            (_utilities.FlextCliUtilitiesTables)
+            (FlextCliUtilitiesTables)
             .tables_render(tuple(request.rows), config)
             .map(
                 lambda table: (

@@ -10,7 +10,6 @@ import errno
 import os
 from typing import TYPE_CHECKING
 
-from flext_cli import _utilities
 from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
 
 if TYPE_CHECKING:
@@ -25,7 +24,7 @@ if TYPE_CHECKING:
 class FlextCliUtilitiesAtomicDirectoryDescriptor:
     """Canonical namespace owner."""
 
-    _SECURE_CREATE_MODE: ClassVar[int] = 0o700
+    _SECURE_DIRECTORY_CREATE_MODE: ClassVar[int] = 0o700
 
     @staticmethod
     def require_read_capabilities(path: Path) -> None:
@@ -75,7 +74,7 @@ class FlextCliUtilitiesAtomicDirectoryDescriptor:
         FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(parent)
         os.mkdir(
             path.name,
-            FlextCliUtilitiesAtomicDirectoryDescriptor._SECURE_CREATE_MODE,
+            FlextCliUtilitiesAtomicDirectoryDescriptor._SECURE_DIRECTORY_CREATE_MODE,
             dir_fd=parent.descriptor,
         )
 
@@ -88,29 +87,6 @@ class FlextCliUtilitiesAtomicDirectoryDescriptor:
         FlextCliUtilitiesAtomicFileDescriptor.require_entry(parent, path)
         FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(parent)
         os.rmdir(path.name, dir_fd=parent.descriptor)
-
-    @staticmethod
-    def rename_entry_noreplace(
-        source_parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
-        source: Path,
-        destination_parent: (FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor),
-        destination: Path,
-    ) -> None:
-        """Move one child without clobbering any destination entry."""
-        FlextCliUtilitiesAtomicFileDescriptor.require_entry(source_parent, source)
-        FlextCliUtilitiesAtomicFileDescriptor.require_entry(
-            destination_parent,
-            destination,
-        )
-        FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(source_parent)
-        FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(
-            destination_parent,
-        )
-        _utilities.FlextCliUtilitiesAtomicDirectoryNoreplace.rename_noreplace(
-            (source_parent.descriptor, source.name),
-            (destination_parent.descriptor, destination.name),
-            path=destination,
-        )
 
     @staticmethod
     def _require_dir_fd(

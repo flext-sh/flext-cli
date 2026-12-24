@@ -1,12 +1,12 @@
 # flext-cli API Overview
 
+<!-- @flext-generated: full -->
+
 <!-- TOC START -->
 
 - [Next Pages](#next-pages)
 
 <!-- TOC END -->
-
-<!-- AUTO-GENERATED — DO NOT EDIT MANUALLY -->
 
 - Package: `flext_cli`
 - Version: `0.12.1`
@@ -18,13 +18,13 @@
   Python Modules, Typing :: Typed
 - Project class: `domain`
 - Keywords: `cli`, `command-line`, `enterprise`, `flext`, `tools`, `typed`
-- Main facades: `FlextCliVersion`, `FlextCliConfig`, `FlextCliSettings`, `FlextCli`,
-  `FlextCliServiceBase`, `FlextCliConstants`, `FlextCliHelpProjection`,
-  `FlextCliMarkdownParser` (+6 more)
+- Main facades: `FlextCliVersion`, `FlextCliConfig`, `FlextCliSettings`,
+  `FlextCliUtilitiesCli`, `FlextCli`, `FlextCliServiceBase`, `FlextCliConstants`,
+  `FlextCliHelpProjection` (+6 more)
 - Alias exports: `s`, `c`, `m`, `p`, `t`, `u`, `d`, `e`, `h`, `r`, `x`
 - Public symbol exports: `FlextCliVersion`, `FlextCliConfig`, `config`,
-  `FlextCliSettings`, `settings`, `FlextCli`, `cli`, `FlextCliServiceBase`, `main`,
-  `FlextCliConstants` (+8 more)
+  `FlextCliSettings`, `settings`, `FlextCliUtilitiesCli`, `FlextCli`, `cli`,
+  `FlextCliServiceBase`, `main` (+9 more)
 - Exported module shortcuts: *none*
 - Generated module pages: `12`
 

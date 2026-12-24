@@ -11,10 +11,9 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
-import tests
-from tests import c, m, p, t, u
+from tests import c, cli, m, p, r, t, tm, u
 
 
 class TestsFlextCliSingleResultCommand:
@@ -31,10 +30,10 @@ class TestsFlextCliSingleResultCommand:
         request: TestsFlextCliSingleResultCommand.Request,
     ) -> p.Result[TestsFlextCliSingleResultCommand.Request]:
         if request.fontes == request.base:
-            return tests.r[TestsFlextCliSingleResultCommand.Request].fail(
+            return r[TestsFlextCliSingleResultCommand.Request].fail(
                 "fontes and base must differ",
             )
-        return tests.r[TestsFlextCliSingleResultCommand.Request].ok(request)
+        return r[TestsFlextCliSingleResultCommand.Request].ok(request)
 
     @classmethod
     def _run(
@@ -47,7 +46,7 @@ class TestsFlextCliSingleResultCommand:
         | None = None,
         help_text: str = "",
     ) -> int:
-        return tests.cli.run_result_command(
+        return cli.run_result_command(
             cls.Request,
             cls._handler,
             m.Cli.CommandMetadata(name="copy-fontes", help_text=help_text),
@@ -65,9 +64,9 @@ class TestsFlextCliSingleResultCommand:
             success_formatter=lambda request: request.model_dump_json(),
         )
 
-        tests.tm.that(code, eq=c.Cli.EXIT_CODE_SUCCESS)
+        tm.that(code, eq=c.Cli.EXIT_CODE_SUCCESS)
         out = capsys.readouterr().out
-        tests.tm.that(
+        tm.that(
             self.Request.model_validate_json(out),
             eq=self.Request(fontes="a", base="b"),
         )
@@ -77,27 +76,27 @@ class TestsFlextCliSingleResultCommand:
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
         """A success without a formatter writes nothing."""
-        tests.tm.that(
+        tm.that(
             self._run(["--fontes", "a", "--base", "b"]),
             eq=c.Cli.EXIT_CODE_SUCCESS,
         )
         captured = capsys.readouterr()
-        tests.tm.that(captured.out, eq="")
-        tests.tm.that(captured.err, eq="")
+        tm.that(captured.out, eq="")
+        tm.that(captured.err, eq="")
 
     def test_custom_formatter_renders_the_value(
         self,
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
         """A formatter's text is the success output."""
-        tests.tm.that(
+        tm.that(
             self._run(
                 ["--fontes", "a", "--base", "b"],
                 success_formatter=lambda request: request.fontes,
             ),
             eq=c.Cli.EXIT_CODE_SUCCESS,
         )
-        tests.tm.that(capsys.readouterr().out, has="a")
+        tm.that(capsys.readouterr().out, has="a")
 
     def test_domain_failure_prints_one_line_and_exits_failure(
         self,
@@ -106,20 +105,20 @@ class TestsFlextCliSingleResultCommand:
         """A handler failure returns the failure code with one stderr line."""
         code = self._run(["--fontes", "a", "--base", "a"])
 
-        tests.tm.that(code, eq=c.Cli.EXIT_CODE_FAILURE)
+        tm.that(code, eq=c.Cli.EXIT_CODE_FAILURE)
         captured = capsys.readouterr()
-        tests.tm.that(captured.out, eq="")
-        tests.tm.that(captured.err.count("fontes and base must differ"), eq=1)
-        tests.tm.that(captured.err.strip().count("\n"), eq=0)
+        tm.that(captured.out, eq="")
+        tm.that(captured.err.count("fontes and base must differ"), eq=1)
+        tm.that(captured.err.strip().count("\n"), eq=0)
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("restore_logging")
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.usefixtures("restore_logging")
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("args", "fragment"),
         [
-            flext_infra.FlextInfraTestRunner.nodes.param(
+            FlextInfraTestRunner.nodes.param(
                 ["--fontes", "a"], "--base", id="missing-option"
             ),
-            flext_infra.FlextInfraTestRunner.nodes.param(
+            FlextInfraTestRunner.nodes.param(
                 ["copy-fontes", "--fontes", "a", "--base", "b"],
                 "copy-fontes",
                 id="subcommand-token-is-unexpected",
@@ -139,32 +138,30 @@ class TestsFlextCliSingleResultCommand:
                 async_logging=False, observers=(records.append,)
             ),
         )
-        tests.tm.that(self._run(args), eq=c.Cli.EXIT_CODE_USAGE)
+        tm.that(self._run(args), eq=c.Cli.EXIT_CODE_USAGE)
         stderr = capsys.readouterr().err
-        tests.tm.that(stderr, has=fragment)
-        tests.tm.that(
-            sum(line.startswith("Error:") for line in stderr.splitlines()), eq=1
-        )
-        tests.tm.that(stderr, lacks="Traceback")
-        tests.tm.that(records, eq=[])
+        tm.that(stderr, has=fragment)
+        tm.that(sum(line.startswith("Error:") for line in stderr.splitlines()), eq=1)
+        tm.that(stderr, lacks="Traceback")
+        tm.that(records, eq=[])
 
     def test_help_defaults_to_the_model_docstring(
         self,
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
         """Without help text the model docstring is the command help."""
-        tests.tm.that(self._run(["--help"]), eq=c.Cli.EXIT_CODE_SUCCESS)
-        tests.tm.that(capsys.readouterr().out, has=self.Request.__doc__)
+        tm.that(self._run(["--help"]), eq=c.Cli.EXIT_CODE_SUCCESS)
+        tm.that(capsys.readouterr().out, has=self.Request.__doc__)
 
     def test_explicit_help_text_replaces_the_docstring(
         self,
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
         """Metadata help text is the command help."""
-        tests.tm.that(
+        tm.that(
             self._run(["--help"], help_text="Explicit copy help"),
             eq=c.Cli.EXIT_CODE_SUCCESS,
         )
         out = capsys.readouterr().out
-        tests.tm.that(out, has="Explicit copy help")
-        tests.tm.that(out, lacks=self.Request.__doc__)
+        tm.that(out, has="Explicit copy help")
+        tm.that(out, lacks=self.Request.__doc__)
