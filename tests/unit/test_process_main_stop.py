@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-import tests
+from tests import c, tm, u
 
 
 class TestsFlextCliProcessMainStop:
@@ -37,8 +37,8 @@ class TestsFlextCliProcessMainStop:
 
         try:
             with pytest.raises(SystemExit) as stopped:
-                tests.u.Cli.process_main(entry)
+                u.Cli.process_main(entry)
         finally:
             signal.signal(stop, previous)
-        tests.tm.that(stopped.value.code, eq=tests.c.Cli.SIGNAL_EXIT_OFFSET + stop)
-        tests.tm.that(owned.exists(), eq=False)
+        tm.that(stopped.value.code, eq=c.Cli.SIGNAL_EXIT_OFFSET + stop)
+        tm.that(owned.exists(), eq=False)

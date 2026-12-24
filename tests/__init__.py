@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from flext_core import d, e, h, r, x
     from flext_tests import td, tf, tk, tm
 
-    from examples import cli, config, main, settings
+    from examples import cli, config, main, report_command, settings
     from flext_cli import (
         FlextCli,
         FlextCliConfig,
@@ -139,6 +139,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "p": ".protocols",
     "qn": "flext_cli.vendor.docx",
     "r": "flext_core",
+    "report_command": "examples",
     "s": ".base",
     "settings": "examples",
     "t": ".typings",
@@ -212,6 +213,7 @@ __all__ = (
     "p",
     "qn",
     "r",
+    "report_command",
     "s",
     "settings",
     "t",

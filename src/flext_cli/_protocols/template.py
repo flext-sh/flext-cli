@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Protocol, runtime_checkable
 from flext_core import FlextProtocols
 
 if TYPE_CHECKING:
-    from flext_cli._protocols._base import FlextCliProtocolsBaseFlextclimodelsbasePart02
+    from flext_cli._protocols._base import FlextCliProtocolsBaseAtomicPaths
 
 
 class FlextCliProtocolsTemplate:
@@ -53,7 +53,7 @@ class FlextCliProtocolsTemplate:
         @property
         def source_states(
             self,
-        ) -> tuple[FlextCliProtocolsBaseFlextclimodelsbasePart02.AtomicFileState, ...]:
+        ) -> tuple[FlextCliProtocolsBaseAtomicPaths.AtomicFileState, ...]:
             """Ordered physical states of the template and its imports."""
             ...
 

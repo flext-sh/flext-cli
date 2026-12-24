@@ -1,0 +1,86 @@
+"""CLI Pydantic domain models.
+
+Copyright (c) 2026 FLEXT Team. All rights reserved.
+SPDX-License-Identifier: MIT
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, ClassVar
+
+from flext_core import m
+
+from flext_cli import c, p, t
+
+
+class FlextCliModelsBaseCommandRoutes:
+    """Declares command entries, metadata and result routes."""
+
+    class CommandEntryModel(m.BaseModel):
+        """Single command entry: name + handler. Use m.Cli.CommandEntryModel."""
+
+        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(
+            arbitrary_types_allowed=True,
+            extra="forbid",
+        )
+        name: Annotated[t.NonEmptyStr, m.Field(..., description="Command name")]
+        handler: Annotated[
+            t.Cli.JsonCommandFn,
+            m.Field(..., description="Command handler callable"),
+        ]
+
+    class EmptyRequest(m.BaseModel):
+        """Shared request model of a service operation that takes no input."""
+
+        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(extra="forbid", frozen=True)
+
+    class CommandMetadata(m.BaseModel):
+        """Immutable command identity and user-facing help."""
+
+        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(
+            arbitrary_types_allowed=True,
+            extra="forbid",
+            frozen=True,
+        )
+        name: Annotated[t.NonEmptyStr, m.Field(..., description="Command name")]
+        help_text: Annotated[str, m.Field(description="User-facing help text")] = ""
+
+    class ResultCommandRoute(CommandMetadata):
+        """Type-erased route contract with inherited, flat command metadata."""
+
+        model_cls: Annotated[
+            t.ModelClass[t.Cli.ModelLike]
+            | t.Cli.NullaryOperation[t.ModelClass[t.Cli.ModelLike]],
+            m.Field(
+                ...,
+                description=(
+                    "Pydantic input model class, or a zero-argument resolver "
+                    "returning it when the command first parses"
+                ),
+            ),
+        ]
+        handler: Annotated[
+            t.Port[p.Cli.ResultRouteHandler],
+            m.Field(..., description="Command handler returning r[...]"),
+        ]
+        success_message: Annotated[
+            str | None,
+            m.Field(None, description="Static success message"),
+        ] = None
+        success_formatter: Annotated[
+            t.Cli.SuccessMessageFormatter | None,
+            m.Field(None, description="Dynamic success formatter"),
+        ] = None
+        success_type: Annotated[
+            c.Cli.MessageTypes,
+            m.Field(description="CLI output style on success"),
+        ] = c.Cli.MessageTypes.SUCCESS
+
+        @property
+        def resolved_model_cls(self) -> t.ModelClass[t.Cli.ModelLike]:
+            """Input model class, calling ``model_cls`` first when it is a resolver."""
+            source = self.model_cls
+            return source if isinstance(source, type) else source()
+
+
+__all__: list[str] = ["FlextCliModelsBaseCommandRoutes"]
