@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_cli
-from flext_cli import _utilities
+from flext_cli import c, m
+from flext_cli._utilities import FlextCliUtilitiesOutput, FlextCliUtilitiesTables
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -20,12 +20,8 @@ class FlextCliUtilitiesFormatters:
 
     @staticmethod
     def _styled(message: str, style: str | None) -> str:
-        code = flext_cli.c.Cli.FORMATTER_ANSI_BY_STYLE.get(style or "", "")
-        return (
-            f"{code}{message}{flext_cli.c.Cli.FORMATTER_ANSI_RESET}"
-            if code
-            else message
-        )
+        code = c.Cli.FORMATTER_ANSI_BY_STYLE.get(style or "", "")
+        return f"{code}{message}{c.Cli.FORMATTER_ANSI_RESET}" if code else message
 
     @classmethod
     def formatters_print(
@@ -43,7 +39,7 @@ class FlextCliUtilitiesFormatters:
             error: Route the line to stderr instead of stdout.
 
         """
-        _utilities.FlextCliUtilitiesOutput.emit_raw(
+        FlextCliUtilitiesOutput.emit_raw(
             f"{cls._styled(message, style)}\n",
             error=error,
         )
@@ -56,12 +52,9 @@ class FlextCliUtilitiesFormatters:
             text: Label text surrounded by spaces inside the glyph runs.
 
         """
-        glyphs = (
-            flext_cli.c.Cli.FORMATTER_PANEL_GLYPH
-            * flext_cli.c.Cli.FORMATTER_RULE_GLYPH_RUN
-        )
+        glyphs = c.Cli.FORMATTER_PANEL_GLYPH * c.Cli.FORMATTER_RULE_GLYPH_RUN
         label = f" {text} " if text else " "
-        _utilities.FlextCliUtilitiesOutput.emit_raw(f"{glyphs}{label}{glyphs}\n")
+        FlextCliUtilitiesOutput.emit_raw(f"{glyphs}{label}{glyphs}\n")
 
     @classmethod
     def formatters_render_panel(cls, content: str, *, title: str = "") -> None:
@@ -72,19 +65,16 @@ class FlextCliUtilitiesFormatters:
             title: Optional bold title rendered in the top border.
 
         """
-        border = (
-            flext_cli.c.Cli.FORMATTER_PANEL_GLYPH
-            * flext_cli.c.Cli.FORMATTER_RULE_GLYPH_RUN
-        )
+        border = c.Cli.FORMATTER_PANEL_GLYPH * c.Cli.FORMATTER_RULE_GLYPH_RUN
         if title:
             header = f"{border} {title} {border}"
-            _utilities.FlextCliUtilitiesOutput.emit_raw(
-                f"{cls._styled(header, flext_cli.c.Cli.MessageStyles.BOLD)}\n",
+            FlextCliUtilitiesOutput.emit_raw(
+                f"{cls._styled(header, c.Cli.MessageStyles.BOLD)}\n",
             )
         else:
-            _utilities.FlextCliUtilitiesOutput.emit_raw(f"{border}\n")
-        _utilities.FlextCliUtilitiesOutput.emit_raw(f"{content}\n")
-        _utilities.FlextCliUtilitiesOutput.emit_raw(f"{border}\n")
+            FlextCliUtilitiesOutput.emit_raw(f"{border}\n")
+        FlextCliUtilitiesOutput.emit_raw(f"{content}\n")
+        FlextCliUtilitiesOutput.emit_raw(f"{border}\n")
 
     @classmethod
     def formatters_render_table(cls, request: p.Cli.TableRenderRequest) -> None:
@@ -94,14 +84,14 @@ class FlextCliUtilitiesFormatters:
             request: Typed rows, columns, and optional table title.
 
         """
-        rendered = _utilities.FlextCliUtilitiesTables.tables_render(
+        rendered = FlextCliUtilitiesTables.tables_render(
             request.rows,
-            flext_cli.m.Cli.TableConfig(
+            m.Cli.TableConfig(
                 headers=tuple(request.columns),
                 title=request.title or None,
             ),
         )
-        _utilities.FlextCliUtilitiesOutput.emit_raw(f"{rendered.unwrap()}\n")
+        FlextCliUtilitiesOutput.emit_raw(f"{rendered.unwrap()}\n")
 
 
 __all__: list[str] = ["FlextCliUtilitiesFormatters"]

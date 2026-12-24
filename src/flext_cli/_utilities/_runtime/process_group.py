@@ -10,11 +10,11 @@ import os
 import platform
 import signal
 from collections.abc import MutableSequence
+from contextlib import suppress
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from flext_core import r
-
+from flext_cli import r
 from flext_cli._utilities._runtime import (
     FlextCliUtilitiesRuntimeDarwinProcessGroup,
     FlextCliUtilitiesRuntimeWindowsJobStart,
@@ -54,15 +54,8 @@ class FlextCliUtilitiesRuntimeProcessGroup(
                     cls._darwin_process_group_exited(process_group_id),
                 )
             if platform.system() == "Linux":
-                # ADR-039: empty means no live member; an exited member that
-                # its parent has not reaped yet (state Z) holds no execution.
                 return r[bool].ok(
-                    all(
-                        state == "Z"
-                        for _pid, state, _ppid in cls._linux_group_members(
-                            process_group_id,
-                        )
-                    ),
+                    cls._linux_process_group_exited(process_group_id),
                 )
             os.killpg(process_group_id, 0)
         except ProcessLookupError:
@@ -70,6 +63,26 @@ class FlextCliUtilitiesRuntimeProcessGroup(
         except OSError as exc:
             return r[bool].fail(f"process-group probe failed: {exc}", exception=exc)
         return r[bool].ok(value=False)
+
+    @classmethod
+    def _linux_process_group_exited(cls, process_group_id: int) -> bool:
+        """Tell whether the group holds no live member.
+
+        The kernel answers for a group that is gone, without a scan of every
+        host process: its ``ProcessLookupError`` reaches the caller.
+        ADR-039: an exited member that its parent has not reaped yet
+        (state Z) holds no execution.
+
+        Returns:
+            Whether every remaining member, if any, has exited.
+
+        """
+        with suppress(PermissionError):
+            os.killpg(process_group_id, 0)
+        return all(
+            state == "Z"
+            for _pid, state, _ppid in cls._linux_group_members(process_group_id)
+        )
 
     @staticmethod
     def _linux_group_members(

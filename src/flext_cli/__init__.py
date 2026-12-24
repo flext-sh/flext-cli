@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from flext_cli.markdown_parser import FlextCliMarkdownParser
     from flext_cli.models import FlextCliModels, m
     from flext_cli.protocols import FlextCliProtocols, p
+    from flext_cli.report import report_command
     from flext_cli.schema_validator import FlextCliSchemaValidator
     from flext_cli.typings import FlextCliTypes, t
     from flext_cli.utilities import FlextCliUtilities, FlextCliUtilitiesCli, u
@@ -73,6 +74,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "main": ".cli",
     "p": ".protocols",
     "r": "flext_core",
+    "report_command": ".report",
     "s": ".base",
     "settings": "._settings",
     "t": ".typings",
@@ -112,6 +114,7 @@ __all__ = (
     "main",
     "p",
     "r",
+    "report_command",
     "s",
     "settings",
     "t",

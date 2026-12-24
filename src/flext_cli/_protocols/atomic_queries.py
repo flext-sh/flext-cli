@@ -17,10 +17,9 @@ from flext_core import FlextProtocols
 if TYPE_CHECKING:
     from flext_cli import t
     from flext_cli._protocols._base import (
-        FlextCliProtocolsBaseFlextclimodelsbasePart02,
-        FlextCliProtocolsBaseFlextclimodelsbasePart03,
-        FlextCliProtocolsBaseFlextclimodelsbasePart08,
-        FlextCliProtocolsBaseFlextclimodelsbasePart09,
+        FlextCliProtocolsBaseAtomicDirectoryChain,
+        FlextCliProtocolsBaseAtomicPaths,
+        FlextCliProtocolsBaseAtomicPhysicalTree,
     )
 
 
@@ -60,10 +59,10 @@ class FlextCliProtocolsAtomicQueries:
         """Structural data contract projected from the owning model."""
 
         directory_observations: MutableMapping[
-            Path, FlextCliProtocolsBaseFlextclimodelsbasePart09.AtomicDirectoryInventory
+            Path, FlextCliProtocolsBaseAtomicPhysicalTree.AtomicDirectoryInventory
         ]
         topology_observations: MutableMapping[
-            Path, FlextCliProtocolsBaseFlextclimodelsbasePart08.AtomicDirectoryChainPlan
+            Path, FlextCliProtocolsBaseAtomicDirectoryChain.AtomicDirectoryChainPlan
         ]
 
     @runtime_checkable
@@ -72,15 +71,13 @@ class FlextCliProtocolsAtomicQueries:
 
         files: tuple[
             tuple[
-                FlextCliProtocolsBaseFlextclimodelsbasePart02.AtomicFileState,
-                FlextCliProtocolsBaseFlextclimodelsbasePart02.AtomicFileState,
+                FlextCliProtocolsBaseAtomicPaths.AtomicFileState,
+                FlextCliProtocolsBaseAtomicPaths.AtomicFileState,
             ],
             ...,
         ]
         membership_policy: t.StrTuple | None
-        directories: tuple[
-            FlextCliProtocolsBaseFlextclimodelsbasePart03.AtomicDirectoryState, ...
-        ]
+        directories: tuple[FlextCliProtocolsBaseAtomicPaths.AtomicDirectoryState, ...]
 
     @runtime_checkable
     class AtomicDirectoryQueryBoundary(AtomicDirectoryObservationRefs, Protocol):
@@ -89,13 +86,11 @@ class FlextCliProtocolsAtomicQueries:
         published: Mapping[
             Path,
             tuple[
-                FlextCliProtocolsBaseFlextclimodelsbasePart02.AtomicFileState,
-                FlextCliProtocolsBaseFlextclimodelsbasePart02.AtomicFileState,
+                FlextCliProtocolsBaseAtomicPaths.AtomicFileState,
+                FlextCliProtocolsBaseAtomicPaths.AtomicFileState,
             ],
         ]
-        created: Mapping[
-            Path, FlextCliProtocolsBaseFlextclimodelsbasePart03.AtomicDirectoryState
-        ]
+        created: Mapping[Path, FlextCliProtocolsBaseAtomicPaths.AtomicDirectoryState]
         ancestors: Mapping[Path, None]
 
 

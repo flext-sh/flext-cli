@@ -9,7 +9,13 @@ from __future__ import annotations
 import errno
 from typing import TYPE_CHECKING
 
-from flext_cli import _utilities
+from flext_cli._utilities import (
+    FlextCliUtilitiesAtomicDirectoryDescriptor,
+    FlextCliUtilitiesAtomicDirectoryModel,
+    FlextCliUtilitiesAtomicDirectoryState,
+    FlextCliUtilitiesAtomicFileDescriptor,
+    FlextCliUtilitiesAtomicFilePath,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -40,25 +46,19 @@ class FlextCliUtilitiesAtomicDirectorySnapshot:
             FileNotFoundError: If ``required``.
 
         """
-        path = _utilities.FlextCliUtilitiesAtomicFilePath.validate_atomic_path(path)
-        (
-            _utilities.FlextCliUtilitiesAtomicDirectoryDescriptor
-        ).require_read_capabilities(path)
+        path = FlextCliUtilitiesAtomicFilePath.validate_atomic_path(path)
+        (FlextCliUtilitiesAtomicDirectoryDescriptor).require_read_capabilities(path)
         if (
             not required
-            and (_utilities.FlextCliUtilitiesAtomicFilePath).resolve_parent_path(
-                path.parent
-            )[0]
+            and (FlextCliUtilitiesAtomicFilePath).resolve_parent_path(path.parent)[0]
             is None
         ):
-            return (_utilities.FlextCliUtilitiesAtomicDirectoryModel).from_observed(
+            return (FlextCliUtilitiesAtomicDirectoryModel).from_observed(
                 path, None, None
             )
-        with (_utilities.FlextCliUtilitiesAtomicFileDescriptor).parent_descriptor(
-            path
-        ) as parent:
+        with (FlextCliUtilitiesAtomicFileDescriptor).parent_descriptor(path) as parent:
             observed = (
-                _utilities.FlextCliUtilitiesAtomicDirectoryState
+                FlextCliUtilitiesAtomicDirectoryState
             ).directory_destination_state(
                 path,
                 parent=parent,
@@ -67,22 +67,18 @@ class FlextCliUtilitiesAtomicDirectorySnapshot:
                 if required:
                     message = f"required atomic directory is missing: {path}"
                     raise FileNotFoundError(errno.ENOENT, message, path)
-                (
-                    _utilities.FlextCliUtilitiesAtomicFileDescriptor
-                ).assert_parent_unchanged(parent)
-                return _utilities.FlextCliUtilitiesAtomicDirectoryModel.from_observed(
+                (FlextCliUtilitiesAtomicFileDescriptor).assert_parent_unchanged(parent)
+                return FlextCliUtilitiesAtomicDirectoryModel.from_observed(
                     path,
                     parent.state,
                     None,
                 )
-            authenticated = (
-                _utilities.FlextCliUtilitiesAtomicDirectoryState
-            ).read_empty_state(
+            authenticated = (FlextCliUtilitiesAtomicDirectoryState).read_empty_state(
                 parent,
                 path,
                 observed,
             )
-            return _utilities.FlextCliUtilitiesAtomicDirectoryModel.from_observed(
+            return FlextCliUtilitiesAtomicDirectoryModel.from_observed(
                 path,
                 parent.state,
                 authenticated,

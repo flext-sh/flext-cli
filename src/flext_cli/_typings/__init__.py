@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from flext_cli._typings._networkx import nx
     from flext_cli._typings._openpyxl import ConditionalFormatting, Rule
     from flext_cli._typings._ruamel import CommentedMap, CommentedSeq, CommentToken
+    from flext_cli._typings.atomic_files import FlextCliTypesAtomicFiles
     from flext_cli._typings.base import FlextCliTypesBase
     from flext_cli._typings.domain import FlextCliTypesDomain
     from flext_cli._typings.pipeline import FlextCliTypesPipeline
@@ -29,6 +30,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "CommentedMap": "._ruamel",
     "CommentedSeq": "._ruamel",
     "ConditionalFormatting": "._openpyxl",
+    "FlextCliTypesAtomicFiles": ".atomic_files",
     "FlextCliTypesBase": ".base",
     "FlextCliTypesDomain": ".domain",
     "FlextCliTypesPipeline": ".pipeline",
@@ -43,6 +45,7 @@ __all__ = (
     "CommentedMap",
     "CommentedSeq",
     "ConditionalFormatting",
+    "FlextCliTypesAtomicFiles",
     "FlextCliTypesBase",
     "FlextCliTypesDomain",
     "FlextCliTypesPipeline",

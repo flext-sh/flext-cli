@@ -11,7 +11,7 @@ import signal
 import time
 from typing import TYPE_CHECKING
 
-import flext_cli
+from flext_cli import c, m
 from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessGroup
 
 if TYPE_CHECKING:
@@ -30,8 +30,8 @@ class FlextCliUtilitiesRuntimeProcessMonitor(
         cls,
         process: p.Cli.ProcessHandle,
         state: p.Cli.RuntimeProcessState,
-        timing: flext_cli.m.Cli.RuntimeProcessTiming,
-        heartbeat: flext_cli.m.Cli.RuntimeHeartbeat,
+        timing: m.Cli.RuntimeProcessTiming,
+        heartbeat: m.Cli.RuntimeHeartbeat,
     ) -> tuple[bool, float | None]:
         """Forward signals and advance TERM/KILL phases without polling.
 
@@ -57,8 +57,8 @@ class FlextCliUtilitiesRuntimeProcessMonitor(
     @classmethod
     def _initial_monitor_phase(
         cls,
-        timing: flext_cli.m.Cli.RuntimeProcessTiming,
-        heartbeat: flext_cli.m.Cli.RuntimeHeartbeat,
+        timing: m.Cli.RuntimeProcessTiming,
+        heartbeat: m.Cli.RuntimeHeartbeat,
     ) -> p.Cli.RuntimeMonitorPhase:
         """Schedule the timeout phases inside the declared grace reserve.
 
@@ -68,11 +68,11 @@ class FlextCliUtilitiesRuntimeProcessMonitor(
         """
         grace = timing.grace_seconds
         soft_at = cls._soft_boundary(timing.absolute_deadline, grace)
-        return flext_cli.m.Cli.RuntimeMonitorPhase(
-            timing=flext_cli.m.Cli.RuntimeProcessTiming.model_validate(
+        return m.Cli.RuntimeMonitorPhase(
+            timing=m.Cli.RuntimeProcessTiming.model_validate(
                 timing, from_attributes=True
             ),
-            heartbeat=flext_cli.m.Cli.RuntimeHeartbeat.model_validate(
+            heartbeat=m.Cli.RuntimeHeartbeat.model_validate(
                 heartbeat, from_attributes=True
             ),
             lifecycle_deadline=timing.absolute_deadline,
@@ -122,7 +122,7 @@ class FlextCliUtilitiesRuntimeProcessMonitor(
         # A signal handler only records its signal, so the wait is always
         # bounded: the loop re-reads the record within the poll interval even
         # when no boundary is due, and never sleeps unbounded on an Event.
-        horizon = time.monotonic() + flext_cli.c.Cli.PROCESS_WAKE_POLL_SECONDS
+        horizon = time.monotonic() + c.Cli.PROCESS_WAKE_POLL_SECONDS
         if next_boundary is not None:
             horizon = min(horizon, next_boundary)
         state.wake.wait(max(0.0, horizon - time.monotonic()))
@@ -166,9 +166,7 @@ class FlextCliUtilitiesRuntimeProcessMonitor(
         now: float,
     ) -> None:
         """Deliver every due failure, timeout, TERM, and KILL phase once."""
-        kill = flext_cli.m.Cli.ProcessTreeSignal(
-            signal_number=signal.SIGKILL, force=True
-        )
+        kill = m.Cli.ProcessTreeSignal(signal_number=signal.SIGKILL, force=True)
         if state.failures and not phase.kill_sent:
             cls._deliver_tree_signal(process, state, kill)
             phase.kill_sent = True
@@ -179,18 +177,14 @@ class FlextCliUtilitiesRuntimeProcessMonitor(
             cls._deliver_tree_signal(
                 process,
                 state,
-                flext_cli.m.Cli.ProcessTreeSignal(
-                    signal_number=signal.SIGINT, force=False
-                ),
+                m.Cli.ProcessTreeSignal(signal_number=signal.SIGINT, force=False),
             )
             phase.timeout_interrupt_sent = True
         if cls._phase_due(phase.term_at, now, sent=phase.term_sent):
             cls._deliver_tree_signal(
                 process,
                 state,
-                flext_cli.m.Cli.ProcessTreeSignal(
-                    signal_number=signal.SIGTERM, force=False
-                ),
+                m.Cli.ProcessTreeSignal(signal_number=signal.SIGTERM, force=False),
             )
             phase.term_sent = True
         if cls._phase_due(phase.kill_at, now, sent=phase.kill_sent):
@@ -225,8 +219,8 @@ class FlextCliUtilitiesRuntimeProcessMonitor(
         if progress_fd is None:
             msg = "process heartbeat descriptor is unavailable"
             raise RuntimeError(msg)
-        payload = f"{flext_cli.c.Cli.CLI_PROCESS_HEARTBEAT_MESSAGE}\n".encode(
-            flext_cli.c.DEFAULT_ENCODING,
+        payload = f"{c.Cli.CLI_PROCESS_HEARTBEAT_MESSAGE}\n".encode(
+            c.DEFAULT_ENCODING,
         )
         written = os.write(progress_fd, payload)
         if written != len(payload):
@@ -281,9 +275,7 @@ class FlextCliUtilitiesRuntimeProcessMonitor(
             cls._deliver_tree_signal(
                 process,
                 state,
-                flext_cli.m.Cli.ProcessTreeSignal(
-                    signal_number=forwarded_signal, force=force
-                ),
+                m.Cli.ProcessTreeSignal(signal_number=forwarded_signal, force=force),
             )
             phase.forwarded_count += 1
             phase.term_sent = phase.term_sent or forwarded_signal == signal.SIGTERM

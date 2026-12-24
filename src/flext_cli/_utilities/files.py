@@ -7,22 +7,22 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from flext_cli._utilities._files import (
-    FlextCliUtilitiesFilesPart01,
-    FlextCliUtilitiesFilesPart02,
-    FlextCliUtilitiesFilesPart03,
-    FlextCliUtilitiesFilesPart04,
-    FlextCliUtilitiesFilesPart05,
-    FlextCliUtilitiesFilesPart06,
+    FlextCliUtilitiesFilesBinaryReads,
+    FlextCliUtilitiesFilesFormats,
+    FlextCliUtilitiesFilesGuardedPublication,
+    FlextCliUtilitiesFilesPhysicalDirectories,
+    FlextCliUtilitiesFilesTextFormats,
+    FlextCliUtilitiesFilesWrites,
 )
 
 
 class FlextCliUtilitiesFiles(
-    FlextCliUtilitiesFilesPart01,
-    FlextCliUtilitiesFilesPart02,
-    FlextCliUtilitiesFilesPart03,
-    FlextCliUtilitiesFilesPart04,
-    FlextCliUtilitiesFilesPart05,
-    FlextCliUtilitiesFilesPart06,
+    FlextCliUtilitiesFilesTextFormats,
+    FlextCliUtilitiesFilesWrites,
+    FlextCliUtilitiesFilesBinaryReads,
+    FlextCliUtilitiesFilesFormats,
+    FlextCliUtilitiesFilesPhysicalDirectories,
+    FlextCliUtilitiesFilesGuardedPublication,
 ):
     """Public facade for FlextCliUtilitiesFiles."""
 

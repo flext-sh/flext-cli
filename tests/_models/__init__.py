@@ -12,19 +12,19 @@ from typing import TYPE_CHECKING
 from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
+    from tests._models.namespace import TestsFlextCliModelsNamespace
     from tests._models.tests_cli import TestsFlextCliModelsCli
     from tests._models.tests_runtime import TestsFlextCliModelsRuntime
-    from tests._models.testsflextclimodels_part_01 import TestsFlextCliModelsPart01
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "TestsFlextCliModelsCli": ".tests_cli",
-    "TestsFlextCliModelsPart01": ".testsflextclimodels_part_01",
+    "TestsFlextCliModelsNamespace": ".namespace",
     "TestsFlextCliModelsRuntime": ".tests_runtime",
 }
 __all__ = (
     "TestsFlextCliModelsCli",
-    "TestsFlextCliModelsPart01",
+    "TestsFlextCliModelsNamespace",
     "TestsFlextCliModelsRuntime",
 )
 
