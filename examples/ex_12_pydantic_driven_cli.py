@@ -29,8 +29,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import examples
-import flext_cli
-from examples import p, t
+from examples import c, cli, m, p, r, t, u
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -67,7 +66,7 @@ class ExamplesFlextCliPydanticDrivenCli:
         def report(
             settings: p.Examples.AdvancedDatabaseConfig,
         ) -> p.Examples.AdvancedDatabaseConfig:
-            flext_cli.cli.print(message, style=examples.c.Cli.MessageStyles.GREEN)
+            cli.print(message, style=c.Cli.MessageStyles.GREEN)
             return settings
 
         return report
@@ -82,7 +81,7 @@ class ExamplesFlextCliPydanticDrivenCli:
             The resulting ``m.Examples.AdvancedDatabaseConfig``.
 
         """
-        examples.u.display_success_summary("Database configuration")
+        u.display_success_summary("Database configuration")
         return settings
 
     @classmethod
@@ -95,11 +94,11 @@ class ExamplesFlextCliPydanticDrivenCli:
             The resulting ``p.Result[p.Examples.AdvancedDatabaseConfig]``.
 
         """
-        flext_cli.cli.print(
+        cli.print(
             "\n🗄️  Database Configuration with Railway Pattern:",
-            style=examples.c.Cli.MessageStyles.BOLD_CYAN,
+            style=c.Cli.MessageStyles.BOLD_CYAN,
         )
-        cli_args = examples.m.Examples.AdvancedDatabaseConfig(
+        cli_args = m.Examples.AdvancedDatabaseConfig(
             host="db.example.com",
             port=cls._DEFAULT_POSTGRES_PORT,
             name="production_db",
@@ -133,12 +132,12 @@ class ExamplesFlextCliPydanticDrivenCli:
         """
         missing = [
             field
-            for field in examples.c.EXAMPLE_DATABASE_REQUIRED_FIELDS
+            for field in c.EXAMPLE_DATABASE_REQUIRED_FIELDS
             if field not in data or not data[field]
         ]
         if missing:
-            return examples.r[t.JsonMapping].fail(f"Missing required fields: {missing}")
-        return examples.r[t.JsonMapping].ok(data)
+            return r[t.JsonMapping].fail(f"Missing required fields: {missing}")
+        return r[t.JsonMapping].ok(data)
 
     @staticmethod
     def convert_and_validate_with_pydantic(
@@ -151,11 +150,11 @@ class ExamplesFlextCliPydanticDrivenCli:
 
         """
         try:
-            return examples.r[p.Examples.AdvancedDatabaseConfig].ok(
-                examples.m.Examples.AdvancedDatabaseConfig.model_validate(data),
+            return r[p.Examples.AdvancedDatabaseConfig].ok(
+                m.Examples.AdvancedDatabaseConfig.model_validate(data),
             )
-        except examples.c.ValidationError as error:
-            return examples.r[p.Examples.AdvancedDatabaseConfig].fail(
+        except c.ValidationError as error:
+            return r[p.Examples.AdvancedDatabaseConfig].fail(
                 f"Pydantic validation failed: {error}",
                 exception=error,
             )
@@ -177,8 +176,8 @@ class ExamplesFlextCliPydanticDrivenCli:
                     settings.model_dump()
                     | {"port": ExamplesFlextCliPydanticDrivenCli._SSL_POSTGRES_PORT},
                 )
-            except examples.c.ValidationError as error:
-                return examples.r[p.Examples.AdvancedDatabaseConfig].fail(
+            except c.ValidationError as error:
+                return r[p.Examples.AdvancedDatabaseConfig].fail(
                     f"Business rule validation failed: {error}",
                     exception=error,
                 )
@@ -187,10 +186,10 @@ class ExamplesFlextCliPydanticDrivenCli:
             > ExamplesFlextCliPydanticDrivenCli._MAX_LOCALHOST_CONNECTION_POOL
             and settings.host == "localhost"
         ):
-            return examples.r[p.Examples.AdvancedDatabaseConfig].fail(
+            return r[p.Examples.AdvancedDatabaseConfig].fail(
                 "Localhost cannot handle large connection pools",
             )
-        return examples.r[p.Examples.AdvancedDatabaseConfig].ok(settings)
+        return r[p.Examples.AdvancedDatabaseConfig].ok(settings)
 
     @staticmethod
     def perform_connection_test(
@@ -203,10 +202,8 @@ class ExamplesFlextCliPydanticDrivenCli:
 
         """
         if "fail" in settings.host:
-            return examples.r[p.Examples.AdvancedDatabaseConfig].fail(
-                "Connection test failed"
-            )
-        return examples.r[p.Examples.AdvancedDatabaseConfig].ok(settings)
+            return r[p.Examples.AdvancedDatabaseConfig].fail("Connection test failed")
+        return r[p.Examples.AdvancedDatabaseConfig].ok(settings)
 
 
 __all__: list[str] = ["ExamplesFlextCliPydanticDrivenCli"]

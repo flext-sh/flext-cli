@@ -19,22 +19,20 @@ if TYPE_CHECKING:
     from examples._models.examples_database import (
         ExamplesFlextCliModelsExamplesDatabase,
     )
-    from examples._models.examplesflextclimodels_part_01 import (
-        ExamplesFlextCliModelsPart01,
-    )
+    from examples._models.namespace import ExamplesFlextCliModelsNamespace
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "ExamplesFlextCliModelsExamplesAdvanced": ".examples_advanced",
     "ExamplesFlextCliModelsExamplesCommon": ".examples_common",
     "ExamplesFlextCliModelsExamplesDatabase": ".examples_database",
-    "ExamplesFlextCliModelsPart01": ".examplesflextclimodels_part_01",
+    "ExamplesFlextCliModelsNamespace": ".namespace",
 }
 __all__ = (
     "ExamplesFlextCliModelsExamplesAdvanced",
     "ExamplesFlextCliModelsExamplesCommon",
     "ExamplesFlextCliModelsExamplesDatabase",
-    "ExamplesFlextCliModelsPart01",
+    "ExamplesFlextCliModelsNamespace",
 )
 
 install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

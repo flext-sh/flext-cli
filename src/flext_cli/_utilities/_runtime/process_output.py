@@ -10,7 +10,7 @@ import os
 import threading
 from typing import IO, TYPE_CHECKING
 
-import flext_cli
+from flext_cli import m
 from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessThreads
 
 if TYPE_CHECKING:
@@ -57,7 +57,7 @@ class FlextCliUtilitiesRuntimeProcessOutput(
                 target=cls._pump_process_output,
                 args=(
                     source,
-                    flext_cli.m.Cli.RuntimeOutputTarget(
+                    m.Cli.RuntimeOutputTarget(
                         durable_log=sink,
                         captured_output=captured if capture_output else None,
                         live_fd=live_fd,

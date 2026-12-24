@@ -1,0 +1,37 @@
+"""CLI Pydantic domain models.
+
+Copyright (c) 2026 FLEXT Team. All rights reserved.
+SPDX-License-Identifier: MIT
+"""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from flext_core import m
+
+
+class FlextCliModelsBaseOfficeRender:
+    """Declares the office render request and result bases."""
+
+    class OfficeRenderRequest(m.FrozenModel):
+        """Shared request shape of every office-document renderer."""
+
+        template: (
+            Annotated[
+                bytes,
+                m.Field(min_length=1, description="Formatting template bytes."),
+            ]
+            | None
+        ) = m.Field(default=None, description="Optional source office document.")
+
+    class OfficeRenderResult(m.FrozenModel):
+        """Shared result shape of every office-document renderer."""
+
+        content: Annotated[
+            bytes,
+            m.Field(min_length=1, description="Rendered office document bytes."),
+        ]
+
+
+__all__: list[str] = ["FlextCliModelsBaseOfficeRender"]
