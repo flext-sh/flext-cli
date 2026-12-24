@@ -1,4 +1,18 @@
-# PRD: deferred placeholder binding and portable rendering
+# Deferred placeholder binding requirements
+
+- **Status:** Draft
+- **Owner:** flext-cli
+- **Decision date:** 2026-12-24
+- **Target phase:** MVP
+- **Shared record:**
+  [PRD set, measured state and reuse matrix](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/prd/platform/runtime-configuration.md);
+  this PRD is the second of three
+- **Governing ADRs:**
+  [ADR-005](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/005-config-settings-constants-templates-schemas-ssot.md)
+  (§§1 and 2: flext-cli owns config, output and template behavior),
+  [ADR-018](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/018-generator-declarations.md),
+  [ADR-028](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/028-facade-boundary-orchestrators-declarative-enforcement.md)
+  (Decisions 10 and 16)
 
 <!-- TOC START -->
 
@@ -6,105 +20,123 @@
 - [Goals](#goals)
 - [Non-goals](#non-goals)
 - [Users and use cases](#users-and-use-cases)
+- [User stories](#user-stories)
 - [Requirements](#requirements)
-- [Proposed design](#proposed-design)
-- [Migration](#migration)
 - [Acceptance criteria](#acceptance-criteria)
+- [Success metrics](#success-metrics)
+- [User journey](#user-journey)
+- [Scope boundary](#scope-boundary)
 - [Assumptions and risks](#assumptions-and-risks)
-- [PRD set](#prd-set)
-- [References](#references)
+- [Open questions](#open-questions)
+- [Approval](#approval)
 
 <!-- TOC END -->
 
-- **Status:** Draft
-- **Owner:** flext-cli
-- **Decision date:** 2026-12-24
-- **Base:** `0.12.0-dev` at `f7c6e87`
-- **Governing ADRs (flext-sh/flext):** ADR-005 §1–2 (flext-cli is the universal owner of
-  config, output and template behavior), ADR-018, ADR-028
-
 ## Problem
 
-Some config domains must stay verbatim at load and be bound later against a chosen root:
-a target agent home, a staging tree, a test sandbox. ai-hub does this with its own
-`AiHubConfigEnv.expand_text` and a `_portable_root` check. Under ADR-005 this is
-template and output behavior, so it belongs to flext-cli.
+Some configuration must stay as written when it is loaded, and receive its paths later:
+the home of an agent, a staging tree, a test sandbox. FLEXT has no operation for that
+second step, so a consumer has to write its own, with its own check that a value can
+move between homes. ADR-005 gives template and output behavior to flext-cli.
 
 ## Goals
 
-One `u.Cli` API that binds a verbatim value or subtree to
-`settings.directories_for(home)` plus declared extra roots, and proves portability,
-reusing the flext-core grammar.
+- One operation of `u.Cli` binds a value, or a subtree, to a chosen home and to declared
+  extra roots.
+- The same place proves that a value is portable.
+- The grammar is the one of flext-core; there is no second one.
 
 ## Non-goals
 
-- Ingress expansion at config load (flext-core PRD).
-- Changes to Jinja rendering beyond the `home=` hook in FR-3.
+- Expansion when the configuration is loaded, required in the
+  [flext-core PRD](https://github.com/flext-sh/flext-core/blob/0.12.0-dev/docs/prd/runtime-dirs-config-settings.md).
+- Changes to Jinja rendering beyond the `home=` parameter of R-003.
 
 ## Users and use cases
 
-Renderers that project one policy into several homes (ai-hub agent renderers,
-flext-infra project generators, test sandboxes).
+| User                             | Need                                | Use case                                   |
+| -------------------------------- | ----------------------------------- | ------------------------------------------ |
+| Agent renderer of a consumer     | One policy written in several homes | Binds the agent domain to each target home |
+| Project generator of flext-infra | Paths of the project it generates   | Renders a template with `home=`            |
+| Author of a test                 | Nothing written outside a sandbox   | Binds the same value to a temporary home   |
+
+## User stories
+
+- As a renderer, I want to choose the home when I render, so that one policy serves
+  every agent.
+- As a test author, I want every bound path under the sandbox, so that a test never
+  touches the real home.
 
 ## Requirements
 
-- FR-1 `u.Cli.bind_home(value: t.JsonValue, *, home: Path, extra: Mapping[str, str] =
-  {}) -> r[t.JsonValue]`, using the flext-core grammar and a table built from
-  `directories_for(home)` plus `config.PLACEHOLDERS`.
-- FR-2 `u.Cli.is_portable(value: str, *, home: Path) -> bool`: true when absolute or
-  resolving under `home`.
-- FR-3 `u.Cli.template_render` (today `template_render(path, context)` in
-  `_utilities/template.py`) accepts `home=` and binds before rendering.
-- NFR-1 No import of flext-core private modules (ADR-028 Decision 10).
-- NFR-2 `u` stays Pydantic-free at import and below 100 new modules (ADR-028 Decision 16
-  R6).
-- NFR-3 pyrefly strict; fail loud with `r.fail` naming the value.
+| ID    | Priority | Requirement                                                                                                                                                                                                | Phase |
+| ----- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| R-001 | Must     | `u.Cli.bind_home(value: t.JsonValue, *, home: Path, extra: Mapping[str, str] = {}) -> r[t.JsonValue]` uses the flext-core grammar and a table built from `directories_for(home)` and `config.PLACEHOLDERS` | MVP   |
+| R-002 | Must     | `u.Cli.is_portable(value: str, *, home: Path) -> bool` is true when the value is absolute or resolves under `home`                                                                                         | MVP   |
+| R-003 | Must     | `u.Cli.template_render(path, context)` accepts `home=` and binds before it renders                                                                                                                         | MVP   |
+| R-004 | Must     | No import of a private module of flext-core (ADR-028 Decision 10)                                                                                                                                          | MVP   |
+| R-005 | Must     | `u` loads no Pydantic at import and stays below 100 new modules (ADR-028 Decision 16, R6)                                                                                                                  | MVP   |
+| R-006 | Must     | Pyrefly strict is clean; a failure is loud, through `r.fail` that names the value                                                                                                                          | MVP   |
 
-## Proposed design
+The methods join the existing parts of `u.Cli`, in one new module of `_utilities/` that
+loads on first use. Every consumer reaches them as `u.Cli.*` by inheritance, with no
+code:
 
-Methods are added to the existing `FlextCliUtilities` part family inside `class
-Cli(...)`. Every downstream facade (`FlextInfraUtilities`, `AiHubUtilities`) reaches
-them as `u.Cli.*` through MRO with zero code. Lazy: one new part module under
-`_utilities/`, loaded on first use of `u.Cli.bind_home` (ADR-018).
+```python
+u.Cli.bind_home(config.Acme.agents, home=target_home).unwrap()
+```
 
-Consumer example: `u.Cli.bind_home(config.AiHub.agents, home=target_home).unwrap()`.
-
-## Migration
-
-ai-hub replaces its `expand_text` callers and `_portable_root`; no alias.
+A consumer replaces its own binding and its portability check; no alias stays.
 
 ## Acceptance criteria
 
-- AC-1 Binding to `/tmp/h` yields only paths under `/tmp/h` or absolute declared roots.
-- AC-2 An undeclared name returns `r.fail` naming it.
-- AC-3 The fresh-import module count of `u` is unchanged.
+| ID     | Requirement  | Pass condition                                                                  |
+| ------ | ------------ | ------------------------------------------------------------------------------- |
+| AC-001 | R-001        | Binding to `/tmp/h` yields only paths under `/tmp/h` or absolute declared roots |
+| AC-002 | R-001, R-006 | An undeclared name returns `r.fail` and names it                                |
+| AC-003 | R-005        | The number of modules a fresh import of `u` loads does not change               |
+
+R-002 and R-003 have no criterion yet. `make check` covers R-004.
+
+## Success metrics
+
+| Metric                                 | Numeric target | Measurement method               | Review point            |
+| -------------------------------------- | -------------: | -------------------------------- | ----------------------- |
+| Modules added to a fresh import of `u` |              0 | `sys.modules` in a fresh process | the pull request        |
+| Own binding engines left in a consumer |              0 | search in its `src/`             | its migration           |
+
+## User journey
+
+```mermaid
+flowchart LR
+    A[Value kept as written at load] --> B[Renderer chooses a home]
+    B --> C[bind_home]
+    C --> D[Rendered file]
+    C -- undeclared name --> E[Failure that names it]
+```
+
+## Scope boundary
+
+```mermaid
+flowchart LR
+    I[Binding to a home, portability check] -. excluded .-> O[Expansion at load, Jinja behavior]
+```
 
 ## Assumptions and risks
 
-- Depends on the flext-core PRD for the grammar, `directories_for` and `PLACEHOLDERS`.
-- Alternative rejected: binding on `FlextConfig` in flext-core. ADR-005 assigns template
-  and output behavior to flext-cli and keeps core runtime-minimal. Confirm with the
-  operator.
+| Assumption or risk                                                                                                                                                        | Validation or response                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `directories_for` exists in flext-core; the grammar and `PLACEHOLDERS` are still required by its PRD                                                                      | Start after they are released                                                 |
+| `u` is far above the budget of R-005 today ([measured](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/prd/platform/hierarchical-reuse.md#current-state-measured)) | AC-003 is checked now; "below 100" also depends on the hierarchical reuse PRD |
 
-## PRD set
+## Open questions
 
-This PRD is one of four that organize the same capability by owning library, lowest
-layer first. Implementation order follows the table.
+1. Binding on `FlextConfig`, in flext-core, was rejected: ADR-005 gives template and
+   output behavior to flext-cli and keeps core minimal. The operator still has to
+   confirm it.
 
-| Order | Repository           | PRD                                        | Scope                                                                              |
-| ----- | -------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------- |
-| 1     | flext-sh/flext-core  | `docs/prd/runtime-dirs-config-settings.md` | XDG directories, config layers, ingress `${…}` expansion, config/settings contract |
-| 2     | flext-sh/flext-cli   | `docs/prd/deferred-binding.md`             | Deferred binding of verbatim values to a chosen home; portability check            |
-| 3     | flext-sh/flext-infra | `docs/prd/hierarchy-enforcement.md`        | Generated MRO facades, lazy wiring, upstream-ownership and budget gates            |
-| 4     | datacosmos-br/ai-hub | `docs/prd/declare-only-runtime-config.md`  | First consumer: delete re-derivations, keep declarations only                      |
+## Approval
 
-The research evidence for the whole set is in `docs/prd/README.md` of each repository
-carrying a PRD of the set.
-
-## References
-
-- flext-sh/flext ADR-005 §2 "Across packages".
-- `src/flext_cli/_utilities/template.py` (`FlextCliUtilitiesTemplate.template_render`).
-- ai-hub `src/ai_hub/_utilities/config.py` (`expand_text`),
-  `src/ai_hub/_models/_config/host_runtime.py` (`_portable_root`).
-- Evidence: `docs/prd/README.md` §11–§12.
+| Stakeholder    | Decision | Date       |
+| -------------- | -------- | ---------- |
+| FLEXT operator | Pending  | 2026-12-24 |
