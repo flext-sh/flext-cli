@@ -17,24 +17,10 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
 
-if TYPE_CHECKING:
-    from collections.abc import Mapping
-
-
 class FlextCliUtilitiesRuntimeCommands(
     FlextCliUtilitiesRuntimeProcessExecution,
 ):
     """Execute commands through a single typed request."""
-
-    if TYPE_CHECKING:
-
-        @staticmethod
-        def _resolved_env(
-            env: Mapping[str, str] | None,
-            remove_env_keys: Sequence[str] = (),
-            *,
-            inherit_environment: bool = True,
-        ) -> dict[str, str] | None: ...
 
     @classmethod
     def run(

@@ -32,7 +32,6 @@ from flext_cli._utilities import (
     FlextCliUtilitiesOutput,
     FlextCliUtilitiesParams,
     FlextCliUtilitiesPipeline,
-    FlextCliUtilitiesProcesses,
     FlextCliUtilitiesPrompts,
     FlextCliUtilitiesReport,
     FlextCliUtilitiesRuntime,
@@ -44,6 +43,7 @@ from flext_cli._utilities import (
     FlextCliUtilitiesXlsx,
     FlextCliUtilitiesYaml,
 )
+from flext_cli._utilities.deprecations import FlextCliUtilitiesDeprecations
 
 
 class FlextCliUtilitiesCli(
@@ -69,7 +69,6 @@ class FlextCliUtilitiesCli(
     FlextCliUtilitiesPipeline,
     FlextCliUtilitiesPrompts,
     FlextCliUtilitiesReport,
-    FlextCliUtilitiesProcesses,
     FlextCliUtilitiesRuntime,
     FlextCliUtilitiesSettings,
     FlextCliUtilitiesTables,
@@ -78,6 +77,7 @@ class FlextCliUtilitiesCli(
     FlextCliUtilitiesXlsx,
     FlextCliUtilitiesDocuments,
     FlextCliUtilitiesYaml,
+    FlextCliUtilitiesDeprecations,
 ):
     """Compose utilities; DOCX and PPTX owners load here, XLSX on its operation."""
 

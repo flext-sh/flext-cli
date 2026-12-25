@@ -1,3 +1,4 @@
+# AUTO-GENERATED FILE — Regenerate with: make check
 """Lightweight public utility boundary for generic XLSX bytes.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
@@ -8,136 +9,198 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from flext_cli._utilities import _xlsx
-
 if TYPE_CHECKING:
     from flext_cli import p
 
 
-class FlextCliUtilitiesXlsx:
-    """Load XLSX adapters only when their public operation executes."""
-
-    @staticmethod
-    def xlsx_render(
-        request: p.Cli.XlsxRenderRequest,
-    ) -> p.Result[p.Cli.XlsxRenderResult]:
-        """Render a typed workbook through the causal XLSX adapter boundary.
-
-        Returns:
-            The resulting ``p.Result[p.Cli.XlsxRenderResult]``.
-
-        """
-        return _xlsx.FlextCliUtilitiesXlsxRenderer.render_workbook(request)
-
-    @staticmethod
-    def xlsx_snapshot(
-        request: p.Cli.XlsxSnapshotRequest,
-    ) -> p.Result[p.Cli.XlsxWorkbookSnapshot]:
-        """Snapshot workbook bytes through the causal XLSX adapter boundary.
-
-        Returns:
-            The resulting ``p.Result[p.Cli.XlsxWorkbookSnapshot]``.
-
-        """
-        return _xlsx.FlextCliUtilitiesXlsxSnapshot.snapshot_workbook(request)
-
-    @staticmethod
-    def xlsx_inspect(
-        request: p.Cli.XlsxArchiveInspectionRequest,
-    ) -> p.Result[p.Cli.XlsxArchiveInspection]:
-        """Inspect workbook bytes through the causal XLSX adapter boundary.
-
-        Returns:
-            The resulting ``p.Result[p.Cli.XlsxArchiveInspection]``.
-
-        """
-        return _xlsx.FlextCliUtilitiesXlsxArchive.inspect_archive(request)
-
-    @staticmethod
-    def xlsx_recalc(
-        request: p.Cli.XlsxRecalcRequest,
-    ) -> p.Result[p.Cli.XlsxRecalcResult]:
-        """Recalculate workbook bytes through the causal XLSX adapter boundary.
-
-        Returns:
-            The resulting ``p.Result[p.Cli.XlsxRecalcResult]``.
-
-        """
-        return _xlsx.FlextCliUtilitiesXlsxRecalc.recalculate_workbook(request)
-
-    @staticmethod
-    def xlsx_recalc_parity(
-        request: p.Cli.XlsxRecalcParityRequest,
-    ) -> p.Result[p.Cli.XlsxRecalcParityReport]:
-        """Prove recalculation parity through the causal XLSX adapter boundary.
-
-        Returns:
-            The resulting ``p.Result[p.Cli.XlsxRecalcParityReport]``.
-
-        """
-        return _xlsx.FlextCliUtilitiesXlsxRecalc.verify_recalculation_parity(request)
-
-    @staticmethod
-    def xlsx_defined_name_values(
-        request: p.Cli.XlsxDefinedNameValuesRequest,
-    ) -> p.Result[p.Cli.XlsxDefinedNameValuesResult]:
-        """Resolve defined names through the causal XLSX adapter boundary.
-
-        Returns:
-            The resulting ``p.Result[p.Cli.XlsxDefinedNameValuesResult]``.
-
-        """
-        return _xlsx.FlextCliUtilitiesXlsxDefinedNameValues.resolve_defined_name_values(
-            request
-        )
-
-    @staticmethod
-    def xlsx_style_catalog(
-        request: p.Cli.XlsxStyleCatalogRequest,
-    ) -> p.Result[p.Cli.XlsxStyleCatalog]:
-        """Extract styles through the causal XLSX adapter boundary.
-
-        Returns:
-            The resulting ``p.Result[p.Cli.XlsxStyleCatalog]``.
-
-        """
-        return _xlsx.FlextCliUtilitiesXlsxCatalog.extract_style_catalog(request)
-
-    @staticmethod
-    def xlsx_style_template(
-        request: p.Cli.XlsxStyleTemplateRequest,
-    ) -> p.Result[p.Cli.XlsxStyleTemplateResult]:
-        """Build a style template through the causal XLSX adapter boundary.
-
-        Returns:
-            The resulting ``p.Result[p.Cli.XlsxStyleTemplateResult]``.
-
-        """
-        return _xlsx.FlextCliUtilitiesXlsxCatalog.build_style_template(request)
-
-    @staticmethod
-    def xlsx_parse_range(
-        request: p.Cli.XlsxParseRangeRequest,
-    ) -> p.Result[p.Cli.XlsxCellRange]:
-        """Parse a cell range through the causal XLSX adapter boundary.
-
-        Returns:
-            The resulting ``p.Result[p.Cli.XlsxCellRange]``.
-
-        """
-        return _xlsx.FlextCliUtilitiesXlsxAddresses.parse_cell_range(request)
+class _FlextCliUtilitiesXlsxAddresses:
+    """Calls to ``FlextCliUtilitiesXlsxAddresses``."""
 
     @staticmethod
     def xlsx_format_reference(
         request: p.Cli.XlsxFormatReferenceRequest,
     ) -> p.Result[p.Cli.XlsxReference]:
-        """Format a cell reference through the causal XLSX adapter boundary.
+        """Format one validated range as a canonical Excel reference.
 
         Returns:
-            The resulting ``p.Result[p.Cli.XlsxReference]``.
+            The result of the part.
 
         """
-        return _xlsx.FlextCliUtilitiesXlsxAddresses.format_cell_reference(request)
+        from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxAddresses
+
+        part = FlextCliUtilitiesXlsxAddresses
+        return part.xlsx_format_reference(request)
+
+    @staticmethod
+    def xlsx_parse_range(
+        request: p.Cli.XlsxParseRangeRequest,
+    ) -> p.Result[p.Cli.XlsxCellRange]:
+        """Parse one concrete A1 cell/range through the XLSX adapter.
+
+        Returns:
+            The result of the part.
+
+        """
+        from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxAddresses
+
+        part = FlextCliUtilitiesXlsxAddresses
+        return part.xlsx_parse_range(request)
 
 
-__all__: tuple[str, ...] = ("FlextCliUtilitiesXlsx",)
+class _FlextCliUtilitiesXlsxArchive:
+    """Calls to ``FlextCliUtilitiesXlsxArchive``."""
+
+    @staticmethod
+    def xlsx_inspect(
+        request: p.Cli.XlsxArchiveInspectionRequest,
+    ) -> p.Result[p.Cli.XlsxArchiveInspection]:
+        """Inspect workbook bytes without extracting or trusting package XML.
+
+        Returns:
+            The result of the part.
+
+        """
+        from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxArchive
+
+        part = FlextCliUtilitiesXlsxArchive
+        return part.xlsx_inspect(request)
+
+
+class _FlextCliUtilitiesXlsxCatalog:
+    """Calls to ``FlextCliUtilitiesXlsxCatalog``."""
+
+    @staticmethod
+    def xlsx_style_catalog(
+        request: p.Cli.XlsxStyleCatalogRequest,
+    ) -> p.Result[p.Cli.XlsxStyleCatalog]:
+        """Extract all cell-used visual styles and deduplicate them.
+
+        Returns:
+            The result of the part.
+
+        """
+        from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxCatalog
+
+        part = FlextCliUtilitiesXlsxCatalog
+        return part.xlsx_style_catalog(request)
+
+    @staticmethod
+    def xlsx_style_template(
+        request: p.Cli.XlsxStyleTemplateRequest,
+    ) -> p.Result[p.Cli.XlsxStyleTemplateResult]:
+        """Emit a blank workbook containing only deduplicated visual styles.
+
+        Returns:
+            The result of the part.
+
+        """
+        from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxCatalog
+
+        part = FlextCliUtilitiesXlsxCatalog
+        return part.xlsx_style_template(request)
+
+
+class _FlextCliUtilitiesXlsxDefinedNameValues:
+    """Calls to ``FlextCliUtilitiesXlsxDefinedNameValues``."""
+
+    @staticmethod
+    def xlsx_defined_name_values(
+        request: p.Cli.XlsxDefinedNameValuesRequest,
+    ) -> p.Result[p.Cli.XlsxDefinedNameValuesResult]:
+        """Read cached values for a defined name from data-only workbook bytes.
+
+        Returns:
+            The result of the part.
+
+        """
+        from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxDefinedNameValues
+
+        part = FlextCliUtilitiesXlsxDefinedNameValues
+        return part.xlsx_defined_name_values(request)
+
+
+class _FlextCliUtilitiesXlsxRecalc:
+    """Calls to ``FlextCliUtilitiesXlsxRecalc``."""
+
+    @staticmethod
+    def xlsx_recalc(
+        request: p.Cli.XlsxRecalcRequest,
+    ) -> p.Result[p.Cli.XlsxRecalcResult]:
+        """Recalculate every formula cache through the headless office engine.
+
+        Returns:
+            The result of the part.
+
+        """
+        from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxRecalc
+
+        part = FlextCliUtilitiesXlsxRecalc
+        return part.xlsx_recalc(request)
+
+    @staticmethod
+    def xlsx_recalc_parity(
+        request: p.Cli.XlsxRecalcParityRequest,
+    ) -> p.Result[p.Cli.XlsxRecalcParityReport]:
+        """Recalculate and compare cached values against source formulas.
+
+        Returns:
+            The result of the part.
+
+        """
+        from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxRecalc
+
+        part = FlextCliUtilitiesXlsxRecalc
+        return part.xlsx_recalc_parity(request)
+
+
+class _FlextCliUtilitiesXlsxRenderer:
+    """Calls to ``FlextCliUtilitiesXlsxRenderer``."""
+
+    @staticmethod
+    def xlsx_render(
+        request: p.Cli.XlsxRenderRequest,
+    ) -> p.Result[p.Cli.XlsxRenderResult]:
+        """Render typed sheets, names, styles, and rules into workbook bytes.
+
+        Returns:
+            The result of the part.
+
+        """
+        from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxRenderer
+
+        part = FlextCliUtilitiesXlsxRenderer
+        return part.xlsx_render(request)
+
+
+class _FlextCliUtilitiesXlsxSnapshot:
+    """Calls to ``FlextCliUtilitiesXlsxSnapshot``."""
+
+    @staticmethod
+    def xlsx_snapshot(
+        request: p.Cli.XlsxSnapshotRequest,
+    ) -> p.Result[p.Cli.XlsxWorkbookSnapshot]:
+        """Inspect workbook bytes into one immutable semantic snapshot.
+
+        Returns:
+            The result of the part.
+
+        """
+        from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxSnapshot
+
+        part = FlextCliUtilitiesXlsxSnapshot
+        return part.xlsx_snapshot(request)
+
+
+class FlextCliUtilitiesXlsx(
+    _FlextCliUtilitiesXlsxAddresses,
+    _FlextCliUtilitiesXlsxArchive,
+    _FlextCliUtilitiesXlsxCatalog,
+    _FlextCliUtilitiesXlsxDefinedNameValues,
+    _FlextCliUtilitiesXlsxRecalc,
+    _FlextCliUtilitiesXlsxRenderer,
+    _FlextCliUtilitiesXlsxSnapshot,
+):
+    """Load XLSX adapters only when their public operation executes."""
+
+
+__all__: list[str] = ["FlextCliUtilitiesXlsx"]

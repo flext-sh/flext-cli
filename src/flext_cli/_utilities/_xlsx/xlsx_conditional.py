@@ -15,7 +15,6 @@ from openpyxl.styles.numbers import NumberFormat, builtin_format_id
 
 from flext_cli import c, m, p, r
 from flext_cli._utilities._xlsx import (
-    FlextCliUtilitiesXlsxAddresses,
     FlextCliUtilitiesXlsxFormulaCodec,
     FlextCliUtilitiesXlsxStyleCodec,
     FlextCliUtilitiesXlsxValidations,
@@ -31,7 +30,6 @@ if TYPE_CHECKING:
 class FlextCliUtilitiesXlsxConditional(
     FlextCliUtilitiesXlsxStyleCodec,
     FlextCliUtilitiesXlsxValidations,
-    FlextCliUtilitiesXlsxAddresses,
 ):
     """Build differential styles and conditional rules from runtime plans."""
 

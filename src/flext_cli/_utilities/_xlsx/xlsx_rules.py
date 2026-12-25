@@ -12,7 +12,6 @@ from flext_cli import r
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxConditional,
     FlextCliUtilitiesXlsxProtection,
-    FlextCliUtilitiesXlsxValidations,
 )
 
 if TYPE_CHECKING:
@@ -24,7 +23,6 @@ if TYPE_CHECKING:
 class FlextCliUtilitiesXlsxRules(
     FlextCliUtilitiesXlsxConditional,
     FlextCliUtilitiesXlsxProtection,
-    FlextCliUtilitiesXlsxValidations,
 ):
     """Apply every rule family through one fail-loud worksheet boundary."""
 

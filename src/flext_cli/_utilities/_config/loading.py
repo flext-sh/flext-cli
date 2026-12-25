@@ -1,0 +1,118 @@
+"""Universal multi-format config loader shared through ``u.Cli.config_*``.
+
+flext-cli **amplifies** the flext-core minimal config layer (ADR-005): it reuses
+``u.config_merge`` / ``u.config_env_override`` (core, stdlib) and the existing
+``u.Cli.yaml_safe_load`` / ``json_read`` / ``toml_read_json`` readers, adding
+multi-format dispatch, directory loading, and JSON-Schema validation. It does
+**not** re-implement merge, env-expansion, or the ``m.ConfigDocument`` record.
+
+Copyright (c) 2025 FLEXT Team. All rights reserved.
+SPDX-License-Identifier: MIT
+"""
+
+from __future__ import annotations
+
+import os
+from typing import TYPE_CHECKING
+
+from flext_core import u
+
+from flext_cli import c, m, p, r, t
+from flext_cli._utilities import FlextCliUtilitiesConfig, FlextCliUtilitiesJson
+from flext_cli._utilities._toml import FlextCliUtilitiesTomlDocuments
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+class FlextCliUtilitiesConfigLoading:
+    """Universal multi-format config load + schema validation (ADR-005)."""
+
+    @staticmethod
+    def config_decode[ModelT: t.BaseModelType](
+        data: t.JsonMapping,
+        model: type[ModelT],
+        *,
+        source_path: Path | None = None,
+        metadata: p.BaseModel | None = None,
+    ) -> ModelT:
+        """Materialize a captured document through its native source grammar.
+
+        Parsing remains with the elected YAML/JSON/TOML owner. This method
+        performs no I/O, serialization or per-field conversion. DocumentInput
+        annotations decode their representation before strict domain validation;
+        ordinary Python model constructors retain their original contract.
+
+        Returns:
+            The validated domain model retaining enum members.
+
+        Raises:
+            ValidationError: Native validation failed; its source note is retained.
+
+        """
+        context: t.DocumentInputContext[p.BaseModel | None] = {
+            "kind": c.ValidationInputKind.DOCUMENT,
+            "metadata": metadata,
+        }
+        try:
+            return model.model_validate(data, context=context)
+        except m.ValidationError as exc:
+            if source_path is not None:
+                exc.add_note(f"Document source: {source_path}")
+            raise
+
+    @staticmethod
+    def _read_by_suffix(path: Path) -> p.Result[t.JsonMapping]:
+        """Dispatch to the reader matching ``path`` suffix; reuse core cli readers.
+
+        Returns:
+            The resulting ``p.Result[t.JsonMapping]``.
+
+        """
+        suffix = path.suffix.lower()
+        if suffix in {c.CONFIG_YAML_SUFFIX, ".yml"}:
+            return u.Yaml.yaml_safe_load(path)
+        if suffix == c.CONFIG_JSON_SUFFIX:
+            return FlextCliUtilitiesJson.json_read(path)
+        if suffix == c.CONFIG_TOML_SUFFIX:
+            return FlextCliUtilitiesTomlDocuments.toml_read_json(path)
+        return r[t.JsonMapping].fail(f"{c.Cli.ERR_CONFIG_UNSUPPORTED_FORMAT}: {path}")
+
+    @staticmethod
+    def config_load(
+        path: Path,
+        *,
+        schema_path: Path | None = None,
+        expand_env: bool = True,
+    ) -> p.Result[p.ConfigDocument]:
+        """Load a YAML/JSON/TOML config into a validated ``m.ConfigDocument``.
+
+        Reuses core ``u.config_env_override`` for ``${VAR}`` expansion and
+        ``u.Cli.schema_validate`` for optional JSON-Schema validation.
+
+        Returns:
+            The resulting ``p.Result[p.ConfigDocument]``.
+
+        """
+        read = FlextCliUtilitiesConfigLoading._read_by_suffix(path)
+        if read.failure:
+            return r[p.ConfigDocument].from_failure(read)
+        data: t.JsonValue = dict(read.value)
+        if expand_env:
+            data = u.config_env_override(data, dict(os.environ))
+        if not isinstance(data, dict):
+            return r[p.ConfigDocument].fail(f"{c.ERR_CONFIG_NOT_MAPPING}: {path}")
+        if schema_path is not None:
+            validated = FlextCliUtilitiesConfig.schema_validate(data, schema_path)
+            if validated.failure:
+                return r[p.ConfigDocument].from_failure(validated)
+        return r[p.ConfigDocument].ok(
+            m.ConfigDocument(
+                data=data,
+                source_path=str(path),
+                schema_ref=str(schema_path) if schema_path is not None else None,
+            ),
+        )
+
+
+__all__: list[str] = ["FlextCliUtilitiesConfigLoading"]
