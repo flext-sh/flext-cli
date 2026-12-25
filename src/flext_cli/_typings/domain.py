@@ -90,6 +90,11 @@ class FlextCliTypesDomain:
         str,
     ]
     type ServiceMessageFormatter = Callable[[str, ResultValue], str]
+    type OperationRunner = Callable[[t.BaseModelType], p.Result[t.JsonPayload]]
+    type OperationWrapper = Callable[
+        [p.ServiceOperation, OperationRunner],
+        OperationRunner,
+    ]
     type TomlMappingSource = (
         t.JsonPayload
         | t.JsonMapping
