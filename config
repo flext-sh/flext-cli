@@ -1,0 +1,25 @@
+[core]
+	repositoryformatversion = 0
+	filemode = true
+	bare = false
+	logallrefupdates = true
+	worktree = ../../../flext-cli
+[remote "origin"]
+	url = https://github.com/flext-sh/flext-cli.git
+	fetch = +refs/heads/*:refs/remotes/origin/*
+[branch "0.12.0-dev"]
+	remote = origin
+	merge = refs/heads/0.12.0-dev
+	vscode-merge-base = origin/0.12.0-dev
+	github-pr-owner-number = "flext-sh#flext-cli#86"
+[branch "wip/flext-qatqi"]
+	remote = origin
+	merge = refs/heads/wip/flext-qatqi
+[branch "wip/flext-70ihl"]
+	remote = origin
+	merge = refs/heads/wip/flext-70ihl
+[extensions]
+	worktreeConfig = true
+[branch "wip/sweep-preserve/20261219T102931Z"]
+	remote = origin
+	merge = refs/heads/wip/sweep-preserve/20261219T102931Z

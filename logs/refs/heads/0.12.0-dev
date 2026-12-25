@@ -1,0 +1,8 @@
+0000000000000000000000000000000000000000 af3dc7872882729274d56564b4bfcff27ebecac5 Marlon Costa <marlon.costa@datacosmos.com.br> 1797387300 -0300	clone: from https://github.com/flext-sh/flext-cli.git
+af3dc7872882729274d56564b4bfcff27ebecac5 212e56d7cb25b9cf67f0857fc79749af0e043806 Marlon Costa <marlon.costa@datacosmos.com.br> 1797439340 -0300	fetch --no-write-fetch-head --no-tags --no-recurse-submodules . refs/remotes/origin/0.12.0-dev:refs/heads/0.12.0-dev: fast-forward
+212e56d7cb25b9cf67f0857fc79749af0e043806 143a82e56a0ac1610026d29b2a8148f8fe6be8fc Marlon Costa <marlon.costa@datacosmos.com.br> 1797440120 -0300	fetch --no-write-fetch-head --no-tags --no-recurse-submodules . refs/remotes/origin/0.12.0-dev:refs/heads/0.12.0-dev: fast-forward
+143a82e56a0ac1610026d29b2a8148f8fe6be8fc 49b1985c99959d5ee265737ab98f826b76c775b5 Marlon Costa <marlon.costa@datacosmos.com.br> 1797443905 -0300	fetch --no-write-fetch-head --no-tags --no-recurse-submodules . refs/remotes/origin/0.12.0-dev:refs/heads/0.12.0-dev: fast-forward
+49b1985c99959d5ee265737ab98f826b76c775b5 9d1e07844de76373e4c24894644768efafeeaef4 Marlon Costa <marlon.costa@datacosmos.com.br> 1797469273 -0300	merge origin/0.12.0-dev: Fast-forward
+9d1e07844de76373e4c24894644768efafeeaef4 5704a7145a02277e3d9d914e01f529542d0c0948 Marlon Costa <marlon.costa@datacosmos.com.br> 1797471880 -0300	merge origin/0.12.0-dev: Fast-forward
+5704a7145a02277e3d9d914e01f529542d0c0948 dfba2ce9e236c051291c6159ecb341c012b1d309 Marlon Costa <marlon.costa@datacosmos.com.br> 1797479649 -0300	merge origin/0.12.0-dev: Fast-forward
+dfba2ce9e236c051291c6159ecb341c012b1d309 75fc6a8415286242ec8e41645128bd76107da4ec Marlon Costa <marlon.costa@datacosmos.com.br> 1797517364 -0300	merge origin/0.12.0-dev: Fast-forward
