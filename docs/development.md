@@ -94,7 +94,7 @@ operation that reports a state rather than a success. Routes derived by
 `cli.styled_routes(routes, success_type=c.Cli.MessageTypes.PLAIN)`, which returns
 new routes validated by `m.Cli.ResultCommandRoute` and changes no other field.
 `cli.operation_routes(operations, provide=...)` publishes the operations a consumer
-selected from `u.service_operations(service)`; `cli.service_routes` publishes
+selected with `u.service_operations(service, names=...)`; `cli.service_routes` publishes
 all of them. `wrap` puts one step around every operation, such as an audit or a
 precondition. It receives the operation and its runner and returns the runner the route
 calls, so a consumer never rebuilds a route.
