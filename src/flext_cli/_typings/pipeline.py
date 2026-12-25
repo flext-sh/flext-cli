@@ -10,8 +10,8 @@ import types
 from collections.abc import Collection, Mapping
 from typing import TYPE_CHECKING, Literal
 
+from flext_cli import _typings
 from flext_cli._constants import FlextCliConstantsEnums
-from flext_cli._typings import nx
 
 
 class FlextCliTypesPipeline:
@@ -25,9 +25,9 @@ class FlextCliTypesPipeline:
     type DagEdges = Mapping[str, Collection[str]]
     """Every node mapped to the nodes it depends on."""
     if TYPE_CHECKING:
-        type DagGraph = nx.DiGraph[str]
+        type DagGraph = _typings.nx.DiGraph[str]
     else:
-        type DagGraph = types.GenericAlias(nx.DiGraph, str)
+        type DagGraph = types.GenericAlias(_typings.nx.DiGraph, str)
     """NetworkX directed graph whose edges point from a node to a dependency."""
 
 

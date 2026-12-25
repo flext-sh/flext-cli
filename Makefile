@@ -1121,8 +1121,7 @@ _builtin_setup_submodules:
 	kept=""; \
 	for path in $${moved}; do \
 		member="$${root}/$${path}"; \
-		if [ -n "$${FLEXT_INVOKING_CHECKOUT:-}" ]; then \
-			printf 'note: a member commit never moves another checkout; keeping: %s\n' "$${path}" >&2; \
+		if [ -n "$${FLEXT_INVOKING_CHECKOUT:-}" ] && [ "$${member}" -ef "$${FLEXT_INVOKING_CHECKOUT}" ]; then \
 			continue; \
 		fi; \
 		if [ -f "$${root}/.git" ]; then \
