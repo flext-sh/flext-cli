@@ -45,7 +45,7 @@ class TestsFlextCliModelCommandsCov:
         )
 
         tm.fail(u.Cli.process_succeeded(outcome.outcome))
-        tm.that(outcome.stderr, has=["--value", "not-an-int"])
+        tm.that(outcome.stderr, has="--value", lacks="not-an-int")
         tm.that(returned, empty=True)
 
     # ---- model_command --------------------------------------------------

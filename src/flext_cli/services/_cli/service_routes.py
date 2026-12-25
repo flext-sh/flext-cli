@@ -7,13 +7,9 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from functools import partial
-from typing import TYPE_CHECKING
 
-from flext_cli import m, p, u
+from flext_cli import m, p, r, t, u
 from flext_cli.services._cli import FlextCliCliResultRoutes
-
-if TYPE_CHECKING:
-    from flext_cli import t
 
 
 class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
@@ -78,8 +74,8 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
     ) -> tuple[p.Cli.ResultCommandRoute, ...]:
         """Derive one result route per operation a consumer selected.
 
-        ``u.service_operations(service_type, names=...)`` selects them, so an
-        unknown name fails before any route exists (ADR-041 Decision 2).
+        The consumer selects them from ``u.service_operations``; an operation
+        left out is not a command (ADR-041 Decision 2).
 
         Args:
             operations: Catalogued operations to publish.
@@ -131,11 +127,21 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
     ) -> t.Cli.OperationRunner:
         """Turn the value of the operation into the consumer's own text.
 
+        The operation already ran, so an exception of the formatter escapes
+        instead of becoming a failure of the operation.
+
         Returns:
             The runner whose successful value is that text.
 
         """
-        return lambda request: run(request).map(partial(formatter, operation.name))
+
+        def execute(request: t.BaseModelType) -> p.Result[t.JsonPayload]:
+            result = run(request)
+            if result.failure:
+                return result
+            return r[t.JsonPayload].ok(formatter(operation.name, result.value))
+
+        return execute
 
     @staticmethod
     def _render_result_value(value: t.Cli.ResultValue) -> str:

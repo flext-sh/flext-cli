@@ -51,9 +51,8 @@ class TestsFlextCliServiceRouteSelection:
 
     def test_only_the_named_operations_become_routes(self) -> None:
         """An operation left out of the selection is not a command."""
-        routes = cli.operation_routes(
-            u.service_operations(self.Greeter, names=("show",)), provide=self.Greeter
-        )
+        _greet, show = u.service_operations(self.Greeter)
+        routes = cli.operation_routes((show,), provide=self.Greeter)
 
         tm.that([route.name for route in routes], eq=["show"])
 
@@ -65,7 +64,7 @@ class TestsFlextCliServiceRouteSelection:
             operation: p.ServiceOperation, run: t.Cli.OperationRunner
         ) -> t.Cli.OperationRunner:
             def execute(request: t.BaseModelType) -> p.Result[t.JsonPayload]:
-                seen.append((operation.name, operation.scope))
+                seen.append((operation.name, operation.kind))
                 return run(request)
 
             return execute
@@ -83,7 +82,7 @@ class TestsFlextCliServiceRouteSelection:
 
         tm.that(greeted.stdout, has="hello ana")
         tm.that(shown.stdout, has="hello")
-        tm.that(seen, eq=[("greet", "write"), ("show", "read")])
+        tm.that(seen, eq=[("greet", "command"), ("show", "query")])
 
     def test_wrap_can_refuse_before_the_service_is_built(self) -> None:
         """A failed precondition reaches the user and builds no service."""
@@ -109,6 +108,20 @@ class TestsFlextCliServiceRouteSelection:
 
         tm.fail(u.Cli.process_succeeded(outcome.outcome))
         tm.that(outcome.stdout + outcome.stderr, has="registry is missing")
+
+    def test_an_exception_of_the_formatter_escapes(self) -> None:
+        """A defect of the consumer's text is not a failure of the operation."""
+
+        def broken(_name: str, _value: t.Cli.ResultValue) -> str:
+            message = "formatter defect"
+            raise KeyError(message)
+
+        _greet, show = cli.service_routes(
+            self.Greeter, provide=self.Greeter, success_formatter=broken
+        )
+
+        with FlextInfraTestRunner.nodes.raises(KeyError, match="formatter defect"):
+            show.handler(m.Cli.EmptyRequest())
 
 
 __all__: list[str] = ["TestsFlextCliServiceRouteSelection"]
