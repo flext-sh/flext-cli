@@ -470,19 +470,22 @@ class TestsFlextCliAtomicDirectoryPhysicalBoundaries:
             )
 
     @staticmethod
-    def test_directory_elections_authenticate_mounted_ancestors(tmp_path: Path) -> None:
-        """Read-only ancestry election records mount facts, never cleanup authority."""
-        # The queue filesystem is a mount with almost no entries. The mounted
-        # ancestor of ``tmp_path`` can be a home directory with thousands.
-        mounted = Path("/dev/mqueue")
-        directory = mounted if mounted.is_dir() else tmp_path
+    def test_directory_elections_authenticate_mounted_ancestors() -> None:
+        """Read-only ancestry election records mount facts, never cleanup authority.
+
+        The system mounts are small and quiet; the nearest mount above a temporary
+        directory may be a home of any size that changes meanwhile.
+        """
+        directory = next(
+            mount for mount in map(Path, c.Tests.SYSTEM_MOUNTS) if mount.is_mount()
+        )
         inventory = tm.ok(u.Cli.atomic_inventory_physical_directory(directory))
         observed = directory.stat()
         tm.that(inventory.root.device, eq=observed.st_dev)
         tm.that(inventory.root.inode, eq=observed.st_ino)
         tm.that(inventory.root.parent_device, eq=directory.parent.stat().st_dev)
-        if observed.st_dev != inventory.root.parent_device:
-            tm.ok(u.Cli.atomic_inventory_physical_tree(directory).failure)
+        tm.that(observed.st_dev, ne=inventory.root.parent_device)
+        tm.fail(u.Cli.atomic_inventory_physical_tree(directory))
 
     @staticmethod
     @pytest.mark.parametrize("boundary", ["device", "mount"])
