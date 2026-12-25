@@ -161,6 +161,35 @@ class FlextCliCliResultRoutes(FlextCliCliAppExecution):
         for route in routes:
             cls.register_result_route(app, route=route)
 
+    @classmethod
+    def register_result_group(
+        cls,
+        app: p.Cli.Application,
+        *,
+        name: str,
+        help_text: str,
+        routes: t.Cli.NullaryOperation[Sequence[p.Cli.ResultCommandRoute]],
+    ) -> None:
+        """Register a group whose routes are read when the group is used.
+
+        Only the name and help register here. Listing the application or
+        running a command outside the group never reads ``routes``.
+
+        Args:
+            app: Application receiving the group.
+            name: Group name used on the command line.
+            help_text: Group description shown in CLI help.
+            routes: Zero-argument operation returning the ordered routes.
+
+        """
+
+        def build() -> p.Cli.Application:
+            group = cls.create_group(name=name, help_text=help_text)
+            cls.register_result_routes(group, routes())
+            return group
+
+        u.Cli.framework_register_group(app, name=name, help_text=help_text, build=build)
+
     @staticmethod
     def run_result_command[M: t.Cli.ModelLike, TResult](
         model_cls: t.ModelClass[M],
