@@ -136,21 +136,16 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
         cls,
         error: m.ValidationError,
         spellings: Mapping[str, str],
-        *,
-        hide_input: bool = False,
     ) -> Never:
         """Reject an input model Pydantic refused as a native Click usage error.
 
         Input validation of CLI arguments is a usage error: Click renders the
         usage line and one message naming the option as the user types it, and
         exits with its own usage code. Like Click itself, the first offending
-        parameter is reported, and the scalar value typed is quoted (Click:
-        ``'x' is not a valid integer.``) unless the model hides its input in
-        errors (``hide_input``).
+        parameter is reported, by the rule it broke and never by the value typed,
+        which may be a credential.
         """
-        FlextCliUtilitiesRuntimeTyper.framework_reject_input(
-            error, spellings, hide_input=hide_input
-        )
+        FlextCliUtilitiesRuntimeTyper.framework_reject_input(error, spellings)
 
     @staticmethod
     @override
@@ -236,7 +231,7 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
 
     @classmethod
     def process_main(cls, entry: Callable[[], int]) -> Never:
-        """Run one process entry with signal forwarding and finalization.
+        """Run one process entry with signals, collection pace and finalization.
 
         Raises:
             SystemExit: With the entry status or the forwarded signal status.
@@ -250,6 +245,7 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
             FlextCliUtilitiesRuntimeProcessCleanup
         ).process_forwarded_signals():
             signal.signal(stopped, stop)
+        gc.set_threshold(*c.Cli.PROCESS_GC_THRESHOLD)
         code = entry()
         gc.freeze()
         raise SystemExit(code)
