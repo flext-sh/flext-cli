@@ -13,15 +13,13 @@ from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
     from flext_cli._protocols._xlsx.xlsx_archive import FlextCliProtocolsXlsxXlsxArchive
+    from flext_cli._protocols._xlsx.xlsx_catalog import FlextCliProtocolsXlsxXlsxCatalog
     from flext_cli._protocols._xlsx.xlsx_cells import FlextCliProtocolsXlsxXlsxCells
     from flext_cli._protocols._xlsx.xlsx_layout import FlextCliProtocolsXlsxXlsxLayout
     from flext_cli._protocols._xlsx.xlsx_recalc import FlextCliProtocolsXlsxXlsxRecalc
     from flext_cli._protocols._xlsx.xlsx_rules import FlextCliProtocolsXlsxXlsxRules
     from flext_cli._protocols._xlsx.xlsx_snapshot import (
         FlextCliProtocolsXlsxXlsxSnapshot,
-    )
-    from flext_cli._protocols._xlsx.xlsx_style_catalog import (
-        FlextCliProtocolsXlsxXlsxStyleCatalog,
     )
     from flext_cli._protocols._xlsx.xlsx_style_fills import (
         FlextCliProtocolsXlsxXlsxStyleFills,
@@ -41,12 +39,12 @@ if TYPE_CHECKING:
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliProtocolsXlsxXlsxArchive": ".xlsx_archive",
+    "FlextCliProtocolsXlsxXlsxCatalog": ".xlsx_catalog",
     "FlextCliProtocolsXlsxXlsxCells": ".xlsx_cells",
     "FlextCliProtocolsXlsxXlsxLayout": ".xlsx_layout",
     "FlextCliProtocolsXlsxXlsxRecalc": ".xlsx_recalc",
     "FlextCliProtocolsXlsxXlsxRules": ".xlsx_rules",
     "FlextCliProtocolsXlsxXlsxSnapshot": ".xlsx_snapshot",
-    "FlextCliProtocolsXlsxXlsxStyleCatalog": ".xlsx_style_catalog",
     "FlextCliProtocolsXlsxXlsxStyleFills": ".xlsx_style_fills",
     "FlextCliProtocolsXlsxXlsxStylePrimitives": ".xlsx_style_primitives",
     "FlextCliProtocolsXlsxXlsxStyles": ".xlsx_styles",
@@ -56,12 +54,12 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
 }
 __all__ = (
     "FlextCliProtocolsXlsxXlsxArchive",
+    "FlextCliProtocolsXlsxXlsxCatalog",
     "FlextCliProtocolsXlsxXlsxCells",
     "FlextCliProtocolsXlsxXlsxLayout",
     "FlextCliProtocolsXlsxXlsxRecalc",
     "FlextCliProtocolsXlsxXlsxRules",
     "FlextCliProtocolsXlsxXlsxSnapshot",
-    "FlextCliProtocolsXlsxXlsxStyleCatalog",
     "FlextCliProtocolsXlsxXlsxStyleFills",
     "FlextCliProtocolsXlsxXlsxStylePrimitives",
     "FlextCliProtocolsXlsxXlsxStyles",

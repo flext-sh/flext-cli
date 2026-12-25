@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from typing import Self
 
 
-class FlextCliProtocolsXlsxArchive:
+class FlextCliProtocolsXlsxEngineArchive:
     """Narrow contracts for ZIP metadata and defused XML elements."""
 
     # NOTE (multi-agent, mro-j2yt.1): external objects remain inside the
@@ -28,7 +28,7 @@ class FlextCliProtocolsXlsxArchive:
     class XlsxArchiveReader(Protocol):
         def infolist(
             self,
-        ) -> Sequence[FlextCliProtocolsXlsxArchive.XlsxArchiveInfo]: ...
+        ) -> Sequence[FlextCliProtocolsXlsxEngineArchive.XlsxArchiveInfo]: ...
 
         def read(self, name: str) -> bytes: ...
 
@@ -46,4 +46,4 @@ class FlextCliProtocolsXlsxArchive:
         def iter(self, tag: str | None = None) -> Iterator[Self]: ...
 
 
-__all__: tuple[str, ...] = ("FlextCliProtocolsXlsxArchive",)
+__all__: tuple[str, ...] = ("FlextCliProtocolsXlsxEngineArchive",)

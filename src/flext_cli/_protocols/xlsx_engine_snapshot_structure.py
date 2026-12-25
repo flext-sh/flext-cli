@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Protocol, runtime_checkable
 
 
-class FlextCliProtocolsXlsxSnapshotStructure:
+class FlextCliProtocolsXlsxEngineSnapshotStructure:
     """Typed structural evidence retained from worksheet XML."""
 
     @runtime_checkable
@@ -26,4 +26,4 @@ class FlextCliProtocolsXlsxSnapshotStructure:
         def outline_level(self) -> int | None: ...
 
 
-__all__: tuple[str, ...] = ("FlextCliProtocolsXlsxSnapshotStructure",)
+__all__: tuple[str, ...] = ("FlextCliProtocolsXlsxEngineSnapshotStructure",)

@@ -13,8 +13,6 @@ from enum import StrEnum, unique
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-from flext_cli._utilities import FlextCliUtilitiesAtomicFileRead
-
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from typing import ClassVar
@@ -25,9 +23,6 @@ class FlextCliConstantsFiles:
 
     IDENTITY_COMPONENT_COUNT: ClassVar[int] = 2
     "A strict file identity is one non-negative device and inode pair."
-
-    READ_FLAGS: ClassVar[int] = FlextCliUtilitiesAtomicFileRead.READ_FLAGS
-    "Open flags for authenticated read-only descriptors of atomic files."
 
     FILE_CHANGES_LOCK_TIMEOUT_SECONDS: ClassVar[float] = 1800.0
     "Bounded wait for the exclusive lock serializing one file-change publication."
