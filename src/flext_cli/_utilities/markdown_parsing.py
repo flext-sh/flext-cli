@@ -9,8 +9,7 @@ from __future__ import annotations
 from functools import cache
 from typing import TYPE_CHECKING
 
-import flext_cli
-from flext_cli import c
+from flext_cli import FlextCliMarkdownParser, c
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -31,11 +30,11 @@ class FlextCliUtilitiesMarkdownParsing:
             The parsed block tokens.
 
         """
-        return flext_cli.FlextCliMarkdownParser.parser().parse(text)
+        return FlextCliMarkdownParser.parser().parse(text)
 
     @staticmethod
     @cache
-    def markdown_block_parser() -> flext_cli.FlextCliMarkdownParser.VerbatimMarkdownIt:
+    def markdown_block_parser() -> FlextCliMarkdownParser.VerbatimMarkdownIt:
         """Return the shared parser restricted to the block structure.
 
         Fences are block tokens: the core ``inline`` stage never contributes
@@ -45,7 +44,7 @@ class FlextCliUtilitiesMarkdownParsing:
             The cached block-only ``MarkdownIt`` instance.
 
         """
-        parser = flext_cli.FlextCliMarkdownParser.VerbatimMarkdownIt(
+        parser = FlextCliMarkdownParser.VerbatimMarkdownIt(
             c.Cli.MARKDOWN_PARSER_PRESET,
         )
         parser.enable(list(c.Cli.MARKDOWN_PARSER_RULES))
