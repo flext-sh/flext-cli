@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal, get_args
 
-from flext_core import m, u
+from flext_core import m
 
 if TYPE_CHECKING:
     from flext_cli import t
@@ -129,9 +129,7 @@ class FlextCliModelsConfig:
                 ValueError: If a required syscall is missing or duplicated.
 
             """
-            required = u.type_adapter(tuple[DeniedSyscallName, ...]).validate_python(
-                get_args(DeniedSyscallName.__value__), strict=True
-            )
+            required = get_args(DeniedSyscallName.__value__)
             if len(value) != len(required) or set(value) != set(required):
                 msg = (
                     "denied_syscalls must contain every native syscall obligation "
