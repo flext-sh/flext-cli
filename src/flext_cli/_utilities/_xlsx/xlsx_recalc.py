@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 from flext_cli import c, m, p, r
-from flext_cli._utilities import FlextCliUtilitiesProcesses
+from flext_cli._utilities import FlextCliUtilitiesRuntime
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxRecalcEvidence,
     FlextCliUtilitiesXlsxSnapshot,
@@ -27,7 +27,7 @@ class FlextCliUtilitiesXlsxRecalc(
     # at this private adapter; process spawning is consumed from the generic
     # processes facade without polluting the XLSX composition order.
     @classmethod
-    def recalculate_workbook(
+    def xlsx_recalc(
         cls,
         request: p.Cli.XlsxRecalcRequest,
     ) -> p.Result[p.Cli.XlsxRecalcResult]:
@@ -62,7 +62,7 @@ class FlextCliUtilitiesXlsxRecalc(
             source_path = input_dir / c.Cli.XLSX_RECALC_SOURCE_NAME
             source_path.write_bytes(request.source)
             executable, *arguments = c.Cli.XLSX_RECALC_COMMAND
-            started = FlextCliUtilitiesProcesses.process_start(
+            started = FlextCliUtilitiesRuntime.process_start(
                 (
                     executable,
                     f"{c.Cli.XLSX_RECALC_USER_PROFILE_ARGUMENT_PREFIX}{profile_dir.as_uri()}",
@@ -103,7 +103,7 @@ class FlextCliUtilitiesXlsxRecalc(
         return r[p.Cli.XlsxRecalcResult].ok(m.Cli.XlsxRecalcResult(content=content))
 
     @classmethod
-    def verify_recalculation_parity(
+    def xlsx_recalc_parity(
         cls,
         request: p.Cli.XlsxRecalcParityRequest,
     ) -> p.Result[p.Cli.XlsxRecalcParityReport]:
@@ -113,7 +113,7 @@ class FlextCliUtilitiesXlsxRecalc(
             The resulting ``p.Result[p.Cli.XlsxRecalcParityReport]``.
 
         """
-        formula_snapshot = cls.snapshot_workbook(
+        formula_snapshot = cls.xlsx_snapshot(
             m.Cli.XlsxSnapshotRequest(source=request.source, data_only=False),
         )
         if formula_snapshot.failure:
@@ -126,7 +126,7 @@ class FlextCliUtilitiesXlsxRecalc(
                     lambda error: f"{c.Cli.XlsxError.PARITY_FAILED}: {error}",
                 )
             )
-        recalculated = cls.recalculate_workbook(
+        recalculated = cls.xlsx_recalc(
             m.Cli.XlsxRecalcRequest(source=request.source),
         )
         if recalculated.failure:
@@ -139,7 +139,7 @@ class FlextCliUtilitiesXlsxRecalc(
                     lambda error: f"{c.Cli.XlsxError.PARITY_FAILED}: {error}",
                 )
             )
-        value_snapshot = cls.snapshot_workbook(
+        value_snapshot = cls.xlsx_snapshot(
             m.Cli.XlsxSnapshotRequest(
                 source=recalculated.value.content,
                 data_only=True,

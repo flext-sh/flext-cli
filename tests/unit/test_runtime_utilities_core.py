@@ -10,6 +10,7 @@ import os
 import signal
 import socket
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import cast
@@ -345,6 +346,34 @@ class TestsFlextCliManagedProcesses:
         tm.that(process.returncode, eq=0)
         tm.that(process.stdout.strip(), eq="managed-ok")
         tm.that(process.stderr, eq="")
+
+    @staticmethod
+    @pytest.mark.parametrize("marked", ["ManagedProcess"])
+    def test_marked_managed_process_warns_and_keeps_its_contract(
+        runner: FlextCliUtilitiesCli, marked: str
+    ) -> None:
+        """The marked class names its replacement and still drives a child."""
+        child = runner.process_start([sys.executable, "-c", "pass"]).unwrap()
+        with pytest.warns(DeprecationWarning, match=rf"^compat: u\.Cli\.{marked} "):
+            process = getattr(u.Cli, marked)(child, cwd=None, env=None)
+        tm.that(process.pid, eq=child.pid)
+        tm.ok(child.wait(timeout=5), eq=0)
+        tm.that(process.returncode, eq=0)
+
+    @staticmethod
+    @pytest.mark.parametrize("marked", ["SignalWave"])
+    def test_marked_signal_wave_warns_and_keeps_its_contract(marked: str) -> None:
+        """The marked class names its replacement and still broadcasts a signal."""
+        with pytest.warns(DeprecationWarning, match=rf"^compat: u\.Cli\.{marked} "):
+            wave = getattr(u.Cli, marked)()
+        received: list[int] = []
+        wake = threading.Event()
+        unsubscribe = wave.subscribe(received, wake)
+        wave.broadcast(signal.SIGTERM)
+        unsubscribe()
+        wave.broadcast(signal.SIGINT)
+        tm.that(received, eq=[signal.SIGTERM])
+        tm.ok(wake.is_set())
 
     @staticmethod
     def test_process_start_inherits_streams(

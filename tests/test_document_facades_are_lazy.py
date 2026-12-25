@@ -1,9 +1,8 @@
 """Heavy engines load only when their public operation runs.
 
-`openpyxl`, `python-docx`, `python-pptx`, and `networkx` are hard dependencies,
-but every CLI imports the utility namespace. The XLSX, DOCX, PPTX, and DAG
-facades therefore delegate to their `_xlsx`, `_docx`, `_pptx`, and `_dag`
-adapter packages, which load on first use: importing the namespace or the
+The document, graph, template, and schema engines are hard dependencies, but
+every CLI imports the utility namespace. Each facade therefore calls the parts
+of its private package, which load on first use: importing the namespace or the
 public API loads none of them.
 
 These probes run in a fresh interpreter because `sys.modules` is global: once
@@ -73,7 +72,7 @@ class TestsFlextCliDocumentFacadesAreLazy:
             "    assert getattr(u.Cli, name) is getattr(FlextCliUtilitiesCli, name)\n"
             "    owners = [base.__name__ for base in u.Cli.__mro__ if name in "
             "vars(base)]\n"
-            "    assert owners == ['FlextCliUtilitiesConfig']",
+            "    assert len(owners) == 1, (name, owners)",
         )
         tm.that(loaded, eq=frozenset[str]())
 
@@ -83,6 +82,23 @@ class TestsFlextCliDocumentFacadesAreLazy:
             "from flext_cli import u\nu.Cli.markdown_fences('sample')",
         )
         tm.ok("markdown_it" in loaded)
+
+    @staticmethod
+    def test_template_engine_loads_on_first_environment() -> None:
+        loaded = _loaded_heavy_modules(
+            "from pathlib import Path\nfrom flext_cli import u\n"
+            "u.Cli.template_environment(Path())",
+        )
+        tm.ok("jinja2" in loaded)
+
+    @staticmethod
+    def test_dag_waves_explain_a_cycle_without_a_graph_engine() -> None:
+        loaded = _loaded_heavy_modules(
+            "from flext_cli import u\n"
+            "assert u.Cli.dag_waves({'a': ['b'], 'b': []}).success\n"
+            "assert u.Cli.dag_waves({'a': ['b'], 'b': ['a']}).failure",
+        )
+        tm.that(loaded, eq=frozenset[str]())
 
     @staticmethod
     def test_dag_operation_still_resolves_through_the_utility_facade() -> None:
