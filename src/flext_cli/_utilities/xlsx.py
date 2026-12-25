@@ -101,7 +101,7 @@ class FlextCliUtilitiesXlsx:
             The resulting ``p.Result[p.Cli.XlsxStyleCatalog]``.
 
         """
-        return _xlsx.FlextCliUtilitiesXlsxStyleCatalog.extract_style_catalog(request)
+        return _xlsx.FlextCliUtilitiesXlsxCatalog.extract_style_catalog(request)
 
     @staticmethod
     def xlsx_style_template(
@@ -113,7 +113,7 @@ class FlextCliUtilitiesXlsx:
             The resulting ``p.Result[p.Cli.XlsxStyleTemplateResult]``.
 
         """
-        return _xlsx.FlextCliUtilitiesXlsxStyleCatalog.build_style_template(request)
+        return _xlsx.FlextCliUtilitiesXlsxCatalog.build_style_template(request)
 
     @staticmethod
     def xlsx_parse_range(

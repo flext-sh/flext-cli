@@ -11,13 +11,13 @@ from inspect import Parameter, Signature
 from typing import TYPE_CHECKING
 
 from flext_cli import c, t
-from flext_cli.services._cli import FlextCliCliCommandGroups, FlextCliCliModelOptions
+from flext_cli.services._cli._model import FlextCliCliModelOptions
 
 if TYPE_CHECKING:
     from flext_cli import p
 
 
-class FlextCliCliModelCommands(FlextCliCliCommandGroups):
+class FlextCliCliModelCommands(FlextCliCliModelOptions):
     """Builds commands from models."""
 
     @classmethod
