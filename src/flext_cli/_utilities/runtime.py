@@ -1,4 +1,4 @@
-"""Extracted facade class for runtime.
+"""Process facade of ``u.Cli``: finished runs and managed children.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -6,122 +6,68 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import os
-from collections.abc import Mapping, Sequence
-from typing import BinaryIO, override
+from typing import TYPE_CHECKING
+from warnings import deprecated
 
-from flext_cli import c, m, p, r
-from flext_cli._utilities import (
-    TimeoutExpired,
-    spawn_streamed_process,
-    streamed_creation_flags,
+from flext_cli._utilities._runtime import (
+    FlextCliUtilitiesRuntimeCommands,
+    FlextCliUtilitiesRuntimeManagedStart,
 )
-from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeCommands
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from flext_cli import p, t
 
 
-class FlextCliUtilitiesRuntime(FlextCliUtilitiesRuntimeCommands):
+class FlextCliUtilitiesRuntime(
+    FlextCliUtilitiesRuntimeCommands,
+    FlextCliUtilitiesRuntimeManagedStart,
+):
     """Connect typed process components to the native subprocess owner."""
 
-    @staticmethod
-    def process_env(
-        *,
-        overrides: Mapping[str, str] | None = None,
-        remove_keys: Sequence[str] = (),
-    ) -> dict[str, str]:
-        """Resolve inherited process inputs through the environment model.
+    @deprecated(
+        "compat: u.Cli.SignalWave -> u.Cli.process_signal_wave; "
+        "fix: with u.Cli.process_signal_wave() as wave, and annotate it with "
+        "p.Cli.SignalWave",
+    )
+    class SignalWave:
+        """Signal wave during the one-week migration window."""
 
-        Returns:
-            The resulting ``dict[str, str]``.
+        def __new__(cls) -> p.Cli.SignalWave:
+            """Build the wave of the runtime part.
 
-        """
-        return m.Cli.ProcessEnvironmentSpec.model_validate({
-            "base_env": dict(os.environ),
-            "overrides": overrides if overrides is not None else {},
-            "remove_keys": tuple(remove_keys),
-        }).resolve()
+            Returns:
+                The new signal wave.
 
-    @staticmethod
-    @override
-    def _resolved_env(
-        env: Mapping[str, str] | None,
-        remove_env_keys: Sequence[str] = (),
-        *,
-        inherit_environment: bool = True,
-    ) -> dict[str, str] | None:
-        """Apply overlays and explicit removals without borrowing environments.
+            """
+            return FlextCliUtilitiesRuntime.signal_wave()
 
-        Returns:
-            The resulting ``dict[str, str] | None``.
+    @deprecated(
+        "compat: u.Cli.ManagedProcess -> u.Cli.process_start; "
+        "fix: u.Cli.process_start(cmd, cwd, options=...), and annotate its value "
+        "with p.Cli.ManagedProcess",
+    )
+    class ManagedProcess:
+        """Managed process handle during the one-week migration window."""
 
-        """
-        if not inherit_environment:
-            return {
-                key: value
-                for key, value in (() if env is None else env.items())
-                if key not in remove_env_keys
-            }
-        if env is None and not remove_env_keys:
-            return None
-        return FlextCliUtilitiesRuntime.process_env(
-            overrides=env, remove_keys=remove_env_keys
-        )
+        def __new__(
+            cls,
+            process: p.Cli.ProcessHandle,
+            *,
+            cwd: t.Cli.TextPath | None,
+            env: Mapping[str, str] | None,
+            session_leader: bool = False,
+        ) -> p.Cli.ManagedProcess:
+            """Build the handle of the runtime part.
 
-    @staticmethod
-    @override
-    def _spawn_streamed_process(
-        command: p.Cli.RuntimeSpawnCommand,
-        stdin_handle: BinaryIO | None,
-        *,
-        options: p.Cli.RuntimeSpawnOptions,
-    ) -> p.Cli.ProcessHandle:
-        """Delegate child creation to the single native process engine.
+            Returns:
+                The handle that drives ``process``.
 
-        Returns:
-            The resulting ``p.Cli.ProcessHandle``.
-
-        """
-        return spawn_streamed_process(
-            command.cmd,
-            command.cwd,
-            command.env,
-            stdin_handle,
-            options=options,
-        )
-
-    @staticmethod
-    def child_communicate(
-        process: p.Cli.ProcessHandle,
-        *,
-        timeout: float | None,
-    ) -> p.Result[tuple[bytes, bytes]]:
-        """Drain process pipes through the declared timeout result boundary.
-
-        Returns:
-            The resulting ``p.Result[tuple[bytes, bytes]]``.
-
-        """
-        try:
-            stdout, stderr = process.communicate(timeout=timeout)
-        except TimeoutExpired as exc:
-            return r[tuple[bytes, bytes]].fail(
-                f"timeout {exc.timeout}s: pid {process.pid}",
+            """
+            return FlextCliUtilitiesRuntime.process_handle(
+                process, cwd=cwd, env=env, session_leader=session_leader
             )
-        except c.EXC_OS_VALUE as exc:
-            return r[tuple[bytes, bytes]].fail(
-                f"process wait error: {exc}", exception=exc
-            )
-        return r[tuple[bytes, bytes]].ok((stdout or b"", stderr or b""))
-
-    @staticmethod
-    @override
-    def _streamed_creation_flags() -> int:
-        """Read native platform containment flags.
-
-        Returns:
-            The resulting ``int``.
-
-        """
-        return streamed_creation_flags()
 
 
 __all__: list[str] = ["FlextCliUtilitiesRuntime"]

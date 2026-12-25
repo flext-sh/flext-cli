@@ -10,27 +10,12 @@ import os
 import sys
 import time
 from pathlib import Path
-from typing import ClassVar, override
 
 from flext_infra import FlextInfraTestRunner
 
-from tests import FlextCliUtilitiesCli, c, m, p, tm
+from tests import FlextCliUtilitiesCli, c, m, tm
 
 pytestmark = [FlextInfraTestRunner.nodes.mark.slow]
-
-
-class TestsFlextCliObservedWindowsCli(FlextCliUtilitiesCli):
-    """CLI utilities double recording each Windows job active-count query."""
-
-    active_counts: ClassVar[list[int]] = []
-
-    @classmethod
-    @override
-    def windows_job_active_count(cls, job_handle: int) -> p.Result[int]:
-        result: p.Result[int] = super().windows_job_active_count(job_handle)
-        if result.success:
-            cls.active_counts.append(result.value)
-        return result
 
 
 def _process_exists(process_id: int) -> bool:
@@ -122,30 +107,36 @@ class TestsFlextCliRuntimeProcessDescendants:
                 os.killpg(process_group, 0)
 
     @staticmethod
-    def test_windows_job_reports_zero_active_processes(tmp_path: Path) -> None:
-        """Test windows job reports zero active processes."""
-        TestsFlextCliObservedWindowsCli.active_counts.clear()
-        result = TestsFlextCliObservedWindowsCli.run(
-            [sys.executable, "-c", "import time;time.sleep(30)"],
+    def test_expired_deadline_leaves_no_process(tmp_path: Path) -> None:
+        """A process alive at its deadline no longer exists when the run returns."""
+        process_info = tmp_path / "deadline-process-info"
+        command = (
+            "import os,pathlib,sys,threading;"
+            "pathlib.Path(sys.argv[1]).write_text(str(os.getpid()));"
+            "threading.Event().wait()"
+        )
+
+        result = FlextCliUtilitiesCli.run(
+            [sys.executable, "-I", "-S", "-c", command, str(process_info)],
             m.Cli.RunRequest(
                 deadline=m.Cli.ProcessDeadline(
-                    expires_at_monotonic=time.monotonic() + 1.2,
+                    expires_at_monotonic=time.monotonic() + 3,
                     termination_grace_seconds=0.6,
                 ),
                 check=False,
                 output=c.Cli.ProcessOutputMode.FILE,
-                output_file=tmp_path / "windows-job.log",
+                output_file=tmp_path / "deadline.log",
             ),
         ).map(lambda output: output.outcome)
 
         tm.ok(result)
         tm.ok(result.value.timed_out)
         tm.that(result.value.raw_return_code, lt=0)
-        if os.name == "nt":
-            tm.that(TestsFlextCliObservedWindowsCli.active_counts, empty=False)
-            tm.that(TestsFlextCliObservedWindowsCli.active_counts[-1], eq=0)
-            return
+        tm.fail(_process_exists(int(process_info.read_text(encoding="utf-8"))))
+
+    @staticmethod
+    def test_absent_windows_job_has_no_active_process() -> None:
+        """A null job handle counts zero active processes."""
         active_count = FlextCliUtilitiesCli.windows_job_active_count(0)
-        tm.ok(active_count.success)
+        tm.ok(active_count)
         tm.that(active_count.value, eq=0)
-        tm.that(TestsFlextCliObservedWindowsCli.active_counts, empty=True)
