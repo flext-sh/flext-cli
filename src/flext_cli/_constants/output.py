@@ -151,6 +151,9 @@ class FlextCliConstantsOutput:
         (
             FlextCliConstantsEnums.MessageTypes.DEBUG
         ): FlextCliConstantsEnums.MessageStyles.DIM,
+        (
+            FlextCliConstantsEnums.MessageTypes.PLAIN
+        ): FlextCliConstantsEnums.MessageStyles.NONE,
     })
 
     MESSAGE_EMOJI_MAP: ClassVar[Mapping[FlextCliConstantsEnums.MessageTypes, str]] = (
@@ -160,6 +163,7 @@ class FlextCliConstantsOutput:
             FlextCliConstantsEnums.MessageTypes.ERROR: EMOJI_ERROR,
             FlextCliConstantsEnums.MessageTypes.WARNING: EMOJI_WARNING,
             FlextCliConstantsEnums.MessageTypes.DEBUG: EMOJI_DEBUG,
+            FlextCliConstantsEnums.MessageTypes.PLAIN: "",
         })
     )
 

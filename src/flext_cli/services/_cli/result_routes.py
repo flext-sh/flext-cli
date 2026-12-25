@@ -28,6 +28,7 @@ class FlextCliCliResultRoutes(FlextCliCliAppExecution):
         model_cls: t.ModelClass[M],
         handler: p.Cli.ResultCommandHandler[M, TResult],
         success_formatter: t.Cli.SuccessMessageFormatter[TResult],
+        success_type: c.Cli.MessageTypes = c.Cli.MessageTypes.SUCCESS,
     ) -> p.Cli.ResultCommandRoute:
         """Bind a typed operation to the existing heterogeneous CLI contract.
 
@@ -59,6 +60,7 @@ class FlextCliCliResultRoutes(FlextCliCliAppExecution):
             help_text=metadata.help_text,
             model_cls=model_cls,
             handler=execute,
+            success_type=success_type,
         )
 
     @classmethod
@@ -70,10 +72,6 @@ class FlextCliCliResultRoutes(FlextCliCliAppExecution):
         settings: t.Cli.ModelLike | None = None,
     ) -> None:
         """Register a model command that normalizes `r[...]` CLI handling.
-
-        Only the name and help register here. The route's model resolves and
-        its options build when this command parses, so listing the
-        application or running another command never pays for this one.
 
         Only the name and help register here. The route's model resolves and
         its options build when this command parses, so listing the
