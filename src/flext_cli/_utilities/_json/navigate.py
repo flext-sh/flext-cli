@@ -4,9 +4,6 @@ Path-walking over nested mappings and safe scalar extraction. Composed into
 ``FlextCliUtilitiesJson`` via MRO in ``json.py``; consumes the core mixin
 through the base class.
 
-NOTE (multi-agent): mro-i6nq.13 — extracted from the removed numbered
-``_json_parts`` navigation half (part_02).
-
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
 """

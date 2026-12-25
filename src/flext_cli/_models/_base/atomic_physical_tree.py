@@ -233,6 +233,36 @@ class FlextCliModelsBaseAtomicPhysicalTree:
                 raise ValueError(msg)
             return self
 
+        def _require_binding(
+            self,
+            entry: FlextCliModelsBaseAtomicPhysicalTree.AtomicPhysicalTreeEntry,
+            parent: FlextCliModelsBaseAtomicPhysicalTree.AtomicPhysicalTreeEntry | None,
+        ) -> None:
+            """Require the entry to sit on its parent, on the root device and mount.
+
+            Raises:
+                ValueError: If the parent binding, device or mount diverges.
+
+            """
+            parent_binding = (
+                entry.parent_device,
+                entry.parent_inode,
+                entry.parent_mount_id,
+            )
+            if parent is None or parent_binding != (
+                parent.device,
+                parent.inode,
+                parent.mount_id,
+            ):
+                msg = "atomic physical-tree parent binding is inconsistent"
+                raise ValueError(msg)
+            if entry.device != self.root.device:
+                msg = "atomic physical-tree entries must share the root device"
+                raise ValueError(msg)
+            if entry.mount_id != self.root.mount_id:
+                msg = "atomic physical-tree entries must share the root mount"
+                raise ValueError(msg)
+
         @m.model_validator(mode="after")
         def _validate_topology(self) -> Self:
             directories = {self.root.path: self.root}
@@ -251,25 +281,7 @@ class FlextCliModelsBaseAtomicPhysicalTree:
                 ):
                     msg = "atomic physical-tree entry is outside its root"
                     raise ValueError(msg)
-                parent = directories.get(entry.path.parent)
-                parent_binding = (
-                    entry.parent_device,
-                    entry.parent_inode,
-                    entry.parent_mount_id,
-                )
-                if parent is None or parent_binding != (
-                    parent.device,
-                    parent.inode,
-                    parent.mount_id,
-                ):
-                    msg = "atomic physical-tree parent binding is inconsistent"
-                    raise ValueError(msg)
-                if entry.device != self.root.device:
-                    msg = "atomic physical-tree entries must share the root device"
-                    raise ValueError(msg)
-                if entry.mount_id != self.root.mount_id:
-                    msg = "atomic physical-tree entries must share the root mount"
-                    raise ValueError(msg)
+                self._require_binding(entry, directories.get(entry.path.parent))
                 seen.add(entry.path)
                 if entry.kind == "directory":
                     identity = (entry.device, entry.inode)

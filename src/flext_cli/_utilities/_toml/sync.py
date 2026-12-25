@@ -126,33 +126,48 @@ class FlextCliUtilitiesTomlSync:
                     FlextCliUtilitiesTomlSync._delete_toml_key(document, path, key)
         for key, value in payload.items():
             current_value = current.get(key)
-            parent, native_key = FlextCliUtilitiesTomlSync._toml_slot(
-                document, path, key
-            )
-            child: object = parent.get(native_key)
-            if (
-                isinstance(parent, InlineTable)
-                and isinstance(child, OutOfOrderTableProxy)
-                and isinstance(value, Mapping)
-                and isinstance(current_value, Mapping)
-            ):
-                merged = FlextCliUtilitiesTomlSync._merged_mapping(
-                    current_value, value, prune=prune
-                )
-                if not FlextCliUtilitiesTomlSync._toml_values_equal(
-                    current_value, merged
-                ):
-                    del parent[native_key]
-                    parent[native_key] = merged
-                continue
             if isinstance(value, Mapping) and isinstance(current_value, Mapping):
-                FlextCliUtilitiesTomlSync._sync_document_values(
+                FlextCliUtilitiesTomlSync._sync_mapping(
                     document, (*path, key), value, current_value, prune=prune
                 )
             elif not FlextCliUtilitiesTomlSync._toml_values_equal(current_value, value):
+                parent, native_key = FlextCliUtilitiesTomlSync._toml_slot(
+                    document, path, key
+                )
+                child: object = parent.get(native_key)
                 FlextCliUtilitiesTomlSync._sync_leaf(
                     document, path, key, value, (parent, native_key, child)
                 )
+
+    @staticmethod
+    def _sync_mapping(
+        document: TOMLDocument | Table | InlineTable,
+        path: tuple[str, ...],
+        value: t.JsonMapping,
+        current_value: t.JsonMapping,
+        *,
+        prune: bool,
+    ) -> None:
+        """Merge one mapping, replacing a fragment held by an inline table whole."""
+        parent, native_key = FlextCliUtilitiesTomlSync._toml_slot(
+            document, path[:-1], path[-1]
+        )
+        if not (
+            isinstance(parent, InlineTable)
+            and isinstance(parent.get(native_key), OutOfOrderTableProxy)
+        ):
+            FlextCliUtilitiesTomlSync._sync_document_values(
+                document, path, value, current_value, prune=prune
+            )
+            return
+        merged = FlextCliUtilitiesTomlSync._merged_mapping(
+            current_value, value, prune=prune
+        )
+        if not FlextCliUtilitiesTomlSync._toml_values_equal(
+            dict(current_value), merged
+        ):
+            del parent[native_key]
+            parent[native_key] = merged
 
     @staticmethod
     def _sync_leaf(

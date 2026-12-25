@@ -3,10 +3,7 @@
 Composed into ``FlextCliUtilitiesJson`` via MRO in ``json.py``. All methods use
 the ``json_`` prefix and canonical ``u.Cli.JSON_*_ADAPTER`` Pydantic adapters.
 
-NOTE (multi-agent): mro-i6nq.13 — merged the removed numbered
-``_json_parts`` serialization (part_03) and file-I/O (part_01) halves into one
-cohesive core module. Navigation/extraction helpers live in
-``_json/_navigate.py``.
+Navigation and extraction helpers live in ``_json/navigate.py``.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -27,7 +24,6 @@ from flext_cli._utilities import (
     FlextCliUtilitiesAtomicFilePath,
     FlextCliUtilitiesAtomicParentDescriptor,
     FlextCliUtilitiesConversion,
-    FlextCliUtilitiesOutput,
 )
 
 if TYPE_CHECKING:
@@ -278,7 +274,7 @@ class FlextCliUtilitiesJsonCore:
 
         written = u.try_(_write, catch=c.EXC_OS_VALIDATION, op_name="json_write")
         if written.failure:
-            FlextCliUtilitiesOutput.logging(
+            u.log(
                 "json_write failed",
                 level=c.LogLevel.DEBUG,
                 error=written.error,

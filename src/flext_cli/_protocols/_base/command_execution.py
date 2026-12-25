@@ -2,13 +2,13 @@
 """Source-derived structural model contracts.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
-src/flext_cli/_protocols/_base/command_output
+src/flext_cli/_protocols/_base/command_execution
 SPDX-License-Identifier: MIT
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from flext_core import FlextProtocols
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from flext_cli import t
 
 
-class FlextCliProtocolsBaseCommandOutput:
+class FlextCliProtocolsBaseCommandExecution:
     """Own the structural contracts declared by its model source."""
 
     @runtime_checkable
@@ -44,7 +44,7 @@ class FlextCliProtocolsBaseCommandOutput:
         """Structural data contract projected from the owning model."""
 
         @property
-        def outcome(self) -> FlextCliProtocolsBaseCommandOutput.ProcessOutcome:
+        def outcome(self) -> FlextCliProtocolsBaseCommandExecution.ProcessOutcome:
             """Causal process completion state."""
             ...
 
@@ -111,98 +111,34 @@ class FlextCliProtocolsBaseCommandOutput:
             ...
 
     @runtime_checkable
-    class RuntimeComponents(FlextProtocols.BaseModel, Protocol):
+    class ProcessEnvironmentSpec(FlextProtocols.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
-        def settings(self) -> str:
-            """Settings component state."""
+        def base_env(self) -> Mapping[str, str]:
+            """Base environment inherited from the current process."""
             ...
 
         @property
-        def formatters(self) -> str:
-            """Formatters component state."""
+        def overrides(self) -> Mapping[str, str]:
+            """Explicit environment overrides for the child process."""
             ...
 
         @property
-        def prompts(self) -> str:
-            """Prompts component state."""
+        def remove_keys(self) -> Sequence[str]:
+            """Environment keys removed before applying overrides."""
             ...
 
         @property
-        def rules(self) -> str:
-            """Rules component state."""
+        def resolved(self) -> dict[str, str]:
+            """Resolved environment mapping after removals and overrides."""
             ...
 
-    @runtime_checkable
-    class RuntimeStatus(FlextProtocols.BaseModel, Protocol):
-        """Structural data contract projected from the owning model."""
-
-        @property
-        def status(self) -> str:
-            """Overall service state."""
+        def resolve(self) -> dict[str, str]:
+            """Type-safe accessor for the computed environment mapping."""
             ...
-
-        @property
-        def service(self) -> str:
-            """Service identifier."""
-            ...
-
-        @property
-        def timestamp(self) -> str:
-            """Status generation timestamp."""
-            ...
-
-        @property
-        def version(self) -> str:
-            """CLI version."""
-            ...
-
-        @property
-        def components(self) -> FlextCliProtocolsBaseCommandOutput.RuntimeComponents:
-            """Component availability states."""
-            ...
-
-    @runtime_checkable
-    class DisplayData(FlextProtocols.BaseModel, Protocol):
-        """Structural data contract projected from the owning model."""
-
-        data: t.JsonMapping
-
-    @runtime_checkable
-    class LoadedConfig(FlextProtocols.BaseModel, Protocol):
-        """Structural data contract projected from the owning model."""
-
-        content: t.JsonMapping
-
-    @runtime_checkable
-    class CliNormalizedJson(FlextProtocols.BaseModel, Protocol):
-        """Structural data contract projected from the owning model."""
-
-        @property
-        def root(self) -> t.JsonValue:
-            """Structural member projected from the owning model."""
-            ...
-
-    @runtime_checkable
-    class NormalizedJsonList(FlextProtocols.BaseModel, Protocol):
-        """Structural data contract projected from the owning model."""
-
-        value: t.JsonValue
-        default: t.JsonMapping
-
-        @property
-        def resolved(self) -> t.JsonMapping:
-            """Resolve value to dict or return default."""
-            ...
-
-    @runtime_checkable
-    class SuccessSummaryDetails(FlextProtocols.BaseModel, Protocol):
-        """Structural data contract projected from the owning model."""
-
-        root: Mapping[str, str]
 
 
 __all__: list[str] = [
-    "FlextCliProtocolsBaseCommandOutput",
+    "FlextCliProtocolsBaseCommandExecution",
 ]

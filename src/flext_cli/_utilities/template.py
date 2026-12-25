@@ -25,7 +25,6 @@ from jinja2.loaders import FileSystemLoader
 from jinja2.sandbox import SandboxedEnvironment
 from jinja2.utils import select_autoescape
 
-import flext_cli
 from flext_cli import c, m, p, r
 from flext_cli._utilities import FlextCliUtilitiesMarkdown, FlextCliUtilitiesYaml
 from flext_cli._utilities._files import FlextCliUtilitiesFilesBinaryReads
@@ -419,10 +418,7 @@ class FlextCliUtilitiesTemplate:
             contained = dest.resolve().is_relative_to(root)
         except (OSError, ValueError) as exc:
             return (
-                flext_cli
-                .r[str]
-                .fail(c.Cli.ERR_TEMPLATE_OUTPUT_ESCAPE, exception=exc)
-                .error
+                r[str].fail(c.Cli.ERR_TEMPLATE_OUTPUT_ESCAPE, exception=exc).error
                 or c.Cli.ERR_TEMPLATE_OUTPUT_ESCAPE
             )
         return None if contained else c.Cli.ERR_TEMPLATE_OUTPUT_ESCAPE

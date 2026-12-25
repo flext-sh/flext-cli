@@ -44,19 +44,6 @@ class FlextCliCli(s[p.Cli.RuntimeStatus], FlextCliCliServiceRoutes):
             ),
         )
 
-    @staticmethod
-    def select_route[*Fields](
-        routes: tuple[tuple[str, *Fields], ...],
-        command: str,
-    ) -> tuple[str, *Fields] | None:
-        """Select a declared route before building callbacks or signatures.
-
-        Returns:
-            The matching declaration, or None for native help and error handling.
-
-        """
-        return next((route for route in routes if route[0] == command), None)
-
     def create_app_with_common_params(
         self,
         *,

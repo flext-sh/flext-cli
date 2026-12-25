@@ -6,40 +6,15 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import Annotated, ClassVar, override
+from typing import Annotated, ClassVar
 
 from flext_core import m
 
 from flext_cli import c, p, t
-from flext_cli._models._base import FlextCliModelsBaseAtomicPaths
 
 
 class FlextCliModelsBaseCommandRoutes:
     """Declares command entries, metadata and result routes."""
-
-    class AtomicDirectoryState(FlextCliModelsBaseAtomicPaths.AtomicPhysicalIdentity):
-        """Exact empty-directory presence and physical identity."""
-
-        atomic_state_label: ClassVar[str] = "atomic directory state"
-        atomic_presence_message: ClassVar[str] = (
-            "atomic directory state requires mode, device, inode, and link "
-            "count exactly when it exists"
-        )
-
-        exists: Annotated[
-            bool,
-            m.Field(strict=True, description="Whether the directory exists"),
-        ]
-
-        @override
-        def _physically_present(self) -> bool:
-            """Return whether the directory exists.
-
-            Returns:
-                The declared ``exists`` flag.
-
-            """
-            return self.exists
 
     class CommandEntryModel(m.BaseModel):
         """Single command entry: name + handler. Use m.Cli.CommandEntryModel."""

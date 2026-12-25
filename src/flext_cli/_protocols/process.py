@@ -16,7 +16,7 @@ from flext_core import FlextProtocols
 
 from flext_cli import c, t
 from flext_cli._protocols._base import (
-    FlextCliProtocolsBaseCommandOutput,
+    FlextCliProtocolsBaseCommandExecution,
     FlextCliProtocolsBaseProcessHandle,
 )
 
@@ -190,21 +190,21 @@ class FlextCliProtocolsProcess:
         @property
         def native_build_outcome(
             self,
-        ) -> FlextCliProtocolsBaseCommandOutput.ProcessOutcome:
+        ) -> FlextCliProtocolsBaseCommandExecution.ProcessOutcome:
             """Causal outcome of the native compiler build."""
             ...
 
         @property
         def native_abi_probe_outcome(
             self,
-        ) -> FlextCliProtocolsBaseCommandOutput.ProcessOutcome:
+        ) -> FlextCliProtocolsBaseCommandExecution.ProcessOutcome:
             """Causal outcome of the native ABI qualification probe."""
             ...
 
         @property
         def native_policy_probe_outcome(
             self,
-        ) -> FlextCliProtocolsBaseCommandOutput.ProcessOutcome:
+        ) -> FlextCliProtocolsBaseCommandExecution.ProcessOutcome:
             """Original native socket and io_uring denial probe outcome."""
             ...
 
@@ -248,7 +248,7 @@ class FlextCliProtocolsProcess:
         inherit_stdin: bool
         live: bool
         heartbeat_seconds: float | None
-        deadline: FlextCliProtocolsBaseCommandOutput.ProcessDeadline | None
+        deadline: FlextCliProtocolsBaseCommandExecution.ProcessDeadline | None
         pass_fds: t.InstanceOfSequence[int]
         stderr_file: t.Cli.TextPath | None
 
@@ -501,7 +501,7 @@ class FlextCliProtocolsProcess:
         live: bool
         heartbeat_seconds: float | None
         timeout: int | None
-        deadline: FlextCliProtocolsBaseCommandOutput.ProcessDeadline | None
+        deadline: FlextCliProtocolsBaseCommandExecution.ProcessDeadline | None
 
         @property
         def isolation(

@@ -230,21 +230,6 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
 
     @classmethod
     @override
-    def framework_help_projection(
-        cls, application: p.Cli.Application, *, prog_name: str
-    ) -> dict[str, str]:
-        """Render the registered command tree through the native help handler.
-
-        Returns:
-            Help text by command path, including the empty path for the root.
-
-        """
-        return FlextCliUtilitiesRuntimeTyper.framework_help_projection(
-            application, prog_name=prog_name
-        )
-
-    @classmethod
-    @override
     def framework_exit(cls, code: int = c.Cli.EXIT_CODE_SUCCESS) -> Never:
         """Exit through Typer only while an adapter-owned execution is active."""
         FlextCliUtilitiesRuntimeTyper.framework_exit(code)

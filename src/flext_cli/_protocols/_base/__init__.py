@@ -23,14 +23,14 @@ if TYPE_CHECKING:
         FlextCliProtocolsBaseAtomicPhysicalTree,
     )
     from flext_cli._protocols._base.cli_settings import FlextCliProtocolsBaseCliSettings
+    from flext_cli._protocols._base.command_execution import (
+        FlextCliProtocolsBaseCommandExecution,
+    )
     from flext_cli._protocols._base.command_handlers import (
         FlextCliProtocolsBaseCommandHandlers,
     )
     from flext_cli._protocols._base.command_options import (
         FlextCliProtocolsBaseCommandOptions,
-    )
-    from flext_cli._protocols._base.command_output import (
-        FlextCliProtocolsBaseCommandOutput,
     )
     from flext_cli._protocols._base.command_routes import (
         FlextCliProtocolsBaseCommandRoutes,
@@ -47,6 +47,12 @@ if TYPE_CHECKING:
     from flext_cli._protocols._base.process_handle import (
         FlextCliProtocolsBaseProcessHandle,
     )
+    from flext_cli._protocols._base.prompt_session import (
+        FlextCliProtocolsBasePromptSession,
+    )
+    from flext_cli._protocols._base.runtime_status import (
+        FlextCliProtocolsBaseRuntimeStatus,
+    )
     from flext_cli._protocols._base.table_config import FlextCliProtocolsBaseTableConfig
     from flext_cli._protocols._base.yaml_module import FlextCliProtocolsBaseYamlModule
 
@@ -57,14 +63,16 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliProtocolsBaseAtomicPaths": ".atomic_paths",
     "FlextCliProtocolsBaseAtomicPhysicalTree": ".atomic_physical_tree",
     "FlextCliProtocolsBaseCliSettings": ".cli_settings",
+    "FlextCliProtocolsBaseCommandExecution": ".command_execution",
     "FlextCliProtocolsBaseCommandHandlers": ".command_handlers",
     "FlextCliProtocolsBaseCommandOptions": ".command_options",
-    "FlextCliProtocolsBaseCommandOutput": ".command_output",
     "FlextCliProtocolsBaseCommandRoutes": ".command_routes",
     "FlextCliProtocolsBaseCommandRunner": ".command_runner",
     "FlextCliProtocolsBaseJsonPayloads": ".json_payloads",
     "FlextCliProtocolsBaseOfficeRender": ".office_render",
     "FlextCliProtocolsBaseProcessHandle": ".process_handle",
+    "FlextCliProtocolsBasePromptSession": ".prompt_session",
+    "FlextCliProtocolsBaseRuntimeStatus": ".runtime_status",
     "FlextCliProtocolsBaseTableConfig": ".table_config",
     "FlextCliProtocolsBaseYamlModule": ".yaml_module",
 }
@@ -74,14 +82,16 @@ __all__ = (
     "FlextCliProtocolsBaseAtomicPaths",
     "FlextCliProtocolsBaseAtomicPhysicalTree",
     "FlextCliProtocolsBaseCliSettings",
+    "FlextCliProtocolsBaseCommandExecution",
     "FlextCliProtocolsBaseCommandHandlers",
     "FlextCliProtocolsBaseCommandOptions",
-    "FlextCliProtocolsBaseCommandOutput",
     "FlextCliProtocolsBaseCommandRoutes",
     "FlextCliProtocolsBaseCommandRunner",
     "FlextCliProtocolsBaseJsonPayloads",
     "FlextCliProtocolsBaseOfficeRender",
     "FlextCliProtocolsBaseProcessHandle",
+    "FlextCliProtocolsBasePromptSession",
+    "FlextCliProtocolsBaseRuntimeStatus",
     "FlextCliProtocolsBaseTableConfig",
     "FlextCliProtocolsBaseYamlModule",
 )

@@ -8,7 +8,6 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
@@ -105,47 +104,12 @@ class FlextCliProtocolsBaseAtomicPaths:
             ...
 
     @runtime_checkable
-    class PromptRuntimeState(FlextProtocols.BaseModel, Protocol):
-        """Structural data contract projected from the owning model."""
-
-        interactive: bool
-        quiet: bool
-        default_timeout: int
-
-    @runtime_checkable
-    class AuthCredentialsPayload(FlextProtocols.BaseModel, Protocol):
-        """Structural data contract projected from the owning model."""
-
-        token: str | None
-        username: str
-        password: str
-
-    @runtime_checkable
-    class ProcessEnvironmentSpec(FlextProtocols.BaseModel, Protocol):
+    class AtomicDirectoryState(AtomicPhysicalIdentity, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
-        def base_env(self) -> Mapping[str, str]:
-            """Base environment inherited from the current process."""
-            ...
-
-        @property
-        def overrides(self) -> Mapping[str, str]:
-            """Explicit environment overrides for the child process."""
-            ...
-
-        @property
-        def remove_keys(self) -> Sequence[str]:
-            """Environment keys removed before applying overrides."""
-            ...
-
-        @property
-        def resolved(self) -> dict[str, str]:
-            """Resolved environment mapping after removals and overrides."""
-            ...
-
-        def resolve(self) -> dict[str, str]:
-            """Type-safe accessor for the computed environment mapping."""
+        def exists(self) -> bool:
+            """Whether the directory exists."""
             ...
 
 

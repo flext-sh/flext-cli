@@ -22,11 +22,15 @@ if TYPE_CHECKING:
     from flext_cli._models._base.atomic_physical_tree import (
         FlextCliModelsBaseAtomicPhysicalTree,
     )
+    from flext_cli._models._base.command_execution import (
+        FlextCliModelsBaseCommandExecution,
+    )
     from flext_cli._models._base.command_options import FlextCliModelsBaseCommandOptions
-    from flext_cli._models._base.command_output import FlextCliModelsBaseCommandOutput
     from flext_cli._models._base.command_routes import FlextCliModelsBaseCommandRoutes
     from flext_cli._models._base.json_payloads import FlextCliModelsBaseJsonPayloads
     from flext_cli._models._base.office_render import FlextCliModelsBaseOfficeRender
+    from flext_cli._models._base.prompt_session import FlextCliModelsBasePromptSession
+    from flext_cli._models._base.runtime_status import FlextCliModelsBaseRuntimeStatus
     from flext_cli._models._base.table_config import FlextCliModelsBaseTableConfig
 
 
@@ -35,11 +39,13 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliModelsBaseAtomicObservations": ".atomic_observations",
     "FlextCliModelsBaseAtomicPaths": ".atomic_paths",
     "FlextCliModelsBaseAtomicPhysicalTree": ".atomic_physical_tree",
+    "FlextCliModelsBaseCommandExecution": ".command_execution",
     "FlextCliModelsBaseCommandOptions": ".command_options",
-    "FlextCliModelsBaseCommandOutput": ".command_output",
     "FlextCliModelsBaseCommandRoutes": ".command_routes",
     "FlextCliModelsBaseJsonPayloads": ".json_payloads",
     "FlextCliModelsBaseOfficeRender": ".office_render",
+    "FlextCliModelsBasePromptSession": ".prompt_session",
+    "FlextCliModelsBaseRuntimeStatus": ".runtime_status",
     "FlextCliModelsBaseTableConfig": ".table_config",
 }
 __all__ = (
@@ -47,11 +53,13 @@ __all__ = (
     "FlextCliModelsBaseAtomicObservations",
     "FlextCliModelsBaseAtomicPaths",
     "FlextCliModelsBaseAtomicPhysicalTree",
+    "FlextCliModelsBaseCommandExecution",
     "FlextCliModelsBaseCommandOptions",
-    "FlextCliModelsBaseCommandOutput",
     "FlextCliModelsBaseCommandRoutes",
     "FlextCliModelsBaseJsonPayloads",
     "FlextCliModelsBaseOfficeRender",
+    "FlextCliModelsBasePromptSession",
+    "FlextCliModelsBaseRuntimeStatus",
     "FlextCliModelsBaseTableConfig",
 )
 

@@ -57,6 +57,12 @@ if TYPE_CHECKING:
     )
     from flext_cli._utilities.atomic_file_mode import FlextCliUtilitiesAtomicFileMode
     from flext_cli._utilities.atomic_file_model import FlextCliUtilitiesAtomicFileModel
+    from flext_cli._utilities.atomic_file_parent_descriptor import (
+        FlextCliUtilitiesAtomicParentDescriptor,
+    )
+    from flext_cli._utilities.atomic_file_parent_failure import (
+        FlextCliUtilitiesAtomicParentFailure,
+    )
     from flext_cli._utilities.atomic_file_path import FlextCliUtilitiesAtomicFilePath
     from flext_cli._utilities.atomic_file_publish import (
         FlextCliUtilitiesAtomicFilePublish,
@@ -71,12 +77,6 @@ if TYPE_CHECKING:
     from flext_cli._utilities.atomic_file_state import FlextCliUtilitiesAtomicFileState
     from flext_cli._utilities.atomic_file_temporary import (
         FlextCliUtilitiesAtomicFileTemporary,
-    )
-    from flext_cli._utilities.atomic_parent_descriptor import (
-        FlextCliUtilitiesAtomicParentDescriptor,
-    )
-    from flext_cli._utilities.atomic_parent_failure import (
-        FlextCliUtilitiesAtomicParentFailure,
     )
     from flext_cli._utilities.atomic_symlink_publish import (
         FlextCliUtilitiesAtomicSymlinkPublish,
@@ -146,7 +146,6 @@ if TYPE_CHECKING:
     from flext_cli._utilities.prompts import FlextCliUtilitiesPrompts
     from flext_cli._utilities.report import FlextCliUtilitiesReport
     from flext_cli._utilities.runtime import FlextCliUtilitiesRuntime
-    from flext_cli._utilities.schema_validator import FlextCliUtilitiesSchemaValidator
     from flext_cli._utilities.settings import FlextCliUtilitiesSettings
     from flext_cli._utilities.tables import FlextCliUtilitiesTables
     from flext_cli._utilities.template import FlextCliUtilitiesTemplate
@@ -181,8 +180,8 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliUtilitiesAtomicFileSnapshot": ".atomic_file_snapshot",
     "FlextCliUtilitiesAtomicFileState": ".atomic_file_state",
     "FlextCliUtilitiesAtomicFileTemporary": ".atomic_file_temporary",
-    "FlextCliUtilitiesAtomicParentDescriptor": ".atomic_parent_descriptor",
-    "FlextCliUtilitiesAtomicParentFailure": ".atomic_parent_failure",
+    "FlextCliUtilitiesAtomicParentDescriptor": ".atomic_file_parent_descriptor",
+    "FlextCliUtilitiesAtomicParentFailure": ".atomic_file_parent_failure",
     "FlextCliUtilitiesAtomicSymlinkPublish": ".atomic_symlink_publish",
     "FlextCliUtilitiesAtomicSymlinkState": ".atomic_symlink_state",
     "FlextCliUtilitiesAtomicTreeCleanup": ".atomic_tree_cleanup",
@@ -224,7 +223,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliUtilitiesReport": ".report",
     "FlextCliUtilitiesRuntime": ".runtime",
     "FlextCliUtilitiesRuntimeTyper": ".framework",
-    "FlextCliUtilitiesSchemaValidator": ".schema_validator",
     "FlextCliUtilitiesSettings": ".settings",
     "FlextCliUtilitiesTables": ".tables",
     "FlextCliUtilitiesTemplate": ".template",
@@ -304,7 +302,6 @@ __all__ = (
     "FlextCliUtilitiesReport",
     "FlextCliUtilitiesRuntime",
     "FlextCliUtilitiesRuntimeTyper",
-    "FlextCliUtilitiesSchemaValidator",
     "FlextCliUtilitiesSettings",
     "FlextCliUtilitiesTables",
     "FlextCliUtilitiesTemplate",

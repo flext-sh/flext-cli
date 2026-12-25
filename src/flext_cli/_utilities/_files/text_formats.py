@@ -7,9 +7,11 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import csv
+import functools
 import shutil
 from pathlib import Path
 from typing import TYPE_CHECKING
+from warnings import deprecated
 
 from flext_core import u
 
@@ -134,11 +136,15 @@ class FlextCliUtilitiesFilesTextFormats:
         )
 
     @staticmethod
+    @deprecated(
+        "compat: u.Cli.files_read_yaml_model -> u.Yaml.yaml_safe_load; "
+        "fix: u.Yaml.yaml_safe_load(Path(file_path)).map(model_type.model_validate)",
+    )
     def files_read_yaml_model[M: t.Cli.ModelLike](
         file_path: t.Cli.TextPath,
         model_type: t.ModelClass[M],
     ) -> p.Result[M]:
-        """Read YAML directly into one caller-supplied validated model.
+        """Read YAML into one model during the one-week migration window.
 
         Returns:
             The resulting ``p.Result[M]``.
@@ -147,11 +153,17 @@ class FlextCliUtilitiesFilesTextFormats:
         return u.Yaml.yaml_safe_load(Path(file_path)).map(model_type.model_validate)
 
     @staticmethod
+    @deprecated(
+        "compat: u.Cli.files_read_yaml_model_chain -> u.Yaml.yaml_safe_load + "
+        "u.config_merge; fix: fail on an empty list, load each source with "
+        "u.Yaml.yaml_safe_load, fold the values with u.config_merge, then "
+        ".map(model_type.model_validate) once",
+    )
     def files_read_yaml_model_chain[M: t.Cli.ModelLike](
         file_paths: Sequence[t.Cli.TextPath],
         model_type: t.ModelClass[M],
     ) -> p.Result[M]:
-        """Merge ordered YAML sources and validate the final payload once.
+        """Merge YAML sources into one model during the one-week migration window.
 
         Returns:
             The resulting ``p.Result[M]``.
@@ -160,16 +172,15 @@ class FlextCliUtilitiesFilesTextFormats:
         sources = tuple(Path(file_path) for file_path in file_paths)
         if not sources:
             return r[M].fail(c.Cli.ERR_FILE_PATH_EMPTY)
-        first = u.Yaml.yaml_safe_load(sources[0])
-        if first.failure:
-            return first.map(model_type.model_validate)
-        merged: t.JsonMapping = first.value
+        merged = u.Yaml.yaml_safe_load(sources[0])
         for source in sources[1:]:
-            loaded = u.Yaml.yaml_safe_load(source)
-            if loaded.failure:
-                return loaded.map(model_type.model_validate)
-            merged = u.config_merge(merged, loaded.value)
-        return r[t.JsonMapping].ok(merged).map(model_type.model_validate)
+            if merged.failure:
+                break
+            base = merged.value
+            merged = u.Yaml.yaml_safe_load(source).map(
+                functools.partial(u.config_merge, base),
+            )
+        return merged.map(model_type.model_validate)
 
     @staticmethod
     def files_write_csv(

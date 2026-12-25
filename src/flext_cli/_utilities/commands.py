@@ -79,22 +79,6 @@ class FlextCliUtilitiesCommands:
         FlextCliUtilitiesOutput.emit_raw(f"{rendered}\n")
 
     @staticmethod
-    def commands_emit_failure_cause[TResult](
-        result: p.Result[TResult],
-    ) -> None:
-        """Render rejected-input diagnostics without contaminating result stdout."""
-        error = r.require_error(result)
-        FlextCliUtilitiesOutput.emit_raw(
-            "{}\n".format(
-                FlextCliUtilitiesOutput.output_message_payload(
-                    error,
-                    c.Cli.MessageTypes.ERROR,
-                )[0],
-            ),
-            error=True,
-        )
-
-    @staticmethod
     def commands_emit_result_error[TResult](
         result: p.Result[TResult],
     ) -> None:

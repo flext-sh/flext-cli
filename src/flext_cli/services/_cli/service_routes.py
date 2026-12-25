@@ -35,10 +35,15 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
         operation name, its summary as help, and its request model or the
         shared ``m.Cli.EmptyRequest``. ``provide`` builds the service only when
         a command executes, so ``--help`` constructs no adapter. A successful
-        result value is rendered; rejected input renders its cause on stdout
+        result value is rendered; rejected input renders its cause on stderr
         and exits non-zero with the ``ValidationError`` as the failure cause.
         Any ``FlextService`` subclass conforms, including sibling service
         hierarchies that share the core contract without the CLI base.
+
+        Routes keep the ``SUCCESS`` style. An operation whose text reports a
+        state, not a success, renders it unchanged when its route passes
+        through ``cli.styled_routes`` with
+        ``success_type=c.Cli.MessageTypes.PLAIN``.
 
         Args:
             service_type: Core service class whose operations become routes.
@@ -60,7 +65,7 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
                     help_text=operation.summary,
                 ),
                 model_cls=operation.request or m.Cli.EmptyRequest,
-                handler=partial(cls._execute_operation, operation, provide),
+                handler=partial(u.invoke_operation, operation, provide),
                 success_formatter=(
                     cls._render_result_value
                     if success_formatter is None
@@ -68,25 +73,6 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
                 ),
             )
             for operation in u.service_operations(service_type, owner=owner)
-        )
-
-    @staticmethod
-    def _execute_operation[R: p.Base](
-        operation: p.ServiceOperation,
-        provide: t.Cli.NullaryOperation[p.Service[R]],
-        params: t.Cli.ModelLike,
-    ) -> p.Result[t.Cli.ResultValue]:
-        """Invoke the catalogued function without a late method-name lookup.
-
-        Returns:
-            The resulting ``p.Result[t.Cli.ResultValue]``.
-
-        """
-        service = provide()
-        return (
-            operation.handler(service)
-            if operation.request is None
-            else operation.handler(service, params)
         )
 
     @staticmethod

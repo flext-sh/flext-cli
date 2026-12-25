@@ -6,6 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Annotated
 
 from flext_core import m
@@ -101,6 +102,55 @@ class FlextCliModelsBaseTableConfig:
             validate_default=True,
             description="Disable number parsing (bool or list of column indices)",
         )
+
+    class TableRenderRequest(m.Value):
+        """Validated table-rendering request for the formatter boundary."""
+
+        columns: Annotated[
+            Sequence[str],
+            m.Field(description="Ordered table column labels"),
+        ]
+        rows: Annotated[
+            Sequence[Sequence[str]],
+            m.Field(description="Ordered table row values"),
+        ]
+        title: Annotated[str, m.Field(description="Optional table title")] = ""
+
+    class DataReportRequest(m.Value):
+        """Validated generic data-report payload shared by every CLI domain."""
+
+        columns: Annotated[
+            Sequence[Annotated[str, m.Field(pattern=c.Cli.SINGLE_LINE_PATTERN)]],
+            m.Field(description="Ordered report column labels, one line each"),
+        ]
+        rows: Annotated[
+            Sequence[
+                Sequence[Annotated[str, m.Field(pattern=c.Cli.SINGLE_LINE_PATTERN)]]
+            ],
+            m.Field(description="Ordered report row values, one line each"),
+        ]
+        title: Annotated[
+            str,
+            m.Field(
+                description="Optional report title, one line",
+                pattern=c.Cli.SINGLE_LINE_PATTERN,
+            ),
+        ] = ""
+        message: Annotated[
+            str,
+            m.Field(
+                description="Trailing verdict line emitted after the table",
+                pattern=c.Cli.SINGLE_LINE_PATTERN,
+            ),
+        ] = ""
+        table_format: Annotated[
+            c.Cli.TabularFormat,
+            m.Field(description="Table rendering format for the data report"),
+        ] = c.Cli.TabularFormat.SIMPLE
+        show_header: Annotated[
+            bool,
+            m.Field(description="Whether to render the header row"),
+        ] = True
 
 
 __all__: list[str] = ["FlextCliModelsBaseTableConfig"]

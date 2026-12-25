@@ -14,7 +14,6 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, override
 
-import flext_cli
 from flext_cli import c, m, p, r
 from flext_cli._utilities._runtime import (
     FlextCliUtilitiesRuntimeProcessCleanup,
@@ -304,8 +303,7 @@ class FlextCliUtilitiesRuntimeProcessExecution(
                 stdin_reader.close()
             except (OSError, ValueError) as exc:
                 state.failures.append(
-                    flext_cli
-                    .r[str]
+                    r[str]
                     .fail(
                         f"parent stdin reader close error: {exc}",
                         exception=exc,
