@@ -9,9 +9,7 @@ from __future__ import annotations
 from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
-from flext_core import r
-
-import flext_cli
+from flext_cli import c, r
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -29,9 +27,9 @@ class FlextCliUtilitiesPrompts:
 
         """
         return (
-            f"{message}{flext_cli.c.Cli.PROMPT_CONFIRM_YES}"
+            f"{message}{c.Cli.PROMPT_CONFIRM_YES}"
             if default
-            else f"{message}{flext_cli.c.Cli.PROMPT_CONFIRM_NO}"
+            else f"{message}{c.Cli.PROMPT_CONFIRM_NO}"
         )
 
     @staticmethod
@@ -43,9 +41,7 @@ class FlextCliUtilitiesPrompts:
 
         """
         if default:
-            return (
-                f"{message}{flext_cli.c.Cli.PROMPT_DEFAULT_FMT.format(default=default)}"
-            )
+            return f"{message}{c.Cli.PROMPT_DEFAULT_FMT.format(default=default)}"
         return message
 
     @staticmethod
@@ -70,9 +66,9 @@ class FlextCliUtilitiesPrompts:
         normalized = text.strip().lower()
         if not normalized:
             return default
-        if normalized in flext_cli.c.Cli.PROMPT_YES_VALUES:
+        if normalized in c.Cli.PROMPT_YES_VALUES:
             return True
-        if normalized in flext_cli.c.Cli.PROMPT_NO_VALUES:
+        if normalized in c.Cli.PROMPT_NO_VALUES:
             return False
         return None
 
@@ -86,7 +82,7 @@ class FlextCliUtilitiesPrompts:
         """
         if len(password) < min_length:
             return r[str].fail(
-                flext_cli.c.Cli.ERR_TOO_SHORT_FMT.format(min_length=min_length),
+                c.Cli.ERR_TOO_SHORT_FMT.format(min_length=min_length),
             )
         return r[str].ok(password)
 

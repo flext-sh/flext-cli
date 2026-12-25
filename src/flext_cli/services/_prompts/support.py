@@ -12,8 +12,7 @@ from __future__ import annotations
 import getpass
 from typing import TYPE_CHECKING, Annotated
 
-import flext_cli
-from flext_cli import m, p, s, t
+from flext_cli import c, m, p, r, s, settings, t, u
 
 if TYPE_CHECKING:
     from typing import Self
@@ -85,15 +84,15 @@ class FlextCliServicesPromptsSupport(s[p.Cli.RuntimeStatus]):
             The resulting ``bool``.
 
         """
-        return flext_cli.u.Cli.cli_test_env(flext_cli.settings)
+        return u.Cli.cli_test_env(settings)
 
     def _log(self, log_level: str, message: str, **context: p.LogValue) -> None:
         match log_level:
-            case flext_cli.c.LogLevel.DEBUG:
+            case c.LogLevel.DEBUG:
                 self.logger.debug(message, **context)
-            case flext_cli.c.LogLevel.ERROR:
+            case c.LogLevel.ERROR:
                 self.logger.error(message, **context)
-            case flext_cli.c.LogLevel.WARNING:
+            case c.LogLevel.WARNING:
                 self.logger.warning(message, **context)
             case _:
                 self.logger.info(message, **context)
@@ -107,14 +106,12 @@ class FlextCliServicesPromptsSupport(s[p.Cli.RuntimeStatus]):
     ) -> p.Result[bool]:
         while True:
             input_text = self.input_reader(prompt_text)
-            parsed = flext_cli.u.Cli.prompts_parse_confirmation(
-                input_text, default=default
-            )
+            parsed = u.Cli.prompts_parse_confirmation(input_text, default=default)
             if parsed is not None:
-                return flext_cli.r[bool].ok(parsed)
+                return r[bool].ok(parsed)
             self._log(
-                flext_cli.c.LogLevel.WARNING,
-                flext_cli.c.Cli.ERR_INVALID_CONFIRM_INPUT,
+                c.LogLevel.WARNING,
+                c.Cli.ERR_INVALID_CONFIRM_INPUT,
                 operation="confirm",
                 prompt_message=message,
                 user_input=input_text,

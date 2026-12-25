@@ -10,9 +10,9 @@ import gc
 import signal
 from typing import TYPE_CHECKING, override
 
-from flext_cli import _utilities, c
-from flext_cli._utilities import _runtime
-from flext_cli._utilities.framework import FlextCliUtilitiesRuntimeTyper
+from flext_cli import c
+from flext_cli._utilities import FlextCliUtilitiesRuntimeTyper
+from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessCleanup
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, MutableMapping, Sequence
@@ -41,7 +41,7 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
             The resulting ``bool``.
 
         """
-        return _utilities.FlextCliUtilitiesRuntimeTyper.framework_exit_result(result)
+        return FlextCliUtilitiesRuntimeTyper.framework_exit_result(result)
 
     @classmethod
     @override
@@ -63,7 +63,7 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
             The created neutral application wrapper.
 
         """
-        return _utilities.FlextCliUtilitiesRuntimeTyper.framework_create_app(
+        return FlextCliUtilitiesRuntimeTyper.framework_create_app(
             name=name, help_text=help_text, add_completion=add_completion
         )
 
@@ -84,7 +84,7 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
             group: Child application mounted as the named group.
 
         """
-        return _utilities.FlextCliUtilitiesRuntimeTyper.framework_add_group(
+        return FlextCliUtilitiesRuntimeTyper.framework_add_group(
             application, name=name, group=group
         )
 
@@ -97,9 +97,7 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
             The framework context type a command parameter declares.
 
         """
-        return (
-            _utilities.FlextCliUtilitiesRuntimeTyper
-        ).framework_command_context_annotation()
+        return (FlextCliUtilitiesRuntimeTyper).framework_command_context_annotation()
 
     @classmethod
     @override
@@ -117,7 +115,7 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
             The supplied options keyed by parameter name.
 
         """
-        return _utilities.FlextCliUtilitiesRuntimeTyper.framework_supplied_options(
+        return FlextCliUtilitiesRuntimeTyper.framework_supplied_options(
             options, context_parameter
         )
 
@@ -130,9 +128,7 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
             The first declared option name, or ``None`` for a non-option.
 
         """
-        return _utilities.FlextCliUtilitiesRuntimeTyper.framework_option_spelling(
-            parameter
-        )
+        return FlextCliUtilitiesRuntimeTyper.framework_option_spelling(parameter)
 
     @classmethod
     @override
@@ -152,7 +148,7 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
         ``'x' is not a valid integer.``) unless the model hides its input in
         errors (``hide_input``).
         """
-        _utilities.FlextCliUtilitiesRuntimeTyper.framework_reject_input(
+        FlextCliUtilitiesRuntimeTyper.framework_reject_input(
             error, spellings, hide_input=hide_input
         )
 
@@ -172,9 +168,7 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
             Click's exit code when the failure is a usage error, else ``None``.
 
         """
-        return _utilities.FlextCliUtilitiesRuntimeTyper.framework_report_usage_error(
-            result
-        )
+        return FlextCliUtilitiesRuntimeTyper.framework_report_usage_error(result)
 
     @classmethod
     @override
@@ -190,7 +184,7 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
             callback: Callback invoked before command dispatch.
 
         """
-        return _utilities.FlextCliUtilitiesRuntimeTyper.framework_register_callback(
+        return FlextCliUtilitiesRuntimeTyper.framework_register_callback(
             application, callback
         )
 
@@ -209,7 +203,7 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
             The resulting ``p.Result[bool]``.
 
         """
-        return _utilities.FlextCliUtilitiesRuntimeTyper.framework_execute(
+        return FlextCliUtilitiesRuntimeTyper.framework_execute(
             application, prog_name=prog_name, args=args
         )
 
@@ -230,7 +224,7 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
             The resulting ``p.Result[bool]``.
 
         """
-        return _utilities.FlextCliUtilitiesRuntimeTyper.framework_execute_external(
+        return FlextCliUtilitiesRuntimeTyper.framework_execute_external(
             command, prog_name=prog_name, args=args
         )
 
@@ -245,7 +239,7 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
             Help text by command path, including the empty path for the root.
 
         """
-        return _utilities.FlextCliUtilitiesRuntimeTyper.framework_help_projection(
+        return FlextCliUtilitiesRuntimeTyper.framework_help_projection(
             application, prog_name=prog_name
         )
 
@@ -253,7 +247,7 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
     @override
     def framework_exit(cls, code: int = c.Cli.EXIT_CODE_SUCCESS) -> Never:
         """Exit through Typer only while an adapter-owned execution is active."""
-        _utilities.FlextCliUtilitiesRuntimeTyper.framework_exit(code)
+        FlextCliUtilitiesRuntimeTyper.framework_exit(code)
 
     @classmethod
     def process_main(cls, entry: Callable[[], int]) -> Never:
@@ -268,7 +262,7 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
             raise SystemExit(c.Cli.SIGNAL_EXIT_OFFSET + signum)
 
         for stopped in (
-            _runtime.FlextCliUtilitiesRuntimeProcessCleanup
+            FlextCliUtilitiesRuntimeProcessCleanup
         ).process_forwarded_signals():
             signal.signal(stopped, stop)
         code = entry()

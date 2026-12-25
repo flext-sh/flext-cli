@@ -14,31 +14,15 @@ from collections.abc import Sequence
 from graphlib import CycleError, TopologicalSorter
 from typing import TYPE_CHECKING
 
-from flext_core import r
-
-from flext_cli._utilities import _dag
+from flext_cli import r
+from flext_cli._utilities._dag import FlextCliUtilitiesDagGraph
 
 if TYPE_CHECKING:
     from flext_cli import p, t
 
 
 class FlextCliUtilitiesDagWaves:
-    """Closed-graph checks, dependency-first waves and their flattened order."""
-
-    @staticmethod
-    def dag_unknown(edges: t.Cli.DagEdges) -> Sequence[str]:
-        """Return every referenced dependency that is not a declared node.
-
-        Returns:
-            The unknown references, sorted.
-
-        """
-        return sorted({
-            dependency
-            for dependencies in edges.values()
-            for dependency in dependencies
-            if dependency not in edges
-        })
+    """Dependency-first waves and their flattened order."""
 
     @staticmethod
     def dag_waves(edges: t.Cli.DagEdges) -> p.Result[Sequence[Sequence[str]]]:
@@ -52,7 +36,7 @@ class FlextCliUtilitiesDagWaves:
             cycle path.
 
         """
-        unknown = FlextCliUtilitiesDagWaves.dag_unknown(edges)
+        unknown = FlextCliUtilitiesDagGraph.dag_unknown(edges)
         if unknown:
             return r[Sequence[Sequence[str]]].fail(
                 "dependency graph references names outside the graph: "
@@ -77,7 +61,7 @@ class FlextCliUtilitiesDagWaves:
                     + " -> ".join((*path[pivot:], *path[:pivot], start))
                 )
             return r[Sequence[Sequence[str]]].fail(
-                _dag.FlextCliUtilitiesDagGraph.dag_cycle(edges),
+                FlextCliUtilitiesDagGraph.dag_cycle(edges),
             )
         waves: list[tuple[str, ...]] = []
         while sorter.is_active():
