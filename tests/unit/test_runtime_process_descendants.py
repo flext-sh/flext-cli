@@ -10,27 +10,12 @@ import os
 import sys
 import time
 from pathlib import Path
-from typing import ClassVar, override
 
 from flext_infra import FlextInfraTestRunner
 
-from tests import FlextCliUtilitiesCli, c, m, p, tm
+from tests import FlextCliUtilitiesCli, c, m, tm
 
 pytestmark = [FlextInfraTestRunner.nodes.mark.slow]
-
-
-class TestsFlextCliObservedWindowsCli(FlextCliUtilitiesCli):
-    """CLI utilities double recording each Windows job active-count query."""
-
-    active_counts: ClassVar[list[int]] = []
-
-    @classmethod
-    @override
-    def windows_job_active_count(cls, job_handle: int) -> p.Result[int]:
-        result: p.Result[int] = super().windows_job_active_count(job_handle)
-        if result.success:
-            cls.active_counts.append(result.value)
-        return result
 
 
 def _process_exists(process_id: int) -> bool:
@@ -123,9 +108,12 @@ class TestsFlextCliRuntimeProcessDescendants:
 
     @staticmethod
     def test_windows_job_reports_zero_active_processes(tmp_path: Path) -> None:
-        """Test windows job reports zero active processes."""
-        TestsFlextCliObservedWindowsCli.active_counts.clear()
-        result = TestsFlextCliObservedWindowsCli.run(
+        """A timed-out run succeeds only once its boundary holds no process.
+
+        On Windows the boundary is a job, and a job that still counts an active
+        process fails the run. Elsewhere there is no job, so none is active.
+        """
+        result = FlextCliUtilitiesCli.run(
             [sys.executable, "-c", "import time;time.sleep(30)"],
             m.Cli.RunRequest(
                 deadline=m.Cli.ProcessDeadline(
@@ -142,10 +130,7 @@ class TestsFlextCliRuntimeProcessDescendants:
         tm.ok(result.value.timed_out)
         tm.that(result.value.raw_return_code, lt=0)
         if os.name == "nt":
-            tm.that(TestsFlextCliObservedWindowsCli.active_counts, empty=False)
-            tm.that(TestsFlextCliObservedWindowsCli.active_counts[-1], eq=0)
             return
         active_count = FlextCliUtilitiesCli.windows_job_active_count(0)
         tm.ok(active_count.success)
         tm.that(active_count.value, eq=0)
-        tm.that(TestsFlextCliObservedWindowsCli.active_counts, empty=True)

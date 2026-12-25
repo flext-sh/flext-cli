@@ -36,7 +36,7 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
 ):
     """Forward signals, kill descendants, reap root, and drain output."""
 
-    class SignalWave:
+    class _SignalWave:
         """One wave of worker-thread lifecycles sharing main-thread signal forwarding.
 
         The owner installs the operator-signal handlers on the main thread
@@ -101,7 +101,7 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
         if threading.current_thread() is not threading.main_thread():
             msg = "a process signal wave must be owned by the main interpreter thread"
             raise RuntimeError(msg)
-        wave = cls.SignalWave()
+        wave = cls._SignalWave()
         received: MutableSequence[int] = []
         restore_handlers = cls._install_forwarding_handlers(
             received,
@@ -477,7 +477,7 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
             return
         cls._append_signal_error(
             state.cleanup_errors,
-            cls._signal_process_tree(
+            cls.signal_process_tree(
                 process,
                 state.job_handle,
                 m.Cli.ProcessTreeSignal(signal_number=signal.SIGTERM, force=False),
@@ -488,7 +488,7 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
         if boundary.success and not boundary.value:
             cls._append_signal_error(
                 state.cleanup_errors,
-                cls._signal_process_tree(
+                cls.signal_process_tree(
                     process,
                     state.job_handle,
                     m.Cli.ProcessTreeSignal(signal_number=signal.SIGKILL, force=True),

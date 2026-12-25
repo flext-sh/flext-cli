@@ -46,6 +46,9 @@ if TYPE_CHECKING:
     from flext_cli._utilities._runtime.process_resources import (
         FlextCliUtilitiesRuntimeProcessResources,
     )
+    from flext_cli._utilities._runtime.process_spawn import (
+        FlextCliUtilitiesRuntimeProcessSpawn,
+    )
     from flext_cli._utilities._runtime.process_start import (
         FlextCliUtilitiesRuntimeProcessStart,
     )
@@ -82,6 +85,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliUtilitiesRuntimeProcessOutcome": ".process_outcome",
     "FlextCliUtilitiesRuntimeProcessOutput": ".process_output",
     "FlextCliUtilitiesRuntimeProcessResources": ".process_resources",
+    "FlextCliUtilitiesRuntimeProcessSpawn": ".process_spawn",
     "FlextCliUtilitiesRuntimeProcessStart": ".process_start",
     "FlextCliUtilitiesRuntimeProcessStream": ".process_stream",
     "FlextCliUtilitiesRuntimeProcessThreads": ".process_threads",
@@ -103,6 +107,7 @@ __all__ = (
     "FlextCliUtilitiesRuntimeProcessOutcome",
     "FlextCliUtilitiesRuntimeProcessOutput",
     "FlextCliUtilitiesRuntimeProcessResources",
+    "FlextCliUtilitiesRuntimeProcessSpawn",
     "FlextCliUtilitiesRuntimeProcessStart",
     "FlextCliUtilitiesRuntimeProcessStream",
     "FlextCliUtilitiesRuntimeProcessThreads",

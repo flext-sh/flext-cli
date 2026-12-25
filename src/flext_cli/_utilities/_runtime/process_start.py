@@ -10,43 +10,20 @@ import signal
 from typing import TYPE_CHECKING
 
 from flext_cli import m, p, r
+from flext_cli._utilities._runtime import (
+    FlextCliUtilitiesRuntimeProcessGroup,
+    FlextCliUtilitiesRuntimeProcessSpawn,
+)
 
 if TYPE_CHECKING:
     from typing import BinaryIO
 
 
-class FlextCliUtilitiesRuntimeProcessStart:
+class FlextCliUtilitiesRuntimeProcessStart(
+    FlextCliUtilitiesRuntimeProcessGroup,
+    FlextCliUtilitiesRuntimeProcessSpawn,
+):
     """Start one root process and contain it before child code can run."""
-
-    if TYPE_CHECKING:
-
-        @staticmethod
-        def _spawn_streamed_process(
-            command: p.Cli.RuntimeSpawnCommand,
-            stdin_handle: BinaryIO | None,
-            *,
-            options: p.Cli.RuntimeSpawnOptions,
-        ) -> p.Cli.ProcessHandle: ...
-
-        @staticmethod
-        def _streamed_creation_flags() -> int: ...
-
-        @classmethod
-        def _signal_process_tree(
-            cls,
-            process: p.Cli.ProcessHandle,
-            job_handle: int,
-            tree_signal: p.Cli.ProcessTreeSignal,
-        ) -> p.Result[bool]: ...
-
-        @classmethod
-        def _windows_job_close(cls, job_handle: int) -> str | None: ...
-
-        @classmethod
-        def _windows_job_create(cls, process_id: int) -> p.Result[int]: ...
-
-        @classmethod
-        def _windows_process_resume(cls, process_id: int) -> str | None: ...
 
     @classmethod
     def _start_contained_process(
@@ -59,7 +36,7 @@ class FlextCliUtilitiesRuntimeProcessStart:
         contained = options.model_copy(
             update={"creation_flags": cls._streamed_creation_flags()},
         )
-        process = cls._spawn_streamed_process(command, stdin_handle, options=contained)
+        process = cls.spawn_runtime_process(command, stdin_handle, options=contained)
         job_result = cls._windows_job_create(process.pid)
         if job_result.failure:
             cls._discard_uncontained_process(process, 0)
@@ -77,7 +54,7 @@ class FlextCliUtilitiesRuntimeProcessStart:
         process: p.Cli.ProcessHandle,
         job_handle: int,
     ) -> None:
-        _ = cls._signal_process_tree(
+        _ = cls.signal_process_tree(
             process,
             job_handle,
             m.Cli.ProcessTreeSignal(signal_number=signal.SIGKILL, force=True),
