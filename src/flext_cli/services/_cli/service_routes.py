@@ -26,10 +26,8 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
         *,
         provide: t.Cli.NullaryOperation[p.Service[R]],
         owner: type | None = None,
-        names: tuple[str, ...] | None = None,
         operation_prefix: str = "",
         success_formatter: t.Cli.ServiceMessageFormatter | None = None,
-        wrap: t.Cli.OperationWrapper | None = None,
     ) -> tuple[p.Cli.ResultCommandRoute, ...]:
         """Derive one result route per operation of a core service class.
 
@@ -51,9 +49,42 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
             service_type: Core service class whose operations become routes.
             provide: Callable building the service instance at execution time.
             owner: Inherited operation family, or the complete service by default.
-            names: Operations to publish, by method name; all of them by default.
             operation_prefix: Shared API prefix omitted from command names.
             success_formatter: Optional output formatter receiving the operation name.
+
+        Returns:
+            The resulting ``tuple[p.Cli.ResultCommandRoute, ...]``.
+
+        """
+        return cls.operation_routes(
+            u.service_operations(service_type, owner=owner),
+            provide=provide,
+            operation_prefix=operation_prefix,
+            wrap=(
+                None
+                if success_formatter is None
+                else partial(cls._formatted, success_formatter)
+            ),
+        )
+
+    @classmethod
+    def operation_routes[R: p.Base](
+        cls,
+        operations: tuple[p.ServiceOperation, ...],
+        *,
+        provide: t.Cli.NullaryOperation[p.Service[R]],
+        operation_prefix: str = "",
+        wrap: t.Cli.OperationWrapper | None = None,
+    ) -> tuple[p.Cli.ResultCommandRoute, ...]:
+        """Derive one result route per operation a consumer selected.
+
+        ``u.service_operations(service_type, names=...)`` selects them, so an
+        unknown name fails before any route exists (ADR-041 Decision 2).
+
+        Args:
+            operations: Catalogued operations to publish.
+            provide: Callable building the service instance at execution time.
+            operation_prefix: Shared API prefix omitted from command names.
             wrap: Optional step around every operation, such as an audit or a
                 precondition. It receives the operation and its runner and
                 returns the runner the route calls.
@@ -75,15 +106,9 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
                 handler=around(
                     operation, partial(u.invoke_operation, operation, provide)
                 ),
-                success_formatter=(
-                    cls._render_result_value
-                    if success_formatter is None
-                    else partial(success_formatter, operation.name)
-                ),
+                success_formatter=cls._render_result_value,
             )
-            for operation in u.service_operations(
-                service_type, owner=owner, names=names
-            )
+            for operation in operations
         )
 
     @staticmethod
@@ -97,6 +122,20 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
 
         """
         return run
+
+    @staticmethod
+    def _formatted(
+        formatter: t.Cli.ServiceMessageFormatter,
+        operation: p.ServiceOperation,
+        run: t.Cli.OperationRunner,
+    ) -> t.Cli.OperationRunner:
+        """Turn the value of the operation into the consumer's own text.
+
+        Returns:
+            The runner whose successful value is that text.
+
+        """
+        return lambda request: run(request).map(partial(formatter, operation.name))
 
     @staticmethod
     def _render_result_value(value: t.Cli.ResultValue) -> str:

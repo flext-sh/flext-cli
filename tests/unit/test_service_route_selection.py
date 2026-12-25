@@ -1,6 +1,6 @@
-"""Behavioral tests for the operations ``cli.service_routes`` publishes and wraps.
+"""Behavioral tests for the operations ``cli.operation_routes`` publishes and wraps.
 
-``names`` selects what reaches the command line; ``wrap`` puts one consumer step
+The consumer selects what reaches the command line; ``wrap`` puts one consumer step
 around every operation without rebuilding its route.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
@@ -50,15 +50,12 @@ class TestsFlextCliServiceRouteSelection:
             return r[str].ok(self.greeting)
 
     def test_only_the_named_operations_become_routes(self) -> None:
-        """An operation left out of ``names`` is not a command."""
-        routes = cli.service_routes(self.Greeter, provide=self.Greeter, names=("show",))
+        """An operation left out of the selection is not a command."""
+        routes = cli.operation_routes(
+            u.service_operations(self.Greeter, names=("show",)), provide=self.Greeter
+        )
 
         tm.that([route.name for route in routes], eq=["show"])
-
-    def test_unknown_name_fails(self) -> None:
-        """A stale name fails when the routes are built."""
-        with FlextInfraTestRunner.nodes.raises(TypeError, match="absent"):
-            cli.service_routes(self.Greeter, provide=self.Greeter, names=("absent",))
 
     def test_wrap_runs_around_every_operation(self) -> None:
         """The wrapper sees the operation and the request, and the result returns."""
@@ -75,7 +72,10 @@ class TestsFlextCliServiceRouteSelection:
 
         app = cli.create_app_with_common_params(name="greeter", help_text="Greeter")
         cli.register_result_routes(
-            app, cli.service_routes(self.Greeter, provide=self.Greeter, wrap=audited)
+            app,
+            cli.operation_routes(
+                u.service_operations(self.Greeter), provide=self.Greeter, wrap=audited
+            ),
         )
 
         greeted = tm.ok(u.Tests.invoke_app(app, args=["greet", "--name", "ana"]))
@@ -95,11 +95,14 @@ class TestsFlextCliServiceRouteSelection:
         def refused(
             _operation: p.ServiceOperation, _run: t.Cli.OperationRunner
         ) -> t.Cli.OperationRunner:
-            return lambda _request: r[t.JsonPayload].fail("registry is missing")
+            return lambda _request: r[str].fail("registry is missing")
 
         app = cli.create_app_with_common_params(name="greeter", help_text="Greeter")
         cli.register_result_routes(
-            app, cli.service_routes(self.Greeter, provide=unavailable, wrap=refused)
+            app,
+            cli.operation_routes(
+                u.service_operations(self.Greeter), provide=unavailable, wrap=refused
+            ),
         )
 
         outcome = tm.ok(u.Tests.invoke_app(app, args=["show"]))
