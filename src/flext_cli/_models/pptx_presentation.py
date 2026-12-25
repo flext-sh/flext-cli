@@ -8,9 +8,8 @@ from __future__ import annotations
 
 from flext_core import m
 
-import flext_cli
-from flext_cli import t
-from flext_cli._models._base import FlextCliModelsBasePart05
+from flext_cli import c, t
+from flext_cli._models._base import FlextCliModelsBaseOfficeRender
 
 
 class FlextCliModelsPptxPresentation:
@@ -29,16 +28,16 @@ class FlextCliModelsPptxPresentation:
             description="Presentation slides.",
         )
         core_properties: t.JsonMapping = m.Field(
-            default_factory=lambda: flext_cli.c.Cli.EMPTY_JSON_MAPPING,
+            default_factory=lambda: c.Cli.EMPTY_JSON_MAPPING,
             description="Core document properties.",
         )
 
-    class PptxRenderRequest(FlextCliModelsBasePart05.OfficeRenderRequest):
+    class PptxRenderRequest(FlextCliModelsBaseOfficeRender.OfficeRenderRequest):
         plan: FlextCliModelsPptxPresentation.PptxPresentationPlan = m.Field(
             description="Validated presentation plan.",
         )
 
-    class PptxRenderResult(FlextCliModelsBasePart05.OfficeRenderResult):
+    class PptxRenderResult(FlextCliModelsBaseOfficeRender.OfficeRenderResult):
         plan: FlextCliModelsPptxPresentation.PptxPresentationPlan = m.Field(
             description="Exact source plan.",
         )

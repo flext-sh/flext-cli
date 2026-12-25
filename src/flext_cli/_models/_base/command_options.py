@@ -1,0 +1,122 @@
+"""CLI Pydantic domain models.
+
+Copyright (c) 2026 FLEXT Team. All rights reserved.
+SPDX-License-Identifier: MIT
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Annotated, ClassVar
+
+from flext_core import FlextSettings, m
+
+from flext_cli import t
+
+
+class FlextCliModelsBaseCommandOptions:
+    """Declares common parameters and option specifications."""
+
+    class CliParamsConfig(m.Value):
+        """CLI parameters configuration for command-line parsing.
+
+        Maps directly to CLI flags: --verbose, --quiet, --debug, --trace, etc.
+        All fields are optional (None) to allow partial updates.
+        Inherits frozen=True and extra="forbid" from m.Value.
+        """
+
+        verbose: Annotated[
+            bool | None,
+            m.Field(description="Enable verbose output"),
+        ] = None
+        quiet: Annotated[
+            bool | None,
+            m.Field(description="Suppress non-essential output"),
+        ] = None
+        debug: Annotated[
+            bool | None,
+            m.Field(None, description=FlextSettings.model_fields["debug"].description),
+        ] = None
+        trace: Annotated[
+            bool | None,
+            m.Field(description=FlextSettings.model_fields["trace"].description),
+        ] = None
+        log_level: Annotated[
+            str | None,
+            m.Field(description=FlextSettings.model_fields["log_level"].description),
+        ] = None
+        log_format: Annotated[
+            str | None,
+            m.Field(description="Log format (compact, detailed, full)"),
+        ] = None
+        output_format: Annotated[
+            str | None,
+            m.Field(description="Output format (table, json, yaml, csv)"),
+        ] = None
+        no_color: Annotated[
+            bool | None,
+            m.Field(description="Disable colored output"),
+        ] = None
+
+        @property
+        def params(self) -> t.JsonMapping:
+            """Parameters mapping - required by CliParamsConfig."""
+            return {
+                "verbose": self.verbose or False,
+                "quiet": self.quiet or False,
+                "debug": self.debug or False,
+                "trace": self.trace or False,
+                "log_level": self.log_level or "",
+                "log_format": self.log_format or "",
+                "output_format": self.output_format or "",
+                "no_color": self.no_color or False,
+            }
+
+    class OptionMetadata(m.BaseModel):
+        """Validated option-registry metadata for Typer option generation."""
+
+        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(extra="ignore", frozen=True)
+
+        help: Annotated[
+            str,
+            m.Field("", description="Option help text", strict=True),
+        ] = ""
+        short: Annotated[
+            str,
+            m.Field(
+                "",
+                description="Single-letter short flag without leading dash",
+                strict=True,
+            ),
+        ] = ""
+        default: Annotated[
+            t.Cli.CliValue | None,
+            m.Field(None, description="Option default value when explicitly provided"),
+        ] = None
+        field_name_override: Annotated[
+            str | None,
+            m.Field(
+                None,
+                description="Override for the CLI-facing option name",
+                strict=True,
+            ),
+        ] = None
+
+    class OptionSpec(m.Value):
+        """Framework-neutral command option consumed by the private adapter."""
+
+        declarations: Annotated[
+            Sequence[str],
+            m.Field(description="Ordered long and short option declarations"),
+        ]
+        help_text: Annotated[str, m.Field(description="Human-readable option help")]
+        default: Annotated[
+            t.Cli.CliValue | None,
+            m.Field(None, description="Validated optional default value"),
+        ] = None
+        required: bool = m.Field(
+            default=False, description="Require an explicit option value"
+        )
+
+
+__all__: list[str] = ["FlextCliModelsBaseCommandOptions"]

@@ -10,16 +10,16 @@ import contextlib
 import threading
 from collections.abc import Callable, Mapping, MutableSequence, Sequence
 from pathlib import Path
-from typing import ClassVar, Literal, Self
+from typing import Annotated, ClassVar, Literal, Self
 
 from flext_core import m
 
 from flext_cli import c, p, t
-from flext_cli._models._base import (
-    FlextCliModelsBasePart01,
-    FlextCliModelsBasePart02,
-    FlextCliModelsBasePart09,
+from flext_cli._models import (
+    FlextCliModelsAtomicPaths,
+    FlextCliModelsAtomicPhysicalTree,
 )
+from flext_cli._models._base import FlextCliModelsBaseCommandExecution
 
 
 class FlextCliModelsProcess:
@@ -58,33 +58,40 @@ class FlextCliModelsProcess:
         role: Literal["isolation-launcher", "policy-compiler"] = m.Field(
             description="Declared native capability qualified by this bootstrap row"
         )
-        artifact_receipt: FlextCliModelsBasePart02.AtomicFileReceipt = m.Field(
+        artifact_receipt: FlextCliModelsAtomicPaths.AtomicFileReceipt = m.Field(
             description="Immutable receipt for the qualified native executable",
         )
         declaration_inputs: tuple[
-            FlextCliModelsBasePart02.AtomicFileReceipt,
+            FlextCliModelsAtomicPaths.AtomicFileReceipt,
             ...,
         ] = m.Field(min_length=1, description="Captured qualification declarations")
         installation_inputs: tuple[
-            FlextCliModelsBasePart02.AtomicFileReceipt,
+            FlextCliModelsAtomicPaths.AtomicFileReceipt,
             ...,
         ] = m.Field(min_length=1, description="Captured native installation inputs")
         source_inputs: tuple[
-            FlextCliModelsBasePart02.AtomicFileReceipt,
+            FlextCliModelsAtomicPaths.AtomicFileReceipt,
             ...,
         ] = m.Field(
             min_length=1,
             description="Captured source inputs for native qualification",
         )
-        native_build_outcome: FlextCliModelsBasePart01.ProcessOutcome = m.Field(
-            description="Causal outcome of the native compiler build",
+        native_build_outcome: FlextCliModelsBaseCommandExecution.ProcessOutcome = (
+            m.Field(
+                description="Causal outcome of the native compiler build",
+            )
         )
-        native_abi_probe_outcome: FlextCliModelsBasePart01.ProcessOutcome = m.Field(
-            description="Causal outcome of the native ABI qualification probe",
+        native_abi_probe_outcome: FlextCliModelsBaseCommandExecution.ProcessOutcome = (
+            m.Field(
+                description="Causal outcome of the native ABI qualification probe",
+            )
         )
-        native_policy_probe_outcome: FlextCliModelsBasePart01.ProcessOutcome = m.Field(
-            description="Original native socket and io_uring denial probe outcome",
-        )
+        native_policy_probe_outcome: Annotated[
+            FlextCliModelsBaseCommandExecution.ProcessOutcome,
+            m.Field(
+                description="Original native socket and io_uring denial probe outcome",
+            ),
+        ]
         policy_sha256: str = m.Field(
             pattern=r"^[0-9a-f]{64}$",
             description="Exact process-owner policy request proven by native probes",
@@ -94,10 +101,15 @@ class FlextCliModelsProcess:
         ] = m.Field(
             description="Original attempted syscall observations, never inferred"
         )
-        probe_compiler_receipt: FlextCliModelsBasePart02.AtomicFileReceipt = m.Field(
-            description="Exact compiler whose filter supplied the native denial probes"
-        )
-        abi_reference: FlextCliModelsBasePart02.AtomicFileReceipt = m.Field(
+        probe_compiler_receipt: Annotated[
+            FlextCliModelsAtomicPaths.AtomicFileReceipt,
+            m.Field(
+                description=(
+                    "Exact compiler whose filter supplied the native denial probes"
+                )
+            ),
+        ]
+        abi_reference: FlextCliModelsAtomicPaths.AtomicFileReceipt = m.Field(
             description="Captured independently elected native ABI reference",
         )
         architecture: str = m.Field(
@@ -108,10 +120,10 @@ class FlextCliModelsProcess:
     class ProcessNativeToolQualification(ProcessNativeToolEvidence):
         """Caller-bound projection over one current native bootstrap report row."""
 
-        issuer_receipt: FlextCliModelsBasePart02.AtomicFileState = m.Field(
+        issuer_receipt: FlextCliModelsAtomicPaths.AtomicFileState = m.Field(
             description="Exact existing bootstrap report containing this evidence row"
         )
-        artifact: FlextCliModelsBasePart02.AtomicFileState = m.Field(
+        artifact: FlextCliModelsAtomicPaths.AtomicFileState = m.Field(
             description="Captured exact compiler bytes matching the installed receipt"
         )
 
@@ -184,26 +196,26 @@ class FlextCliModelsProcess:
         launcher: FlextCliModelsProcess.ProcessNativeToolQualification = m.Field(
             description="Bootstrap-qualified static native Bubblewrap launcher"
         )
-        launcher_declaration: FlextCliModelsBasePart02.AtomicFileState = m.Field(
+        launcher_declaration: FlextCliModelsAtomicPaths.AtomicFileState = m.Field(
             description="Independently elected canonical launcher declaration"
         )
         policy_compiler: FlextCliModelsProcess.ProcessNativeToolQualification = m.Field(
             description="Bootstrap-qualified static native libseccomp policy compiler"
         )
-        compiler_declaration: FlextCliModelsBasePart02.AtomicFileState = m.Field(
+        compiler_declaration: FlextCliModelsAtomicPaths.AtomicFileState = m.Field(
             description="Independently elected canonical compiler declaration"
         )
         sources: tuple[
-            FlextCliModelsBasePart02.AtomicFileState,
+            FlextCliModelsAtomicPaths.AtomicFileState,
             ...,
         ] = m.Field(
             min_length=1, description="Captured source, metadata and resource bytes"
         )
         runtime_trees: tuple[
-            FlextCliModelsBasePart09.AtomicPhysicalTreeManifest, ...
+            FlextCliModelsAtomicPhysicalTree.AtomicPhysicalTreeManifest, ...
         ] = m.Field(description="Authenticated read-only interpreter and system roots")
         runtime_files: tuple[
-            FlextCliModelsBasePart02.AtomicFileState,
+            FlextCliModelsAtomicPaths.AtomicFileState,
             ...,
         ] = m.Field(
             description="Authenticated read-only runtime files outside those roots"
@@ -215,7 +227,7 @@ class FlextCliModelsProcess:
     class ProcessFixtureCheckout(m.FrozenModel):
         """Caller-elected persistent checkout and its independent source origin."""
 
-        backing: FlextCliModelsBasePart09.AtomicPhysicalTreeManifest = m.Field(
+        backing: FlextCliModelsAtomicPhysicalTree.AtomicPhysicalTreeManifest = m.Field(
             description="Authenticated private physical working directory"
         )
         source_root: Path = m.Field(description="Original root of captured sources")
@@ -235,11 +247,12 @@ class FlextCliModelsProcess:
             default=(),
             description="Runtime roots authenticated by the launcher for this fixture",
         )
-        output_directory: FlextCliModelsBasePart09.AtomicPhysicalTreeManifest = m.Field(
-            description="Initially empty caller-owned fixture output tree"
-        )
+        output_directory: Annotated[
+            FlextCliModelsAtomicPhysicalTree.AtomicPhysicalTreeManifest,
+            m.Field(description="Initially empty caller-owned fixture output tree"),
+        ]
         persistent_directory: (
-            FlextCliModelsBasePart09.AtomicPhysicalTreeManifest | None
+            FlextCliModelsAtomicPhysicalTree.AtomicPhysicalTreeManifest | None
         ) = m.Field(default=None, description="Dedicated persistent fixture data")
         private_checkout: FlextCliModelsProcess.ProcessFixtureCheckout | None = m.Field(
             default=None, description="Explicit persistent checkout backing for cwd"

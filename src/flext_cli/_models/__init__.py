@@ -12,6 +12,12 @@ from typing import TYPE_CHECKING
 from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
+    from flext_cli._models.atomic_directory_chain import (
+        FlextCliModelsAtomicDirectoryChain,
+    )
+    from flext_cli._models.atomic_observations import FlextCliModelsAtomicObservations
+    from flext_cli._models.atomic_paths import FlextCliModelsAtomicPaths
+    from flext_cli._models.atomic_physical_tree import FlextCliModelsAtomicPhysicalTree
     from flext_cli._models.atomic_publication import FlextCliModelsAtomicPublication
     from flext_cli._models.atomic_queries import FlextCliModelsAtomicQueries
     from flext_cli._models.atomic_state import FlextCliModelsAtomicState
@@ -38,6 +44,10 @@ if TYPE_CHECKING:
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextCliModelsAtomicDirectoryChain": ".atomic_directory_chain",
+    "FlextCliModelsAtomicObservations": ".atomic_observations",
+    "FlextCliModelsAtomicPaths": ".atomic_paths",
+    "FlextCliModelsAtomicPhysicalTree": ".atomic_physical_tree",
     "FlextCliModelsAtomicPublication": ".atomic_publication",
     "FlextCliModelsAtomicQueries": ".atomic_queries",
     "FlextCliModelsAtomicState": ".atomic_state",
@@ -63,6 +73,10 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliModelsXlsx": ".xlsx",
 }
 __all__ = (
+    "FlextCliModelsAtomicDirectoryChain",
+    "FlextCliModelsAtomicObservations",
+    "FlextCliModelsAtomicPaths",
+    "FlextCliModelsAtomicPhysicalTree",
     "FlextCliModelsAtomicPublication",
     "FlextCliModelsAtomicQueries",
     "FlextCliModelsAtomicState",

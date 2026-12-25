@@ -13,8 +13,7 @@ from itertools import chain
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import flext_cli
-from flext_cli import p
+from flext_cli import m, p
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -139,7 +138,7 @@ class FlextCliUtilitiesAtomicTreeQueryReceipts:
         cls._require_directory_witness_agreement(previous, originals, selection)
         if cls._selection_unchanged(previous, selection):
             return previous
-        return flext_cli.m.Cli.AtomicDirectoryInventory.model_validate({
+        return m.Cli.AtomicDirectoryInventory.model_validate({
             "root": previous.root,
             "entries": previous.entries,
             "queries": selection.queries,
@@ -174,7 +173,7 @@ class FlextCliUtilitiesAtomicTreeQueryReceipts:
         selection = cls._united_selection(witnesses, selectors)
         if cls._selection_unchanged(previous, selection):
             return previous
-        return flext_cli.m.Cli.AtomicDirectoryChainPlan(
+        return m.Cli.AtomicDirectoryChainPlan(
             target=previous.target,
             anchor_path=previous.anchor_path,
             anchor_device=previous.anchor_device,
@@ -199,7 +198,7 @@ class FlextCliUtilitiesAtomicTreeQueryReceipts:
             The sorted united query and membership selection.
 
         """
-        return flext_cli.m.Cli.AtomicDirectorySelection(
+        return m.Cli.AtomicDirectorySelection(
             queries=tuple(
                 sorted({
                     query

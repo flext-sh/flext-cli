@@ -11,11 +11,13 @@ import hashlib
 import os
 from typing import TYPE_CHECKING
 
-import flext_cli
-from flext_cli import _utilities
+from flext_cli import c, m
 from flext_cli._utilities import (
     FlextCliUtilitiesAtomicFileDescriptor,
+    FlextCliUtilitiesAtomicFileMode,
+    FlextCliUtilitiesAtomicFilePath,
     FlextCliUtilitiesAtomicFileRead,
+    FlextCliUtilitiesAtomicFileState,
 )
 
 if TYPE_CHECKING:
@@ -38,7 +40,7 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
 
         """
         if (
-            len(value) != flext_cli.c.Cli.IDENTITY_COMPONENT_COUNT
+            len(value) != c.Cli.IDENTITY_COMPONENT_COUNT
             or any(isinstance(item, bool) for item in value)
             or any(item < 0 for item in value)
         ):
@@ -60,9 +62,7 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
         """
         if (
             destination_state is not None
-            and (_utilities.FlextCliUtilitiesAtomicFilePath).path_identity(
-                destination_state
-            )
+            and (FlextCliUtilitiesAtomicFilePath).path_identity(destination_state)
             == staged_identity
         ):
             message = "staged file and atomic destination share one inode"
@@ -96,7 +96,7 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
         destination_parent: (FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor),
         destination: Path,
         staged_parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
-        staged: p.Cli.StagedFile | flext_cli.m.Cli.AtomicFileReceipt,
+        staged: p.Cli.StagedFile | m.Cli.AtomicFileReceipt,
     ) -> os.stat_result:
         """Prove replacement consumed the staged name and retained its exact state.
 
@@ -109,7 +109,7 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
 
         """
         if (
-            _utilities.FlextCliUtilitiesAtomicFileState.file_destination_state(
+            FlextCliUtilitiesAtomicFileState.file_destination_state(
                 staged.path,
                 parent=staged_parent,
             )
@@ -119,18 +119,18 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
                 f"atomic staged file still exists after publication: {staged.path}"
             )
             raise OSError(errno.ESTALE, message, staged.path)
-        published = _utilities.FlextCliUtilitiesAtomicFileState.file_destination_state(
+        published = FlextCliUtilitiesAtomicFileState.file_destination_state(
             destination,
             parent=destination_parent,
         )
         staged_identity = (
             (staged.device, staged.inode)
-            if isinstance(staged, flext_cli.m.Cli.AtomicFileReceipt)
+            if isinstance(staged, m.Cli.AtomicFileReceipt)
             else staged.identity
         )
         if (
             published is None
-            or _utilities.FlextCliUtilitiesAtomicFilePath.path_identity(published)
+            or FlextCliUtilitiesAtomicFilePath.path_identity(published)
             != staged_identity
         ):
             message = f"published atomic file has another identity: {destination}"
@@ -141,7 +141,7 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
             published,
             (
                 staged
-                if isinstance(staged, flext_cli.m.Cli.AtomicFileReceipt)
+                if isinstance(staged, m.Cli.AtomicFileReceipt)
                 else staged.content,
                 staged.mode,
             ),
@@ -153,23 +153,21 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
         parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
         path: Path,
         state: os.stat_result | None,
-        version: tuple[bytes | flext_cli.m.Cli.AtomicFileReceipt | None, int | None],
+        version: tuple[bytes | m.Cli.AtomicFileReceipt | None, int | None],
     ) -> None:
         """Authenticate one entry's exact payload and then its exact mode."""
         payload, mode = version
         FlextCliUtilitiesAtomicFilePublishChecks.validate_payload(
             parent, path, state, payload
         )
-        (_utilities.FlextCliUtilitiesAtomicFileMode).validate_mode_precondition(
-            path, state, mode
-        )
+        (FlextCliUtilitiesAtomicFileMode).validate_mode_precondition(path, state, mode)
 
     @staticmethod
     def validate_payload(
         parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
         path: Path,
         state: os.stat_result | None,
-        expected: bytes | flext_cli.m.Cli.AtomicFileReceipt | None,
+        expected: bytes | m.Cli.AtomicFileReceipt | None,
     ) -> None:
         """Authenticate either exact owned bytes or a streamed content receipt.
 
@@ -177,8 +175,8 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
             OSError: If the receipt size or content bytes differ from the state.
 
         """
-        if not isinstance(expected, flext_cli.m.Cli.AtomicFileReceipt):
-            _utilities.FlextCliUtilitiesAtomicFileState.validate_precondition(
+        if not isinstance(expected, m.Cli.AtomicFileReceipt):
+            FlextCliUtilitiesAtomicFileState.validate_precondition(
                 path, state, expected, parent=parent
             )
             return
@@ -186,17 +184,17 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
             message = f"atomic receipt size differs: {path}"
             raise OSError(errno.ESTALE, message, path)
         with FlextCliUtilitiesAtomicFileDescriptor.entry_descriptor(
-            parent, path, FlextCliUtilitiesAtomicFileRead.READ_FLAGS
+            parent, path, c.Cli.READ_FLAGS
         ) as descriptor:
             digest = hashlib.sha256()
-            for chunk in _utilities.FlextCliUtilitiesAtomicFileRead.descriptor_chunks(
+            for chunk in FlextCliUtilitiesAtomicFileRead.descriptor_chunks(
                 descriptor, path, state
             ):
                 digest.update(chunk)
             if digest.hexdigest() != expected.sha256:
                 message = f"atomic receipt bytes differ: {path}"
                 raise OSError(errno.ESTALE, message, path)
-        _utilities.FlextCliUtilitiesAtomicFileState.assert_destination_unchanged(
+        FlextCliUtilitiesAtomicFileState.assert_destination_unchanged(
             path, state, parent=parent
         )
 

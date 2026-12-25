@@ -16,7 +16,7 @@ from flext_core import FlextProtocols
 
 if TYPE_CHECKING:
     from flext_cli import c
-    from flext_cli._protocols._base import FlextCliProtocolsBaseFlextclimodelsbasePart02
+    from flext_cli._protocols._base import FlextCliProtocolsBaseAtomicPaths
 
 
 class FlextCliProtocolsAtomicPublication:
@@ -67,7 +67,7 @@ class FlextCliProtocolsAtomicPublication:
         @property
         def expected_state(
             self,
-        ) -> FlextCliProtocolsBaseFlextclimodelsbasePart02.AtomicFileState | None:
+        ) -> FlextCliProtocolsBaseAtomicPaths.AtomicFileState | None:
             """Complete physical precondition, or None for none."""
             ...
 

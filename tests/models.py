@@ -14,18 +14,18 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from examples import ExamplesFlextCliModels, c
 from flext_cli import FlextCliModels
-from tests._models import TestsFlextCliModelsPart01
+from tests._models import TestsFlextCliModelsNamespace
 
 
 class TestsFlextCliModels(
-    TestsFlextCliModelsPart01,
+    TestsFlextCliModelsNamespace,
     FlextTestsModels,
     ExamplesFlextCliModels,
     FlextCliModels,
 ):
     """Test model facade composed from canonical FLEXT model owners."""
 
-    class Tests(TestsFlextCliModelsPart01.Tests):
+    class Tests(TestsFlextCliModelsNamespace.Tests):
         """Consumer-owned records used to exercise typed YAML ingress."""
 
         class InheritedSettings(BaseSettings):
