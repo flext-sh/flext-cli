@@ -9,19 +9,19 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from flext_cli._protocols import (
-    FlextCliProtocolsXlsxArchive,
-    FlextCliProtocolsXlsxRules,
-    FlextCliProtocolsXlsxSnapshot,
-    FlextCliProtocolsXlsxWorkbook,
+    FlextCliProtocolsXlsxEngineArchive,
+    FlextCliProtocolsXlsxEngineRules,
+    FlextCliProtocolsXlsxEngineSnapshot,
+    FlextCliProtocolsXlsxEngineWorkbook,
 )
 from flext_cli._protocols._xlsx import (
     FlextCliProtocolsXlsxXlsxArchive,
+    FlextCliProtocolsXlsxXlsxCatalog,
     FlextCliProtocolsXlsxXlsxCells,
     FlextCliProtocolsXlsxXlsxLayout,
     FlextCliProtocolsXlsxXlsxRecalc,
     FlextCliProtocolsXlsxXlsxRules,
     FlextCliProtocolsXlsxXlsxSnapshot,
-    FlextCliProtocolsXlsxXlsxStyleCatalog,
     FlextCliProtocolsXlsxXlsxStyleFills,
     FlextCliProtocolsXlsxXlsxStylePrimitives,
     FlextCliProtocolsXlsxXlsxStyles,
@@ -39,7 +39,7 @@ class FlextCliProtocolsXlsx(
     FlextCliProtocolsXlsxXlsxRecalc,
     FlextCliProtocolsXlsxXlsxWorkbook,
     FlextCliProtocolsXlsxXlsxArchive,
-    FlextCliProtocolsXlsxXlsxStyleCatalog,
+    FlextCliProtocolsXlsxXlsxCatalog,
     FlextCliProtocolsXlsxXlsxRules,
     FlextCliProtocolsXlsxXlsxValidation,
     FlextCliProtocolsXlsxXlsxTables,
@@ -48,10 +48,10 @@ class FlextCliProtocolsXlsx(
     FlextCliProtocolsXlsxXlsxStylePrimitives,
     FlextCliProtocolsXlsxXlsxStyleFills,
     FlextCliProtocolsXlsxXlsxCells,
-    FlextCliProtocolsXlsxArchive,
-    FlextCliProtocolsXlsxSnapshot,
-    FlextCliProtocolsXlsxWorkbook,
-    FlextCliProtocolsXlsxRules,
+    FlextCliProtocolsXlsxEngineArchive,
+    FlextCliProtocolsXlsxEngineSnapshot,
+    FlextCliProtocolsXlsxEngineWorkbook,
+    FlextCliProtocolsXlsxEngineRules,
 ):
     """Consumer protocols for plans, requests, results, and services."""
 
@@ -61,7 +61,9 @@ class FlextCliProtocolsXlsx(
     # mro-j2yt.1 (xlsx_reference_api): public structural formatting boundary.
 
     @runtime_checkable
-    class XlsxService(FlextCliProtocolsXlsxSnapshot.XlsxSnapshotService, Protocol):
+    class XlsxService(
+        FlextCliProtocolsXlsxEngineSnapshot.XlsxSnapshotService, Protocol
+    ):
         def xlsx_parse_range(
             self,
             request: FlextCliProtocolsXlsxXlsxCells.XlsxParseRangeRequest,
@@ -92,15 +94,15 @@ class FlextCliProtocolsXlsx(
 
         def xlsx_style_catalog(
             self,
-            request: FlextCliProtocolsXlsxXlsxStyleCatalog.XlsxStyleCatalogRequest,
-        ) -> p.Result[FlextCliProtocolsXlsxXlsxStyleCatalog.XlsxStyleCatalog]:
+            request: FlextCliProtocolsXlsxXlsxCatalog.XlsxStyleCatalogRequest,
+        ) -> p.Result[FlextCliProtocolsXlsxXlsxCatalog.XlsxStyleCatalog]:
             """Extract the style catalog from the request workbook bytes."""
             ...
 
         def xlsx_style_template(
             self,
-            request: FlextCliProtocolsXlsxXlsxStyleCatalog.XlsxStyleTemplateRequest,
-        ) -> p.Result[FlextCliProtocolsXlsxXlsxStyleCatalog.XlsxStyleTemplateResult]:
+            request: FlextCliProtocolsXlsxXlsxCatalog.XlsxStyleTemplateRequest,
+        ) -> p.Result[FlextCliProtocolsXlsxXlsxCatalog.XlsxStyleTemplateResult]:
             """Render a styled template from the request catalog."""
             ...
 

@@ -345,7 +345,7 @@ class TestsFlextCliCommands:
         original_exception = caught.value
         original_traceback = original_exception.__traceback__
 
-        result = u.Cli.logging(
+        result = u.log(
             "diagnostic %s",
             "event",
             level=level,
@@ -393,7 +393,7 @@ class TestsFlextCliCommands:
         with FlextInfraTestRunner.nodes.raises(
             ValueError, match="closed file"
         ) as caught:
-            _ = u.Cli.logging("native stream failed", level=c.LogLevel.ERROR)
+            _ = u.log("native stream failed", level=c.LogLevel.ERROR)
 
         tm.ok(caught.value.__traceback__ is not None)
 

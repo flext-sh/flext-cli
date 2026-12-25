@@ -28,6 +28,7 @@ class FlextCliCliResultRoutes(FlextCliCliAppExecution):
         model_cls: t.ModelClass[M],
         handler: p.Cli.ResultCommandHandler[M, TResult],
         success_formatter: t.Cli.SuccessMessageFormatter[TResult],
+        success_type: c.Cli.MessageTypes = c.Cli.MessageTypes.SUCCESS,
     ) -> p.Cli.ResultCommandRoute:
         """Bind a typed operation to the existing heterogeneous CLI contract.
 
@@ -59,6 +60,39 @@ class FlextCliCliResultRoutes(FlextCliCliAppExecution):
             help_text=metadata.help_text,
             model_cls=model_cls,
             handler=execute,
+            success_type=success_type,
+        )
+
+    @staticmethod
+    def styled_routes(
+        routes: Sequence[p.Cli.ResultCommandRoute],
+        *,
+        success_type: c.Cli.MessageTypes,
+    ) -> tuple[p.Cli.ResultCommandRoute, ...]:
+        """Rebuild result routes with one success output style.
+
+        The route model validates every rebuilt route, so an unknown style
+        fails here. The received routes stay unchanged.
+
+        Args:
+            routes: Ordered result routes to restyle.
+            success_type: Output style of a successful text value.
+
+        Returns:
+            New routes in the same order, differing only in ``success_type``.
+
+        """
+        return tuple(
+            m.Cli.ResultCommandRoute(
+                name=route.name,
+                help_text=route.help_text,
+                model_cls=route.model_cls,
+                handler=route.handler,
+                success_message=route.success_message,
+                success_formatter=route.success_formatter,
+                success_type=success_type,
+            )
+            for route in routes
         )
 
     @classmethod
@@ -70,10 +104,6 @@ class FlextCliCliResultRoutes(FlextCliCliAppExecution):
         settings: t.Cli.ModelLike | None = None,
     ) -> None:
         """Register a model command that normalizes `r[...]` CLI handling.
-
-        Only the name and help register here. The route's model resolves and
-        its options build when this command parses, so listing the
-        application or running another command never pays for this one.
 
         Only the name and help register here. The route's model resolves and
         its options build when this command parses, so listing the
@@ -160,6 +190,35 @@ class FlextCliCliResultRoutes(FlextCliCliAppExecution):
         """
         for route in routes:
             cls.register_result_route(app, route=route)
+
+    @classmethod
+    def register_result_group(
+        cls,
+        app: p.Cli.Application,
+        *,
+        name: str,
+        help_text: str,
+        routes: t.Cli.NullaryOperation[Sequence[p.Cli.ResultCommandRoute]],
+    ) -> None:
+        """Register a group whose routes are read when the group is used.
+
+        Only the name and help register here. Listing the application or
+        running a command outside the group never reads ``routes``.
+
+        Args:
+            app: Application receiving the group.
+            name: Group name used on the command line.
+            help_text: Group description shown in CLI help.
+            routes: Zero-argument operation returning the ordered routes.
+
+        """
+
+        def build() -> p.Cli.Application:
+            group = cls.create_group(name=name, help_text=help_text)
+            cls.register_result_routes(group, routes())
+            return group
+
+        u.Cli.framework_register_group(app, name=name, help_text=help_text, build=build)
 
     @staticmethod
     def run_result_command[M: t.Cli.ModelLike, TResult](

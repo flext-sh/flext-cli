@@ -88,6 +88,11 @@ The `cli.result_route` factory accepts five keyword-only parameters: `metadata`,
 `p.Cli.CommandMetadata`; callers can supply `m.Cli.CommandMetadata`.
 `p.Cli.ResultCommandRoute` inherits that same metadata protocol. The output route
 remains flat, and `success_type` retains its keyword and success-style default.
+`c.Cli.MessageTypes.PLAIN` prints the text unchanged, without a marker, for an
+operation that reports a state rather than a success. Routes derived by
+`cli.service_routes` adopt it through
+`cli.styled_routes(routes, success_type=c.Cli.MessageTypes.PLAIN)`, which returns
+new routes validated by `m.Cli.ResultCommandRoute` and changes no other field.
 `model_cls` holds the input model class or a zero-argument resolver returning
 it; read `resolved_model_cls` for the class itself.
 
@@ -98,6 +103,14 @@ arguments, including its own `--help`. Listing the application, rendering its
 `--help` or running another command builds none of them. `model_cls` accepts the
 input model class or a zero-argument resolver returning it, so a consumer whose
 model lookup is costly passes the resolver and pays for it only on that command.
+
+`register_result_group` extends the same rule to a whole group. It registers the
+group name and help, and takes `routes`, a zero-argument operation returning the
+routes. Listing the application, rendering its `--help` or running a command
+outside the group never calls `routes`; listing the group or running one of its
+commands calls it once per execution. Typer renders the help of the group from
+the routes it returned, so the text equals that of a group attached with
+`create_group` and `add_group`. The group requires a name.
 
 This authored API boundary groups only command identity and help to satisfy the
 argument-count contract without suppressions, signature mirrors or a second
