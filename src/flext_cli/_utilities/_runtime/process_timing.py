@@ -9,9 +9,7 @@ from __future__ import annotations
 import shlex
 from typing import TYPE_CHECKING
 
-from flext_core import r
-
-import flext_cli
+from flext_cli import c, m, r
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -26,10 +24,10 @@ class FlextCliUtilitiesRuntimeProcessTiming:
         started: float,
         *,
         on_main_thread: bool,
-    ) -> p.Result[flext_cli.m.Cli.RuntimeProcessTiming]:
+    ) -> p.Result[m.Cli.RuntimeProcessTiming]:
         timeout, deadline = request.timeout, request.deadline
         if timeout is not None and deadline is not None:
-            return r[flext_cli.m.Cli.RuntimeProcessTiming].fail(
+            return r[m.Cli.RuntimeProcessTiming].fail(
                 "timeout and deadline are mutually exclusive",
             )
         output_error = (
@@ -39,7 +37,7 @@ class FlextCliUtilitiesRuntimeProcessTiming:
             )
         )
         if output_error is not None:
-            return r[flext_cli.m.Cli.RuntimeProcessTiming].fail(output_error)
+            return r[m.Cli.RuntimeProcessTiming].fail(output_error)
         absolute_deadline: float | None = None
         grace_seconds = 0.0
 
@@ -49,7 +47,7 @@ class FlextCliUtilitiesRuntimeProcessTiming:
 
         elif timeout is not None:
             if timeout <= 0:
-                return r[flext_cli.m.Cli.RuntimeProcessTiming].fail(
+                return r[m.Cli.RuntimeProcessTiming].fail(
                     f"timeout {timeout}s: {shlex.join(list(request.cmd))}",
                 )
             absolute_deadline = started + timeout
@@ -57,11 +55,11 @@ class FlextCliUtilitiesRuntimeProcessTiming:
         if absolute_deadline is not None:
             remaining = absolute_deadline - started
             if remaining <= 0 or grace_seconds <= 0 or grace_seconds >= remaining:
-                return r[flext_cli.m.Cli.RuntimeProcessTiming].fail(
+                return r[m.Cli.RuntimeProcessTiming].fail(
                     "process deadline must leave a positive grace reserve",
                 )
-        return r[flext_cli.m.Cli.RuntimeProcessTiming].ok(
-            flext_cli.m.Cli.RuntimeProcessTiming(
+        return r[m.Cli.RuntimeProcessTiming].ok(
+            m.Cli.RuntimeProcessTiming(
                 absolute_deadline=absolute_deadline,
                 grace_seconds=grace_seconds,
             ),
@@ -99,13 +97,11 @@ class FlextCliUtilitiesRuntimeProcessTiming:
         elif request.heartbeat_seconds is not None and not request.live:
             error = "process heartbeat requires live output"
         elif request.heartbeat_seconds is not None and not (
-            0
-            < request.heartbeat_seconds
-            < flext_cli.c.Cli.CLI_PROCESS_HEARTBEAT_MAX_SECONDS
+            0 < request.heartbeat_seconds < c.Cli.CLI_PROCESS_HEARTBEAT_MAX_SECONDS
         ):
             error = (
                 "process heartbeat interval must be greater than zero and below "
-                f"{flext_cli.c.Cli.CLI_PROCESS_HEARTBEAT_MAX_SECONDS:g} seconds"
+                f"{c.Cli.CLI_PROCESS_HEARTBEAT_MAX_SECONDS:g} seconds"
             )
         elif request.capture_output and request.output_path is not None:
             error = "captured and durable output are mutually exclusive"

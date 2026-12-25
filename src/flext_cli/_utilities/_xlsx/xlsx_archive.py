@@ -9,10 +9,7 @@ from __future__ import annotations
 from io import BytesIO
 from zipfile import BadZipFile, LargeZipFile, ZipFile
 
-from flext_core import r
-
-import flext_cli
-from flext_cli import m
+from flext_cli import c, m, p, r
 from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxArchiveChecks
 
 
@@ -24,8 +21,8 @@ class FlextCliUtilitiesXlsxArchive(FlextCliUtilitiesXlsxArchiveChecks):
     @classmethod
     def _inventory(
         cls,
-        archive: flext_cli.p.Cli.XlsxArchiveReader,
-        policy: flext_cli.p.Cli.XlsxArchivePolicy,
+        archive: p.Cli.XlsxArchiveReader,
+        policy: p.Cli.XlsxArchivePolicy,
     ) -> m.Cli.XlsxArchiveInventory:
         members: tuple[str, ...] = ()
         blocked: frozenset[str] = frozenset()
@@ -82,13 +79,13 @@ class FlextCliUtilitiesXlsxArchive(FlextCliUtilitiesXlsxArchiveChecks):
     @classmethod
     def _inspect_archive(
         cls,
-        archive: flext_cli.p.Cli.XlsxArchiveReader,
-        policy: flext_cli.p.Cli.XlsxArchivePolicy,
-    ) -> flext_cli.p.Result[flext_cli.p.Cli.XlsxArchiveInspection]:
+        archive: p.Cli.XlsxArchiveReader,
+        policy: p.Cli.XlsxArchivePolicy,
+    ) -> p.Result[p.Cli.XlsxArchiveInspection]:
         inventory = cls._inventory(archive, policy)
         violations = inventory.violations
-        workbook_member = flext_cli.c.Cli.XLSX_WORKBOOK_MEMBER
-        styles_member = flext_cli.c.Cli.XLSX_STYLES_MEMBER
+        workbook_member = c.Cli.XLSX_WORKBOOK_MEMBER
+        styles_member = c.Cli.XLSX_STYLES_MEMBER
         if workbook_member not in inventory.members:
             violations = (
                 *violations,
@@ -101,8 +98,8 @@ class FlextCliUtilitiesXlsxArchive(FlextCliUtilitiesXlsxArchiveChecks):
         worksheets = tuple(
             member
             for member in inventory.members
-            if member.startswith(flext_cli.c.Cli.XLSX_WORKSHEET_PREFIX)
-            and member.endswith(flext_cli.c.Cli.XLSX_XML_SUFFIX)
+            if member.startswith(c.Cli.XLSX_WORKSHEET_PREFIX)
+            and member.endswith(c.Cli.XLSX_XML_SUFFIX)
         )
         if (
             policy.required_worksheet_count is not None
@@ -125,9 +122,7 @@ class FlextCliUtilitiesXlsxArchive(FlextCliUtilitiesXlsxArchiveChecks):
         for member in xml_members:
             root_result = cls._xml_root(archive, member)
             if root_result.failure:
-                return r[flext_cli.p.Cli.XlsxArchiveInspection].from_failure(
-                    root_result
-                )
+                return r[p.Cli.XlsxArchiveInspection].from_failure(root_result)
             root = root_result.value
             if member in worksheets:
                 violations = (
@@ -151,13 +146,13 @@ class FlextCliUtilitiesXlsxArchive(FlextCliUtilitiesXlsxArchiveChecks):
             ),
             clean=not violations,
         )
-        return r[flext_cli.p.Cli.XlsxArchiveInspection].ok(inspection)
+        return r[p.Cli.XlsxArchiveInspection].ok(inspection)
 
     @classmethod
     def inspect_archive(
         cls,
-        request: flext_cli.p.Cli.XlsxArchiveInspectionRequest,
-    ) -> flext_cli.p.Result[flext_cli.p.Cli.XlsxArchiveInspection]:
+        request: p.Cli.XlsxArchiveInspectionRequest,
+    ) -> p.Result[p.Cli.XlsxArchiveInspection]:
         """Inspect workbook bytes without extracting or trusting package XML.
 
         Returns:
@@ -170,8 +165,8 @@ class FlextCliUtilitiesXlsxArchive(FlextCliUtilitiesXlsxArchiveChecks):
                 return cls._inspect_archive(archive, request.policy)
         except (BadZipFile, LargeZipFile, OSError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[flext_cli.p.Cli.XlsxArchiveInspection].fail(
-                f"{flext_cli.c.Cli.XlsxError.ARCHIVE_INVALID}: {detail}",
+            return r[p.Cli.XlsxArchiveInspection].fail(
+                f"{c.Cli.XlsxError.ARCHIVE_INVALID}: {detail}",
                 exception=exc,
             )
 

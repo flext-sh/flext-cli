@@ -12,11 +12,10 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import flext_infra
 import pytest
+from flext_infra import FlextInfraTestRunner
 
-import tests
-from tests import tm, u
+from tests import m, tm, u
 
 if TYPE_CHECKING:
     from types import FrameType
@@ -101,7 +100,7 @@ class TestsFlextCliAtomicFileGuards:
             os.close(descriptor)
         else:
             os.lseek(descriptor, 0, os.SEEK_END)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
+        with FlextInfraTestRunner.nodes.raises(
             OSError,
             match=(
                 "descriptor close"
@@ -173,7 +172,7 @@ class TestsFlextCliAtomicFileGuards:
             u.Cli.atomic_create_binary_file_guarded(
                 path,
                 b"123456",
-                options=tests.m.Cli.AtomicWriteOptions(permission_mode=0o600),
+                options=m.Cli.AtomicWriteOptions(permission_mode=0o600),
                 max_bytes=5,
             ),
         )
@@ -191,7 +190,7 @@ class TestsFlextCliAtomicFileGuards:
             u.Cli.atomic_create_binary_file_guarded(
                 path,
                 b"data",
-                options=tests.m.Cli.AtomicWriteOptions(
+                options=m.Cli.AtomicWriteOptions(
                     permission_mode=0o600,
                     owner_uid=os.getuid() + 1,
                 ),
@@ -209,7 +208,7 @@ class TestsFlextCliAtomicFileGuards:
             u.Cli.atomic_create_binary_file_guarded(
                 path,
                 b"data",
-                options=tests.m.Cli.AtomicWriteOptions(
+                options=m.Cli.AtomicWriteOptions(
                     permission_mode=0o600,
                     owner_uid=os.getuid(),
                 ),

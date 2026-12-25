@@ -15,11 +15,10 @@ import signal
 import sys
 from typing import TYPE_CHECKING
 
-import flext_infra
 import pytest
+from flext_infra import FlextInfraTestRunner
 
-import tests
-from tests import c
+from tests import c, m, tm, u
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -46,52 +45,48 @@ class TestsFlextCliUtilitiesRuntimeExtra:
     ) -> None:
         # Arrange / Act
         """Verify that command output exposes constructor values via public state."""
-        outcome = tests.m.Cli.ProcessOutcome(
+        outcome = m.Cli.ProcessOutcome(
             raw_return_code=exit_code,
             timed_out=False,
             forwarded_signal=None,
         )
-        output = tests.m.Cli.CommandOutput(
-            stdout=stdout, stderr=stderr, outcome=outcome
-        )
+        output = m.Cli.CommandOutput(stdout=stdout, stderr=stderr, outcome=outcome)
 
         # Assert — public fields and model_dump round-trip
-        tests.tm.that(output.stdout, eq=stdout)
-        tests.tm.that(output.stderr, eq=stderr)
-        tests.tm.that(output.outcome.raw_return_code, eq=exit_code)
-        tests.tm.that(output.exit_code, eq=exit_code)
-        binary = tests.m.Cli.CommandBytesOutput(outcome=outcome)
-        tests.tm.that(binary.exit_code, eq=exit_code)
+        tm.that(output.stdout, eq=stdout)
+        tm.that(output.stderr, eq=stderr)
+        tm.that(output.outcome.raw_return_code, eq=exit_code)
+        tm.that(output.exit_code, eq=exit_code)
+        binary = m.Cli.CommandBytesOutput(outcome=outcome)
+        tm.that(binary.exit_code, eq=exit_code)
         dumped = output.model_dump()
-        tests.tm.that(dumped["stdout"], eq=stdout)
-        tests.tm.that(dumped["stderr"], eq=stderr)
-        tests.tm.that(dumped["outcome"]["raw_return_code"], eq=exit_code)
+        tm.that(dumped["stdout"], eq=stdout)
+        tm.that(dumped["stderr"], eq=stderr)
+        tm.that(dumped["outcome"]["raw_return_code"], eq=exit_code)
 
     @staticmethod
     def test_checked_returns_true_on_zero_exit() -> None:
         # Arrange / Act
         """Verify that checked u.Cli.run returns true on zero exit."""
-        result = tests.u.Cli().run(["echo", "test"]).map(lambda _: True)
+        result = u.Cli().run(["echo", "test"]).map(lambda _: True)
 
         # Assert
-        tests.tm.ok(result)
-        tests.tm.ok(result.value)
+        tm.ok(result)
+        tm.ok(result.value)
 
     @staticmethod
     @pytest.mark.parametrize("exit_code", [1, 2, 42])
     def test_checked_fails_with_error_naming_failure(exit_code: int) -> None:
         # Arrange / Act
         """Verify that checked u.Cli.run fails with error naming failure."""
-        result = (
-            tests.u.Cli().run(["sh", "-c", f"exit {exit_code}"]).map(lambda _: True)
-        )
+        result = u.Cli().run(["sh", "-c", f"exit {exit_code}"]).map(lambda _: True)
 
         # Assert — failure surfaces as typed error mentioning the failure
-        tests.tm.fail(result)
-        tests.tm.that(result.error, is_=str)
-        tests.tm.that(tests.tm.not_none(result.error).lower(), has="failed")
-        tests.tm.that(result.error_code, eq=c.Cli.ERROR_CODE_PROCESS_EXIT)
-        tests.tm.that(
+        tm.fail(result)
+        tm.that(result.error, is_=str)
+        tm.that(tm.not_none(result.error).lower(), has="failed")
+        tm.that(result.error_code, eq=c.Cli.ERROR_CODE_PROCESS_EXIT)
+        tm.that(
             result.error_data,
             eq={
                 c.Cli.PROCESS_EXIT_CODE_KEY: exit_code,
@@ -101,7 +96,7 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         )
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("stdout", "stderr", "expected"),
         [
             (
@@ -115,7 +110,7 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         ],
         ids=("both", "stdout", "stderr", "blank-stderr"),
     )
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @FlextInfraTestRunner.nodes.mark.slow
     def test_run_failure_preserves_captured_diagnostics(
         tmp_path: Path,
         stdout: str,
@@ -131,20 +126,18 @@ class TestsFlextCliUtilitiesRuntimeExtra:
             "sys.exit(7)\n",
             encoding=c.DEFAULT_ENCODING,
         )
-        result = tests.u.Cli.run([sys.executable, str(script)])
+        result = u.Cli.run([sys.executable, str(script)])
 
-        tests.tm.fail(result)
-        tests.tm.that(
-            tests.tm.not_none(result.error).endswith(f": {expected}"), truth=True
-        )
-        tests.tm.that(result.error_code, eq=c.Cli.ERROR_CODE_PROCESS_EXIT)
-        outcome = tests.tm.not_none(result.error_data)
-        tests.tm.that(outcome[c.Cli.PROCESS_EXIT_CODE_KEY], eq=7)
-        tests.tm.that(outcome[c.Cli.PROCESS_TIMED_OUT_KEY], eq=False)
-        tests.tm.that(outcome[c.Cli.PROCESS_FORWARDED_SIGNAL_KEY], eq=None)
+        tm.fail(result)
+        tm.that(tm.not_none(result.error).endswith(f": {expected}"), truth=True)
+        tm.that(result.error_code, eq=c.Cli.ERROR_CODE_PROCESS_EXIT)
+        outcome = tm.not_none(result.error_data)
+        tm.that(outcome[c.Cli.PROCESS_EXIT_CODE_KEY], eq=7)
+        tm.that(outcome[c.Cli.PROCESS_TIMED_OUT_KEY], eq=False)
+        tm.that(outcome[c.Cli.PROCESS_FORWARDED_SIGNAL_KEY], eq=None)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @FlextInfraTestRunner.nodes.mark.slow
     @pytest.mark.parametrize("checked", [False, True])
     @pytest.mark.parametrize(
         ("script", "exception_type", "error"),
@@ -173,20 +166,18 @@ class TestsFlextCliUtilitiesRuntimeExtra:
             else (str(tmp_path / "missing-executable"),)
         )
         result = (
-            tests.u.Cli.run(command).map(lambda _: True)
-            if checked
-            else tests.u.Cli.run(command)
+            u.Cli.run(command).map(lambda _: True) if checked else u.Cli.run(command)
         )
 
-        tests.tm.fail(result, has=error)
-        tests.tm.that(result.error_code, none=True)
-        tests.tm.that(result.error_data, none=True)
-        cause = tests.tm.instance(result.exception, exception_type)
-        tests.tm.that(cause.__traceback__, ne=None)
+        tm.fail(result, has=error)
+        tm.that(result.error_code, none=True)
+        tm.that(result.error_data, none=True)
+        cause = tm.instance(result.exception, exception_type)
+        tm.that(cause.__traceback__, ne=None)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
-    @flext_infra.FlextInfraTestRunner.nodes.mark.skipif(
+    @FlextInfraTestRunner.nodes.mark.slow
+    @FlextInfraTestRunner.nodes.mark.skipif(
         os.name == "nt", reason="Requires native POSIX signals"
     )
     def test_completed_signal_differs_from_failed_flush() -> None:
@@ -196,25 +187,25 @@ class TestsFlextCliUtilitiesRuntimeExtra:
             "-c",
             "import os, signal; os.kill(os.getpid(), signal.SIGTERM)",
         )
-        completed = tests.u.Cli.run(command)
-        failed_flush = tests.u.Cli.run(
+        completed = u.Cli.run(command)
+        failed_flush = u.Cli.run(
             command,
-            tests.m.Cli.RunRequest(
+            m.Cli.RunRequest(
                 check=False, output=c.Cli.ProcessOutputMode.FILE, output_file=os.devnull
             ),
         ).map(lambda output: output.outcome)
 
-        tests.tm.fail(completed)
-        tests.tm.fail(failed_flush, has="durable log flush error")
-        tests.tm.that(completed.error_code, eq=c.Cli.ERROR_CODE_PROCESS_EXIT)
-        tests.tm.that(failed_flush.error_code, none=True)
+        tm.fail(completed)
+        tm.fail(failed_flush, has="durable log flush error")
+        tm.that(completed.error_code, eq=c.Cli.ERROR_CODE_PROCESS_EXIT)
+        tm.that(failed_flush.error_code, none=True)
         outcome = {
             c.Cli.PROCESS_EXIT_CODE_KEY: -signal.SIGTERM,
             c.Cli.PROCESS_TIMED_OUT_KEY: False,
             c.Cli.PROCESS_FORWARDED_SIGNAL_KEY: None,
         }
-        tests.tm.that(completed.error_data, eq=outcome)
-        tests.tm.that(failed_flush.error_data, eq=outcome)
+        tm.that(completed.error_data, eq=outcome)
+        tm.that(failed_flush.error_data, eq=outcome)
 
     @staticmethod
     def test_file_output_writes_stdout_and_returns_zero(tmp_path: Path) -> None:
@@ -224,11 +215,11 @@ class TestsFlextCliUtilitiesRuntimeExtra:
 
         # Act
         result = (
-            tests.u
+            u
             .Cli()
             .run(
                 ["echo", "hello"],
-                tests.m.Cli.RunRequest(
+                m.Cli.RunRequest(
                     check=False,
                     output=c.Cli.ProcessOutputMode.FILE,
                     output_file=output_file,
@@ -238,10 +229,10 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         )
 
         # Assert — return value is the return code; file holds the output
-        tests.tm.ok(result)
-        tests.tm.that(result.value.raw_return_code, eq=0)
-        tests.tm.ok(output_file.exists())
-        tests.tm.that(output_file.read_text(), has="hello")
+        tm.ok(result)
+        tm.that(result.value.raw_return_code, eq=0)
+        tm.ok(output_file.exists())
+        tm.that(output_file.read_text(), has="hello")
 
     @staticmethod
     def test_file_output_returns_nonzero_returncode_as_success(
@@ -253,11 +244,11 @@ class TestsFlextCliUtilitiesRuntimeExtra:
 
         # Act — a nonzero exit is a completed run, not an error channel
         result = (
-            tests.u
+            u
             .Cli()
             .run(
                 ["sh", "-c", "exit 7"],
-                tests.m.Cli.RunRequest(
+                m.Cli.RunRequest(
                     check=False,
                     output=c.Cli.ProcessOutputMode.FILE,
                     output_file=output_file,
@@ -267,9 +258,9 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         )
 
         # Assert
-        tests.tm.ok(result)
-        tests.tm.that(result.value.raw_return_code, eq=7)
-        tests.tm.ok(output_file.exists())
+        tm.ok(result)
+        tm.that(result.value.raw_return_code, eq=7)
+        tm.ok(output_file.exists())
 
     @staticmethod
     def test_file_output_creates_missing_parent_directories(
@@ -281,11 +272,11 @@ class TestsFlextCliUtilitiesRuntimeExtra:
 
         # Act
         result = (
-            tests.u
+            u
             .Cli()
             .run(
                 ["echo", "nested"],
-                tests.m.Cli.RunRequest(
+                m.Cli.RunRequest(
                     check=False,
                     output=c.Cli.ProcessOutputMode.FILE,
                     output_file=output_file,
@@ -295,9 +286,9 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         )
 
         # Assert
-        tests.tm.ok(result)
-        tests.tm.ok(output_file.exists())
-        tests.tm.that(output_file.read_text(), has="nested")
+        tm.ok(result)
+        tm.ok(output_file.exists())
+        tm.that(output_file.read_text(), has="nested")
 
     @staticmethod
     def test_file_output_fails_with_timeout_error_on_slow_command(
@@ -309,11 +300,11 @@ class TestsFlextCliUtilitiesRuntimeExtra:
 
         # Act
         result = (
-            tests.u
+            u
             .Cli()
             .run(
                 ["sleep", "10"],
-                tests.m.Cli.RunRequest(
+                m.Cli.RunRequest(
                     timeout=1,
                     check=False,
                     output=c.Cli.ProcessOutputMode.FILE,
@@ -324,8 +315,8 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         )
 
         # Assert
-        tests.tm.ok(result)
-        tests.tm.ok(result.value.timed_out)
+        tm.ok(result)
+        tm.ok(result.value.timed_out)
 
     @staticmethod
     def test_file_output_fails_with_execution_error_on_unwritable_target(
@@ -343,11 +334,11 @@ class TestsFlextCliUtilitiesRuntimeExtra:
 
         # Act
         result = (
-            tests.u
+            u
             .Cli()
             .run(
                 ["echo", "test"],
-                tests.m.Cli.RunRequest(
+                m.Cli.RunRequest(
                     check=False,
                     output=c.Cli.ProcessOutputMode.FILE,
                     output_file=output_file,
@@ -357,9 +348,9 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         )
 
         # Assert
-        tests.tm.fail(result)
-        tests.tm.that(result.error, is_=str)
-        tests.tm.that(tests.tm.not_none(result.error).lower(), has="execution error")
+        tm.fail(result)
+        tm.that(result.error, is_=str)
+        tm.that(tm.not_none(result.error).lower(), has="execution error")
 
     @staticmethod
     def test_file_output_fails_with_execution_error_on_invalid_env(
@@ -371,11 +362,11 @@ class TestsFlextCliUtilitiesRuntimeExtra:
 
         # Act
         result = (
-            tests.u
+            u
             .Cli()
             .run(
                 ["echo", "test"],
-                tests.m.Cli.RunRequest(
+                m.Cli.RunRequest(
                     env={"BAD": "x\0y"},
                     check=False,
                     output=c.Cli.ProcessOutputMode.FILE,
@@ -386,6 +377,6 @@ class TestsFlextCliUtilitiesRuntimeExtra:
         )
 
         # Assert
-        tests.tm.fail(result)
-        tests.tm.that(result.error, is_=str)
-        tests.tm.that(tests.tm.not_none(result.error).lower(), has="execution error")
+        tm.fail(result)
+        tm.that(result.error, is_=str)
+        tm.that(tm.not_none(result.error).lower(), has="execution error")
