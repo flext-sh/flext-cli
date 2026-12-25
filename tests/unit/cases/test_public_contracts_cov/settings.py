@@ -10,7 +10,7 @@ from pydantic_settings import BaseSettings
 from typing_extensions import TypeForm
 
 from flext_cli import cli
-from tests import FlextCliSettings, c, m, p, settings, t, tm, u
+from tests import FlextCliSettings, c, m, p, settings, tm, u
 
 
 class TestsFlextCliPublicContractsCoverageSettings:
@@ -20,7 +20,7 @@ class TestsFlextCliPublicContractsCoverageSettings:
     def test_inherited_settings_preset_validates_and_round_trips() -> None:
         """The CLI model facade inherits a functioning settings preset."""
         instance = BaseSettings()
-        adapter = u.type_adapter(TypeForm(t.PydanticBaseSettings))
+        adapter = u.type_adapter(TypeForm(BaseSettings))
         tm.ok(adapter.validate_python(instance) is instance)
         restored = BaseSettings.model_validate_json(instance.model_dump_json())
         tm.that(restored.model_dump(), eq=instance.model_dump())
