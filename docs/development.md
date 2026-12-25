@@ -93,6 +93,11 @@ operation that reports a state rather than a success. Routes derived by
 `cli.service_routes` adopt it through
 `cli.styled_routes(routes, success_type=c.Cli.MessageTypes.PLAIN)`, which returns
 new routes validated by `m.Cli.ResultCommandRoute` and changes no other field.
+`cli.service_routes(service, provide=..., names=...)` publishes only the named
+operations, by method name; an unknown name raises `TypeError`. `wrap` puts one step
+around every operation, such as an audit or a precondition. It receives the operation
+and its runner and returns the runner the route calls, so a consumer never rebuilds a
+route: `wrap=lambda operation, run: partial(audited, operation.name, run)`.
 `model_cls` holds the input model class or a zero-argument resolver returning
 it; read `resolved_model_cls` for the class itself.
 

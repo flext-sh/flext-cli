@@ -26,8 +26,10 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
         *,
         provide: t.Cli.NullaryOperation[p.Service[R]],
         owner: type | None = None,
+        names: tuple[str, ...] | None = None,
         operation_prefix: str = "",
         success_formatter: t.Cli.ServiceMessageFormatter | None = None,
+        wrap: t.Cli.OperationWrapper | None = None,
     ) -> tuple[p.Cli.ResultCommandRoute, ...]:
         """Derive one result route per operation of a core service class.
 
@@ -49,13 +51,18 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
             service_type: Core service class whose operations become routes.
             provide: Callable building the service instance at execution time.
             owner: Inherited operation family, or the complete service by default.
+            names: Operations to publish, by method name; all of them by default.
             operation_prefix: Shared API prefix omitted from command names.
             success_formatter: Optional output formatter receiving the operation name.
+            wrap: Optional step around every operation, such as an audit or a
+                precondition. It receives the operation and its runner and
+                returns the runner the route calls.
 
         Returns:
             The resulting ``tuple[p.Cli.ResultCommandRoute, ...]``.
 
         """
+        around = wrap or cls._unwrapped
         return tuple(
             cls.result_route(
                 metadata=m.Cli.CommandMetadata(
@@ -65,15 +72,31 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
                     help_text=operation.summary,
                 ),
                 model_cls=operation.request or m.Cli.EmptyRequest,
-                handler=partial(u.invoke_operation, operation, provide),
+                handler=around(
+                    operation, partial(u.invoke_operation, operation, provide)
+                ),
                 success_formatter=(
                     cls._render_result_value
                     if success_formatter is None
                     else partial(success_formatter, operation.name)
                 ),
             )
-            for operation in u.service_operations(service_type, owner=owner)
+            for operation in u.service_operations(
+                service_type, owner=owner, names=names
+            )
         )
+
+    @staticmethod
+    def _unwrapped(
+        _operation: p.ServiceOperation, run: t.Cli.OperationRunner
+    ) -> t.Cli.OperationRunner:
+        """Run the operation with no step around it.
+
+        Returns:
+            The runner itself.
+
+        """
+        return run
 
     @staticmethod
     def _render_result_value(value: t.Cli.ResultValue) -> str:
