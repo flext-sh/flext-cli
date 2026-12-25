@@ -15,16 +15,9 @@ from tomlkit.container import Container, OutOfOrderTableProxy
 from tomlkit.items import AoT, Array, Item, Table
 from tomlkit.toml_document import TOMLDocument
 
+from flext_cli import _typings
 from flext_cli._constants import FlextCliConstantsEnums
-from flext_cli._typings import (
-    WD_PARAGRAPH_ALIGNMENT,
-    CommentedMap,
-    CommentedSeq,
-    CommentToken,
-    ConditionalFormatting,
-    FlextCliTypesBase,
-    Rule,
-)
+from flext_cli._typings import FlextCliTypesBase
 
 
 class FlextCliTypesDomain:
@@ -39,15 +32,15 @@ class FlextCliTypesDomain:
     # them.
     type YamlCollection = t.JsonList | t.JsonMapping
     type YamlValue = YamlScalar | YamlCollection
-    type YamlNode = CommentedMap | CommentedSeq | YamlScalar
-    type YamlSequence = CommentedSeq | list[YamlValue]
-    type YamlCommentSlot = CommentToken | list[CommentToken] | None
+    type YamlNode = _typings.CommentedMap | _typings.CommentedSeq | YamlScalar
+    type YamlSequence = _typings.CommentedSeq | list[YamlValue]
+    type YamlCommentSlot = _typings.CommentToken | list[_typings.CommentToken] | None
     """One ruamel ``Comment`` slot: a token, a token list, or empty."""
-    type XlsxConditionalFormatting = ConditionalFormatting
+    type XlsxConditionalFormatting = _typings.ConditionalFormatting
     """openpyxl conditional-format range entry (registry key)."""
-    type XlsxConditionalFormatRule = Rule
+    type XlsxConditionalFormatRule = _typings.Rule
     """openpyxl conditional-format rule registered over one range."""
-    type DocxParagraphAlignment = WD_PARAGRAPH_ALIGNMENT
+    type DocxParagraphAlignment = _typings.WD_PARAGRAPH_ALIGNMENT
     """python-docx paragraph alignment enumeration member."""
 
     type ResultValue = t.JsonPayload

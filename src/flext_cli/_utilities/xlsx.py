@@ -8,15 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from flext_cli._utilities._xlsx import (
-    FlextCliUtilitiesXlsxAddresses,
-    FlextCliUtilitiesXlsxArchive,
-    FlextCliUtilitiesXlsxCatalog,
-    FlextCliUtilitiesXlsxDefinedNameValues,
-    FlextCliUtilitiesXlsxRecalc,
-    FlextCliUtilitiesXlsxRenderer,
-    FlextCliUtilitiesXlsxSnapshot,
-)
+from flext_cli._utilities import _xlsx
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -35,7 +27,7 @@ class FlextCliUtilitiesXlsx:
             The resulting ``p.Result[p.Cli.XlsxRenderResult]``.
 
         """
-        return FlextCliUtilitiesXlsxRenderer.render_workbook(request)
+        return _xlsx.FlextCliUtilitiesXlsxRenderer.render_workbook(request)
 
     @staticmethod
     def xlsx_snapshot(
@@ -47,7 +39,7 @@ class FlextCliUtilitiesXlsx:
             The resulting ``p.Result[p.Cli.XlsxWorkbookSnapshot]``.
 
         """
-        return FlextCliUtilitiesXlsxSnapshot.snapshot_workbook(request)
+        return _xlsx.FlextCliUtilitiesXlsxSnapshot.snapshot_workbook(request)
 
     @staticmethod
     def xlsx_inspect(
@@ -59,7 +51,7 @@ class FlextCliUtilitiesXlsx:
             The resulting ``p.Result[p.Cli.XlsxArchiveInspection]``.
 
         """
-        return FlextCliUtilitiesXlsxArchive.inspect_archive(request)
+        return _xlsx.FlextCliUtilitiesXlsxArchive.inspect_archive(request)
 
     @staticmethod
     def xlsx_recalc(
@@ -71,7 +63,7 @@ class FlextCliUtilitiesXlsx:
             The resulting ``p.Result[p.Cli.XlsxRecalcResult]``.
 
         """
-        return FlextCliUtilitiesXlsxRecalc.recalculate_workbook(request)
+        return _xlsx.FlextCliUtilitiesXlsxRecalc.recalculate_workbook(request)
 
     @staticmethod
     def xlsx_recalc_parity(
@@ -83,7 +75,7 @@ class FlextCliUtilitiesXlsx:
             The resulting ``p.Result[p.Cli.XlsxRecalcParityReport]``.
 
         """
-        return FlextCliUtilitiesXlsxRecalc.verify_recalculation_parity(request)
+        return _xlsx.FlextCliUtilitiesXlsxRecalc.verify_recalculation_parity(request)
 
     @staticmethod
     def xlsx_defined_name_values(
@@ -95,7 +87,7 @@ class FlextCliUtilitiesXlsx:
             The resulting ``p.Result[p.Cli.XlsxDefinedNameValuesResult]``.
 
         """
-        return FlextCliUtilitiesXlsxDefinedNameValues.resolve_defined_name_values(
+        return _xlsx.FlextCliUtilitiesXlsxDefinedNameValues.resolve_defined_name_values(
             request
         )
 
@@ -109,7 +101,7 @@ class FlextCliUtilitiesXlsx:
             The resulting ``p.Result[p.Cli.XlsxStyleCatalog]``.
 
         """
-        return FlextCliUtilitiesXlsxCatalog.extract_style_catalog(request)
+        return _xlsx.FlextCliUtilitiesXlsxCatalog.extract_style_catalog(request)
 
     @staticmethod
     def xlsx_style_template(
@@ -121,7 +113,7 @@ class FlextCliUtilitiesXlsx:
             The resulting ``p.Result[p.Cli.XlsxStyleTemplateResult]``.
 
         """
-        return FlextCliUtilitiesXlsxCatalog.build_style_template(request)
+        return _xlsx.FlextCliUtilitiesXlsxCatalog.build_style_template(request)
 
     @staticmethod
     def xlsx_parse_range(
@@ -133,7 +125,7 @@ class FlextCliUtilitiesXlsx:
             The resulting ``p.Result[p.Cli.XlsxCellRange]``.
 
         """
-        return FlextCliUtilitiesXlsxAddresses.parse_cell_range(request)
+        return _xlsx.FlextCliUtilitiesXlsxAddresses.parse_cell_range(request)
 
     @staticmethod
     def xlsx_format_reference(
@@ -145,7 +137,7 @@ class FlextCliUtilitiesXlsx:
             The resulting ``p.Result[p.Cli.XlsxReference]``.
 
         """
-        return FlextCliUtilitiesXlsxAddresses.format_cell_reference(request)
+        return _xlsx.FlextCliUtilitiesXlsxAddresses.format_cell_reference(request)
 
 
 __all__: tuple[str, ...] = ("FlextCliUtilitiesXlsx",)
