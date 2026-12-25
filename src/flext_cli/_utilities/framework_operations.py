@@ -236,7 +236,7 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
 
     @classmethod
     def process_main(cls, entry: Callable[[], int]) -> Never:
-        """Run one process entry with signal forwarding and finalization.
+        """Run one process entry with signals, collection pace and finalization.
 
         Raises:
             SystemExit: With the entry status or the forwarded signal status.
@@ -250,6 +250,7 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
             FlextCliUtilitiesRuntimeProcessCleanup
         ).process_forwarded_signals():
             signal.signal(stopped, stop)
+        gc.set_threshold(*c.Cli.PROCESS_GC_THRESHOLD)
         code = entry()
         gc.freeze()
         raise SystemExit(code)

@@ -61,6 +61,11 @@ class FlextCliConstantsBase:
     PROCESS_TIMEOUT_EXIT_CODE: ClassVar[int] = 124
     # POSIX shell convention: a process ended by signal N exits with 128 + N.
     SIGNAL_EXIT_OFFSET: ClassVar[int] = 128
+    # A command builds large graphs and exits, so the interpreter's default
+    # threshold spends more time scanning live objects than the command works.
+    # Parsing 1553 modules: 706 collections and 5.8 s by default, 2.9 s here;
+    # a higher threshold gains nothing.
+    PROCESS_GC_THRESHOLD: ClassVar[tuple[int, int, int]] = (50_000, 10, 10)
     ERROR_CODE_PROCESS_EXIT: ClassVar[str] = "E_PROCESS_EXIT"
     ERROR_CODE_EXECUTABLE_NOT_FOUND: ClassVar[str] = "E_EXECUTABLE_NOT_FOUND"
 
