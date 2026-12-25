@@ -38,13 +38,19 @@ if TYPE_CHECKING:
     from flext_cli._protocols.table_render import FlextCliProtocolsTableRender
     from flext_cli._protocols.template import FlextCliProtocolsTemplate
     from flext_cli._protocols.xlsx import FlextCliProtocolsXlsx
-    from flext_cli._protocols.xlsx_archive import FlextCliProtocolsXlsxArchive
-    from flext_cli._protocols.xlsx_rules import FlextCliProtocolsXlsxRules
-    from flext_cli._protocols.xlsx_snapshot import FlextCliProtocolsXlsxSnapshot
-    from flext_cli._protocols.xlsx_snapshot_structure import (
-        FlextCliProtocolsXlsxSnapshotStructure,
+    from flext_cli._protocols.xlsx_engine_archive import (
+        FlextCliProtocolsXlsxEngineArchive,
     )
-    from flext_cli._protocols.xlsx_workbook import FlextCliProtocolsXlsxWorkbook
+    from flext_cli._protocols.xlsx_engine_rules import FlextCliProtocolsXlsxEngineRules
+    from flext_cli._protocols.xlsx_engine_snapshot import (
+        FlextCliProtocolsXlsxEngineSnapshot,
+    )
+    from flext_cli._protocols.xlsx_engine_snapshot_structure import (
+        FlextCliProtocolsXlsxEngineSnapshotStructure,
+    )
+    from flext_cli._protocols.xlsx_engine_workbook import (
+        FlextCliProtocolsXlsxEngineWorkbook,
+    )
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
@@ -72,11 +78,11 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliProtocolsTableRender": ".table_render",
     "FlextCliProtocolsTemplate": ".template",
     "FlextCliProtocolsXlsx": ".xlsx",
-    "FlextCliProtocolsXlsxArchive": ".xlsx_archive",
-    "FlextCliProtocolsXlsxRules": ".xlsx_rules",
-    "FlextCliProtocolsXlsxSnapshot": ".xlsx_snapshot",
-    "FlextCliProtocolsXlsxSnapshotStructure": ".xlsx_snapshot_structure",
-    "FlextCliProtocolsXlsxWorkbook": ".xlsx_workbook",
+    "FlextCliProtocolsXlsxEngineArchive": ".xlsx_engine_archive",
+    "FlextCliProtocolsXlsxEngineRules": ".xlsx_engine_rules",
+    "FlextCliProtocolsXlsxEngineSnapshot": ".xlsx_engine_snapshot",
+    "FlextCliProtocolsXlsxEngineSnapshotStructure": ".xlsx_engine_snapshot_structure",
+    "FlextCliProtocolsXlsxEngineWorkbook": ".xlsx_engine_workbook",
 }
 __all__ = (
     "FlextCliProtocolsAtomicFile",
@@ -103,11 +109,11 @@ __all__ = (
     "FlextCliProtocolsTableRender",
     "FlextCliProtocolsTemplate",
     "FlextCliProtocolsXlsx",
-    "FlextCliProtocolsXlsxArchive",
-    "FlextCliProtocolsXlsxRules",
-    "FlextCliProtocolsXlsxSnapshot",
-    "FlextCliProtocolsXlsxSnapshotStructure",
-    "FlextCliProtocolsXlsxWorkbook",
+    "FlextCliProtocolsXlsxEngineArchive",
+    "FlextCliProtocolsXlsxEngineRules",
+    "FlextCliProtocolsXlsxEngineSnapshot",
+    "FlextCliProtocolsXlsxEngineSnapshotStructure",
+    "FlextCliProtocolsXlsxEngineWorkbook",
 )
 
 install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

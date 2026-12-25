@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from flext_cli import u
-from flext_cli.services._cli import FlextCliCliModelCommands
+from flext_cli.services._cli import FlextCliCliCommandGroups, FlextCliCliModel
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from flext_cli import p, t
 
 
-class FlextCliCliAppExecution(FlextCliCliModelCommands):
+class FlextCliCliAppExecution(FlextCliCliModel, FlextCliCliCommandGroups):
     """Executes applications and registers commands."""
 
     @staticmethod

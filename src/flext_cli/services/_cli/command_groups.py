@@ -9,13 +9,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from flext_cli import u
-from flext_cli.services._cli import FlextCliCliModelOptions
 
 if TYPE_CHECKING:
     from flext_cli import p
 
 
-class FlextCliCliCommandGroups(FlextCliCliModelOptions):
+class FlextCliCliCommandGroups:
     """Creates and attaches command groups."""
 
     @staticmethod

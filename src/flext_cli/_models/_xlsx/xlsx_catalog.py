@@ -13,7 +13,7 @@ from flext_core import m
 from flext_cli._models._xlsx import FlextCliModelsXlsxStyles
 
 
-class FlextCliModelsXlsxStyleCatalog:
+class FlextCliModelsXlsxCatalog:
     """Immutable visual-style extraction and emission contracts."""
 
     # NOTE (multi-agent, mro-j2yt.1): source style identifiers are retained
@@ -38,8 +38,8 @@ class FlextCliModelsXlsxStyleCatalog:
         )
 
     class XlsxStyleCatalog(m.FrozenModel):
-        style_map: tuple[FlextCliModelsXlsxStyleCatalog.XlsxStyleMapEntry, ...] = (
-            m.Field(default=(), strict=False, description="Source style assignments.")
+        style_map: tuple[FlextCliModelsXlsxCatalog.XlsxStyleMapEntry, ...] = m.Field(
+            default=(), strict=False, description="Source style assignments."
         )
         styles: tuple[FlextCliModelsXlsxStyles.XlsxNamedStyleSpec, ...] = m.Field(
             default=(),
@@ -70,9 +70,9 @@ class FlextCliModelsXlsxStyleCatalog:
             bytes,
             m.Field(min_length=1, description="Format-only workbook bytes."),
         ]
-        style_map: tuple[FlextCliModelsXlsxStyleCatalog.XlsxStyleMapEntry, ...] = (
-            m.Field(default=(), strict=False, description="Source style assignments.")
+        style_map: tuple[FlextCliModelsXlsxCatalog.XlsxStyleMapEntry, ...] = m.Field(
+            default=(), strict=False, description="Source style assignments."
         )
 
 
-__all__: tuple[str, ...] = ("FlextCliModelsXlsxStyleCatalog",)
+__all__: tuple[str, ...] = ("FlextCliModelsXlsxCatalog",)

@@ -14,8 +14,7 @@ from flext_core.lazy import install_lazy_exports
 if TYPE_CHECKING:
     from flext_cli.services._cli.app_execution import FlextCliCliAppExecution
     from flext_cli.services._cli.command_groups import FlextCliCliCommandGroups
-    from flext_cli.services._cli.model_commands import FlextCliCliModelCommands
-    from flext_cli.services._cli.model_options import FlextCliCliModelOptions
+    from flext_cli.services._cli.model import FlextCliCliModel
     from flext_cli.services._cli.result_routes import FlextCliCliResultRoutes
     from flext_cli.services._cli.service_routes import FlextCliCliServiceRoutes
 
@@ -23,16 +22,14 @@ if TYPE_CHECKING:
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliCliAppExecution": ".app_execution",
     "FlextCliCliCommandGroups": ".command_groups",
-    "FlextCliCliModelCommands": ".model_commands",
-    "FlextCliCliModelOptions": ".model_options",
+    "FlextCliCliModel": ".model",
     "FlextCliCliResultRoutes": ".result_routes",
     "FlextCliCliServiceRoutes": ".service_routes",
 }
 __all__ = (
     "FlextCliCliAppExecution",
     "FlextCliCliCommandGroups",
-    "FlextCliCliModelCommands",
-    "FlextCliCliModelOptions",
+    "FlextCliCliModel",
     "FlextCliCliResultRoutes",
     "FlextCliCliServiceRoutes",
 )

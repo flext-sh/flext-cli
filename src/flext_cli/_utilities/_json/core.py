@@ -24,7 +24,6 @@ from flext_cli._utilities import (
     FlextCliUtilitiesAtomicFilePath,
     FlextCliUtilitiesAtomicParentDescriptor,
     FlextCliUtilitiesConversion,
-    FlextCliUtilitiesOutput,
 )
 
 if TYPE_CHECKING:
@@ -275,7 +274,7 @@ class FlextCliUtilitiesJsonCore:
 
         written = u.try_(_write, catch=c.EXC_OS_VALIDATION, op_name="json_write")
         if written.failure:
-            FlextCliUtilitiesOutput.logging(
+            u.log(
                 "json_write failed",
                 level=c.LogLevel.DEBUG,
                 error=written.error,
