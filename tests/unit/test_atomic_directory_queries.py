@@ -471,13 +471,13 @@ class TestsFlextCliAtomicDirectoryPhysicalBoundaries:
 
     @staticmethod
     def test_directory_elections_authenticate_mounted_ancestors(tmp_path: Path) -> None:
-        """Read-only ancestry election records mount facts, never cleanup authority."""
+        """Read-only ancestry election records mount facts, never cleanup authority.
+
+        The system mounts are small and quiet. The nearest mount above
+        ``tmp_path`` may be a home directory of any size that changes meanwhile.
+        """
         directory = next(
-            (
-                candidate
-                for candidate in (tmp_path, *tmp_path.parents)
-                if candidate.stat().st_dev != candidate.parent.stat().st_dev
-            ),
+            (mount for mount in map(Path, c.Tests.SYSTEM_MOUNTS) if mount.is_mount()),
             tmp_path,
         )
         inventory = tm.ok(u.Cli.atomic_inventory_physical_directory(directory))

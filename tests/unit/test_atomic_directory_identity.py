@@ -126,6 +126,37 @@ class TestsFlextCliAtomicDirectoryIdentity:
         tm.fail(target.exists())
 
     @staticmethod
+    @pytest.mark.parametrize("operation", ["rename_entry_noreplace"])
+    def test_marked_rename_warns_and_never_replaces_an_entry(
+        tmp_path: Path, operation: str
+    ) -> None:
+        """The marked signature names its replacement and keeps the inode it moves."""
+        source, occupied, target = (
+            tmp_path / name for name in ("source", "occupied", "target")
+        )
+        source.mkdir()
+        occupied.mkdir()
+        inode = source.stat().st_ino
+        rename = getattr(u.Cli, operation)
+        warning = rf"^compat: u\.Cli\.{operation} "
+
+        with (
+            u.Cli.parent_descriptor(source) as parent,
+            pytest.warns(DeprecationWarning, match=warning),
+            FlextInfraTestRunner.nodes.raises(FileExistsError),
+        ):
+            rename(parent, source, parent, occupied)
+        tm.that(source.stat().st_ino, eq=inode)
+
+        with (
+            u.Cli.parent_descriptor(source) as parent,
+            pytest.warns(DeprecationWarning, match=warning),
+        ):
+            rename(parent, source, parent, target)
+        tm.fail(source.exists())
+        tm.that(target.stat().st_ino, eq=inode)
+
+    @staticmethod
     @pytest.mark.parametrize("entry_kind", ["file", "directory"])
     def test_late_content_prevents_delete(
         tmp_path: Path,

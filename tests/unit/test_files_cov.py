@@ -116,6 +116,54 @@ class TestsFlextCliFilesCov:
         tm.ok(raised.value is exception)
 
     @staticmethod
+    @pytest.mark.parametrize(
+        ("operation", "content", "valid"),
+        [
+            ("files_read_yaml_model", "host: localhost\nport: 5432\n", True),
+            ("files_read_yaml_model", "host: localhost\n", False),
+            ("files_read_yaml_model", "host: [\n", False),
+        ],
+    )
+    def test_marked_yaml_model_read_warns_and_keeps_its_contract(
+        tmp_path: Path, operation: str, content: str, *, valid: bool
+    ) -> None:
+        """The marked signature names its replacement and still returns a model."""
+        path = tmp_path / "service.yaml"
+        path.write_text(content, encoding="utf-8")
+        with pytest.warns(DeprecationWarning, match=rf"^compat: u\.Cli\.{operation} "):
+            result = getattr(u.Cli, operation)(path, m.Tests.YamlService)
+        tm.that(result.success, eq=valid)
+        if valid:
+            tm.that(result.value, eq=m.Tests.YamlService(host="localhost", port=5432))
+
+    @staticmethod
+    @pytest.mark.parametrize(
+        ("operation", "contents", "valid"),
+        [
+            (
+                "files_read_yaml_model_chain",
+                ("host: remote\nport: 5432\n", "host: localhost\n"),
+                True,
+            ),
+            ("files_read_yaml_model_chain", (), False),
+            ("files_read_yaml_model_chain", ("host: [\n", "port: 5432\n"), False),
+            ("files_read_yaml_model_chain", ("port: 5432\n", "host: [\n"), False),
+        ],
+    )
+    def test_marked_yaml_model_chain_warns_and_keeps_its_contract(
+        tmp_path: Path, operation: str, contents: tuple[str, ...], *, valid: bool
+    ) -> None:
+        """Later sources override earlier ones before one final validation."""
+        paths = tuple(tmp_path / f"{index}.yaml" for index in range(len(contents)))
+        for path, content in zip(paths, contents, strict=True):
+            path.write_text(content, encoding="utf-8")
+        with pytest.warns(DeprecationWarning, match=rf"^compat: u\.Cli\.{operation} "):
+            result = getattr(u.Cli, operation)(paths, m.Tests.YamlService)
+        tm.that(result.success, eq=valid)
+        if valid:
+            tm.that(result.value, eq=m.Tests.YamlService(host="localhost", port=5432))
+
+    @staticmethod
     @FlextInfraTestRunner.nodes.mark.parametrize(
         "line_break", ["\n", "\r\n"], ids=["lf", "crlf"]
     )
