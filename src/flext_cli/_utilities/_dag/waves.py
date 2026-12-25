@@ -2,7 +2,7 @@
 
 Waves are the hot query: configuration validation proves acyclicity through
 them on every import. ``graphlib`` answers it without loading the NetworkX
-engine, which is reached only to explain a cycle.
+engine.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -15,7 +15,7 @@ from graphlib import CycleError, TopologicalSorter
 from typing import TYPE_CHECKING
 
 from flext_cli import r
-from flext_cli._utilities._dag import FlextCliUtilitiesDagGraph
+from flext_cli._utilities._dag import FlextCliUtilitiesDagModel
 
 if TYPE_CHECKING:
     from flext_cli import p, t
@@ -36,32 +36,18 @@ class FlextCliUtilitiesDagWaves:
             cycle path.
 
         """
-        unknown = FlextCliUtilitiesDagGraph.dag_unknown(edges)
+        unknown = FlextCliUtilitiesDagModel.dag_unknown(edges)
         if unknown:
             return r[Sequence[Sequence[str]]].fail(
                 "dependency graph references names outside the graph: "
                 + ", ".join(unknown),
             )
-        sorter = TopologicalSorter({
-            node: tuple(sorted(edges[node])) for node in sorted(edges)
-        })
+        sorter = TopologicalSorter(FlextCliUtilitiesDagModel.dag_links(edges))
         try:
             sorter.prepare()
-        except CycleError as error:
-            # graphlib reports successor order. Reverse it to follow dependencies.
-            # A cycle through the least node with unique outgoing edges is
-            # necessarily the canonical path, even in a disconnected graph.
-            cycle: list[str] = error.args[1]
-            start = min(edges)
-            if start in cycle and all(len(edges[node]) == 1 for node in cycle):
-                path = list(reversed(cycle[:-1]))
-                pivot = path.index(start)
-                return r[Sequence[Sequence[str]]].fail(
-                    "cyclic dependency graph: "
-                    + " -> ".join((*path[pivot:], *path[:pivot], start))
-                )
+        except CycleError:
             return r[Sequence[Sequence[str]]].fail(
-                FlextCliUtilitiesDagGraph.dag_cycle(edges),
+                FlextCliUtilitiesDagModel.dag_cycle(edges),
             )
         waves: list[tuple[str, ...]] = []
         while sorter.is_active():

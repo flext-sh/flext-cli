@@ -83,7 +83,7 @@ class FlextCliUtilitiesXlsxRenderer(
         return r[frozenset[str]].ok(table_names)
 
     @classmethod
-    def render_workbook(
+    def xlsx_render(
         cls,
         request: p.Cli.XlsxRenderRequest,
     ) -> p.Result[p.Cli.XlsxRenderResult]:

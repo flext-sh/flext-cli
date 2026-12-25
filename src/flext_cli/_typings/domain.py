@@ -15,7 +15,6 @@ from tomlkit.container import Container, OutOfOrderTableProxy
 from tomlkit.items import AoT, Array, Item, Table
 from tomlkit.toml_document import TOMLDocument
 
-from flext_cli import _typings
 from flext_cli._constants import FlextCliConstantsEnums
 from flext_cli._typings import FlextCliTypesBase
 
@@ -32,16 +31,9 @@ class FlextCliTypesDomain:
     # them.
     type YamlCollection = t.JsonList | t.JsonMapping
     type YamlValue = YamlScalar | YamlCollection
-    type YamlNode = _typings.CommentedMap | _typings.CommentedSeq | YamlScalar
-    type YamlSequence = _typings.CommentedSeq | list[YamlValue]
-    type YamlCommentSlot = _typings.CommentToken | list[_typings.CommentToken] | None
-    """One ruamel ``Comment`` slot: a token, a token list, or empty."""
-    type XlsxConditionalFormatting = _typings.ConditionalFormatting
-    """openpyxl conditional-format range entry (registry key)."""
-    type XlsxConditionalFormatRule = _typings.Rule
-    """openpyxl conditional-format rule registered over one range."""
-    type DocxParagraphAlignment = _typings.WD_PARAGRAPH_ALIGNMENT
-    """python-docx paragraph alignment enumeration member."""
+    type YamlSequence = list[YamlValue]
+    type YamlNode = dict[str, t.JsonValue] | list[t.JsonValue] | YamlScalar
+    """A YAML tree; the commented containers of ruamel are a dict and a list."""
 
     type ResultValue = t.JsonPayload
     type RuleDefinitions = Sequence[t.JsonMapping]

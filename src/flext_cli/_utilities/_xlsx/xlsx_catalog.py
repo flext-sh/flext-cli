@@ -104,7 +104,7 @@ class FlextCliUtilitiesXlsxCatalog(
         return cell.comment is not None or cell.hyperlink is not None
 
     @classmethod
-    def extract_style_catalog(
+    def xlsx_style_catalog(
         cls,
         request: p.Cli.XlsxStyleCatalogRequest,
     ) -> p.Result[p.Cli.XlsxStyleCatalog]:
@@ -162,7 +162,7 @@ class FlextCliUtilitiesXlsxCatalog(
         )
 
     @classmethod
-    def build_style_template(
+    def xlsx_style_template(
         cls,
         request: p.Cli.XlsxStyleTemplateRequest,
     ) -> p.Result[p.Cli.XlsxStyleTemplateResult]:

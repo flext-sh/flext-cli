@@ -16,6 +16,12 @@ if TYPE_CHECKING:
     from flext_cli._utilities._runtime.darwin_process_group import (
         FlextCliUtilitiesRuntimeDarwinProcessGroup,
     )
+    from flext_cli._utilities._runtime.managed_process import (
+        FlextCliUtilitiesRuntimeManagedProcess,
+    )
+    from flext_cli._utilities._runtime.managed_start import (
+        FlextCliUtilitiesRuntimeManagedStart,
+    )
     from flext_cli._utilities._runtime.process_cleanup import (
         FlextCliUtilitiesRuntimeProcessCleanup,
     )
@@ -30,6 +36,9 @@ if TYPE_CHECKING:
     )
     from flext_cli._utilities._runtime.process_isolation_inputs import (
         FlextCliUtilitiesRuntimeProcessIsolationInputs,
+    )
+    from flext_cli._utilities._runtime.process_launch import (
+        FlextCliUtilitiesRuntimeProcessLaunch,
     )
     from flext_cli._utilities._runtime.process_monitor import (
         FlextCliUtilitiesRuntimeProcessMonitor,
@@ -61,6 +70,9 @@ if TYPE_CHECKING:
     from flext_cli._utilities._runtime.process_wait import (
         FlextCliUtilitiesRuntimeProcessWait,
     )
+    from flext_cli._utilities._runtime.signal_wave import (
+        FlextCliUtilitiesRuntimeSignalWave,
+    )
     from flext_cli._utilities._runtime.windows_job_start import (
         FlextCliUtilitiesRuntimeWindowsJobStart,
     )
@@ -72,11 +84,14 @@ if TYPE_CHECKING:
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliUtilitiesRuntimeCommands": ".commands",
     "FlextCliUtilitiesRuntimeDarwinProcessGroup": ".darwin_process_group",
+    "FlextCliUtilitiesRuntimeManagedProcess": ".managed_process",
+    "FlextCliUtilitiesRuntimeManagedStart": ".managed_start",
     "FlextCliUtilitiesRuntimeProcessCleanup": ".process_cleanup",
     "FlextCliUtilitiesRuntimeProcessExecution": ".process_execution",
     "FlextCliUtilitiesRuntimeProcessGroup": ".process_group",
     "FlextCliUtilitiesRuntimeProcessIsolation": ".process_isolation",
     "FlextCliUtilitiesRuntimeProcessIsolationInputs": ".process_isolation_inputs",
+    "FlextCliUtilitiesRuntimeProcessLaunch": ".process_launch",
     "FlextCliUtilitiesRuntimeProcessMonitor": ".process_monitor",
     "FlextCliUtilitiesRuntimeProcessNativeTools": ".process_native_tools",
     "FlextCliUtilitiesRuntimeProcessOutcome": ".process_outcome",
@@ -87,17 +102,21 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliUtilitiesRuntimeProcessThreads": ".process_threads",
     "FlextCliUtilitiesRuntimeProcessTiming": ".process_timing",
     "FlextCliUtilitiesRuntimeProcessWait": ".process_wait",
+    "FlextCliUtilitiesRuntimeSignalWave": ".signal_wave",
     "FlextCliUtilitiesRuntimeWindowsJobStart": ".windows_job_start",
     "FlextCliUtilitiesRuntimeWindowsJobState": ".windows_job_state",
 }
 __all__ = (
     "FlextCliUtilitiesRuntimeCommands",
     "FlextCliUtilitiesRuntimeDarwinProcessGroup",
+    "FlextCliUtilitiesRuntimeManagedProcess",
+    "FlextCliUtilitiesRuntimeManagedStart",
     "FlextCliUtilitiesRuntimeProcessCleanup",
     "FlextCliUtilitiesRuntimeProcessExecution",
     "FlextCliUtilitiesRuntimeProcessGroup",
     "FlextCliUtilitiesRuntimeProcessIsolation",
     "FlextCliUtilitiesRuntimeProcessIsolationInputs",
+    "FlextCliUtilitiesRuntimeProcessLaunch",
     "FlextCliUtilitiesRuntimeProcessMonitor",
     "FlextCliUtilitiesRuntimeProcessNativeTools",
     "FlextCliUtilitiesRuntimeProcessOutcome",
@@ -108,6 +127,7 @@ __all__ = (
     "FlextCliUtilitiesRuntimeProcessThreads",
     "FlextCliUtilitiesRuntimeProcessTiming",
     "FlextCliUtilitiesRuntimeProcessWait",
+    "FlextCliUtilitiesRuntimeSignalWave",
     "FlextCliUtilitiesRuntimeWindowsJobStart",
     "FlextCliUtilitiesRuntimeWindowsJobState",
 )

@@ -1,3 +1,4 @@
+# AUTO-GENERATED FILE — Regenerate with: make check
 """Lightweight public utility boundary for dependency graphs.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
@@ -8,65 +9,80 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from flext_cli._utilities import _dag
-
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from flext_cli import p, t
 
 
-class FlextCliUtilitiesDag:
-    """Route waves/order to the standard library and the rest to NetworkX.
-
-    Waves and order run on every configuration validation, so they never load
-    the NetworkX engine; closure and components load it on first use.
-    """
-
-    @staticmethod
-    def dag_waves(edges: t.Cli.DagEdges) -> p.Result[Sequence[Sequence[str]]]:
-        """Group nodes into dependency waves on the standard library.
-
-        Returns:
-            The ``dag_waves`` result.
-
-        """
-        return _dag.FlextCliUtilitiesDagWaves.dag_waves(edges)
-
-    @staticmethod
-    def dag_order(edges: t.Cli.DagEdges) -> p.Result[Sequence[str]]:
-        """Order nodes dependencies-first on the standard library.
-
-        Returns:
-            The ``dag_order`` result.
-
-        """
-        return _dag.FlextCliUtilitiesDagWaves.dag_order(edges)
+class _FlextCliUtilitiesDagGraph:
+    """Calls to ``FlextCliUtilitiesDagGraph``."""
 
     @staticmethod
     def dag_closure(
         edges: t.Cli.DagEdges,
         roots: frozenset[str],
     ) -> p.Result[frozenset[str]]:
-        """Return the roots with every transitive dependency.
+        """Return the roots together with every transitive dependency.
 
-        Returns:
-            The engine's ``dag_closure`` result.
+        The part documents the rest.
 
         """
-        return _dag.FlextCliUtilitiesDagGraph.dag_closure(edges, roots)
+        from flext_cli._utilities._dag import FlextCliUtilitiesDagGraph
+
+        part = FlextCliUtilitiesDagGraph
+        return part.dag_closure(edges, roots)
 
     @staticmethod
     def dag_strongly_connected(
         edges: t.Cli.DagEdges,
     ) -> Sequence[frozenset[str]]:
-        """Return every strongly connected component through the graph engine.
+        """Return every strongly connected component, deterministically sorted.
 
-        Returns:
-            The engine's ``dag_strongly_connected`` result.
+        The part documents the rest.
 
         """
-        return _dag.FlextCliUtilitiesDagGraph.dag_strongly_connected(edges)
+        from flext_cli._utilities._dag import FlextCliUtilitiesDagGraph
+
+        part = FlextCliUtilitiesDagGraph
+        return part.dag_strongly_connected(edges)
+
+
+class _FlextCliUtilitiesDagWaves:
+    """Calls to ``FlextCliUtilitiesDagWaves``."""
+
+    @staticmethod
+    def dag_order(edges: t.Cli.DagEdges) -> p.Result[Sequence[str]]:
+        """Return the closed graph's nodes dependencies-first, wave by wave.
+
+        The part documents the rest.
+
+        """
+        from flext_cli._utilities._dag import FlextCliUtilitiesDagWaves
+
+        part = FlextCliUtilitiesDagWaves
+        return part.dag_order(edges)
+
+    @staticmethod
+    def dag_waves(edges: t.Cli.DagEdges) -> p.Result[Sequence[Sequence[str]]]:
+        """Split a closed dependency graph into dependency-first waves.
+
+        Returns:
+            The result of the part.
+
+        """
+        from flext_cli._utilities._dag import FlextCliUtilitiesDagWaves
+
+        part = FlextCliUtilitiesDagWaves
+        return part.dag_waves(edges)
+
+
+class FlextCliUtilitiesDag(_FlextCliUtilitiesDagGraph, _FlextCliUtilitiesDagWaves):
+    """Route waves/order to the standard library and the rest to NetworkX.
+
+    Waves and order run on every configuration validation, so they never load
+    the NetworkX engine; closure and components load it on first use.
+    """
 
 
 __all__: list[str] = ["FlextCliUtilitiesDag"]

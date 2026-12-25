@@ -33,7 +33,7 @@ class FlextCliUtilitiesXlsxDefinedNameValues(
     # values of its cell extent; workbook parsing stays inside this boundary so
     # no consumer re-implements openpyxl range resolution.
     @classmethod
-    def resolve_defined_name_values(
+    def xlsx_defined_name_values(
         cls,
         request: p.Cli.XlsxDefinedNameValuesRequest,
     ) -> p.Result[p.Cli.XlsxDefinedNameValuesResult]:

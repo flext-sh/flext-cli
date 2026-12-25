@@ -10,27 +10,24 @@ import os
 import sys
 import time
 from pathlib import Path
-from typing import ClassVar, override
 
 from flext_infra import FlextInfraTestRunner
 
-from tests import FlextCliUtilitiesCli, c, m, p, tm
+from tests import FlextCliUtilitiesCli, c, m, tm
 
 pytestmark = [FlextInfraTestRunner.nodes.mark.slow]
 
-
-class TestsFlextCliObservedWindowsCli(FlextCliUtilitiesCli):
-    """CLI utilities double recording each Windows job active-count query."""
-
-    active_counts: ClassVar[list[int]] = []
-
-    @classmethod
-    @override
-    def windows_job_active_count(cls, job_handle: int) -> p.Result[int]:
-        result: p.Result[int] = super().windows_job_active_count(job_handle)
-        if result.success:
-            cls.active_counts.append(result.value)
-        return result
+_DESCENDANT = (
+    "import os,threading;"
+    "print(os.getpid(),getattr(os,'getpgrp',lambda:0)(),flush=True);"
+    "threading.Event().wait()"
+)
+_ROOT = (
+    "import pathlib,subprocess,sys;"
+    f"child=subprocess.Popen([sys.executable,'-I','-S','-c',{_DESCENDANT!r}],"
+    "stdout=subprocess.PIPE);"
+    "pathlib.Path(sys.argv[1]).write_bytes(child.stdout.readline())"
+)
 
 
 def _process_exists(process_id: int) -> bool:
@@ -64,6 +61,21 @@ def _linux_live_states(*, process_id: int, process_group: int) -> tuple[str, ...
     return tuple(states)
 
 
+def _assert_descendant_gone(process_info: Path) -> None:
+    """Fail while the recorded descendant or a member of its group still runs."""
+    child_pid, process_group = (int(value) for value in process_info.read_text().split())
+    if sys.platform == "linux":
+        tm.that(
+            _linux_live_states(process_id=child_pid, process_group=process_group),
+            eq=(),
+        )
+        return
+    tm.fail(_process_exists(child_pid))
+    if os.name != "nt":
+        with FlextInfraTestRunner.nodes.raises(ProcessLookupError):
+            os.killpg(process_group, 0)
+
+
 class TestsFlextCliRuntimeProcessDescendants:
     """Prove root completion is not mistaken for boundary completion."""
 
@@ -80,22 +92,11 @@ class TestsFlextCliRuntimeProcessDescendants:
         """
         output_file = tmp_path / "normal-exit.log"
         process_info = tmp_path / "normal-process-info"
-        child = (
-            "import os,threading;"
-            "print(os.getpid(),getattr(os,'getpgrp',lambda:0)(),flush=True);"
-            "threading.Event().wait()"
-        )
-        parent = (
-            "import pathlib,subprocess,sys;"
-            f"child=subprocess.Popen([sys.executable,'-I','-S','-c',{child!r}],"
-            "stdout=subprocess.PIPE);"
-            "pathlib.Path(sys.argv[1]).write_bytes(child.stdout.readline())"
-        )
 
         result = (
             FlextCliUtilitiesCli()
             .run(
-                [sys.executable, "-I", "-S", "-c", parent, str(process_info)],
+                [sys.executable, "-I", "-S", "-c", _ROOT, str(process_info)],
                 m.Cli.RunRequest(
                     check=False,
                     output=c.Cli.ProcessOutputMode.FILE,
@@ -107,45 +108,35 @@ class TestsFlextCliRuntimeProcessDescendants:
 
         tm.ok(result)
         tm.that(result.value.raw_return_code, eq=0)
-        child_pid, process_group = (
-            int(value) for value in process_info.read_text().split()
-        )
-        if sys.platform == "linux":
-            tm.that(
-                _linux_live_states(process_id=child_pid, process_group=process_group),
-                eq=(),
-            )
-            return
-        tm.fail(_process_exists(child_pid))
-        if os.name != "nt":
-            with FlextInfraTestRunner.nodes.raises(ProcessLookupError):
-                os.killpg(process_group, 0)
+        _assert_descendant_gone(process_info)
 
     @staticmethod
-    def test_windows_job_reports_zero_active_processes(tmp_path: Path) -> None:
-        """Test windows job reports zero active processes."""
-        TestsFlextCliObservedWindowsCli.active_counts.clear()
-        result = TestsFlextCliObservedWindowsCli.run(
-            [sys.executable, "-c", "import time;time.sleep(30)"],
+    def test_expired_deadline_leaves_no_descendant(tmp_path: Path) -> None:
+        """A root and its descendant alive at the deadline end with the run."""
+        process_info = tmp_path / "deadline-process-info"
+        command = f"{_ROOT};child.wait()"
+
+        result = FlextCliUtilitiesCli.run(
+            [sys.executable, "-I", "-S", "-c", command, str(process_info)],
             m.Cli.RunRequest(
                 deadline=m.Cli.ProcessDeadline(
-                    expires_at_monotonic=time.monotonic() + 1.2,
+                    expires_at_monotonic=time.monotonic() + 3,
                     termination_grace_seconds=0.6,
                 ),
                 check=False,
                 output=c.Cli.ProcessOutputMode.FILE,
-                output_file=tmp_path / "windows-job.log",
+                output_file=tmp_path / "deadline.log",
             ),
         ).map(lambda output: output.outcome)
 
         tm.ok(result)
         tm.ok(result.value.timed_out)
         tm.that(result.value.raw_return_code, lt=0)
-        if os.name == "nt":
-            tm.that(TestsFlextCliObservedWindowsCli.active_counts, empty=False)
-            tm.that(TestsFlextCliObservedWindowsCli.active_counts[-1], eq=0)
-            return
+        _assert_descendant_gone(process_info)
+
+    @staticmethod
+    def test_absent_windows_job_has_no_active_process() -> None:
+        """A null job handle counts zero active processes."""
         active_count = FlextCliUtilitiesCli.windows_job_active_count(0)
-        tm.ok(active_count.success)
+        tm.ok(active_count)
         tm.that(active_count.value, eq=0)
-        tm.that(TestsFlextCliObservedWindowsCli.active_counts, empty=True)

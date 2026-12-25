@@ -1,0 +1,321 @@
+"""Handle of one long-running child process.
+
+Copyright (c) 2026 FLEXT Team. All rights reserved.
+SPDX-License-Identifier: MIT
+"""
+
+from __future__ import annotations
+
+import os
+import select
+import selectors
+import signal
+import time
+from math import isfinite
+from pathlib import Path
+from types import MappingProxyType
+from typing import TYPE_CHECKING
+
+from flext_cli import c, m, r
+from flext_cli._utilities._runtime import (
+    FlextCliUtilitiesRuntimeProcessGroup,
+    FlextCliUtilitiesRuntimeProcessLaunch,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from typing import IO
+
+    from flext_cli import p, t
+
+
+class FlextCliUtilitiesRuntimeManagedProcess(
+    FlextCliUtilitiesRuntimeProcessLaunch,
+    FlextCliUtilitiesRuntimeProcessGroup,
+):
+    """Typed handle for a long-running child process.
+
+    Session leaders own their POSIX process group: ``terminate`` and ``kill``
+    signal the whole group, including descendants that outlive the leader.
+    """
+
+    def __init__(
+        self,
+        process: p.Cli.ProcessHandle,
+        *,
+        cwd: t.Cli.TextPath | None,
+        env: Mapping[str, str] | None,
+        session_leader: bool = False,
+    ) -> None:
+        self._process = process
+        self._cwd = Path(cwd) if cwd is not None else None
+        self._env = dict(env) if env is not None else None
+        self._session_leader = session_leader and os.name == "posix"
+        self._stdout = ""
+        self._stderr = ""
+        self._stdout_buffer = bytearray()
+        self._communicated = False
+
+    @property
+    def pid(self) -> int:
+        return self._process.pid
+
+    @property
+    def returncode(self) -> int | None:
+        return self._process.poll()
+
+    @property
+    def cwd(self) -> Path | None:
+        return self._cwd
+
+    @property
+    def env(self) -> Mapping[str, str] | None:
+        if self._env is None:
+            return None
+        return MappingProxyType(self._env)
+
+    @property
+    def stdout(self) -> str:
+        return self._stdout
+
+    @property
+    def stderr(self) -> str:
+        return self._stderr
+
+    def poll(self) -> int | None:
+        return self._process.poll()
+
+    def terminate(self) -> p.Result[bool]:
+        """Signal the owned session group, or the child, to finish.
+
+        Returns:
+            The resulting ``p.Result[bool]``.
+
+        """
+        return self._signal_owned(signal.SIGTERM, force=False)
+
+    def kill(self) -> p.Result[bool]:
+        """Force the owned session group, or the child, to stop.
+
+        Returns:
+            The resulting ``p.Result[bool]``.
+
+        """
+        return self._signal_owned(signal.SIGTERM, force=True)
+
+    def _signal_owned(self, signal_number: int, *, force: bool) -> p.Result[bool]:
+        """Tear down the process group this handle owns, or the single child.
+
+        Returns:
+            The resulting ``p.Result[bool]``.
+
+        """
+        if self._session_leader:
+            return self._signal_process_tree(
+                self._process,
+                0,
+                m.Cli.ProcessTreeSignal(signal_number=signal_number, force=force),
+            )
+        if self.poll() is not None:
+            return r[bool].ok(value=True)
+        try:
+            self._process.send_signal(signal.SIGKILL if force else signal_number)
+        except c.EXC_OS_VALUE as exc:
+            return r[bool].fail(
+                f"process {'kill' if force else 'terminate'} error: {exc}",
+                exception=exc,
+            )
+        return r[bool].ok(value=True)
+
+    def wait(self, timeout: float | None = None) -> p.Result[int]:
+        if self._communicated:
+            return r[int].ok(self._process.poll() or 0)
+        communicated = self.child_communicate(self._process, timeout=timeout)
+        if communicated.failure:
+            return r[int].from_failure(communicated)
+        stdout, stderr = communicated.unwrap()
+        try:
+            self._stdout = (bytes(self._stdout_buffer) + stdout).decode(
+                c.DEFAULT_ENCODING,
+                errors="strict",
+            )
+            self._stderr = stderr.decode(
+                c.DEFAULT_ENCODING,
+                errors="strict",
+            )
+        except UnicodeDecodeError as exc:
+            return r[int].fail(
+                f"process output is not valid UTF-8: {exc}",
+                exception=exc,
+            )
+        self._stdout_buffer.clear()
+        self._communicated = True
+        return r[int].ok(self._process.poll() or 0)
+
+    def stdin_write(
+        self,
+        data: bytes,
+        *,
+        timeout: float = c.DEFAULT_TIMEOUT_SECONDS,
+    ) -> p.Result[int]:
+        """Send one byte message on the existing pipe without publishing EOF.
+
+        Returns:
+            The byte count, or the original bounded communication failure.
+
+        """
+        if isinstance(timeout, bool) or not isfinite(timeout) or timeout <= 0:
+            return r[int].fail("process stdin timeout must be finite and positive")
+        opened = self._open_stdin_descriptor()
+        if opened.failure:
+            return r[int].from_failure(opened)
+        descriptor = opened.value
+        deadline = time.monotonic() + timeout
+        remaining = memoryview(data)
+        written_bytes = 0
+        while remaining:
+            written = self._write_stdin_chunk(
+                descriptor,
+                remaining,
+                deadline,
+                written_bytes,
+            )
+            if written.failure:
+                return r[int].from_failure(written)
+            written_bytes += written.value
+            remaining = remaining[written.value :]
+        return r[int].ok(written_bytes)
+
+    def _open_stdin_descriptor(self) -> p.Result[int]:
+        """Resolve the live stdin pipe descriptor before any delivery.
+
+        Returns:
+            The pipe descriptor, or why no byte can be delivered.
+
+        """
+        stream = self._process.stdin
+        if stream is None:
+            return r[int].fail(f"process stdin is unavailable: pid {self.pid}")
+        returncode = self.poll()
+        if returncode is not None:
+            return r[int].fail(
+                f"process exited before stdin delivery: pid {self.pid}",
+                error_data={"native_exit_code": returncode, "written_bytes": 0},
+            )
+        try:
+            descriptor = stream.fileno()
+        except c.EXC_OS_VALUE as exc:
+            return r[int].fail(
+                str(exc),
+                exception=exc,
+                error_data={"pid": self.pid, "written_bytes": 0},
+            )
+        return r[int].ok(descriptor)
+
+    def _write_stdin_chunk(
+        self,
+        descriptor: int,
+        data: memoryview,
+        deadline: float,
+        written_bytes: int,
+    ) -> p.Result[int]:
+        """Use the existing managed pipe and preserve partial-delivery evidence.
+
+        Returns:
+            One native write count or its causal failure.
+
+        """
+        remaining = deadline - time.monotonic()
+        context = {"pid": self.pid, "written_bytes": written_bytes}
+        if remaining <= 0:
+            return r[int].fail("process stdin deadline expired", error_data=context)
+        try:
+            with selectors.DefaultSelector() as selector:
+                _ = selector.register(descriptor, selectors.EVENT_WRITE)
+                writable = bool(selector.select(remaining))
+            if not writable:
+                return r[int].fail(
+                    "process stdin deadline expired",
+                    error_data=context,
+                )
+            written = os.write(descriptor, data[: select.PIPE_BUF])
+        except c.EXC_OS_VALUE as exc:
+            return r[int].fail(str(exc), exception=exc, error_data=context)
+        if written <= 0:
+            return r[int].fail(
+                "process stdin write made no progress",
+                error_data=context,
+            )
+        return r[int].ok(written)
+
+    def stdout_read_until(
+        self,
+        delimiter: bytes,
+        *,
+        timeout: float,
+    ) -> p.Result[bytes]:
+        """Read through one exact delimiter within the supplied deadline.
+
+        Returns:
+            The resulting ``p.Result[bytes]``.
+
+        """
+        if not delimiter:
+            return r[bytes].fail("stdout delimiter must not be empty")
+        deadline = time.monotonic() + timeout
+        while True:
+            position = self._stdout_buffer.find(delimiter)
+            if position >= 0:
+                end = position + len(delimiter)
+                content = bytes(self._stdout_buffer[:end])
+                del self._stdout_buffer[:end]
+                return r[bytes].ok(content)
+            read = self._read_stdout(deadline)
+            if read.failure:
+                return r[bytes].from_failure(read)
+
+    def _read_stdout(self, deadline: float) -> p.Result[bool]:
+        """Append one available binary stdout chunk before ``deadline``.
+
+        Returns:
+            The resulting ``p.Result[bool]``.
+
+        """
+        stream = self._process.stdout
+        if stream is None:
+            return r[bool].fail(f"process stdout is unavailable: pid {self.pid}")
+        read = self._read_stdout_chunk(stream, deadline)
+        if read.failure:
+            return r[bool].from_failure(read)
+        if not read.value:
+            return r[bool].fail(f"process stdout closed: pid {self.pid}")
+        self._stdout_buffer.extend(read.value)
+        return r[bool].ok(value=True)
+
+    def _read_stdout_chunk(
+        self,
+        stream: IO[bytes],
+        deadline: float,
+    ) -> p.Result[bytes]:
+        """Read one available stdout chunk, empty at end of stream.
+
+        Returns:
+            The chunk read before ``deadline``, or its causal failure.
+
+        """
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return r[bytes].fail(f"process stdout timeout: pid {self.pid}")
+        try:
+            with selectors.DefaultSelector() as selector:
+                _ = selector.register(stream.fileno(), selectors.EVENT_READ)
+                ready = bool(selector.select(remaining))
+            if not ready:
+                return r[bytes].fail(f"process stdout timeout: pid {self.pid}")
+            content = os.read(stream.fileno(), 65536)
+        except c.EXC_OS_VALUE as exc:
+            return r[bytes].fail(f"process stdout read error: {exc}", exception=exc)
+        return r[bytes].ok(content)
+
+
+__all__: list[str] = ["FlextCliUtilitiesRuntimeManagedProcess"]

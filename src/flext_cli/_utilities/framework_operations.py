@@ -11,8 +11,7 @@ import signal
 from typing import TYPE_CHECKING, override
 
 from flext_cli import c
-from flext_cli._utilities import FlextCliUtilitiesRuntimeTyper
-from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessCleanup
+from flext_cli._utilities import FlextCliUtilitiesRuntime, FlextCliUtilitiesRuntimeTyper
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, MutableMapping, Sequence
@@ -246,9 +245,7 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
         def stop(signum: int, _frame: FrameType | None) -> Never:
             raise SystemExit(c.Cli.SIGNAL_EXIT_OFFSET + signum)
 
-        for stopped in (
-            FlextCliUtilitiesRuntimeProcessCleanup
-        ).process_forwarded_signals():
+        for stopped in FlextCliUtilitiesRuntime.process_forwarded_signals():
             signal.signal(stopped, stop)
         code = entry()
         gc.freeze()
