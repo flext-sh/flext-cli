@@ -442,31 +442,27 @@ class FlextCliUtilitiesRuntimeTyper:
         cls,
         error: m.ValidationError,
         spellings: Mapping[str, str],
-        *,
-        hide_input: bool = False,
     ) -> Never:
         """Reject an input model Pydantic refused as a native Click usage error.
 
         Input validation of CLI arguments is a usage error: Click renders the
         usage line and one message naming the option as the user types it, and
         exits with its own usage code. Like Click itself, the first offending
-        parameter is reported, and the scalar value typed is quoted (Click:
-        ``'x' is not a valid integer.``) unless the model hides its input in
-        errors (``hide_input``).
+        parameter is reported, by the rule it broke and never by the value typed,
+        which may be a credential.
 
         Raises:
             BadParameter: Always.
 
         """
-        first = error.errors()[0]
+        details = error.errors(include_input=False)
+        first = details[0]
         field = str(first["loc"][0]) if first["loc"] else ""
         hint = spellings.get(field)
         raise typer.BadParameter(
             "; ".join(
-                f"{detail['input']!r}: {detail['msg']}"
-                if not hide_input and isinstance(detail.get("input"), (str, int, float))
-                else detail["msg"]
-                for detail in error.errors()
+                detail["msg"]
+                for detail in details
                 if detail["loc"] and str(detail["loc"][0]) == field
             )
             or first["msg"],
