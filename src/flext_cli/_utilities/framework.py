@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, override
 import click
 import typer
 from flext_core import u
-from typer.core import TyperCommand
+from typer.core import TyperCommand, TyperGroup
 from typer.models import OptionInfo
 
 from flext_cli import c, e, p, r, t
@@ -199,6 +199,28 @@ class FlextCliUtilitiesRuntimeTyper:
                 raise TypeError(msg)
             return command.invoke(ctx)
 
+    class RouteGroup(TyperGroup):
+        """Group listed by name and help whose commands build when it parses.
+
+        Its registered callback takes no parameters and returns the application
+        holding the commands. Typer parses a group before it renders its help,
+        completes, or runs one of its commands, and never when it only lists it.
+        """
+
+        @override
+        def parse_args(self, ctx: typer.Context, args: list[str]) -> list[str]:
+            """Build the commands and parse the arguments of the group.
+
+            Returns:
+                The arguments left for the chosen command.
+
+            """
+            if self.callback is not None:
+                application = FlextCliUtilitiesRuntimeTyper._unwrap(self.callback())
+                self.commands = typer.main.get_group(application.backend).commands
+                self.callback = None
+            return super().parse_args(ctx, args)
+
     _active_execution: ClassVar[ContextVar[bool]] = ContextVar(
         "flext_cli_active_execution",
         default=False,
@@ -319,6 +341,49 @@ class FlextCliUtilitiesRuntimeTyper:
 
         """
         cls._unwrap(application).add_typer(group, name=name)
+
+    @classmethod
+    def framework_register_group(
+        cls,
+        application: p.Cli.Application,
+        *,
+        name: str,
+        help_text: str,
+        build: t.Cli.NullaryOperation[p.Cli.Application],
+    ) -> None:
+        """Register one named group whose commands build when it parses.
+
+        Listing the application, rendering its help, or running a command
+        outside the group never calls ``build``.
+
+        Args:
+            application: Parent application receiving the group.
+            name: Group name used on the command line.
+            help_text: Group description shown in CLI help.
+            build: Zero-argument builder returning the group application.
+
+        Raises:
+            ValueError: If the group has no name; Typer would merge its
+                commands into the parent without parsing the group.
+
+        """
+        if not name:
+            msg = "A command group that builds on its first use requires a name"
+            raise ValueError(msg)
+
+        def commands() -> p.Cli.Application:
+            # Typer evaluates a callback's annotations in the callback's module.
+            return build()
+
+        cls._unwrap(application).backend.add_typer(
+            typer.Typer(
+                name=name,
+                help=help_text,
+                cls=FlextCliUtilitiesRuntimeTyper.RouteGroup,
+                callback=commands,
+            ),
+            name=name,
+        )
 
     @staticmethod
     def framework_command_context_annotation() -> type:
