@@ -47,6 +47,13 @@ class TestsFlextCliOutputPayloads:
         tm.that(text, eq=f"{expected_emoji} hello")
         tm.that(style, eq=expected_style)
 
+    @staticmethod
+    def test_plain_message_payload_is_the_message_itself() -> None:
+        """A plain message carries no marker and no style."""
+        text, style = u.Cli.output_message_payload("hello", c.Cli.MessageTypes.PLAIN)
+        tm.that(text, eq="hello")
+        tm.that(style, eq=c.Cli.MessageStyles.NONE)
+
     # ---- progress line --------------------------------------------------
 
     @staticmethod

@@ -19,6 +19,8 @@ from flext_cli import cli
 from tests import c, h, m, p, r, s, tm, u
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from tests import t
 
 
@@ -159,6 +161,33 @@ class TestsFlextCliServiceRoutes:
 
         tm.ok(u.Cli.process_succeeded(outcome.outcome))
         tm.that(outcome.stdout, has='{"ready":1}')
+
+    @staticmethod
+    @pytest.mark.parametrize(
+        ("style", "expected"),
+        [
+            ({}, "✅ hello ana\n"),
+            ({"success_type": c.Cli.MessageTypes.SUCCESS}, "✅ hello ana\n"),
+            ({"success_type": c.Cli.MessageTypes.PLAIN}, "hello ana\n"),
+        ],
+    )
+    def test_route_style_decides_the_marker_of_the_value(
+        style: Mapping[str, c.Cli.MessageTypes], expected: str
+    ) -> None:
+        """Only a plain route prints the operation text without a marker."""
+        app = cli.create_app_with_common_params(name="greeter", help_text="Greeter")
+        route = cli.result_route(
+            metadata=m.Cli.CommandMetadata(name="greet", help_text="Greet."),
+            model_cls=m.Tests.ServiceGreeting,
+            handler=lambda request: r[str].ok(f"hello {request.name}"),
+            success_formatter=str,
+            **style,
+        )
+        cli.register_result_routes(app, (route,))
+
+        printed = tm.ok(u.Tests.invoke_app(app, args=["greet", "--name", "ana"]))
+
+        tm.that(printed.stdout, eq=expected)
 
     def test_execution_uses_catalogued_function_identity(self) -> None:
         """The provider supplies self, not a late replacement for the operation."""

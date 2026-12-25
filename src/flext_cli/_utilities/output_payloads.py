@@ -35,6 +35,8 @@ class FlextCliUtilitiesOutputPayloads:
     ) -> tuple[str, str]:
         """Build one canonical display payload and style from message type.
 
+        A type without a marker (``PLAIN``) keeps the message unchanged.
+
         Returns:
             The resulting ``tuple[str, str]``.
 
@@ -51,7 +53,7 @@ class FlextCliUtilitiesOutputPayloads:
             final_type,
             c.Cli.MESSAGE_EMOJI_MAP[default_type],
         )
-        return f"{emoji} {message}", style
+        return f"{emoji} {message}" if emoji else message, style
 
     @staticmethod
     def output_progress_line(

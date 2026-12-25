@@ -46,6 +46,7 @@ class FlextCliConstantsEnums:
         WARNING = "warning"
         SUCCESS = "success"
         DEBUG = "debug"
+        PLAIN = "plain"
 
     @unique
     class LogVerbosity(StrEnum):
@@ -118,6 +119,7 @@ class FlextCliConstantsEnums:
     class MessageStyles(StrEnum):
         """Rich style string authority — single source of truth for all style values."""
 
+        NONE = "none"
         BLUE = "blue"
         GREEN = "green"
         RED = "red"
