@@ -7,24 +7,24 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from flext_cli._utilities._toml import (
-    FlextCliUtilitiesTomlPart01,
-    FlextCliUtilitiesTomlPart02,
-    FlextCliUtilitiesTomlPart03,
-    FlextCliUtilitiesTomlPart04,
-    FlextCliUtilitiesTomlPart05,
-    FlextCliUtilitiesTomlPart06,
-    FlextCliUtilitiesTomlPart07,
+    FlextCliUtilitiesTomlConversion,
+    FlextCliUtilitiesTomlDocuments,
+    FlextCliUtilitiesTomlMappingWrites,
+    FlextCliUtilitiesTomlPaths,
+    FlextCliUtilitiesTomlStringLists,
+    FlextCliUtilitiesTomlSync,
+    FlextCliUtilitiesTomlTables,
 )
 
 
 class FlextCliUtilitiesToml(
-    FlextCliUtilitiesTomlPart01,
-    FlextCliUtilitiesTomlPart02,
-    FlextCliUtilitiesTomlPart03,
-    FlextCliUtilitiesTomlPart04,
-    FlextCliUtilitiesTomlPart05,
-    FlextCliUtilitiesTomlPart06,
-    FlextCliUtilitiesTomlPart07,
+    FlextCliUtilitiesTomlConversion,
+    FlextCliUtilitiesTomlTables,
+    FlextCliUtilitiesTomlPaths,
+    FlextCliUtilitiesTomlSync,
+    FlextCliUtilitiesTomlStringLists,
+    FlextCliUtilitiesTomlDocuments,
+    FlextCliUtilitiesTomlMappingWrites,
 ):
     """Public facade for FlextCliUtilitiesToml."""
 

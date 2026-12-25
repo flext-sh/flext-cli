@@ -8,8 +8,7 @@ from __future__ import annotations
 
 from typing import override
 
-import flext_cli
-from flext_cli import c, p
+from flext_cli import c, p, r, u
 from flext_cli.services._prompts import FlextCliServicesPromptsSupport
 
 
@@ -24,7 +23,7 @@ class FlextCliPrompts(FlextCliServicesPromptsSupport):
             The current CLI runtime status.
 
         """
-        return flext_cli.r[p.Cli.RuntimeStatus].ok(flext_cli.u.Cli.cmd_status())
+        return r[p.Cli.RuntimeStatus].ok(u.Cli.cmd_status())
 
     def confirm(self, message: str, *, default: bool = False) -> p.Result[bool]:
         """Read a yes/no confirmation or return the configured default.
@@ -39,17 +38,13 @@ class FlextCliPrompts(FlextCliServicesPromptsSupport):
         """
         try:
             if self.state.quiet or not self.state.interactive:
-                return flext_cli.r[bool].ok(default)
-            prompt_text = flext_cli.u.Cli.prompts_confirmation_text(
-                message, default=default
-            )
+                return r[bool].ok(default)
+            prompt_text = u.Cli.prompts_confirmation_text(message, default=default)
             return self._read_confirmation_input(message, prompt_text, default=default)
         except KeyboardInterrupt as exc:
-            return flext_cli.r[bool].fail(
-                c.Cli.ERR_USER_CANCELLED_CONFIRMATION, exception=exc
-            )
+            return r[bool].fail(c.Cli.ERR_USER_CANCELLED_CONFIRMATION, exception=exc)
         except EOFError as exc:
-            return flext_cli.r[bool].fail(c.Cli.ERR_INPUT_STREAM_ENDED, exception=exc)
+            return r[bool].fail(c.Cli.ERR_INPUT_STREAM_ENDED, exception=exc)
 
     def prompt(self, message: str, default: str = "") -> p.Result[str]:
         """Read one text value or return the configured default.
@@ -63,8 +58,8 @@ class FlextCliPrompts(FlextCliServicesPromptsSupport):
 
         """
         if self.state.quiet or not self.state.interactive:
-            return flext_cli.r[str].ok(default)
-        return flext_cli.r[str].ok(self._read_prompt_value(message, default))
+            return r[str].ok(default)
+        return r[str].ok(self._read_prompt_value(message, default))
 
     def prompt_password(
         self,
@@ -82,8 +77,8 @@ class FlextCliPrompts(FlextCliServicesPromptsSupport):
 
         """
         if not self.state.interactive:
-            return flext_cli.r[str].fail(c.Cli.ERR_INTERACTIVE_MODE_DISABLED)
-        return flext_cli.u.Cli.prompts_password_result(
+            return r[str].fail(c.Cli.ERR_INTERACTIVE_MODE_DISABLED)
+        return u.Cli.prompts_password_result(
             self.password_reader(f"{message}{c.Cli.PROMPT_SPACE}"),
             min_length=min_length,
         )
@@ -95,9 +90,9 @@ class FlextCliPrompts(FlextCliServicesPromptsSupport):
             The resulting ``str``.
 
         """
-        display_message = flext_cli.u.Cli.prompts_display_message(message, default)
+        display_message = u.Cli.prompts_display_message(message, default)
         raw = self.input_reader(f"{display_message}{c.Cli.PROMPT_SEP}")
-        value: str = flext_cli.u.Cli.prompts_effective_text(raw, default)
+        value: str = u.Cli.prompts_effective_text(raw, default)
         if not self._is_test_env():
             self._log(
                 c.LogLevel.INFO,

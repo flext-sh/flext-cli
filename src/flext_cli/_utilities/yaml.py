@@ -9,11 +9,10 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING
 
-from flext_core import r, u
+from flext_core import u
 
-import flext_cli
-from flext_cli import _utilities
-from flext_cli._utilities import FlextCliUtilitiesConversion
+from flext_cli import c, r, t
+from flext_cli._utilities import FlextCliUtilitiesConversion, FlextCliUtilitiesJson
 from flext_cli._utilities._yaml import FlextCliUtilitiesYamlEditing
 
 if TYPE_CHECKING:
@@ -28,7 +27,7 @@ class FlextCliUtilitiesYaml(
     """Provide strict YAML reading, serialization and round-trip editing."""
 
     @staticmethod
-    def yaml_safe_load(path: Path) -> p.Result[flext_cli.t.JsonMapping]:
+    def yaml_safe_load(path: Path) -> p.Result[t.JsonMapping]:
         """Read a YAML mapping through the strict parser.
 
         Returns:
@@ -36,15 +35,13 @@ class FlextCliUtilitiesYaml(
 
         """
         if not path.is_file():
-            return r[flext_cli.t.JsonMapping].fail(
-                flext_cli.c.Cli.YAML_ERR_NOT_FOUND_FMT.format(path=path)
-            )
+            return r[t.JsonMapping].fail(c.Cli.YAML_ERR_NOT_FOUND_FMT.format(path=path))
         return FlextCliUtilitiesYaml.yaml_parse(
-            path.read_text(encoding=flext_cli.c.DEFAULT_ENCODING)
+            path.read_text(encoding=c.DEFAULT_ENCODING)
         ).map_error(lambda error: f"{path}: {error}")
 
     @staticmethod
-    def yaml_load_documents(path: Path) -> p.Result[Sequence[flext_cli.t.JsonMapping]]:
+    def yaml_load_documents(path: Path) -> p.Result[Sequence[t.JsonMapping]]:
         """Read every mapping of a strict YAML document stream file.
 
         Returns:
@@ -53,15 +50,15 @@ class FlextCliUtilitiesYaml(
 
         """
         if not path.is_file():
-            return r[Sequence[flext_cli.t.JsonMapping]].fail(
-                flext_cli.c.Cli.YAML_ERR_NOT_FOUND_FMT.format(path=path)
+            return r[Sequence[t.JsonMapping]].fail(
+                c.Cli.YAML_ERR_NOT_FOUND_FMT.format(path=path)
             )
         return FlextCliUtilitiesYaml.yaml_parse_documents(
-            path.read_text(encoding=flext_cli.c.DEFAULT_ENCODING)
+            path.read_text(encoding=c.DEFAULT_ENCODING)
         ).map_error(lambda error: f"{path}: {error}")
 
     @staticmethod
-    def yaml_parse(text: str) -> p.Result[flext_cli.t.JsonMapping]:
+    def yaml_parse(text: str) -> p.Result[t.JsonMapping]:
         """Parse one YAML mapping, rejecting duplicate keys.
 
         A plain read keeps no comments, so it uses the strict one-way loader,
@@ -73,26 +70,22 @@ class FlextCliUtilitiesYaml(
         """
         loaded = u.Yaml.unique_key_load_all(text)
         if loaded.failure:
-            return r[flext_cli.t.JsonMapping].from_failure(loaded)
+            return r[t.JsonMapping].from_failure(loaded)
         if len(loaded.value) > 1:
-            return r[flext_cli.t.JsonMapping].fail(
+            return r[t.JsonMapping].fail(
                 f"YAML parse error: expected one document, got {len(loaded.value)}"
             )
         document = loaded.value[0] if loaded.value else None
         if document is None:
-            return r[flext_cli.t.JsonMapping].fail(
-                "YAML document is empty (no content)"
-            )
+            return r[t.JsonMapping].fail("YAML document is empty (no content)")
         if not isinstance(document, Mapping):
-            return r[flext_cli.t.JsonMapping].fail(
-                "YAML text: YAML document must be a mapping"
-            )
-        return r[flext_cli.t.JsonMapping].ok(
+            return r[t.JsonMapping].fail("YAML text: YAML document must be a mapping")
+        return r[t.JsonMapping].ok(
             FlextCliUtilitiesConversion.YAML_DICT_ADAPTER.validate_python(document)
         )
 
     @staticmethod
-    def yaml_parse_documents(text: str) -> p.Result[Sequence[flext_cli.t.JsonMapping]]:
+    def yaml_parse_documents(text: str) -> p.Result[Sequence[t.JsonMapping]]:
         """Read every mapping in a strict YAML document stream.
 
         Returns:
@@ -101,20 +94,20 @@ class FlextCliUtilitiesYaml(
         """
         loaded = u.Yaml.unique_key_load_all(text)
         if loaded.failure:
-            return r[Sequence[flext_cli.t.JsonMapping]].from_failure(loaded)
+            return r[Sequence[t.JsonMapping]].from_failure(loaded)
         try:
             documents = tuple(
                 FlextCliUtilitiesConversion.YAML_DICT_ADAPTER.validate_python(value)
                 for value in loaded.value
             )
-        except flext_cli.c.ValidationError as exc:
-            return r[Sequence[flext_cli.t.JsonMapping]].fail(
-                flext_cli.c.Cli.YAML_ERR_VALIDATION_FMT.format(error=exc), exception=exc
+        except c.ValidationError as exc:
+            return r[Sequence[t.JsonMapping]].fail(
+                c.Cli.YAML_ERR_VALIDATION_FMT.format(error=exc), exception=exc
             )
-        return r[Sequence[flext_cli.t.JsonMapping]].ok(documents)
+        return r[Sequence[t.JsonMapping]].ok(documents)
 
     @staticmethod
-    def yaml_load_mapping(path: Path) -> flext_cli.t.JsonMapping:
+    def yaml_load_mapping(path: Path) -> t.JsonMapping:
         """Read a required mapping without replacing failures with empty data.
 
         Returns:
@@ -126,7 +119,7 @@ class FlextCliUtilitiesYaml(
     @staticmethod
     def yaml_dump(
         path: Path,
-        data: flext_cli.t.JsonMapping | flext_cli.t.JsonValue | flext_cli.t.JsonPayload,
+        data: t.JsonMapping | t.JsonValue | t.JsonPayload,
         *,
         sort_keys: bool = False,
         indent: int = 2,
@@ -141,12 +134,12 @@ class FlextCliUtilitiesYaml(
             data, sort_keys=sort_keys, indent=indent
         )
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(serialized, encoding=flext_cli.c.DEFAULT_ENCODING)
+        path.write_text(serialized, encoding=c.DEFAULT_ENCODING)
         return r[bool].ok(value=True)
 
     @staticmethod
     def yaml_dump_str(
-        data: flext_cli.t.Cli.JsonWriteData,
+        data: t.Cli.JsonWriteData,
         *,
         sort_keys: bool = False,
         indent: int = 2,
@@ -162,7 +155,7 @@ class FlextCliUtilitiesYaml(
 
         """
         return u.Yaml.safe_dump(
-            _utilities.FlextCliUtilitiesJson.normalize_json_value(data),
+            FlextCliUtilitiesJson.normalize_json_value(data),
             default_flow_style=False,
             sort_keys=sort_keys,
             allow_unicode=allow_unicode,
