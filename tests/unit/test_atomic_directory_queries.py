@@ -472,14 +472,10 @@ class TestsFlextCliAtomicDirectoryPhysicalBoundaries:
     @staticmethod
     def test_directory_elections_authenticate_mounted_ancestors(tmp_path: Path) -> None:
         """Read-only ancestry election records mount facts, never cleanup authority."""
-        directory = next(
-            (
-                candidate
-                for candidate in (tmp_path, *tmp_path.parents)
-                if candidate.stat().st_dev != candidate.parent.stat().st_dev
-            ),
-            tmp_path,
-        )
+        # The queue filesystem is a mount with almost no entries. The mounted
+        # ancestor of ``tmp_path`` can be a home directory with thousands.
+        mounted = Path("/dev/mqueue")
+        directory = mounted if mounted.is_dir() else tmp_path
         inventory = tm.ok(u.Cli.atomic_inventory_physical_directory(directory))
         observed = directory.stat()
         tm.that(inventory.root.device, eq=observed.st_dev)

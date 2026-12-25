@@ -146,6 +146,71 @@ class TestsFlextCliServiceResultRoutes:
         tm.that(resolved, eq=["first", "first"])
 
     @staticmethod
+    def test_result_group_reads_its_routes_only_when_it_is_used() -> None:
+        """The parent lists a group unread; each use of the group reads it once."""
+        reads: list[str] = []
+
+        def handler(params: p.Tests.SampleInput) -> p.Result[t.JsonPayload]:
+            return r[t.JsonPayload].ok(
+                m.Tests.SampleOutput(message=f"processed {params.name}"),
+            )
+
+        def routes() -> tuple[p.Cli.ResultCommandRoute, ...]:
+            reads.append("tools")
+            return tuple(
+                m.Cli.ResultCommandRoute(
+                    name=name,
+                    help_text=f"Run {name}",
+                    model_cls=m.Tests.SampleInput,
+                    handler=handler,
+                )
+                for name in ("first", "second")
+            )
+
+        def invoke(app: p.Cli.Application, *args: str) -> p.Cli.CommandOutput:
+            reads.clear()
+            return tm.ok(u.Tests.invoke_app(app, args=list(args)))
+
+        lazy = cli.create_app_with_common_params(name="app", help_text="Sample")
+        cli.register_result_group(
+            lazy, name="tools", help_text="Sample tools", routes=routes
+        )
+        cli.register_result_routes(lazy, routes()[:1])
+        eager = cli.create_app_with_common_params(name="app", help_text="Sample")
+        group = cli.create_group(name="tools", help_text="Sample tools")
+        cli.register_result_routes(group, routes())
+        cli.add_group(eager, name="tools", group=group)
+        cli.register_result_routes(eager, routes()[:1])
+
+        app_help = invoke(lazy, "--help")
+        tm.that(reads, eq=[])
+        tm.that(app_help.exit_code, eq=c.Cli.EXIT_CODE_SUCCESS)
+        tm.that(app_help.stdout, has="Sample tools")
+        tm.that(app_help.stdout, eq=invoke(eager, "--help").stdout)
+        sibling = invoke(lazy, "first", "--name", "alice")
+        tm.that(reads, eq=[])
+        tm.that(sibling.stdout, has="processed alice")
+
+        group_help = invoke(lazy, "tools", "--help")
+        tm.that(reads, eq=["tools"])
+        tm.that(group_help.exit_code, eq=c.Cli.EXIT_CODE_SUCCESS)
+        tm.that(group_help.stdout, has=["Run first", "Run second"])
+        tm.that(group_help.stdout, eq=invoke(eager, "tools", "--help").stdout)
+
+        run = invoke(lazy, "tools", "second", "--name", "alice")
+        tm.that(reads, eq=["tools"])
+        tm.that(run.exit_code, eq=c.Cli.EXIT_CODE_SUCCESS)
+        tm.that(run.stdout, has="processed alice")
+
+        unknown = invoke(lazy, "tools", "third")
+        tm.that(reads, eq=["tools"])
+        tm.that(unknown.exit_code, eq=c.Cli.EXIT_CODE_USAGE)
+        tm.that(unknown.stderr, eq=invoke(eager, "tools", "third").stderr)
+
+        with FlextInfraTestRunner.nodes.raises(ValueError, match="requires a name"):
+            cli.register_result_group(lazy, name="", help_text="", routes=routes)
+
+    @staticmethod
     def test_result_route_resolves_its_model_class_for_consumers() -> None:
         """A class and a resolver both read back as the same input model class."""
 
