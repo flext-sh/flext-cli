@@ -8,13 +8,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from flext_core import r
 from openpyxl.utils.cell import column_index_from_string
 from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.worksheet.table import Table
 
-import flext_cli
-from flext_cli import m, p
+from flext_cli import c, m, p, r
 
 if TYPE_CHECKING:
     from openpyxl import Workbook
@@ -101,7 +99,7 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
         except (
             AttributeError,
             TypeError,
-            flext_cli.c.ValidationError,
+            c.ValidationError,
             ValueError,
         ) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
@@ -130,7 +128,7 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
                         outline_level=item.outlineLevel,
                     ),
                 )
-        except (TypeError, flext_cli.c.ValidationError, ValueError) as exc:
+        except (TypeError, c.ValidationError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[tuple[m.Cli.XlsxRowDimensionSnapshot, ...]].fail(
                 f"Row-dimension snapshot failed: {detail}",
@@ -160,7 +158,7 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
                         outline_level=item.outlineLevel,
                     ),
                 )
-        except (TypeError, flext_cli.c.ValidationError, ValueError) as exc:
+        except (TypeError, c.ValidationError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[tuple[m.Cli.XlsxColumnDimensionSnapshot, ...]].fail(
                 f"Column-dimension snapshot failed: {detail}",
@@ -199,7 +197,7 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
                         hidden=item.hidden,
                     ),
                 )
-        except (TypeError, flext_cli.c.ValidationError, ValueError) as exc:
+        except (TypeError, c.ValidationError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[tuple[m.Cli.XlsxDefinedNameSnapshot, ...]].fail(
                 f"Defined-name snapshot failed: {detail}",

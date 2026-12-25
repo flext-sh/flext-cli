@@ -10,16 +10,17 @@ import types
 from collections.abc import Collection, Mapping
 from typing import TYPE_CHECKING, Literal
 
-from flext_cli import _constants, _typings
+from flext_cli import _typings
+from flext_cli._constants import FlextCliConstantsEnums
 
 
 class FlextCliTypesPipeline:
     """Pipeline type aliases namespace."""
 
     type PipelineStageStatus = Literal[
-        _constants.FlextCliConstantsEnums.PipelineStageStatus.OK,
-        _constants.FlextCliConstantsEnums.PipelineStageStatus.SKIPPED,
-        _constants.FlextCliConstantsEnums.PipelineStageStatus.FAILED,
+        FlextCliConstantsEnums.PipelineStageStatus.OK,
+        FlextCliConstantsEnums.PipelineStageStatus.SKIPPED,
+        FlextCliConstantsEnums.PipelineStageStatus.FAILED,
     ]
     type DagEdges = Mapping[str, Collection[str]]
     """Every node mapped to the nodes it depends on."""

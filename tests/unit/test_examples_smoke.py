@@ -6,28 +6,20 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests.unit.cases.test_examples_smoke.testsflextcliexamplessmoke_part_01 import (
-    TestsFlextCliExamplesSmokePart01,
-)
-from tests.unit.cases.test_examples_smoke.testsflextcliexamplessmoke_part_02 import (
-    TestsFlextCliExamplesSmokePart02,
-)
-from tests.unit.cases.test_examples_smoke.testsflextcliexamplessmoke_part_03 import (
-    TestsFlextCliExamplesSmokePart03,
-)
-from tests.unit.cases.test_examples_smoke.testsflextcliexamplessmoke_part_04 import (
-    TestsFlextCliExamplesSmokePart04,
-)
-from tests.unit.cases.test_examples_smoke.testsflextcliexamplessmoke_part_05 import (
-    TestsFlextCliExamplesSmokePart05,
+from tests.unit.cases.test_examples_smoke import (
+    TestsFlextCliExamplesSmokeAuthentication,
+    TestsFlextCliExamplesSmokeFileFailures,
+    TestsFlextCliExamplesSmokeGettingStarted,
+    TestsFlextCliExamplesSmokeIntegration,
+    TestsFlextCliExamplesSmokeValidation,
 )
 
 
 class TestsFlextCliExamplesSmoke(
-    TestsFlextCliExamplesSmokePart01,
-    TestsFlextCliExamplesSmokePart02,
-    TestsFlextCliExamplesSmokePart03,
-    TestsFlextCliExamplesSmokePart04,
-    TestsFlextCliExamplesSmokePart05,
+    TestsFlextCliExamplesSmokeGettingStarted,
+    TestsFlextCliExamplesSmokeFileFailures,
+    TestsFlextCliExamplesSmokeAuthentication,
+    TestsFlextCliExamplesSmokeIntegration,
+    TestsFlextCliExamplesSmokeValidation,
 ):
     """Public facade for TestsFlextCliExamplesSmoke."""

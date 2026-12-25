@@ -17,10 +17,9 @@ from contextvars import copy_context
 from functools import partial
 from typing import TYPE_CHECKING
 
-from flext_core import r, u
+from flext_core import u
 
-import flext_cli
-from flext_cli import p, t
+from flext_cli import c, m, p, r, t
 from flext_cli._utilities._runtime import (
     FlextCliUtilitiesRuntimeProcessMonitor,
     FlextCliUtilitiesRuntimeProcessThreads,
@@ -178,7 +177,7 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
             # the lifecycle, whose cleanup terminates and reaps the owned
             # process group. Calling the forwarding handler here would run
             # lock-taking code inside a signal handler and can deadlock.
-            raise SystemExit(flext_cli.c.Cli.PROCESS_TIMEOUT_EXIT_CODE)
+            raise SystemExit(c.Cli.PROCESS_TIMEOUT_EXIT_CODE)
 
         previous = signal.signal(signal.SIGALRM, expire)
         if deadline is not None:
@@ -188,7 +187,7 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
                     deadline.expires_at_monotonic
                     - deadline.termination_grace_seconds
                     - time.monotonic(),
-                    flext_cli.c.Cli.PROCESS_DEADLINE_EXPIRE_NOW_SECONDS,
+                    c.Cli.PROCESS_DEADLINE_EXPIRE_NOW_SECONDS,
                 ),
             )
         try:
@@ -200,9 +199,7 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
     @staticmethod
     def process_deadline_expire() -> None:
         """End the active process deadline scope now, through the same handler."""
-        signal.setitimer(
-            signal.ITIMER_REAL, flext_cli.c.Cli.PROCESS_DEADLINE_EXPIRE_NOW_SECONDS
-        )
+        signal.setitimer(signal.ITIMER_REAL, c.Cli.PROCESS_DEADLINE_EXPIRE_NOW_SECONDS)
 
     @staticmethod
     def process_forwarded_signals() -> tuple[signal.Signals, ...]:
@@ -291,7 +288,7 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
         the same record to forward signals to its owned tree.
         """
         delivered = 0
-        while not stop.wait(flext_cli.c.Cli.PROCESS_WAKE_POLL_SECONDS):
+        while not stop.wait(c.Cli.PROCESS_WAKE_POLL_SECONDS):
             while delivered < len(received_signals):
                 signal_number = received_signals[delivered]
                 delivered += 1
@@ -348,9 +345,7 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
             The resulting ``int | None``.
 
         """
-        cleanup_deadline = (
-            time.monotonic() + flext_cli.c.Cli.PROCESS_DRAIN_GRACE_SECONDS
-        )
+        cleanup_deadline = time.monotonic() + c.Cli.PROCESS_DRAIN_GRACE_SECONDS
         if state.final_deadline is not None and not state.timed_out:
             cleanup_deadline = min(cleanup_deadline, state.final_deadline)
         cls._empty_owned_boundary(
@@ -361,12 +356,12 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
         waiter.join(cls._remaining(cleanup_deadline))
         if waiter.is_alive():
             state.cleanup_errors.append("process deadline expired before root reaping")
-        drain_deadline = time.monotonic() + flext_cli.c.Cli.PROCESS_DRAIN_GRACE_SECONDS
+        drain_deadline = time.monotonic() + c.Cli.PROCESS_DRAIN_GRACE_SECONDS
         if state.final_deadline is not None and not state.timed_out:
             drain_deadline = min(drain_deadline, state.final_deadline)
         if state.input_pump is not None:
             cls._drain_stream(
-                flext_cli.m.Cli.RuntimePipeDrain(
+                m.Cli.RuntimePipeDrain(
                     pump=state.input_pump[0],
                     stream=state.input_pump[1],
                     direction="input",
@@ -440,7 +435,7 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
             and not state.received_signals
         )
         holders = cls._pipe_holder_pids(process) if released else ()
-        stop_deadline = time.monotonic() + flext_cli.c.Cli.PROCESS_DRAIN_GRACE_SECONDS
+        stop_deadline = time.monotonic() + c.Cli.PROCESS_DRAIN_GRACE_SECONDS
         if state.final_deadline is not None:
             stop_deadline = min(stop_deadline, state.final_deadline)
         cls._request_pump_stop(state)
@@ -485,9 +480,7 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
             cls._signal_process_tree(
                 process,
                 state.job_handle,
-                flext_cli.m.Cli.ProcessTreeSignal(
-                    signal_number=signal.SIGTERM, force=False
-                ),
+                m.Cli.ProcessTreeSignal(signal_number=signal.SIGTERM, force=False),
             ),
         )
         state.process_done.wait(min(0.1, cls._remaining(cleanup_deadline)))
@@ -498,9 +491,7 @@ class FlextCliUtilitiesRuntimeProcessCleanup(
                 cls._signal_process_tree(
                     process,
                     state.job_handle,
-                    flext_cli.m.Cli.ProcessTreeSignal(
-                        signal_number=signal.SIGKILL, force=True
-                    ),
+                    m.Cli.ProcessTreeSignal(signal_number=signal.SIGKILL, force=True),
                 ),
             )
             # Give the killed child time to exit before probing its boundary;

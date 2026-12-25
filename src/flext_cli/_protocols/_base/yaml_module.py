@@ -1,0 +1,29 @@
+"""FlextCli protocol definitions - Structural typing contracts.
+
+Copyright (c) 2025 FLEXT Team. All rights reserved.
+SPDX-License-Identifier: MIT
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
+
+from flext_cli._protocols._base import FlextCliProtocolsBaseCommandHandlers
+
+if TYPE_CHECKING:
+    from flext_cli import t
+
+
+class FlextCliProtocolsBaseYamlModule(FlextCliProtocolsBaseCommandHandlers):
+    """Declares the YAML module contract."""
+
+    @runtime_checkable
+    class YamlModule(Protocol):
+        """Protocol for YAML serialization module interface."""
+
+        def dump(self, data: t.JsonPayload, *, default_flow_style: bool = True) -> str:
+            """Dump data as YAML string."""
+            ...
+
+
+__all__: list[str] = ["FlextCliProtocolsBaseYamlModule"]
