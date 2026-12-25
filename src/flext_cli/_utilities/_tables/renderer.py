@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
-from flext_cli import c, m
+from flext_cli import c, m, r
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -172,7 +172,7 @@ class FlextCliUtilitiesTablesRenderer:
         }
 
     @classmethod
-    def render(
+    def _render(
         cls,
         rows: Sequence[t.Cli.TableRow],
         policy: p.Cli.TableColumnPolicy,
@@ -362,6 +362,45 @@ class FlextCliUtilitiesTablesRenderer:
         elif shape == "rst":
             lines.append(rst_rule)
         return "\n".join(lines)
+
+    @staticmethod
+    def tables_render(
+        rows: Sequence[t.Cli.TableRow],
+        settings: p.Cli.TableConfig,
+    ) -> p.Result[str]:
+        """Render normalized rows to a plain-text table string.
+
+        Returns:
+            The resulting ``p.Result[str]``.
+
+        """
+        headers: str | Sequence[str]
+        if not settings.show_header:
+            # Empty headers use the immutable sequence contract.
+            headers = ()
+        elif isinstance(settings.headers, str):
+            headers = settings.headers
+        else:
+            headers = tuple(settings.headers)
+
+        colalign = settings.colalign
+        if isinstance(headers, str):
+            column_count = len(rows[0]) if rows else 0
+        else:
+            column_count = len(headers)
+
+        if colalign is not None and column_count > 0 and len(colalign) > column_count:
+            colalign = colalign[:column_count]
+
+        return r[str].ok(
+            FlextCliUtilitiesTablesRenderer._render(
+                rows,
+                m.Cli.TableColumnPolicy(
+                    headers=headers, colalign=tuple(colalign or ())
+                ),
+                settings,
+            )
+        )
 
 
 __all__: list[str] = ["FlextCliUtilitiesTablesRenderer"]
