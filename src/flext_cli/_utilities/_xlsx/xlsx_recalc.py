@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 from flext_cli import c, m, p, r
-from flext_cli._utilities import FlextCliUtilitiesProcesses
+from flext_cli._utilities import FlextCliUtilitiesRuntime
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxRecalcEvidence,
     FlextCliUtilitiesXlsxSnapshot,
@@ -25,7 +25,7 @@ class FlextCliUtilitiesXlsxRecalc(
 
     # NOTE (multi-agent, mro-j2yt.1): the headless engine process terminates
     # at this private adapter; process spawning is consumed from the generic
-    # processes facade without polluting the XLSX composition order.
+    # runtime facade without polluting the XLSX composition order.
     @classmethod
     def recalculate_workbook(
         cls,
@@ -62,7 +62,7 @@ class FlextCliUtilitiesXlsxRecalc(
             source_path = input_dir / c.Cli.XLSX_RECALC_SOURCE_NAME
             source_path.write_bytes(request.source)
             executable, *arguments = c.Cli.XLSX_RECALC_COMMAND
-            started = FlextCliUtilitiesProcesses.process_start(
+            started = FlextCliUtilitiesRuntime.process_start(
                 (
                     executable,
                     f"{c.Cli.XLSX_RECALC_USER_PROFILE_ARGUMENT_PREFIX}{profile_dir.as_uri()}",

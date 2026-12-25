@@ -58,7 +58,7 @@ class TestsFlextCliRuntimeProcessDeadlineScope:
     @classmethod
     def test_expired_deadline_stops_the_owned_child(cls, tmp_path: Path) -> None:
         """The kernel timer fires; the supervised child is reaped before exit."""
-        cls._expire(tmp_path, "deadline", "15")
+        cls._expire(tmp_path, "deadline", "8")
 
     @classmethod
     def test_expire_on_demand_uses_the_same_stop(cls, tmp_path: Path) -> None:

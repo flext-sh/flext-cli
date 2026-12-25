@@ -142,7 +142,6 @@ if TYPE_CHECKING:
     from flext_cli._utilities.output_payloads import FlextCliUtilitiesOutputPayloads
     from flext_cli._utilities.params import FlextCliUtilitiesParams
     from flext_cli._utilities.pipeline import FlextCliUtilitiesPipeline
-    from flext_cli._utilities.processes import FlextCliUtilitiesProcesses
     from flext_cli._utilities.prompts import FlextCliUtilitiesPrompts
     from flext_cli._utilities.report import FlextCliUtilitiesReport
     from flext_cli._utilities.runtime import FlextCliUtilitiesRuntime
@@ -218,7 +217,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliUtilitiesOutputPayloads": ".output_payloads",
     "FlextCliUtilitiesParams": ".params",
     "FlextCliUtilitiesPipeline": ".pipeline",
-    "FlextCliUtilitiesProcesses": ".processes",
     "FlextCliUtilitiesPrompts": ".prompts",
     "FlextCliUtilitiesReport": ".report",
     "FlextCliUtilitiesRuntime": ".runtime",
@@ -297,7 +295,6 @@ __all__ = (
     "FlextCliUtilitiesOutputPayloads",
     "FlextCliUtilitiesParams",
     "FlextCliUtilitiesPipeline",
-    "FlextCliUtilitiesProcesses",
     "FlextCliUtilitiesPrompts",
     "FlextCliUtilitiesReport",
     "FlextCliUtilitiesRuntime",
