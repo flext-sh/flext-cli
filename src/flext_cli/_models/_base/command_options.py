@@ -9,9 +9,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Annotated, ClassVar
 
-from flext_core import FlextSettings, m
+from flext_core import m
 
-from flext_cli import t
+from flext_cli import c, t
 
 
 class FlextCliModelsBaseCommandOptions:
@@ -35,15 +35,15 @@ class FlextCliModelsBaseCommandOptions:
         ] = None
         debug: Annotated[
             bool | None,
-            m.Field(None, description=FlextSettings.model_fields["debug"].description),
+            m.Field(None, description=c.DEBUG_MODE_DESCRIPTION),
         ] = None
         trace: Annotated[
             bool | None,
-            m.Field(description=FlextSettings.model_fields["trace"].description),
+            m.Field(description=c.TRACE_MODE_DESCRIPTION),
         ] = None
         log_level: Annotated[
             str | None,
-            m.Field(description=FlextSettings.model_fields["log_level"].description),
+            m.Field(description=c.LOG_LEVEL_DESCRIPTION),
         ] = None
         log_format: Annotated[
             str | None,
