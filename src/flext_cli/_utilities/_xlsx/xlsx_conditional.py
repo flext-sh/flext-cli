@@ -8,22 +8,16 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from openpyxl.cell.cell import Cell
-from openpyxl.formatting.rule import Rule
-from openpyxl.styles.differential import DifferentialStyle
-from openpyxl.styles.numbers import NumberFormat, builtin_format_id
-
 from flext_cli import c, m, p, r
 from flext_cli._utilities._xlsx import (
-    FlextCliUtilitiesXlsxAddresses,
     FlextCliUtilitiesXlsxFormulaCodec,
     FlextCliUtilitiesXlsxStyleCodec,
     FlextCliUtilitiesXlsxValidations,
+    engine,
 )
 
 if TYPE_CHECKING:
-    from openpyxl.worksheet.worksheet import Worksheet
-
+    from flext_cli import t
 
 # mro-j47u (kimi): utilities consume local facades only, never private modules.
 
@@ -31,7 +25,6 @@ if TYPE_CHECKING:
 class FlextCliUtilitiesXlsxConditional(
     FlextCliUtilitiesXlsxStyleCodec,
     FlextCliUtilitiesXlsxValidations,
-    FlextCliUtilitiesXlsxAddresses,
 ):
     """Build differential styles and conditional rules from runtime plans."""
 
@@ -40,11 +33,11 @@ class FlextCliUtilitiesXlsxConditional(
     @classmethod
     def _registered_style(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         name: str,
     ) -> p.Result[p.Cli.XlsxNamedStyleSpec]:
         try:
-            probe = Cell(worksheet, row=1, column=1)
+            probe = engine.Cell(worksheet, row=1, column=1)
             probe.style = name
         except (KeyError, ValueError):
             return r[p.Cli.XlsxNamedStyleSpec].fail(
@@ -61,15 +54,17 @@ class FlextCliUtilitiesXlsxConditional(
         )
 
     @classmethod
-    def _differential_style(cls, spec: p.Cli.XlsxNamedStyleSpec) -> DifferentialStyle:
+    def _differential_style(
+        cls, spec: p.Cli.XlsxNamedStyleSpec
+    ) -> t.Cli.XlsxEngineDifferentialStyle:
         visual = spec.visual
-        number_format_id = builtin_format_id(visual.number_format) or 0
-        return DifferentialStyle(
+        number_format_id = engine.builtin_format_id(visual.number_format) or 0
+        return engine.DifferentialStyle(
             font=cls._font(visual.font),
             fill=cls._fill(visual.fill),
             border=cls._border(visual.border),
             alignment=cls._alignment(visual.alignment),
-            numFmt=NumberFormat(
+            numFmt=engine.NumberFormat(
                 numFmtId=number_format_id,
                 formatCode=visual.number_format,
             ),
@@ -80,13 +75,13 @@ class FlextCliUtilitiesXlsxConditional(
         cls,
         plan: p.Cli.XlsxConditionalFormatPlan,
         style: p.Cli.XlsxNamedStyleSpec,
-    ) -> Rule:
+    ) -> t.Cli.XlsxEngineRule:
         differential = cls._differential_style(style)
         if plan.kind == "contains_text":
             escaped = plan.text.replace('"', '""')
             first = cls._cell_ref(plan.area.first)
             formula = f'NOT(ISERROR(SEARCH("{escaped}",{first})))'
-            return Rule(
+            return engine.Rule(
                 type="containsText",
                 operator="containsText",
                 text=plan.text,
@@ -95,7 +90,7 @@ class FlextCliUtilitiesXlsxConditional(
                 dxf=differential,
             )
         if plan.kind == "formula":
-            return Rule(
+            return engine.Rule(
                 type="expression",
                 formula=tuple(
                     FlextCliUtilitiesXlsxFormulaCodec.storage_formula(expression)
@@ -109,7 +104,7 @@ class FlextCliUtilitiesXlsxConditional(
             formulae = (comparison.minimum, comparison.maximum)
         else:
             formulae = (comparison.expression,)
-        return Rule(
+        return engine.Rule(
             type="cellIs",
             operator=cls._comparison_operator(comparison.mode),
             formula=formulae,
@@ -120,7 +115,7 @@ class FlextCliUtilitiesXlsxConditional(
     @classmethod
     def _apply_conditional_formats(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plans: tuple[p.Cli.XlsxConditionalFormatPlan, ...],
     ) -> p.Result[bool]:
         try:

@@ -116,7 +116,7 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
 
             """
             if self._session_leader:
-                return self._signal_process_tree(
+                return self.signal_process_tree(
                     self._process,
                     0,
                     m.Cli.ProcessTreeSignal(signal_number=signal_number, force=force),
@@ -363,13 +363,13 @@ class FlextCliUtilitiesProcesses(FlextCliUtilitiesRuntime):
             return r[p.Cli.ManagedProcess].fail(
                 "process pass_fds is unsupported on Windows",
             )
-        resolved_env = cls._resolved_env(
+        resolved_env = cls.resolved_process_env(
             launch.env,
             launch.remove_env_keys,
             inherit_environment=launch.inherit_environment,
         )
         try:
-            process = cls._spawn_streamed_process(
+            process = cls.spawn_runtime_process(
                 m.Cli.RuntimeSpawnCommand(cmd=tuple(cmd), cwd=cwd, env=resolved_env),
                 None,
                 options=m.Cli.RuntimeSpawnOptions(

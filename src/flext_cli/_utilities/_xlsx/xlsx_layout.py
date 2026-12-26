@@ -8,16 +8,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from openpyxl.cell.cell import Cell
-from openpyxl.comments import Comment
-
 from flext_cli import c, r
-from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxAddresses
+from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxAddresses, engine
 
 if TYPE_CHECKING:
-    from openpyxl.worksheet.worksheet import Worksheet
 
-    from flext_cli import p
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesXlsxLayout(FlextCliUtilitiesXlsxAddresses):
@@ -28,7 +24,7 @@ class FlextCliUtilitiesXlsxLayout(FlextCliUtilitiesXlsxAddresses):
     @classmethod
     def _apply_layout(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plan: p.Cli.XlsxSheetLayoutPlan,
     ) -> p.Result[bool]:
         try:
@@ -40,7 +36,7 @@ class FlextCliUtilitiesXlsxLayout(FlextCliUtilitiesXlsxAddresses):
     @classmethod
     def _apply_layout_unchecked(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plan: p.Cli.XlsxSheetLayoutPlan,
     ) -> p.Result[bool]:
         annotations = cls._apply_cell_annotations(worksheet, plan)
@@ -61,7 +57,7 @@ class FlextCliUtilitiesXlsxLayout(FlextCliUtilitiesXlsxAddresses):
     @classmethod
     def _apply_cell_annotations(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plan: p.Cli.XlsxSheetLayoutPlan,
     ) -> p.Result[bool]:
         """Apply comments before links, rejecting merged cells at the same step.
@@ -71,13 +67,13 @@ class FlextCliUtilitiesXlsxLayout(FlextCliUtilitiesXlsxAddresses):
 
         """
         for item in plan.comments:
-            comment = Comment(item.text, item.author)
+            comment = engine.Comment(item.text, item.author)
             if item.width is not None:
                 comment.width = item.width
             if item.height is not None:
                 comment.height = item.height
             cell = worksheet.cell(item.at.row, item.at.column)
-            if not isinstance(cell, Cell):
+            if not isinstance(cell, engine.Cell):
                 return r[bool].fail(
                     f"Cannot comment merged cell: row={item.at.row}, "
                     f"column={item.at.column}",
@@ -85,7 +81,7 @@ class FlextCliUtilitiesXlsxLayout(FlextCliUtilitiesXlsxAddresses):
             cell.comment = comment
         for item in plan.hyperlinks:
             cell = worksheet.cell(item.at.row, item.at.column)
-            if not isinstance(cell, Cell):
+            if not isinstance(cell, engine.Cell):
                 return r[bool].fail(
                     f"Cannot link merged cell: row={item.at.row}, "
                     f"column={item.at.column}",
@@ -101,7 +97,7 @@ class FlextCliUtilitiesXlsxLayout(FlextCliUtilitiesXlsxAddresses):
     @classmethod
     def _apply_dimensions_and_groups(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plan: p.Cli.XlsxSheetLayoutPlan,
     ) -> None:
         """Apply explicit dimensions before outline groups."""

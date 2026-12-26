@@ -10,12 +10,10 @@ import datetime as dt
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, cast
 
-from openpyxl.cell.cell import Cell, MergedCell
-
 from flext_cli import c, m, p, r
+from flext_cli._utilities._xlsx import engine
 
 if TYPE_CHECKING:
-    from openpyxl.worksheet.worksheet import Worksheet
 
     from flext_cli import t
 
@@ -26,7 +24,7 @@ class FlextCliUtilitiesXlsxSnapshotValues:
     # NOTE (multi-agent, mro-j2yt.1): external cell primitives are validated
     # once into XlsxCellValue and vendor instances never leave this utility.
     @staticmethod
-    def _snapshot_style_name(cell: Cell) -> str | None:
+    def _snapshot_style_name(cell: t.Cli.XlsxEngineCell) -> str | None:
         style_name: str | None
         try:
             style_name = cell.style
@@ -93,7 +91,7 @@ class FlextCliUtilitiesXlsxSnapshotValues:
         return r[p.Cli.XlsxCellValue].ok(converted)
 
     @staticmethod
-    def _has_snapshot_content(cell: Cell) -> bool:
+    def _has_snapshot_content(cell: t.Cli.XlsxEngineCell) -> bool:
         return (
             cell.value is not None
             or cell.has_style
@@ -102,7 +100,7 @@ class FlextCliUtilitiesXlsxSnapshotValues:
         )
 
     @staticmethod
-    def _formula(cell: Cell) -> str | None:
+    def _formula(cell: t.Cli.XlsxEngineCell) -> str | None:
         if cell.data_type != "f":
             return None
         value = cell.value
@@ -117,8 +115,8 @@ class FlextCliUtilitiesXlsxSnapshotValues:
     @classmethod
     def _snapshot_cell(
         cls,
-        formula_cell: Cell,
-        value_sheet: Worksheet,
+        formula_cell: t.Cli.XlsxEngineCell,
+        value_sheet: t.Cli.XlsxWorksheet,
         *,
         data_only: bool,
     ) -> p.Result[m.Cli.XlsxCellSnapshot]:
@@ -135,8 +133,8 @@ class FlextCliUtilitiesXlsxSnapshotValues:
     @classmethod
     def _snapshot_cell_unchecked(
         cls,
-        formula_cell: Cell,
-        value_sheet: Worksheet,
+        formula_cell: t.Cli.XlsxEngineCell,
+        value_sheet: t.Cli.XlsxWorksheet,
         *,
         data_only: bool,
     ) -> p.Result[m.Cli.XlsxCellSnapshot]:
@@ -146,7 +144,7 @@ class FlextCliUtilitiesXlsxSnapshotValues:
             if data_only
             else formula_cell
         )
-        if not isinstance(selected, Cell):
+        if not isinstance(selected, engine.Cell):
             return r[m.Cli.XlsxCellSnapshot].fail(
                 f"Unsupported selected cell: {formula_cell.coordinate}",
             )
@@ -191,8 +189,8 @@ class FlextCliUtilitiesXlsxSnapshotValues:
     @classmethod
     def _snapshot_cells(
         cls,
-        formula_sheet: Worksheet,
-        value_sheet: Worksheet,
+        formula_sheet: t.Cli.XlsxWorksheet,
+        value_sheet: t.Cli.XlsxWorksheet,
         *,
         data_only: bool,
     ) -> p.Result[tuple[m.Cli.XlsxCellSnapshot, ...]]:
@@ -209,15 +207,15 @@ class FlextCliUtilitiesXlsxSnapshotValues:
     @classmethod
     def _snapshot_cells_unchecked(
         cls,
-        formula_sheet: Worksheet,
-        value_sheet: Worksheet,
+        formula_sheet: t.Cli.XlsxWorksheet,
+        value_sheet: t.Cli.XlsxWorksheet,
         *,
         data_only: bool,
     ) -> tuple[m.Cli.XlsxCellSnapshot, ...]:
         cells: tuple[m.Cli.XlsxCellSnapshot, ...] = ()
         for row in formula_sheet.iter_rows():
             for formula_cell in row:
-                if isinstance(formula_cell, MergedCell):
+                if isinstance(formula_cell, engine.MergedCell):
                     continue
                 if not cls._has_snapshot_content(formula_cell):
                     continue

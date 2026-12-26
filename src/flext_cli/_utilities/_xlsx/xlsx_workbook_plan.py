@@ -8,14 +8,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from openpyxl import Workbook
-from openpyxl.workbook.properties import CalcProperties
-from openpyxl.worksheet.worksheet import Worksheet
-
-from flext_cli import c, r
+from flext_cli import c, r, t
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxStyleCodec,
     FlextCliUtilitiesXlsxWorkbookIo,
+    engine,
 )
 
 if TYPE_CHECKING:
@@ -65,22 +62,22 @@ class FlextCliUtilitiesXlsxWorkbookPlan(
     def _workbook_for_request(
         cls,
         request: p.Cli.XlsxRenderRequest,
-    ) -> p.Result[Workbook]:
+    ) -> p.Result[t.Cli.XlsxWorkbook]:
         validation = cls._validate_plan(request.plan)
         if validation.failure:
-            return r[Workbook].from_failure(validation)
+            return r[engine.Workbook].from_failure(validation)
         if request.template is None:
             workbook = cls._new_workbook()
         else:
             loaded = cls._load_workbook(request.template)
             if loaded.failure:
-                return r[Workbook].from_failure(loaded)
+                return r[engine.Workbook].from_failure(loaded)
             workbook = loaded.value
         try:
             return cls._prepare_workbook(workbook, request.plan)
         except (KeyError, TypeError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[Workbook].fail(
+            return r[engine.Workbook].fail(
                 f"{c.Cli.XlsxError.RENDER_FAILED}: {detail}",
                 exception=exc,
             )
@@ -88,9 +85,9 @@ class FlextCliUtilitiesXlsxWorkbookPlan(
     @classmethod
     def _prepare_workbook(
         cls,
-        workbook: Workbook,
+        workbook: t.Cli.XlsxWorkbook,
         plan: p.Cli.XlsxWorkbookPlan,
-    ) -> p.Result[Workbook]:
+    ) -> p.Result[t.Cli.XlsxWorkbook]:
         for worksheet in tuple(workbook.worksheets):
             workbook.remove(worksheet)
         for chartsheet in tuple(workbook.chartsheets):
@@ -101,16 +98,18 @@ class FlextCliUtilitiesXlsxWorkbookPlan(
                 workbook.add_named_style(cls._named_style(spec))
         for sheet in plan.sheets:
             created = workbook.create_sheet(sheet.name)
-            if not isinstance(created, Worksheet):
-                return r[Workbook].fail(f"Worksheet creation failed: {sheet.name}")
+            if not isinstance(created, engine.Worksheet):
+                return r[engine.Workbook].fail(
+                    f"Worksheet creation failed: {sheet.name}"
+                )
         full = plan.full_calculation_on_load
-        workbook.calculation = CalcProperties(
+        workbook.calculation = engine.CalcProperties(
             calcMode=c.Cli.XLSX_DEFAULT_CALCULATION_MODE,
             fullCalcOnLoad=full,
             forceFullCalc=full,
             calcOnSave=full,
         )
-        return r[Workbook].ok(workbook)
+        return r[engine.Workbook].ok(workbook)
 
 
 __all__: tuple[str, ...] = ("FlextCliUtilitiesXlsxWorkbookPlan",)

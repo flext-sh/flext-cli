@@ -8,9 +8,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from openpyxl.styles import Alignment, Border, Color, Font, GradientFill, NamedStyle
-from openpyxl.styles.borders import Side
-from openpyxl.styles.fills import PatternFill, Stop
+from flext_cli import t
+from flext_cli._utilities._xlsx import engine
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -22,20 +21,20 @@ class FlextCliUtilitiesXlsxStyleBuilders:
     # NOTE (multi-agent, mro-j2yt.1): protection is deliberately absent from
     # every builder and is applied only by the worksheet protection adapter.
     @staticmethod
-    def _color(spec: p.Cli.XlsxColor | None) -> Color | None:
+    def _color(spec: p.Cli.XlsxColor | None) -> t.Cli.XlsxEngineColor | None:
         if spec is None:
             return None
         if spec.kind == "rgb":
-            return Color(rgb=spec.value, tint=spec.tint)
+            return engine.Color(rgb=spec.value, tint=spec.tint)
         if spec.kind == "indexed":
-            return Color(indexed=spec.value, tint=spec.tint)
+            return engine.Color(indexed=spec.value, tint=spec.tint)
         if spec.kind == "theme":
-            return Color(theme=spec.value, tint=spec.tint)
-        return Color(auto=True, tint=spec.tint)
+            return engine.Color(theme=spec.value, tint=spec.tint)
+        return engine.Color(auto=True, tint=spec.tint)
 
     @classmethod
-    def _font(cls, spec: p.Cli.XlsxFontSpec) -> Font:
-        return Font(
+    def _font(cls, spec: p.Cli.XlsxFontSpec) -> t.Cli.XlsxEngineFont:
+        return engine.Font(
             name=spec.name,
             size=spec.size,
             bold=spec.bold,
@@ -54,20 +53,24 @@ class FlextCliUtilitiesXlsxStyleBuilders:
         )
 
     @classmethod
-    def _fill(cls, spec: p.Cli.XlsxFillSpec) -> PatternFill | GradientFill:
+    def _fill(
+        cls, spec: p.Cli.XlsxFillSpec
+    ) -> t.Cli.XlsxEnginePatternFill | t.Cli.XlsxEngineGradientFill:
         if spec.kind == "pattern":
             foreground = cls._color(spec.foreground)
             background = cls._color(spec.background)
-            return PatternFill(
+            return engine.PatternFill(
                 patternType=spec.pattern,
-                fgColor=foreground if foreground is not None else Color(),
-                bgColor=background if background is not None else Color(),
+                fgColor=foreground if foreground is not None else engine.Color(),
+                bgColor=background if background is not None else engine.Color(),
             )
         stops = tuple(
-            Stop(color=cls._color(item.color) or Color(), position=item.position)
+            engine.Stop(
+                color=cls._color(item.color) or engine.Color(), position=item.position
+            )
             for item in spec.stops
         )
-        return GradientFill(
+        return engine.GradientFill(
             type=spec.mode,
             degree=spec.degree,
             left=spec.left,
@@ -78,14 +81,16 @@ class FlextCliUtilitiesXlsxStyleBuilders:
         )
 
     @classmethod
-    def _side(cls, spec: p.Cli.XlsxBorderSideSpec | None) -> Side | None:
+    def _side(
+        cls, spec: p.Cli.XlsxBorderSideSpec | None
+    ) -> t.Cli.XlsxEngineSide | None:
         if spec is None:
             return None
-        return Side(style=spec.style, color=cls._color(spec.color))
+        return engine.Side(style=spec.style, color=cls._color(spec.color))
 
     @classmethod
-    def _border(cls, spec: p.Cli.XlsxBorderSpec) -> Border:
-        return Border(
+    def _border(cls, spec: p.Cli.XlsxBorderSpec) -> t.Cli.XlsxEngineBorder:
+        return engine.Border(
             left=cls._side(spec.left),
             right=cls._side(spec.right),
             top=cls._side(spec.top),
@@ -101,8 +106,8 @@ class FlextCliUtilitiesXlsxStyleBuilders:
         )
 
     @staticmethod
-    def _alignment(spec: p.Cli.XlsxAlignmentSpec) -> Alignment:
-        return Alignment(
+    def _alignment(spec: p.Cli.XlsxAlignmentSpec) -> t.Cli.XlsxEngineAlignment:
+        return engine.Alignment(
             horizontal=spec.horizontal,
             vertical=spec.vertical,
             textRotation=spec.text_rotation,
@@ -115,9 +120,9 @@ class FlextCliUtilitiesXlsxStyleBuilders:
         )
 
     @classmethod
-    def _named_style(cls, spec: p.Cli.XlsxNamedStyleSpec) -> NamedStyle:
+    def _named_style(cls, spec: p.Cli.XlsxNamedStyleSpec) -> t.Cli.XlsxEngineNamedStyle:
         visual = spec.visual
-        return NamedStyle(
+        return engine.NamedStyle(
             name=spec.name,
             font=cls._font(visual.font),
             fill=cls._fill(visual.fill),

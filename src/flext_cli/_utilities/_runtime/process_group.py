@@ -214,7 +214,7 @@ class FlextCliUtilitiesRuntimeProcessGroup(
         return r[bool].fail(f"process-tree signal error: {error}", exception=error)
 
     @classmethod
-    def _signal_process_tree(
+    def signal_process_tree(
         cls,
         process: p.Cli.ProcessHandle,
         job_handle: int,
