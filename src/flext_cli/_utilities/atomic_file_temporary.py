@@ -12,8 +12,10 @@ import secrets
 import stat
 from typing import TYPE_CHECKING
 
-from flext_cli import _utilities
-from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+from flext_cli._utilities import (
+    FlextCliUtilitiesAtomicFileDescriptor,
+    FlextCliUtilitiesAtomicFileMode,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -23,7 +25,7 @@ if TYPE_CHECKING:
 class FlextCliUtilitiesAtomicFileTemporary:
     """Canonical namespace owner."""
 
-    _FILE_CREATE_MODE: ClassVar[int] = 0o600
+    _SECURE_FILE_CREATE_MODE: ClassVar[int] = 0o600
 
     @staticmethod
     def temporary_path(
@@ -72,7 +74,7 @@ class FlextCliUtilitiesAtomicFileTemporary:
             parent,
             temporary,
             flags,
-            mode=FlextCliUtilitiesAtomicFileTemporary._FILE_CREATE_MODE,
+            mode=FlextCliUtilitiesAtomicFileTemporary._SECURE_FILE_CREATE_MODE,
         )
 
     @staticmethod
@@ -97,7 +99,7 @@ class FlextCliUtilitiesAtomicFileTemporary:
             remaining = remaining[written:]
         if permission_mode is not None:
             os.chmod(descriptor, permission_mode)
-            _utilities.FlextCliUtilitiesAtomicFileMode.assert_observed_mode(
+            FlextCliUtilitiesAtomicFileMode.assert_observed_mode(
                 temporary,
                 os.fstat(descriptor),
                 permission_mode,

@@ -4,11 +4,6 @@ Comment/anchor-aware editing operations on parsed YAML trees: anchor clearing,
 comment copying, pre-key comment insertion, in-place value updates, and
 order-preserving overlays.
 
-NOTE (multi-agent): mro-i6nq.13 — extracted from the removed
-``_yaml_roundtrip_parts/..._part_02``. Composed into ``FlextCliUtilitiesYaml``
-via MRO in ``yaml.py``; consumes the engine + convert mixins through the base
-class. Do not duplicate these operations in a leaf module.
-
 Copyright (c) 2025 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
 """

@@ -15,7 +15,7 @@ from examples._models import (
     ExamplesFlextCliModelsExamplesAdvanced,
     ExamplesFlextCliModelsExamplesCommon,
     ExamplesFlextCliModelsExamplesDatabase,
-    ExamplesFlextCliModelsPart01,
+    ExamplesFlextCliModelsNamespace,
 )
 from flext_cli import FlextCliModels
 
@@ -25,7 +25,7 @@ class ExamplesFlextCliModels(
     ExamplesFlextCliModelsExamplesAdvanced,
     ExamplesFlextCliModelsExamplesCommon,
     ExamplesFlextCliModelsExamplesDatabase,
-    ExamplesFlextCliModelsPart01,
+    ExamplesFlextCliModelsNamespace,
 ):
     """Public facade for ExamplesFlextCliModels."""
 

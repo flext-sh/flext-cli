@@ -27,24 +27,24 @@ if TYPE_CHECKING:
     )
     from flext_cli._config import FlextCliConfig, config
     from flext_cli._settings import FlextCliSettings, settings
+    from flext_cli._utilities import FlextCliUtilitiesCli
     from flext_cli.api import FlextCli, cli
     from flext_cli.base import FlextCliServiceBase, s
     from flext_cli.cli import main
     from flext_cli.constants import FlextCliConstants, c
-    from flext_cli.help_projection import FlextCliHelpProjection
     from flext_cli.markdown_parser import FlextCliMarkdownParser
     from flext_cli.models import FlextCliModels, m
     from flext_cli.protocols import FlextCliProtocols, p
+    from flext_cli.report import report_command
     from flext_cli.schema_validator import FlextCliSchemaValidator
     from flext_cli.typings import FlextCliTypes, t
-    from flext_cli.utilities import FlextCliUtilities, FlextCliUtilitiesCli, u
+    from flext_cli.utilities import FlextCliUtilities, u
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCli": ".api",
     "FlextCliConfig": "._config",
     "FlextCliConstants": ".constants",
-    "FlextCliHelpProjection": ".help_projection",
     "FlextCliMarkdownParser": ".markdown_parser",
     "FlextCliModels": ".models",
     "FlextCliProtocols": ".protocols",
@@ -53,7 +53,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliSettings": "._settings",
     "FlextCliTypes": ".typings",
     "FlextCliUtilities": ".utilities",
-    "FlextCliUtilitiesCli": ".utilities",
+    "FlextCliUtilitiesCli": "._utilities",
     "FlextCliVersion": ".__version__",
     "__author__": ".__version__",
     "__author_email__": ".__version__",
@@ -73,6 +73,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "main": ".cli",
     "p": ".protocols",
     "r": "flext_core",
+    "report_command": ".report",
     "s": ".base",
     "settings": "._settings",
     "t": ".typings",
@@ -83,7 +84,6 @@ __all__ = (
     "FlextCli",
     "FlextCliConfig",
     "FlextCliConstants",
-    "FlextCliHelpProjection",
     "FlextCliMarkdownParser",
     "FlextCliModels",
     "FlextCliProtocols",
@@ -112,6 +112,7 @@ __all__ = (
     "main",
     "p",
     "r",
+    "report_command",
     "s",
     "settings",
     "t",

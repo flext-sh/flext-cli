@@ -12,29 +12,26 @@ from typing import TYPE_CHECKING
 from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
-    from flext_cli.services._cli.flextcliservicecli_part_01 import FlextCliCliPart01
-    from flext_cli.services._cli.flextcliservicecli_part_02 import FlextCliCliPart02
-    from flext_cli.services._cli.flextcliservicecli_part_03 import FlextCliCliPart03
-    from flext_cli.services._cli.flextcliservicecli_part_04 import FlextCliCliPart04
-    from flext_cli.services._cli.flextcliservicecli_part_05 import FlextCliCliPart05
-    from flext_cli.services._cli.flextcliservicecli_part_06 import FlextCliCliPart06
+    from flext_cli.services._cli.app_execution import FlextCliCliAppExecution
+    from flext_cli.services._cli.command_groups import FlextCliCliCommandGroups
+    from flext_cli.services._cli.model import FlextCliCliModel
+    from flext_cli.services._cli.result_routes import FlextCliCliResultRoutes
+    from flext_cli.services._cli.service_routes import FlextCliCliServiceRoutes
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
-    "FlextCliCliPart01": ".flextcliservicecli_part_01",
-    "FlextCliCliPart02": ".flextcliservicecli_part_02",
-    "FlextCliCliPart03": ".flextcliservicecli_part_03",
-    "FlextCliCliPart04": ".flextcliservicecli_part_04",
-    "FlextCliCliPart05": ".flextcliservicecli_part_05",
-    "FlextCliCliPart06": ".flextcliservicecli_part_06",
+    "FlextCliCliAppExecution": ".app_execution",
+    "FlextCliCliCommandGroups": ".command_groups",
+    "FlextCliCliModel": ".model",
+    "FlextCliCliResultRoutes": ".result_routes",
+    "FlextCliCliServiceRoutes": ".service_routes",
 }
 __all__ = (
-    "FlextCliCliPart01",
-    "FlextCliCliPart02",
-    "FlextCliCliPart03",
-    "FlextCliCliPart04",
-    "FlextCliCliPart05",
-    "FlextCliCliPart06",
+    "FlextCliCliAppExecution",
+    "FlextCliCliCommandGroups",
+    "FlextCliCliModel",
+    "FlextCliCliResultRoutes",
+    "FlextCliCliServiceRoutes",
 )
 
 install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

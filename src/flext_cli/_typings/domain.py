@@ -15,7 +15,9 @@ from tomlkit.container import Container, OutOfOrderTableProxy
 from tomlkit.items import AoT, Array, Item, Table
 from tomlkit.toml_document import TOMLDocument
 
-from flext_cli import _constants, _typings
+from flext_cli import _typings
+from flext_cli._constants import FlextCliConstantsEnums
+from flext_cli._typings import FlextCliTypesBase
 
 
 class FlextCliTypesDomain:
@@ -61,7 +63,7 @@ class FlextCliTypesDomain:
         Sequence[tuple[TFileRuleKind, t.JsonMapping]],
     ]
     type RuleLoadOption[TRuleKind, TFileRuleKind] = (
-        _typings.FlextCliTypesBase.CliValue
+        FlextCliTypesBase.CliValue
         | Path
         | FlextCliTypesDomain.RuleCatalog[TRuleKind]
         | FlextCliTypesDomain.RuleCatalog[TFileRuleKind]
@@ -73,7 +75,7 @@ class FlextCliTypesDomain:
 
     type TableHeaders = str | Sequence[str]
     type IntTextValue = int | str
-    type MessageType = _constants.FlextCliConstantsEnums.MessageTypes
+    type MessageType = FlextCliConstantsEnums.MessageTypes
     type CommandParameter = Parameter
     type ModelLike = t.BaseModelType
     type OptionRegistry = Mapping[str, Mapping[str, t.Scalar | Sequence[str]]]
@@ -88,6 +90,11 @@ class FlextCliTypesDomain:
         str,
     ]
     type ServiceMessageFormatter = Callable[[str, ResultValue], str]
+    type OperationRunner = Callable[[t.BaseModelType], p.Result[t.JsonPayload]]
+    type OperationWrapper = Callable[
+        [p.ServiceOperation, OperationRunner],
+        OperationRunner,
+    ]
     type TomlMappingSource = (
         t.JsonPayload
         | t.JsonMapping
@@ -111,11 +118,9 @@ class FlextCliTypesDomain:
         | t.JsonMapping
         | t.JsonPayload
     )
-    type TypeKind = _constants.FlextCliConstantsEnums.TypeKind
+    type TypeKind = FlextCliConstantsEnums.TypeKind
     type TypedExtractValue = str | bool | t.JsonMapping
-    type TableDataSource = (
-        _typings.FlextCliTypesBase.TabularData | Sequence[t.JsonMapping]
-    )
+    type TableDataSource = FlextCliTypesBase.TabularData | Sequence[t.JsonMapping]
     type TextPath = str | Path
     type JsonWriteData = t.JsonPayload | t.JsonMapping
 

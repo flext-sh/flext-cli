@@ -17,9 +17,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import flext_cli
-import tests
-from tests import t
+from flext_cli import cli
+from tests import c, m, t, tm, u
 
 if TYPE_CHECKING:
     from collections.abc import Callable, MutableSequence, Sequence
@@ -57,9 +56,9 @@ result = flext_cli.cli.execute_app(
 )
 raise SystemExit(flext_cli.cli.finalize_result(result))
 """
-        output = tests.tm.ok(tests.u.Cli.run([sys.executable, "-c", code]))
-        tests.tm.ok(tests.u.Cli.process_succeeded(output.outcome))
-        tests.tm.that(output.stdout, eq="3\n")
+        output = tm.ok(u.Cli.run([sys.executable, "-c", code]))
+        tm.ok(u.Cli.process_succeeded(output.outcome))
+        tm.that(output.stdout, eq="3\n")
 
     @staticmethod
     def _entrypoint(
@@ -77,24 +76,22 @@ raise SystemExit(flext_cli.cli.finalize_result(result))
             bound.append(model)
             return 0
 
-        app = flext_cli.cli.create_app_with_common_params(
-            name="typed-app", help_text="Typed app"
-        )
-        flext_cli.cli.register_command(
+        app = cli.create_app_with_common_params(name="typed-app", help_text="Typed app")
+        cli.register_command(
             app,
             name="run",
             help_text="Run",
-            command=flext_cli.cli.model_command(model_cls, handler),
+            command=cli.model_command(model_cls, handler),
         )
-        return lambda argv: flext_cli.cli.finalize_result(
-            flext_cli.cli.execute_app(app, prog_name="typed-app", args=list(argv))
+        return lambda argv: cli.finalize_result(
+            cli.execute_app(app, prog_name="typed-app", args=list(argv))
         )
 
     def test_values_bind_to_their_declared_types(self) -> None:
         """Path, number, list and enum text becomes the model's declared types."""
         bound: list[t.Cli.ModelLike] = []
-        outcome = tests.u.Tests.cli_in_process(
-            self._entrypoint(tests.m.Tests.ModelCommandTyped, bound),
+        outcome = u.Tests.cli_in_process(
+            self._entrypoint(m.Tests.ModelCommandTyped, bound),
             [
                 "run",
                 "--root",
@@ -112,62 +109,61 @@ raise SystemExit(flext_cli.cli.finalize_result(result))
             ],
         )
 
-        tests.tm.that(outcome.outcome.raw_return_code, eq=0)
-        model = tests.m.Tests.ModelCommandTyped.model_validate(bound[0].model_dump())
-        tests.tm.that(model.root, eq=Path("/srv/data"))
-        tests.tm.that(model.count, eq=3)
-        tests.tm.that(model.ratio, eq=0.25)
-        tests.tm.that(model.roots, eq=(Path("/a"), Path("/b")))
-        tests.tm.that(model.output, eq=tests.c.Cli.OutputFormats.YAML)
+        tm.that(outcome.outcome.raw_return_code, eq=0)
+        model = m.Tests.ModelCommandTyped.model_validate(bound[0].model_dump())
+        tm.that(model.root, eq=Path("/srv/data"))
+        tm.that(model.count, eq=3)
+        tm.that(model.ratio, eq=0.25)
+        tm.that(model.roots, eq=(Path("/a"), Path("/b")))
+        tm.that(model.output, eq=c.Cli.OutputFormats.YAML)
 
     def test_help_shows_the_declared_types(self) -> None:
         """The help type column names the declared type, not Typer's text."""
-        outcome = tests.u.Tests.cli_in_process(
-            self._entrypoint(tests.m.Tests.ModelCommandTyped, []),
+        outcome = u.Tests.cli_in_process(
+            self._entrypoint(m.Tests.ModelCommandTyped, []),
             ["run", "--help"],
             env={"COLUMNS": "200", "LINES": "25", "NO_COLOR": "1", "TERM": "dumb"},
         )
 
-        tests.tm.that(outcome.outcome.raw_return_code, eq=0)
-        choices = "|".join(member.value for member in tests.c.Cli.OutputFormats)
-        tests.tm.that(
+        tm.that(outcome.outcome.raw_return_code, eq=0)
+        choices = "|".join(member.value for member in c.Cli.OutputFormats)
+        tm.that(
             outcome.stdout,
             has=["<path>", "<int>", "<float>", "<list[Path]>", f"<{choices}>"],
         )
 
-    def test_a_bad_choice_is_the_models_message_with_the_input(self) -> None:
-        """An unknown or wrongly cased choice is refused by the model, naming it."""
+    def test_a_bad_choice_is_the_models_message_without_the_input(self) -> None:
+        """An unknown or wrongly cased choice is refused by the rule it broke."""
         for value in ("bogus", "YAML"):
             bound: list[t.Cli.ModelLike] = []
-            outcome = tests.u.Tests.cli_in_process(
-                self._entrypoint(tests.m.Tests.ModelCommandTyped, bound),
+            outcome = u.Tests.cli_in_process(
+                self._entrypoint(m.Tests.ModelCommandTyped, bound),
                 ["run", "--root", "/srv", "--output", value],
             )
 
-            tests.tm.that(outcome.outcome.raw_return_code, eq=2)
-            tests.tm.that(
-                outcome.stderr, has=["--output", repr(value), "Input should be"]
-            )
-            tests.tm.that(bound, empty=True)
+            tm.that(outcome.outcome.raw_return_code, eq=2)
+            tm.that(outcome.stderr, has=["--output", "Input should be"])
+            tm.that(outcome.stderr, lacks=repr(value))
+            tm.that(bound, empty=True)
 
     def test_a_missing_required_option_still_names_the_option(self) -> None:
         """The help type never replaces the option name in a usage error."""
-        outcome = tests.u.Tests.cli_in_process(
-            self._entrypoint(tests.m.Tests.ModelCommandTyped, []),
+        outcome = u.Tests.cli_in_process(
+            self._entrypoint(m.Tests.ModelCommandTyped, []),
             ["run"],
         )
 
-        tests.tm.that(outcome.outcome.raw_return_code, eq=2)
-        tests.tm.that(outcome.stderr, has="--root")
-        tests.tm.that(outcome.stderr, lacks="<path>")
+        tm.that(outcome.outcome.raw_return_code, eq=2)
+        tm.that(outcome.stderr, has="--root")
+        tm.that(outcome.stderr, lacks="<path>")
 
-    def test_a_model_hiding_its_input_keeps_it_out_of_the_message(self) -> None:
-        """A model with ``hide_input_in_errors`` never has its input echoed."""
-        outcome = tests.u.Tests.cli_in_process(
-            self._entrypoint(tests.m.Tests.ModelCommandHiddenInput, []),
-            ["run", "--count", "secret-not-a-number"],
+    def test_a_rejected_value_never_reaches_the_message(self) -> None:
+        """The value typed may be a credential, so no model has it echoed."""
+        outcome = u.Tests.cli_in_process(
+            self._entrypoint(m.Tests.ModelCommandTyped, []),
+            ["run", "--root", "/srv", "--count", "secret-not-a-number"],
         )
 
-        tests.tm.that(outcome.outcome.raw_return_code, eq=2)
-        tests.tm.that(outcome.stderr, has="--count")
-        tests.tm.that(outcome.stderr, lacks="secret-not-a-number")
+        tm.that(outcome.outcome.raw_return_code, eq=2)
+        tm.that(outcome.stderr, has="--count")
+        tm.that(outcome.stderr, lacks="secret-not-a-number")

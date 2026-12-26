@@ -16,12 +16,12 @@ from flext_cli._protocols import (
 )
 from flext_cli._protocols._xlsx import (
     FlextCliProtocolsXlsxXlsxArchive,
+    FlextCliProtocolsXlsxXlsxCatalog,
     FlextCliProtocolsXlsxXlsxCells,
     FlextCliProtocolsXlsxXlsxLayout,
     FlextCliProtocolsXlsxXlsxRecalc,
     FlextCliProtocolsXlsxXlsxRules,
     FlextCliProtocolsXlsxXlsxSnapshot,
-    FlextCliProtocolsXlsxXlsxStyleCatalog,
     FlextCliProtocolsXlsxXlsxStyleFills,
     FlextCliProtocolsXlsxXlsxStylePrimitives,
     FlextCliProtocolsXlsxXlsxStyles,
@@ -39,7 +39,7 @@ class FlextCliProtocolsXlsx(
     FlextCliProtocolsXlsxXlsxRecalc,
     FlextCliProtocolsXlsxXlsxWorkbook,
     FlextCliProtocolsXlsxXlsxArchive,
-    FlextCliProtocolsXlsxXlsxStyleCatalog,
+    FlextCliProtocolsXlsxXlsxCatalog,
     FlextCliProtocolsXlsxXlsxRules,
     FlextCliProtocolsXlsxXlsxValidation,
     FlextCliProtocolsXlsxXlsxTables,
@@ -94,15 +94,15 @@ class FlextCliProtocolsXlsx(
 
         def xlsx_style_catalog(
             self,
-            request: FlextCliProtocolsXlsxXlsxStyleCatalog.XlsxStyleCatalogRequest,
-        ) -> p.Result[FlextCliProtocolsXlsxXlsxStyleCatalog.XlsxStyleCatalog]:
+            request: FlextCliProtocolsXlsxXlsxCatalog.XlsxStyleCatalogRequest,
+        ) -> p.Result[FlextCliProtocolsXlsxXlsxCatalog.XlsxStyleCatalog]:
             """Extract the style catalog from the request workbook bytes."""
             ...
 
         def xlsx_style_template(
             self,
-            request: FlextCliProtocolsXlsxXlsxStyleCatalog.XlsxStyleTemplateRequest,
-        ) -> p.Result[FlextCliProtocolsXlsxXlsxStyleCatalog.XlsxStyleTemplateResult]:
+            request: FlextCliProtocolsXlsxXlsxCatalog.XlsxStyleTemplateRequest,
+        ) -> p.Result[FlextCliProtocolsXlsxXlsxCatalog.XlsxStyleTemplateResult]:
             """Render a styled template from the request catalog."""
             ...
 

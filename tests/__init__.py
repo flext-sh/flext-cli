@@ -15,12 +15,11 @@ if TYPE_CHECKING:
     from flext_core import d, e, h, r, x
     from flext_tests import td, tf, tk, tm
 
-    from examples import cli, config, main, settings
+    from examples import cli, config, main, report_command, settings
     from flext_cli import (
         FlextCli,
         FlextCliConfig,
         FlextCliConstants,
-        FlextCliHelpProjection,
         FlextCliMarkdownParser,
         FlextCliModels,
         FlextCliProtocols,
@@ -95,7 +94,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliDocx": "flext_cli.services",
     "FlextCliFileTools": "flext_cli.services",
     "FlextCliFormatters": "flext_cli.services",
-    "FlextCliHelpProjection": "flext_cli",
     "FlextCliMarkdownParser": "flext_cli",
     "FlextCliModels": "flext_cli",
     "FlextCliPipeline": "flext_cli.services",
@@ -139,6 +137,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "p": ".protocols",
     "qn": "flext_cli.vendor.docx",
     "r": "flext_core",
+    "report_command": "examples",
     "s": ".base",
     "settings": "examples",
     "t": ".typings",
@@ -168,7 +167,6 @@ __all__ = (
     "FlextCliDocx",
     "FlextCliFileTools",
     "FlextCliFormatters",
-    "FlextCliHelpProjection",
     "FlextCliMarkdownParser",
     "FlextCliModels",
     "FlextCliPipeline",
@@ -212,6 +210,7 @@ __all__ = (
     "p",
     "qn",
     "r",
+    "report_command",
     "s",
     "settings",
     "t",

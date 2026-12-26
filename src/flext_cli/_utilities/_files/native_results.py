@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from flext_core import r
+from flext_cli import r
 
 if TYPE_CHECKING:
     from collections.abc import Callable

@@ -11,7 +11,7 @@ import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
-import flext_cli
+from flext_cli import c
 from flext_cli._utilities import FlextCliUtilitiesOutputPayloads
 
 if TYPE_CHECKING:
@@ -53,7 +53,7 @@ class FlextCliUtilitiesOutput(FlextCliUtilitiesOutputPayloads):
             msg: Message text rendered after the info level label.
 
         """
-        cls.emit_raw(f"{flext_cli.c.Cli.OUTPUT_LOG_LEVEL_INFO}: {msg}\n")
+        cls.emit_raw(f"{c.Cli.OUTPUT_LOG_LEVEL_INFO}: {msg}\n")
 
     @classmethod
     def error(cls, msg: str, detail: str | None = None) -> None:
@@ -64,7 +64,7 @@ class FlextCliUtilitiesOutput(FlextCliUtilitiesOutputPayloads):
             detail: Optional indented line rendered below the message.
 
         """
-        cls.emit_raw(f"{flext_cli.c.Cli.OUTPUT_LOG_LEVEL_ERROR}: {msg}\n", error=True)
+        cls.emit_raw(f"{c.Cli.OUTPUT_LOG_LEVEL_ERROR}: {msg}\n", error=True)
         if detail:
             cls.emit_raw(f"  {detail}\n", error=True)
 
@@ -76,7 +76,7 @@ class FlextCliUtilitiesOutput(FlextCliUtilitiesOutputPayloads):
             msg: Message text rendered after the warning level label.
 
         """
-        cls.emit_raw(f"{flext_cli.c.Cli.OUTPUT_LOG_LEVEL_WARNING}: {msg}\n")
+        cls.emit_raw(f"{c.Cli.OUTPUT_LOG_LEVEL_WARNING}: {msg}\n")
 
     @classmethod
     def fatal(cls, msg: str, detail: str | None = None) -> None:
@@ -87,7 +87,7 @@ class FlextCliUtilitiesOutput(FlextCliUtilitiesOutputPayloads):
             detail: Optional indented line rendered below the message.
 
         """
-        cls.emit_raw(f"{flext_cli.c.Cli.OUTPUT_LOG_LEVEL_FATAL}: {msg}\n", error=True)
+        cls.emit_raw(f"{c.Cli.OUTPUT_LOG_LEVEL_FATAL}: {msg}\n", error=True)
         if detail:
             cls.emit_raw(f"  {detail}\n", error=True)
 
@@ -99,7 +99,7 @@ class FlextCliUtilitiesOutput(FlextCliUtilitiesOutputPayloads):
             msg: Message text rendered after the debug level label.
 
         """
-        cls.emit_raw(f"{flext_cli.c.Cli.OUTPUT_LOG_LEVEL_DEBUG}: {msg}\n")
+        cls.emit_raw(f"{c.Cli.OUTPUT_LOG_LEVEL_DEBUG}: {msg}\n")
 
     @classmethod
     def header(cls, title: str) -> None:
@@ -109,7 +109,7 @@ class FlextCliUtilitiesOutput(FlextCliUtilitiesOutputPayloads):
             title: Header title rendered between the surrounding rule lines.
 
         """
-        line = "=" * flext_cli.c.Cli.OUTPUT_HEADER_RULE_WIDTH
+        line = "=" * c.Cli.OUTPUT_HEADER_RULE_WIDTH
         cls.emit_raw(f"\n{line}\n  {title}\n{line}\n")
 
     @classmethod
@@ -137,11 +137,7 @@ class FlextCliUtilitiesOutput(FlextCliUtilitiesOutputPayloads):
             elapsed: Elapsed seconds rendered with two decimal places.
 
         """
-        symbol = (
-            flext_cli.c.Cli.OUTPUT_STATUS_OK
-            if result
-            else flext_cli.c.Cli.OUTPUT_STATUS_FAIL
-        )
+        symbol = c.Cli.OUTPUT_STATUS_OK if result else c.Cli.OUTPUT_STATUS_FAIL
         cls.emit_raw(f"  {symbol} {verb:<8} {proj:<24} {elapsed:.2f}s\n")
 
     @classmethod
@@ -180,11 +176,7 @@ class FlextCliUtilitiesOutput(FlextCliUtilitiesOutputPayloads):
             elapsed: Elapsed seconds rendered with two decimal places.
 
         """
-        symbol = (
-            flext_cli.c.Cli.OUTPUT_STATUS_OK
-            if passed
-            else flext_cli.c.Cli.OUTPUT_STATUS_FAIL
-        )
+        symbol = c.Cli.OUTPUT_STATUS_OK if passed else c.Cli.OUTPUT_STATUS_FAIL
         cls.emit_raw(f"    {symbol} {gate:<10} {count:>5} errors  ({elapsed:.2f}s)\n")
 
     @staticmethod
@@ -205,9 +197,9 @@ class FlextCliUtilitiesOutput(FlextCliUtilitiesOutputPayloads):
             if isinstance(repository_root, str)
             else repository_root
         )
-        base = root_path / flext_cli.c.Cli.OUTPUT_REPORTS_DIR_NAME
-        if scope == flext_cli.c.Cli.OUTPUT_SCOPE_WORKSPACE:
-            return (base / flext_cli.c.Cli.OUTPUT_SCOPE_WORKSPACE / verb).resolve()
+        base = root_path / c.Cli.OUTPUT_REPORTS_DIR_NAME
+        if scope == c.Cli.OUTPUT_SCOPE_WORKSPACE:
+            return (base / c.Cli.OUTPUT_SCOPE_WORKSPACE / verb).resolve()
         return (base / verb).resolve()
 
     @classmethod

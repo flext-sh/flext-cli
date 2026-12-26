@@ -16,11 +16,16 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from flext_core import r
-
-import flext_cli
-from flext_cli import _utilities, p
-from flext_cli._utilities import FlextCliUtilitiesAtomicFileRead, _files
+from flext_cli import c, m, p, r
+from flext_cli._utilities import (
+    FlextCliUtilitiesAtomicFileDescriptor,
+    FlextCliUtilitiesAtomicFilePath,
+    FlextCliUtilitiesAtomicFilePublish,
+    FlextCliUtilitiesAtomicFileRead,
+    FlextCliUtilitiesAtomicFileSnapshot,
+    FlextCliUtilitiesAtomicFileState,
+)
+from flext_cli._utilities._files import FlextCliUtilitiesFilesWrites
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -28,8 +33,8 @@ if TYPE_CHECKING:
     from flext_cli import t
 
 
-class FlextCliUtilitiesFilesPart03:
-    """Implementation part for FlextCliUtilitiesFilesPart03."""
+class FlextCliUtilitiesFilesBinaryReads:
+    """Binary file reads."""
 
     @staticmethod
     def atomic_read_binary_file_receipt(
@@ -41,7 +46,7 @@ class FlextCliUtilitiesFilesPart03:
     ) -> p.Result[p.Cli.AtomicFileReceipt]:
         """Return the authenticated identity and digest without buffering payload."""
         try:
-            receipt = _utilities.FlextCliUtilitiesAtomicFileSnapshot.read_receipt(
+            receipt = FlextCliUtilitiesAtomicFileSnapshot.read_receipt(
                 Path(file_path),
                 required=required,
                 owner_uid=owner_uid,
@@ -49,7 +54,7 @@ class FlextCliUtilitiesFilesPart03:
             )
         except OSError as exc:
             return r[p.Cli.AtomicFileReceipt].fail(
-                flext_cli.c.Cli.ERR_BINARY_READ_FAILED.format(error=exc), exception=exc
+                c.Cli.ERR_BINARY_READ_FAILED.format(error=exc), exception=exc
             )
         return r[p.Cli.AtomicFileReceipt].ok(receipt)
 
@@ -64,9 +69,7 @@ class FlextCliUtilitiesFilesPart03:
             The authenticated scoped reader for the receipt.
 
         """
-        with (_utilities.FlextCliUtilitiesAtomicFileSnapshot).receipt_reader(
-            receipt
-        ) as reader:
+        with (FlextCliUtilitiesAtomicFileSnapshot).receipt_reader(receipt) as reader:
             yield reader
 
     @staticmethod
@@ -80,13 +83,13 @@ class FlextCliUtilitiesFilesPart03:
 
         """
         try:
-            with (_utilities.FlextCliUtilitiesAtomicFileSnapshot).receipt_reader(
+            with (FlextCliUtilitiesAtomicFileSnapshot).receipt_reader(
                 receipt
             ) as reader:
                 content = reader.read_range(offset, length)
         except OSError as exc:
             return r[bytes].fail(
-                flext_cli.c.Cli.ERR_BINARY_READ_FAILED.format(error=exc), exception=exc
+                c.Cli.ERR_BINARY_READ_FAILED.format(error=exc), exception=exc
             )
         return r[bytes].ok(content)
 
@@ -101,34 +104,30 @@ class FlextCliUtilitiesFilesPart03:
             The resulting ``p.Result[p.Cli.AtomicFileReceipt]``.
 
         """
-        concrete_staged = flext_cli.m.Cli.AtomicFileReceipt.model_validate(
-            staged.model_dump()
-        )
+        concrete_staged = m.Cli.AtomicFileReceipt.model_validate(staged.model_dump())
         try:
             published = (
-                _utilities.FlextCliUtilitiesAtomicFilePublish
+                FlextCliUtilitiesAtomicFilePublish
             ).publish_guarded_staged_file(
-                flext_cli.m.Cli.AtomicFileReceipt.model_validate(
+                m.Cli.AtomicFileReceipt.model_validate(
                     destination_before, from_attributes=True
                 ),
                 concrete_staged,
             )
         except OSError as exc:
             return r[p.Cli.AtomicFileReceipt].fail(
-                flext_cli.c.Cli.ERR_BINARY_WRITE_FAILED.format(error=exc), exception=exc
+                c.Cli.ERR_BINARY_WRITE_FAILED.format(error=exc), exception=exc
             )
         concrete = concrete_staged
         return r[p.Cli.AtomicFileReceipt].ok(
-            flext_cli.m.Cli.AtomicFileReceipt(
+            m.Cli.AtomicFileReceipt(
                 **concrete.model_dump(
                     exclude={"path", "parent_device", "parent_inode", "version_key"}
                 ),
                 path=destination_before.path,
                 parent_device=destination_before.parent_device,
                 parent_inode=destination_before.parent_inode,
-                version_key=(_utilities.FlextCliUtilitiesAtomicFileRead).state_key(
-                    published
-                ),
+                version_key=(FlextCliUtilitiesAtomicFileRead).state_key(published),
             )
         )
 
@@ -145,14 +144,14 @@ class FlextCliUtilitiesFilesPart03:
 
         def _load() -> Sequence[Mapping[str, str]]:
             with Path(file_path).open(
-                encoding=flext_cli.c.DEFAULT_ENCODING,
+                encoding=c.DEFAULT_ENCODING,
                 newline="",
             ) as handle:
                 return [dict(row) for row in csv.DictReader(handle)]
 
-        return _files.FlextCliUtilitiesFilesPart02.files_execute(
+        return FlextCliUtilitiesFilesWrites.files_execute(
             _load,
-            flext_cli.c.Cli.ERR_CSV_READ_FAILED,
+            c.Cli.ERR_CSV_READ_FAILED,
         )
 
     @staticmethod
@@ -163,9 +162,9 @@ class FlextCliUtilitiesFilesPart03:
             The resulting ``p.Result[bytes]``.
 
         """
-        return _files.FlextCliUtilitiesFilesPart02.files_execute(
+        return FlextCliUtilitiesFilesWrites.files_execute(
             lambda: Path(file_path).read_bytes(),
-            flext_cli.c.Cli.ERR_BINARY_READ_FAILED,
+            c.Cli.ERR_BINARY_READ_FAILED,
         )
 
     @staticmethod
@@ -191,7 +190,7 @@ class FlextCliUtilitiesFilesPart03:
             The resulting ``p.Result[p.Cli.AtomicFileState]``.
 
         """
-        return FlextCliUtilitiesFilesPart03.atomic_read_binary_file_capture(
+        return FlextCliUtilitiesFilesBinaryReads.atomic_read_binary_file_capture(
             file_path,
             required=required,
             owner_uid=owner_uid,
@@ -221,7 +220,7 @@ class FlextCliUtilitiesFilesPart03:
         path = Path(file_path)
         try:
             parent, state, content = (
-                _utilities.FlextCliUtilitiesAtomicFileState.read_authenticated_state(
+                FlextCliUtilitiesAtomicFileState.read_authenticated_state(
                     path,
                     required=required,
                     owner_uid=owner_uid,
@@ -230,10 +229,10 @@ class FlextCliUtilitiesFilesPart03:
             )
         except OSError as exc:
             return r.fail(
-                flext_cli.c.Cli.ERR_BINARY_READ_FAILED.format(error=exc),
+                c.Cli.ERR_BINARY_READ_FAILED.format(error=exc),
                 exception=exc,
             )
-        snapshot = flext_cli.m.Cli.AtomicFileState(
+        snapshot = m.Cli.AtomicFileState(
             path=path,
             parent_device=None if parent is None else parent.st_dev,
             parent_inode=None if parent is None else parent.st_ino,
@@ -249,7 +248,7 @@ class FlextCliUtilitiesFilesPart03:
                 None if state is None else getattr(state, "st_reparse_tag", None)
             ),
         )
-        receipt = flext_cli.m.Cli.AtomicFileReceipt(
+        receipt = m.Cli.AtomicFileReceipt(
             path=snapshot.path,
             parent_device=snapshot.parent_device,
             parent_inode=snapshot.parent_inode,
@@ -263,12 +262,12 @@ class FlextCliUtilitiesFilesPart03:
             sha256=(
                 None
                 if content is None
-                else FlextCliUtilitiesFilesPart03.sha256_bytes(content)
+                else FlextCliUtilitiesFilesBinaryReads.sha256_bytes(content)
             ),
             version_key=(
                 None
                 if state is None
-                else _utilities.FlextCliUtilitiesAtomicFileRead.state_key(state)
+                else FlextCliUtilitiesAtomicFileRead.state_key(state)
             ),
         )
         return r.ok((
@@ -291,30 +290,24 @@ class FlextCliUtilitiesFilesPart03:
             FileNotFoundError: If the required file is missing.
 
         """
-        path = (_utilities.FlextCliUtilitiesAtomicFilePath).validate_atomic_path(
-            Path(file_path)
-        )
-        with (_utilities.FlextCliUtilitiesAtomicFileDescriptor).parent_descriptor(
-            path
-        ) as parent:
-            state = _utilities.FlextCliUtilitiesAtomicFileState.file_destination_state(
+        path = (FlextCliUtilitiesAtomicFilePath).validate_atomic_path(Path(file_path))
+        with (FlextCliUtilitiesAtomicFileDescriptor).parent_descriptor(path) as parent:
+            state = FlextCliUtilitiesAtomicFileState.file_destination_state(
                 path, parent=parent
             )
             if state is None:
                 message = f"required atomic file is missing: {path}"
                 raise FileNotFoundError(errno.ENOENT, message, path)
-            with _utilities.FlextCliUtilitiesAtomicFileDescriptor.entry_descriptor(
+            with FlextCliUtilitiesAtomicFileDescriptor.entry_descriptor(
                 parent, path, FlextCliUtilitiesAtomicFileRead.READ_FLAGS
             ) as descriptor:
-                yield from _utilities.FlextCliUtilitiesAtomicFileRead.descriptor_chunks(
+                yield from FlextCliUtilitiesAtomicFileRead.descriptor_chunks(
                     descriptor, path, state
                 )
-                (
-                    _utilities.FlextCliUtilitiesAtomicFileState
-                ).assert_destination_unchanged(path, state, parent=parent)
-            (_utilities.FlextCliUtilitiesAtomicFileDescriptor).assert_parent_unchanged(
-                parent
-            )
+                (FlextCliUtilitiesAtomicFileState).assert_destination_unchanged(
+                    path, state, parent=parent
+                )
+            (FlextCliUtilitiesAtomicFileDescriptor).assert_parent_unchanged(parent)
 
     @staticmethod
     def atomic_publish_staged_binary_file_guarded(
@@ -329,17 +322,17 @@ class FlextCliUtilitiesFilesPart03:
         """
         try:
             published = (
-                _utilities.FlextCliUtilitiesAtomicFilePublish
+                FlextCliUtilitiesAtomicFilePublish
             ).publish_guarded_staged_file(
                 destination_before,
                 staged,
             )
         except OSError as exc:
             return r[p.Cli.AtomicFileState].fail(
-                flext_cli.c.Cli.ERR_BINARY_WRITE_FAILED.format(error=exc),
+                c.Cli.ERR_BINARY_WRITE_FAILED.format(error=exc),
             )
         return r[p.Cli.AtomicFileState].ok(
-            flext_cli.m.Cli.AtomicFileState(
+            m.Cli.AtomicFileState(
                 path=destination_before.path,
                 parent_device=destination_before.parent_device,
                 parent_inode=destination_before.parent_inode,
@@ -371,9 +364,9 @@ class FlextCliUtilitiesFilesPart03:
             names = sorted(entry.name for entry in path.iterdir() if entry.is_dir())
             return tuple(names)
 
-        return _files.FlextCliUtilitiesFilesPart02.files_execute(
+        return FlextCliUtilitiesFilesWrites.files_execute(
             _list,
-            flext_cli.c.Cli.ERR_TEXT_READ_FAILED,
+            c.Cli.ERR_TEXT_READ_FAILED,
         )
 
     @staticmethod
@@ -384,7 +377,7 @@ class FlextCliUtilitiesFilesPart03:
             The SHA-256 hex digest for text content.
 
         """
-        return hashlib.sha256(content.encode(flext_cli.c.DEFAULT_ENCODING)).hexdigest()
+        return hashlib.sha256(content.encode(c.DEFAULT_ENCODING)).hexdigest()
 
     @staticmethod
     def sha256_bytes(content: bytes) -> str:
@@ -412,4 +405,4 @@ class FlextCliUtilitiesFilesPart03:
         return hasher.hexdigest()
 
 
-__all__: list[str] = ["FlextCliUtilitiesFilesPart03"]
+__all__: list[str] = ["FlextCliUtilitiesFilesBinaryReads"]
