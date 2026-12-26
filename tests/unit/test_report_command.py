@@ -8,13 +8,28 @@ from __future__ import annotations
 
 import io
 import json
+from importlib.metadata import distribution
 from pathlib import Path
+from typing import cast
 
 import pytest
-from flext_infra import FlextInfraTestRunner
 
-from flext_cli import cli, main as flext_cli_main, report_command
-from tests import c, m, p, tm, u
+from tests import FlextCli, c, m, p, report_command, t, tm, u
+
+
+@pytest.fixture
+def run_report_cli() -> t.Cli.CliCommand[int]:
+    """Load the installed console entry when a test exercises dispatch.
+
+    Returns:
+        The registered command entry point.
+
+    """
+    (entry,) = distribution(c.Cli.FLEXT_CLI).entry_points.select(
+        group="console_scripts",
+        name=c.Cli.FLEXT_CLI,
+    )
+    return cast("t.Cli.CliCommand[int]", entry.load())
 
 
 def payload() -> dict[str, object]:
@@ -28,11 +43,13 @@ def payload() -> dict[str, object]:
 
 
 def test_report_renders_the_canonical_table_and_message(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    run_report_cli: t.Cli.CliCommand[int],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """The command renders the table owner's output and its verdict line."""
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload())))
-    assert flext_cli_main(["report"]) == 0
+    assert run_report_cli(["report"]) == 0
     out = capsys.readouterr().out
     assert out.startswith("runtime\n")
     assert "item" in out
@@ -42,29 +59,35 @@ def test_report_renders_the_canonical_table_and_message(
 
 
 def test_report_accepts_an_empty_report(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    run_report_cli: t.Cli.CliCommand[int],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """An empty report renders deterministically."""
     monkeypatch.setattr(
         "sys.stdin", io.StringIO(json.dumps({"columns": [], "rows": []}))
     )
-    assert flext_cli_main(["report"]) == 0
+    assert run_report_cli(["report"]) == 0
     capsys.readouterr()
 
 
 def test_report_writes_the_output_file(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    run_report_cli: t.Cli.CliCommand[int],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The rendered report is written to --output-path."""
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload())))
     target = tmp_path / "report.txt"
-    assert flext_cli_main(["report", "--output-path", str(target)]) == 0
+    assert run_report_cli(["report", "--output-path", str(target)]) == 0
     assert "gc init" in target.read_text(encoding="utf-8")
 
 
-@FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
+@pytest.mark.usefixtures("preserve_logging")
 def test_report_fails_loud_on_invalid_json(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    run_report_cli: t.Cli.CliCommand[int],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Invalid JSON retains its native cause in one FATAL and exits 1."""
     records: list[p.LoggingRecord] = []
@@ -73,7 +96,7 @@ def test_report_fails_loud_on_invalid_json(
     )
     source = tmp_path / "report.json"
     source.write_text("{", encoding="utf-8")
-    assert flext_cli_main(["report", "--input-path", str(source)]) == 1
+    assert run_report_cli(["report", "--input-path", str(source)]) == 1
     assert capsys.readouterr().err.count("report: invalid JSON") == 1
     terminal = [
         record for record in records if record.level == c.LogLevel.CRITICAL.lower()
@@ -84,9 +107,11 @@ def test_report_fails_loud_on_invalid_json(
     tm.that(terminal[0].message, has="report: invalid JSON")
 
 
-@FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
+@pytest.mark.usefixtures("preserve_logging")
 def test_report_fails_loud_on_an_invalid_payload(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    run_report_cli: t.Cli.CliCommand[int],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Missing required columns retain the native validation failure."""
     records: list[p.LoggingRecord] = []
@@ -95,7 +120,7 @@ def test_report_fails_loud_on_an_invalid_payload(
     )
     source = tmp_path / "report.json"
     source.write_text(json.dumps({"rows": []}), encoding="utf-8")
-    assert flext_cli_main(["report", "--input-path", str(source)]) == 1
+    assert run_report_cli(["report", "--input-path", str(source)]) == 1
     tm.that(capsys.readouterr().err, has="columns")
     terminal = [
         record for record in records if record.level == c.LogLevel.CRITICAL.lower()
@@ -106,9 +131,11 @@ def test_report_fails_loud_on_an_invalid_payload(
     tm.that(terminal[0].message.count("columns"), eq=1)
 
 
-@FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
+@pytest.mark.usefixtures("preserve_logging")
 def test_report_fails_loud_on_an_unwritable_output(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    run_report_cli: t.Cli.CliCommand[int],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """An unwritable output retains the native I/O failure without effects."""
     records: list[p.LoggingRecord] = []
@@ -119,7 +146,7 @@ def test_report_fails_loud_on_an_unwritable_output(
     source.write_text(json.dumps(payload()), encoding="utf-8")
     unwritable = str(tmp_path / "missing" / "out.txt")
     assert (
-        flext_cli_main([
+        run_report_cli([
             "report",
             "--input-path",
             str(source),
@@ -141,6 +168,7 @@ def test_report_fails_loud_on_an_unwritable_output(
 
 def test_generic_app_does_not_gain_the_report_command() -> None:
     """A consumer app built by the generic helper has no report command."""
+    cli = FlextCli()
     app = cli.create_app_with_common_params(name="consumer", help_text="consumer")
     result = cli.execute_app(app, prog_name="consumer", args=["report"])
     assert not result.success
@@ -153,6 +181,7 @@ def test_generic_app_does_not_gain_the_report_command() -> None:
 )
 @pytest.mark.parametrize("field", ["message", "title", "columns", "rows"])
 def test_report_rejects_a_multiline_value(
+    run_report_cli: t.Cli.CliCommand[int],
     separator: str,
     field: str,
     tmp_path: Path,
@@ -171,13 +200,14 @@ def test_report_rejects_a_multiline_value(
         json.dumps({**payload(), field: values[field]}),
         encoding="utf-8",
     )
-    assert flext_cli_main(["report", "--input-path", str(source)]) == 1
+    assert run_report_cli(["report", "--input-path", str(source)]) == 1
     assert field in capsys.readouterr().err
 
 
-@FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
+@pytest.mark.usefixtures("preserve_logging")
 def test_direct_report_command_call_fails_loud(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """A direct call emits one FATAL with its cause and exits non-zero."""
     records: list[p.LoggingRecord] = []

@@ -20,11 +20,10 @@ from __future__ import annotations
 import sys
 
 import pytest
-from flext_infra import FlextInfraTestRunner
 
 from tests import c, m, settings, tm, u
 
-pytestmark = [FlextInfraTestRunner.nodes.mark.slow]
+pytestmark = [pytest.mark.slow]
 
 
 def _loaded_heavy_modules(import_statement: str) -> frozenset[str]:
@@ -53,9 +52,26 @@ class TestsFlextCliDocumentFacadesAreLazy:
     """No heavy engine loads with the namespace; each loads on its operation."""
 
     @staticmethod
+    def test_letter_import_defers_document_engines() -> None:
+        """Observe every export independently, including after an earlier violation."""
+        loaded = {
+            letter: sorted(_loaded_heavy_modules(f"from flext_cli import {letter}"))
+            for letter in ("c", "t", "p", "m", "u", "cli", "main")
+        }
+        tm.that({key: names for key, names in loaded.items() if names}, eq={})
+
+    @staticmethod
+    def test_xlsx_range_has_one_native_owner() -> None:
+        """Check that lookup reaches the actual operation once through the MRO."""
+        owners = [
+            base.__name__ for base in u.Cli.__mro__ if "xlsx_parse_range" in vars(base)
+        ]
+        tm.that(owners, eq=["FlextCliUtilitiesXlsxAddresses"])
+
+    @staticmethod
     def test_utilities_namespace_loads_no_heavy_engine() -> None:
         loaded = _loaded_heavy_modules(
-            "from flext_cli.utilities import FlextCliUtilities as u\n_ = u.Cli",
+            "from flext_cli import u\n_ = u.Cli",
         )
         tm.that(loaded, eq=frozenset[str]())
 
@@ -93,10 +109,23 @@ class TestsFlextCliDocumentFacadesAreLazy:
         tm.ok("networkx" in loaded)
 
     @staticmethod
+    def test_xlsx_method_lookup_keeps_the_engine_unloaded() -> None:
+        """Resolving the public method must not initialize the workbook engine."""
+        loaded = _loaded_heavy_modules(
+            "from flext_cli import u\n"
+            "operation = u.Cli.xlsx_parse_range\n"
+            "assert callable(operation)",
+        )
+        tm.fail("openpyxl" in loaded)
+
+    @staticmethod
     def test_xlsx_operation_still_resolves_through_the_utility_facade() -> None:
         loaded = _loaded_heavy_modules(
-            "from flext_cli import m, p, u\n"
-            "u.Cli.xlsx_parse_range(m.Cli.XlsxParseRangeRequest(reference='A1'))",
+            "from flext_cli import m, u\n"
+            "request = m.Cli.XlsxParseRangeRequest(reference='A1')\n"
+            "area = u.Cli.xlsx_parse_range(request).unwrap()\n"
+            "assert area.first.row == area.first.column == 1\n"
+            "assert area.first == area.last",
         )
         tm.ok("openpyxl" in loaded)
 

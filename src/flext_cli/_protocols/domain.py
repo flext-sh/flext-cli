@@ -13,9 +13,11 @@ from flext_cli import t
 from flext_cli._protocols import FlextCliProtocolsBase
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Hashable, Iterable, Iterator
     from pathlib import Path
     from typing import TextIO
+
+    from flext_cli._protocols import FlextCliProtocolsXlsxEngineRules
 
 
 class FlextCliProtocolsDomain:
@@ -45,6 +47,15 @@ class FlextCliProtocolsDomain:
             ...
 
     @runtime_checkable
+    class YamlCommentToken(Protocol):
+        """A YAML comment with its framing."""
+
+        @property
+        def value(self) -> str:
+            """The comment text."""
+            ...
+
+    @runtime_checkable
     class YamlCommentSurface(Protocol):
         """ruamel.yaml ``Comment`` surface reached through ``CommentedBase.ca``.
 
@@ -54,8 +65,13 @@ class FlextCliProtocolsDomain:
         ruamel property is unannotated and the module already imports ruamel.
         """
 
-        comment: list[t.Cli.YamlCommentSlot] | None
-        items: MutableMapping[str, Sequence[t.Cli.YamlCommentSlot]]
+        type Slot = (
+            FlextCliProtocolsDomain.YamlCommentToken
+            | list[FlextCliProtocolsDomain.YamlCommentToken]
+            | None
+        )
+        comment: Sequence[Slot] | None
+        items: MutableMapping[str, Sequence[Slot]]
 
     @runtime_checkable
     class YamlCommentCarrier(Protocol):
@@ -130,19 +146,19 @@ class FlextCliProtocolsDomain:
         def add(
             self,
             range_string: str,
-            cf_rule: t.Cli.XlsxConditionalFormatRule,
+            cf_rule: FlextCliProtocolsXlsxEngineRules.XlsxRule,
         ) -> None:
             """Register one conditional-format rule over one cell range."""
             ...
 
         def __getitem__(
             self,
-            key: t.Cli.XlsxConditionalFormatting | str,
-        ) -> Sequence[t.Cli.XlsxConditionalFormatRule]:
+            key: Hashable,
+        ) -> Sequence[FlextCliProtocolsXlsxEngineRules.XlsxRule]:
             """Return the rules attached to one conditional-format entry."""
             ...
 
-        def __iter__(self) -> Iterator[t.Cli.XlsxConditionalFormatting]:
+        def __iter__(self) -> Iterator[Hashable]:
             """Iterate the registered conditional-format entries."""
             ...
 
@@ -212,7 +228,7 @@ class FlextCliProtocolsDomain:
         (alignment member or tri-state flag, ``None`` when inherited).
         """
 
-        alignment: t.Cli.DocxParagraphAlignment | None
+        alignment: int | None
         keep_together: bool | None
         keep_with_next: bool | None
         page_break_before: bool | None

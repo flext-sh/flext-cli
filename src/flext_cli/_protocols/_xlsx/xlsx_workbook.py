@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
-from flext_core import FlextProtocols
+from flext_core import p
 
 from flext_cli._protocols._base import FlextCliProtocolsBaseOfficeRender
 
@@ -28,7 +28,7 @@ class FlextCliProtocolsXlsxXlsxWorkbook:
     """Own the structural contracts declared by its model source."""
 
     @runtime_checkable
-    class XlsxSheetPlan(FlextProtocols.BaseModel, Protocol):
+    class XlsxSheetPlan(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -57,7 +57,7 @@ class FlextCliProtocolsXlsxXlsxWorkbook:
             ...
 
     @runtime_checkable
-    class XlsxWorkbookPlan(FlextProtocols.BaseModel, Protocol):
+    class XlsxWorkbookPlan(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property

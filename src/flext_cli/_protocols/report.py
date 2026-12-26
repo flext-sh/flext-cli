@@ -10,14 +10,14 @@ from __future__ import annotations
 
 from typing import Literal, Protocol, runtime_checkable
 
-from flext_core import FlextProtocols
+from flext_core import p
 
 
 class FlextCliProtocolsReport:
     """Own the structural contracts declared by its model source."""
 
     @runtime_checkable
-    class _Normalized(FlextProtocols.BaseModel, Protocol):
+    class _Normalized(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
     @runtime_checkable

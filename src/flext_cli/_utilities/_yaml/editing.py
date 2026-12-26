@@ -15,7 +15,6 @@ from collections.abc import Mapping, Sequence
 from typing import cast
 
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
-from ruamel.yaml.tokens import CommentToken as RuamelCommentToken
 
 from flext_cli import p, t
 from flext_cli._utilities._yaml import FlextCliUtilitiesYamlEngine
@@ -88,7 +87,9 @@ class FlextCliUtilitiesYamlEditing(FlextCliUtilitiesYamlEngine):
             target.ca.items[key] = copy.deepcopy(source.ca.items[key])
 
     @staticmethod
-    def _yaml_pre_key_tokens(node: CommentedMap, key: str) -> list[RuamelCommentToken]:
+    def _yaml_pre_key_tokens(
+        node: CommentedMap, key: str
+    ) -> list[p.Cli.YamlCommentToken]:
         """Return the existing pre-key comment tokens for one key.
 
         Returns:
@@ -99,9 +100,7 @@ class FlextCliUtilitiesYamlEditing(FlextCliUtilitiesYamlEngine):
         if not existing or not existing[1]:
             return []
         post = existing[1]
-        if isinstance(post, RuamelCommentToken):
-            return [post]
-        return post
+        return post if isinstance(post, list) else [post]
 
     @staticmethod
     def _yaml_comment_core(text: str) -> str:

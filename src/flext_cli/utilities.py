@@ -92,4 +92,5 @@ class FlextCliUtilities(FlextUtilities):
 
 
 u = FlextCliUtilities
-__all__: list[str] = ["FlextCliUtilities", "FlextCliUtilitiesCli", "u"]
+
+__all__: list[str] = ["FlextCliUtilities", "u"]

@@ -12,7 +12,7 @@ from collections.abc import Mapping, MutableMapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
-from flext_core import FlextProtocols
+from flext_core import p
 
 if TYPE_CHECKING:
     from flext_cli import t
@@ -27,14 +27,14 @@ class FlextCliProtocolsAtomicQueries:
     """Own the structural contracts declared by its model source."""
 
     @runtime_checkable
-    class AtomicDirectoryWorkingSelectors(FlextProtocols.BaseModel, Protocol):
+    class AtomicDirectoryWorkingSelectors(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         queries: Mapping[int, set[tuple[str, Literal["exists", "isfile", "isdir"]]]]
         membership_queries: Mapping[int, set[t.StrTuple]]
 
     @runtime_checkable
-    class AtomicDirectorySelection(FlextProtocols.BaseModel, Protocol):
+    class AtomicDirectorySelection(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -55,7 +55,7 @@ class FlextCliProtocolsAtomicQueries:
             ...
 
     @runtime_checkable
-    class AtomicDirectoryObservationRefs(FlextProtocols.BaseModel, Protocol):
+    class AtomicDirectoryObservationRefs(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         directory_observations: MutableMapping[

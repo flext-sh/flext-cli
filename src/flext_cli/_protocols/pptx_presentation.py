@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
-from flext_core import FlextProtocols
+from flext_core import p
 
 from flext_cli._protocols._base import FlextCliProtocolsBaseOfficeRender
 
@@ -22,7 +22,7 @@ class FlextCliProtocolsPptxPresentation:
     """Own the structural contracts declared by its model source."""
 
     @runtime_checkable
-    class PptxSlidePlan(FlextProtocols.BaseModel, Protocol):
+    class PptxSlidePlan(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -31,7 +31,7 @@ class FlextCliProtocolsPptxPresentation:
             ...
 
     @runtime_checkable
-    class PptxPresentationPlan(FlextProtocols.BaseModel, Protocol):
+    class PptxPresentationPlan(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
