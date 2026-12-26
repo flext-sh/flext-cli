@@ -28,9 +28,7 @@ class FlextCliCliResultRoutes(FlextCliCliAppExecution):
         model_cls: t.ModelClass[M],
         handler: p.Cli.ResultCommandHandler[M, TResult],
         success_formatter: t.Cli.SuccessMessageFormatter[TResult],
-        success_type: flext_cli.c.Cli.MessageTypes = (
-            flext_cli.c.Cli.MessageTypes.SUCCESS
-        ),
+        success_type: c.Cli.MessageTypes = c.Cli.MessageTypes.SUCCESS,
     ) -> p.Cli.ResultCommandRoute:
         """Bind a typed operation to the existing heterogeneous CLI contract.
 
@@ -69,7 +67,7 @@ class FlextCliCliResultRoutes(FlextCliCliAppExecution):
     def styled_routes(
         routes: Sequence[p.Cli.ResultCommandRoute],
         *,
-        success_type: flext_cli.c.Cli.MessageTypes,
+        success_type: c.Cli.MessageTypes,
     ) -> tuple[p.Cli.ResultCommandRoute, ...]:
         """Rebuild result routes with one success output style.
 
@@ -85,7 +83,7 @@ class FlextCliCliResultRoutes(FlextCliCliAppExecution):
 
         """
         return tuple(
-            flext_cli.m.Cli.ResultCommandRoute(
+            m.Cli.ResultCommandRoute(
                 name=route.name,
                 help_text=route.help_text,
                 model_cls=route.model_cls,
@@ -192,6 +190,35 @@ class FlextCliCliResultRoutes(FlextCliCliAppExecution):
         """
         for route in routes:
             cls.register_result_route(app, route=route)
+
+    @classmethod
+    def register_result_group(
+        cls,
+        app: p.Cli.Application,
+        *,
+        name: str,
+        help_text: str,
+        routes: t.Cli.NullaryOperation[Sequence[p.Cli.ResultCommandRoute]],
+    ) -> None:
+        """Register a group whose routes are read when the group is used.
+
+        Only the name and help register here. Listing the application or
+        running a command outside the group never reads ``routes``.
+
+        Args:
+            app: Application receiving the group.
+            name: Group name used on the command line.
+            help_text: Group description shown in CLI help.
+            routes: Zero-argument operation returning the ordered routes.
+
+        """
+
+        def build() -> p.Cli.Application:
+            group = cls.create_group(name=name, help_text=help_text)
+            cls.register_result_routes(group, routes())
+            return group
+
+        u.Cli.framework_register_group(app, name=name, help_text=help_text, build=build)
 
     @staticmethod
     def run_result_command[M: t.Cli.ModelLike, TResult](

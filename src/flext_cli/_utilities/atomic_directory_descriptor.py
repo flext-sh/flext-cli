@@ -9,8 +9,12 @@ from __future__ import annotations
 import errno
 import os
 from typing import TYPE_CHECKING
+from warnings import deprecated
 
-from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+from flext_cli._utilities import (
+    FlextCliUtilitiesAtomicDirectoryNoreplace,
+    FlextCliUtilitiesAtomicFileDescriptor,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -24,6 +28,7 @@ if TYPE_CHECKING:
 class FlextCliUtilitiesAtomicDirectoryDescriptor:
     """Canonical namespace owner."""
 
+    _DIRECTORY_CREATE_MODE: ClassVar[int] = 0o700
     _SECURE_DIRECTORY_CREATE_MODE: ClassVar[int] = 0o700
 
     @staticmethod
@@ -87,6 +92,33 @@ class FlextCliUtilitiesAtomicDirectoryDescriptor:
         FlextCliUtilitiesAtomicFileDescriptor.require_entry(parent, path)
         FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(parent)
         os.rmdir(path.name, dir_fd=parent.descriptor)
+
+    @staticmethod
+    @deprecated(
+        "compat: u.Cli.rename_entry_noreplace -> u.Cli.rename_noreplace; "
+        "fix: call u.Cli.require_entry(parent, entry) and "
+        "u.Cli.assert_parent_unchanged(parent) for source and destination, then "
+        "u.Cli.rename_noreplace((source_parent.descriptor, source.name), "
+        "(destination_parent.descriptor, destination.name), path=destination)",
+    )
+    def rename_entry_noreplace(
+        source_parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        source: Path,
+        destination_parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        destination: Path,
+    ) -> None:
+        """Move one child without clobbering during the one-week migration window."""
+        for parent, entry in (
+            (source_parent, source),
+            (destination_parent, destination),
+        ):
+            FlextCliUtilitiesAtomicFileDescriptor.require_entry(parent, entry)
+            FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(parent)
+        FlextCliUtilitiesAtomicDirectoryNoreplace.rename_noreplace(
+            (source_parent.descriptor, source.name),
+            (destination_parent.descriptor, destination.name),
+            path=destination,
+        )
 
     @staticmethod
     def _require_dir_fd(

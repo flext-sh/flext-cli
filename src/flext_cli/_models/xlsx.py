@@ -8,12 +8,12 @@ from __future__ import annotations
 
 from flext_cli._models._xlsx import (
     FlextCliModelsXlsxArchive,
+    FlextCliModelsXlsxCatalog,
     FlextCliModelsXlsxCells,
     FlextCliModelsXlsxLayout,
     FlextCliModelsXlsxRecalc,
     FlextCliModelsXlsxRules,
     FlextCliModelsXlsxSnapshot,
-    FlextCliModelsXlsxStyleCatalog,
     FlextCliModelsXlsxStyles,
     FlextCliModelsXlsxTables,
     FlextCliModelsXlsxValidation,
@@ -26,7 +26,7 @@ class FlextCliModelsXlsx(
     FlextCliModelsXlsxRecalc,
     FlextCliModelsXlsxWorkbook,
     FlextCliModelsXlsxArchive,
-    FlextCliModelsXlsxStyleCatalog,
+    FlextCliModelsXlsxCatalog,
     FlextCliModelsXlsxRules,
     FlextCliModelsXlsxValidation,
     FlextCliModelsXlsxTables,

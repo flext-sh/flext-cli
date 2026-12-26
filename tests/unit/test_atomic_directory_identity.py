@@ -126,6 +126,62 @@ class TestsFlextCliAtomicDirectoryIdentity:
         tm.fail(target.exists())
 
     @staticmethod
+    @pytest.mark.parametrize("operation", ["rename_entry_noreplace"])
+    def test_marked_rename_warns_and_never_replaces_an_entry(
+        tmp_path: Path, operation: str
+    ) -> None:
+        """The marked signature names its replacement and keeps the inode it moves."""
+        source, occupied, target = (
+            tmp_path / name for name in ("source", "occupied", "target")
+        )
+        source.mkdir()
+        occupied.mkdir()
+        inode = source.stat().st_ino
+        rename = getattr(u.Cli, operation)
+        warning = rf"^compat: u\.Cli\.{operation} "
+
+        with (
+            u.Cli.parent_descriptor(source) as parent,
+            pytest.warns(DeprecationWarning, match=warning),
+            FlextInfraTestRunner.nodes.raises(FileExistsError),
+        ):
+            rename(parent, source, parent, occupied)
+        tm.that(source.stat().st_ino, eq=inode)
+
+        with (
+            u.Cli.parent_descriptor(source) as parent,
+            pytest.warns(DeprecationWarning, match=warning),
+        ):
+            rename(parent, source, parent, target)
+        tm.fail(source.exists())
+        tm.that(target.stat().st_ino, eq=inode)
+
+    @staticmethod
+    @pytest.mark.parametrize("operation", ["rename_entry_noreplace"])
+    def test_marked_rename_refuses_an_entry_outside_its_opened_parent(
+        tmp_path: Path, operation: str
+    ) -> None:
+        """A same-named entry of the opened parent never moves in its place."""
+        opened, foreign, target = (
+            tmp_path / "opened" / "entry",
+            tmp_path / "foreign" / "entry",
+            tmp_path / "opened" / "target",
+        )
+        opened.mkdir(parents=True)
+        foreign.mkdir(parents=True)
+        inodes = (opened.stat().st_ino, foreign.stat().st_ino)
+
+        with (
+            u.Cli.parent_descriptor(opened) as parent,
+            pytest.warns(DeprecationWarning, match=rf"^compat: u\.Cli\.{operation} "),
+            FlextInfraTestRunner.nodes.raises(OSError, match="authenticated parent"),
+        ):
+            getattr(u.Cli, operation)(parent, foreign, parent, target)
+
+        tm.that((opened.stat().st_ino, foreign.stat().st_ino), eq=inodes)
+        tm.fail(target.exists())
+
+    @staticmethod
     @pytest.mark.parametrize("entry_kind", ["file", "directory"])
     def test_late_content_prevents_delete(
         tmp_path: Path,

@@ -172,38 +172,34 @@ class TestsFlextCliServiceRoutes:
         self, style: c.Cli.MessageTypes | None, expected: str
     ) -> None:
         """Only a plain route prints the operation text without a marker."""
-        app = flext_cli.cli.create_app_with_common_params(
-            name="greeter", help_text="Greeter"
-        )
-        routes = flext_cli.cli.service_routes(self.Greeter, provide=self.Greeter)
-        flext_cli.cli.register_result_routes(
+        app = cli.create_app_with_common_params(name="greeter", help_text="Greeter")
+        routes = cli.service_routes(self.Greeter, provide=self.Greeter)
+        cli.register_result_routes(
             app,
-            routes
-            if style is None
-            else flext_cli.cli.styled_routes(routes, success_type=style),
+            routes if style is None else cli.styled_routes(routes, success_type=style),
         )
 
-        text = tests.tm.ok(u.Tests.invoke_app(app, args=["greet-all", "--name", "ana"]))
-        payload = tests.tm.ok(u.Tests.invoke_app(app, args=["report"]))
+        text = tm.ok(u.Tests.invoke_app(app, args=["greet-all", "--name", "ana"]))
+        payload = tm.ok(u.Tests.invoke_app(app, args=["report"]))
 
-        tests.tm.that(text.stdout, eq=expected)
-        tests.tm.that(payload.stdout, eq='{"ready":1}\n')
+        tm.that(text.stdout, eq=expected)
+        tm.that(payload.stdout, eq='{"ready":1}\n')
 
     @staticmethod
     def test_result_route_declares_its_output_style() -> None:
         """The factory keeps the success style unless the caller names another."""
 
         def route(**style: c.Cli.MessageTypes) -> p.Cli.ResultCommandRoute:
-            return flext_cli.cli.result_route(
+            return cli.result_route(
                 metadata=m.Cli.CommandMetadata(name="styled", help_text="Style."),
                 model_cls=m.Tests.ServiceGreeting,
-                handler=lambda request: tests.r[str].ok(request.name),
+                handler=lambda request: r[str].ok(request.name),
                 success_formatter=str,
                 **style,
             )
 
-        tests.tm.that(route().success_type, eq=c.Cli.MessageTypes.SUCCESS)
-        tests.tm.that(
+        tm.that(route().success_type, eq=c.Cli.MessageTypes.SUCCESS)
+        tm.that(
             route(success_type=c.Cli.MessageTypes.PLAIN).success_type,
             eq=c.Cli.MessageTypes.PLAIN,
         )
@@ -211,7 +207,7 @@ class TestsFlextCliServiceRoutes:
     @staticmethod
     def _complete_route() -> m.Cli.ResultCommandRoute:
         def execute(_request: t.Cli.ModelLike) -> p.Result[str]:
-            return tests.r[str].ok("done")
+            return r[str].ok("done")
 
         return m.Cli.ResultCommandRoute(
             name="complete",
@@ -227,13 +223,11 @@ class TestsFlextCliServiceRoutes:
         source = self._complete_route()
         before = dict(source)
 
-        (styled,) = flext_cli.cli.styled_routes(
-            (source,), success_type=c.Cli.MessageTypes.PLAIN
-        )
+        (styled,) = cli.styled_routes((source,), success_type=c.Cli.MessageTypes.PLAIN)
 
         fields = m.Cli.ResultCommandRoute.model_fields
-        tests.tm.that(dict(source), eq=before)
-        tests.tm.that(
+        tm.that(dict(source), eq=before)
+        tm.that(
             {name: getattr(styled, name) for name in fields},
             eq=before | {"success_type": c.Cli.MessageTypes.PLAIN},
         )
@@ -243,10 +237,8 @@ class TestsFlextCliServiceRoutes:
         self, style: c.Cli.MessageTypes
     ) -> None:
         """The route model validates the style instead of keeping a wrong one."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
-            m.ValidationError, match="success_type"
-        ):
-            flext_cli.cli.styled_routes((self._complete_route(),), success_type=style)
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError, match="success_type"):
+            cli.styled_routes((self._complete_route(),), success_type=style)
 
     def test_execution_uses_catalogued_function_identity(self) -> None:
         """The provider supplies self, not a late replacement for the operation."""

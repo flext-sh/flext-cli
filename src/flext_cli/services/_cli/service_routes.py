@@ -7,13 +7,9 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from functools import partial
-from typing import TYPE_CHECKING
 
-from flext_cli import m, p, u
+from flext_cli import m, p, r, t, u
 from flext_cli.services._cli import FlextCliCliResultRoutes
-
-if TYPE_CHECKING:
-    from flext_cli import t
 
 
 class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
@@ -41,8 +37,9 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
         hierarchies that share the core contract without the CLI base.
 
         Routes keep the ``SUCCESS`` style. An operation whose text reports a
-        state, not a success, renders it unchanged when its route passes through
-        ``cli.styled_routes`` with ``success_type=c.Cli.MessageTypes.PLAIN``.
+        state, not a success, renders it unchanged when its route passes
+        through ``cli.styled_routes`` with
+        ``success_type=c.Cli.MessageTypes.PLAIN``.
 
         Args:
             service_type: Core service class whose operations become routes.
@@ -55,6 +52,44 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
             The resulting ``tuple[p.Cli.ResultCommandRoute, ...]``.
 
         """
+        return cls.operation_routes(
+            u.service_operations(service_type, owner=owner),
+            provide=provide,
+            operation_prefix=operation_prefix,
+            wrap=(
+                None
+                if success_formatter is None
+                else partial(cls._formatted, success_formatter)
+            ),
+        )
+
+    @classmethod
+    def operation_routes[R: p.Base](
+        cls,
+        operations: tuple[p.ServiceOperation, ...],
+        *,
+        provide: t.Cli.NullaryOperation[p.Service[R]],
+        operation_prefix: str = "",
+        wrap: t.Cli.OperationWrapper | None = None,
+    ) -> tuple[p.Cli.ResultCommandRoute, ...]:
+        """Derive one result route per operation a consumer selected.
+
+        The consumer selects them from ``u.service_operations``; an operation
+        left out is not a command (ADR-041 Decision 2).
+
+        Args:
+            operations: Catalogued operations to publish.
+            provide: Callable building the service instance at execution time.
+            operation_prefix: Shared API prefix omitted from command names.
+            wrap: Optional step around every operation, such as an audit or a
+                precondition. It receives the operation and its runner and
+                returns the runner the route calls.
+
+        Returns:
+            The resulting ``tuple[p.Cli.ResultCommandRoute, ...]``.
+
+        """
+        around = wrap or cls._unwrapped
         return tuple(
             cls.result_route(
                 metadata=m.Cli.CommandMetadata(
@@ -64,15 +99,49 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
                     help_text=operation.summary,
                 ),
                 model_cls=operation.request or m.Cli.EmptyRequest,
-                handler=partial(u.invoke_operation, operation, provide),
-                success_formatter=(
-                    cls._render_result_value
-                    if success_formatter is None
-                    else partial(success_formatter, operation.name)
+                handler=around(
+                    operation, partial(u.invoke_operation, operation, provide)
                 ),
+                success_formatter=cls._render_result_value,
             )
-            for operation in u.service_operations(service_type, owner=owner)
+            for operation in operations
         )
+
+    @staticmethod
+    def _unwrapped(
+        _operation: p.ServiceOperation, run: t.Cli.OperationRunner
+    ) -> t.Cli.OperationRunner:
+        """Run the operation with no step around it.
+
+        Returns:
+            The runner itself.
+
+        """
+        return run
+
+    @staticmethod
+    def _formatted(
+        formatter: t.Cli.ServiceMessageFormatter,
+        operation: p.ServiceOperation,
+        run: t.Cli.OperationRunner,
+    ) -> t.Cli.OperationRunner:
+        """Turn the value of the operation into the consumer's own text.
+
+        The operation already ran, so an exception of the formatter escapes
+        instead of becoming a failure of the operation.
+
+        Returns:
+            The runner whose successful value is that text.
+
+        """
+
+        def execute(request: t.BaseModelType) -> p.Result[t.JsonPayload]:
+            result = run(request)
+            if result.failure:
+                return result
+            return r[t.JsonPayload].ok(formatter(operation.name, result.value))
+
+        return execute
 
     @staticmethod
     def _render_result_value(value: t.Cli.ResultValue) -> str:
