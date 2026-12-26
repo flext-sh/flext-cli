@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from pydantic import ConfigDict
 
 from flext_cli import t
 from flext_cli._utilities import (
