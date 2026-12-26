@@ -13,8 +13,8 @@ from pathlib import Path
 import pytest
 from flext_infra import FlextInfraTestRunner
 
-from flext_cli import cli, main as flext_cli_main, report_command
-from tests import c, m, p, tm, u
+from flext_cli import cli, main as flext_cli_main
+from tests import c, m, p, report_command, tm, u
 
 
 def payload() -> dict[str, object]:

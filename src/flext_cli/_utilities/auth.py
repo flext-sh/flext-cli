@@ -6,6 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import secrets
 from collections.abc import Mapping, MutableSequence
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -39,11 +40,24 @@ class FlextCliUtilitiesAuth:
             The resulting ``p.Result[bool]``.
 
         """
-        if not username.strip():
-            return r[bool].fail("Username cannot be empty")
-        if not password.strip():
-            return r[bool].fail("Password cannot be empty")
+        for label, value in zip(
+            c.Cli.AUTH_CREDENTIAL_LABELS, (username, password), strict=True
+        ):
+            if not value.strip():
+                return r[bool].fail(
+                    c.Cli.VALIDATION_MSG_FIELD_CANNOT_BE_EMPTY.format(field_name=label),
+                )
         return r[bool].ok(value=True)
+
+    @staticmethod
+    def auth_generate_token() -> str:
+        """Generate a URL-safe token.
+
+        Returns:
+            A token with the configured entropy.
+
+        """
+        return secrets.token_urlsafe(c.Cli.AUTH_TOKEN_BYTES)
 
     @staticmethod
     def auth_extract_token(payload: t.JsonValue) -> p.Result[str]:
@@ -54,13 +68,13 @@ class FlextCliUtilitiesAuth:
 
         """
         if not isinstance(payload, Mapping):
-            return r[str].fail("Token file must contain a mapping")
+            return r[str].fail(c.Cli.ERR_AUTH_FILE_MAPPING)
         try:
             token_payload = m.Cli.AuthCredentialsPayload.model_validate(payload)
         except c.ValidationError:
-            return r[str].fail("Token file does not contain a valid token")
+            return r[str].fail(c.Cli.ERR_AUTH_FILE_INVALID)
         if not token_payload.token:
-            return r[str].fail("Token file does not contain a valid token")
+            return r[str].fail(c.Cli.ERR_AUTH_FILE_INVALID)
         return r[str].ok(token_payload.token)
 
 
