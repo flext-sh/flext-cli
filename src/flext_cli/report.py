@@ -13,88 +13,60 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import sys
-from pathlib import Path
-from typing import TYPE_CHECKING
 
 from flext_cli import c, m, r, u
 
-if TYPE_CHECKING:
-    from typing import Never
+
+class FlextCliReport:
+    """Bind the report renderer to command streams and files."""
+
+    @staticmethod
+    def _render(input_path: str) -> str:
+        """Read and validate the request at the input boundary.
+
+        Returns:
+            The rendered table.
+
+        Raises:
+            ValueError: The payload or table is invalid.
+
+        """
+        raw = (
+            sys.stdin.read()
+            if input_path == c.Cli.STANDARD_STREAM
+            else u.Cli.files_read_text(input_path).unwrap()
+        )
+        rendered = u.Cli.report_render(m.Cli.DataReportRequest.model_validate_json(raw))
+        if not rendered.success:
+            raise ValueError(r.require_error(rendered))
+        return rendered.value
+
+    @classmethod
+    def report_command(
+        cls,
+        input_path: str = c.Cli.STANDARD_STREAM,
+        output_path: str = c.Cli.STANDARD_STREAM,
+    ) -> None:
+        """Render JSON once and preserve the original failure at the CLI boundary."""
+        try:
+            text = cls._render(input_path)
+            if output_path == c.Cli.STANDARD_STREAM:
+                sys.stdout.write(text)
+            else:
+                u.Cli.files_write_text(output_path, text).unwrap()
+        except (OSError, ValueError) as exc:
+            message = (
+                c.Cli.ERR_REPORT_JSON.format(error=exc)
+                if isinstance(exc, c.ValidationError)
+                and exc.errors()[0]["type"] == c.Cli.JSON_INVALID
+                else str(exc)
+            )
+            failure = r[bool].fail(message, exception=exc)
+            u.Cli.framework_exit_result(failure)
+            u.Cli.commands_emit_result_error(failure)
+            u.Cli.framework_exit(c.Cli.EXIT_CODE_FAILURE)
 
 
-def parse(payload: object) -> m.Cli.DataReportRequest:
-    """Validate a report payload into the project's data-report model.
+report_command = FlextCliReport.report_command
 
-    Returns:
-        The resulting ``m.Cli.DataReportRequest``.
-
-    """
-    return m.Cli.DataReportRequest.model_validate(payload)
-
-
-def render(payload: object) -> str:
-    """Render one report payload as the canonical plain-text table.
-
-    A payload that fails validation or table rendering raises ``ValueError``.
-
-    Returns:
-        The resulting ``str``.
-
-    Raises:
-        ValueError: If ``not rendered.success``.
-
-    """
-    rendered = u.Cli.report_render(parse(payload))
-    if not rendered.success:
-        raise ValueError(r.require_error(rendered))
-    return rendered.value
-
-
-def _abort(message: str, *, exception: Exception) -> Never:
-    """Exit non-zero with one terminal event and the original cause."""
-    failure = r[bool].fail(message, exception=exception)
-    u.Cli.framework_exit_result(failure)
-    u.Cli.commands_emit_result_error(failure)
-    u.Cli.framework_exit(c.Cli.EXIT_CODE_FAILURE)
-
-
-def _load_payload(input_path: str) -> object:
-    raw = (
-        sys.stdin.read()
-        if input_path == "-"
-        else Path(input_path).read_text(encoding="utf-8")
-    )
-    return m.Cli.DataReportRequest.model_validate_json(raw)
-
-
-def _emit(text: str, output_path: str) -> None:
-    if output_path == "-":
-        sys.stdout.write(text)
-    else:
-        Path(output_path).write_text(text, encoding="utf-8")
-
-
-def report_command(input_path: str = "-", output_path: str = "-") -> None:
-    """Render a unified data report from a JSON file (``-`` reads stdin).
-
-    Every failure retains its original cause and emits one terminal event,
-    inside the CLI and on a direct invocation alike.
-
-    """
-    try:
-        text = render(_load_payload(input_path))
-    except c.ValidationError as exc:
-        if exc.errors()[0]["type"] == "json_invalid":
-            _abort(f"report: invalid JSON: {exc}", exception=exc)
-        _abort(str(exc), exception=exc)
-    except (OSError, ValueError) as exc:
-        _abort(str(exc), exception=exc)
-    try:
-        _emit(text, output_path)
-    except OSError as exc:
-        _abort(str(exc), exception=exc)
-
-
-__all__: list[str] = [
-    "report_command",
-]
+__all__ = ["report_command"]

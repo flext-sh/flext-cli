@@ -27,6 +27,9 @@ class FlextCliConstantsBase:
     """Base CLI constants for metadata, paths, symbols, and static values."""
 
     ENCODING_DEFAULT: ClassVar[str] = "utf-8"
+    STANDARD_STREAM: ClassVar[str] = "-"
+    JSON_INVALID: ClassVar[str] = "json_invalid"
+    ERR_REPORT_JSON: ClassVar[str] = "report: invalid JSON: {error}"
     CLI_GLOBAL_PARAM_FIELDS: ClassVar[tuple[str, ...]] = (
         "debug",
         "trace",
