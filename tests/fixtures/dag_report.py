@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import sys
 
-import tests
+from tests import u
 
 
 def report() -> str:
@@ -33,13 +33,13 @@ def report() -> str:
     acyclic = {"q": ("r", "p"), "p": (), "r": ("p",), "s": ()}
     return json.dumps(
         {
-            "cycle": tests.u.Cli.dag_waves(cyclic).error,
+            "cycle": u.Cli.dag_waves(cyclic).error,
             "components": [
-                sorted(component) for component in tests.u.Cli.dag_strongly_connected(cyclic)
+                sorted(component) for component in u.Cli.dag_strongly_connected(cyclic)
             ],
-            "waves": tests.u.Cli.dag_waves(acyclic).value,
+            "waves": u.Cli.dag_waves(acyclic).value,
             "closure": sorted(
-                tests.u.Cli.dag_closure(acyclic, frozenset({"q"})).value,
+                u.Cli.dag_closure(acyclic, frozenset({"q"})).value,
             ),
         },
         sort_keys=True,

@@ -12,14 +12,12 @@ from __future__ import annotations
 from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
-import flext_infra
-from examples import ExamplesFlextCliUtilities
+from flext_infra import FlextInfraTestRunner
 from flext_tests import FlextTestsUtilities
 
-import flext_cli
-import tests
-from flext_cli import FlextCliUtilities
-from tests import p, t
+from examples import ExamplesFlextCliUtilities
+from flext_cli import cli
+from tests import FlextCliUtilities, TestsFlextCliSettings, p, r, t, tm
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -49,7 +47,7 @@ class TestsFlextCliUtilities(
 
         """
         result = u.Cli.atomic_read_empty_directory_state(path, required=required)
-        tests.tm.ok(result)
+        tm.ok(result)
         return result.value
 
     class Tests(FlextTestsUtilities.Tests):
@@ -63,14 +61,12 @@ class TestsFlextCliUtilities(
             error_code: str,
         ) -> None:
             """Assert a document failure keeps its native cause and traceback."""
-            tests.tm.that(tests.tm.fail(result), has=error_code)
-            exception = tests.tm.instance(result.exception, exception_type)
-            tests.tm.that(exception.__traceback__, none=False)
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
-                exception_type
-            ) as raised:
+            tm.that(tm.fail(result), has=error_code)
+            exception = tm.instance(result.exception, exception_type)
+            tm.that(exception.__traceback__, none=False)
+            with FlextInfraTestRunner.nodes.raises(exception_type) as raised:
                 _ = result.value
-            tests.tm.ok(raised.value is exception)
+            tm.ok(raised.value is exception)
 
         @staticmethod
         def create_test_settings() -> p.Result[p.Cli.Settings]:
@@ -80,8 +76,8 @@ class TestsFlextCliUtilities(
                 The resulting ``p.Result[p.Cli.Settings]``.
 
             """
-            settings: p.Cli.Settings = tests.TestsFlextCliSettings()
-            return flext_cli.r[p.Cli.Settings].ok(settings)
+            settings: p.Cli.Settings = TestsFlextCliSettings()
+            return r[p.Cli.Settings].ok(settings)
 
         @staticmethod
         def sample_group_app[M: t.Cli.ModelLike](
@@ -99,23 +95,23 @@ class TestsFlextCliUtilities(
 
             """
             captured: MutableSequence[M] = []
-            app = flext_cli.cli.create_app_with_common_params(
+            app = cli.create_app_with_common_params(
                 name="root",
                 help_text="Root application",
             )
-            group = flext_cli.cli.create_group(help_text="Sample group", name="sample")
+            group = cli.create_group(help_text="Sample group", name="sample")
 
             def handle(params: M) -> t.JsonValue:
                 captured.append(params)
                 return True
 
-            flext_cli.cli.register_command(
+            cli.register_command(
                 group,
                 name=command_name,
                 help_text=f"Run {command_name} command",
-                command=flext_cli.cli.model_command(model_cls, handle),
+                command=cli.model_command(model_cls, handle),
             )
-            flext_cli.cli.add_group(app, name="sample", group=group)
+            cli.add_group(app, name="sample", group=group)
             return app, captured
 
         @staticmethod
@@ -135,20 +131,18 @@ class TestsFlextCliUtilities(
                 The invocation result of ``run`` with the given arguments.
 
             """
-            app = flext_cli.cli.create_app_with_common_params(
+            app = cli.create_app_with_common_params(
                 name="model-command-app",
                 help_text="Model command app",
             )
-            flext_cli.cli.register_command(
+            cli.register_command(
                 app,
                 name="run",
                 help_text="Run",
-                command=flext_cli.cli.model_command(
-                    model_cls, handler, settings=settings
-                ),
+                command=cli.model_command(model_cls, handler, settings=settings),
             )
             invocation = u.Tests.invoke_app(app, args=["run", *args])
-            tests.tm.ok(invocation)
+            tm.ok(invocation)
             return invocation.value
 
         @staticmethod
@@ -159,8 +153,8 @@ class TestsFlextCliUtilities(
                 The resulting ``p.Result[p.Cli.Application]``.
 
             """
-            return flext_cli.r[p.Cli.Application].ok(
-                flext_cli.cli.create_app_with_common_params(
+            return r[p.Cli.Application].ok(
+                cli.create_app_with_common_params(
                     name="tests-cli",
                     help_text="Test CLI app",
                 ),
@@ -176,10 +170,10 @@ class TestsFlextCliUtilities(
                 Captured streams and the process outcome.
 
             """
-            return flext_cli.r[p.Cli.CommandOutput].ok(
-                tests.u.Tests.cli_in_process(
-                    lambda argv: flext_cli.cli.finalize_result(
-                        flext_cli.cli.execute_app(app, prog_name="tests-cli", args=argv)
+            return r[p.Cli.CommandOutput].ok(
+                FlextTestsUtilities.Tests.cli_in_process(
+                    lambda argv: cli.finalize_result(
+                        cli.execute_app(app, prog_name="tests-cli", args=argv)
                     ),
                     args,
                 )

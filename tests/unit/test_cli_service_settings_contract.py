@@ -9,33 +9,30 @@ from __future__ import annotations
 from collections.abc import MutableSequence, Sequence
 from io import StringIO
 
-import flext_infra
 import pytest
 from flext_core import FlextContext
+from flext_infra import FlextInfraTestRunner
 from structlog.contextvars import bound_contextvars
 
-import flext_cli
-import tests
-from flext_cli import FlextCli
-from tests import c, m, p, t
+from tests import FlextCli, c, m, p, r, settings, t, tm, u
 
 
-@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
+@FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
 class TestsFlextCliServiceSettingsContract:
     """A real CLI elects its injected Core policy without losing DI bindings."""
 
     @staticmethod
     def test_service_settings_satisfy_cli_settings() -> None:
         """The facade settings satisfy the CLI settings protocol and SSOT."""
-        supplied = flext_cli.settings.clone()
+        supplied = settings.clone()
         service = FlextCli.with_settings(supplied)
         resolved: p.Cli.Settings = service.settings
-        tests.tm.that(resolved, is_=p.Cli.Settings)
-        tests.tm.that(resolved.model_dump(), eq=supplied.model_dump())
-        tests.tm.ok(service.container.settings is resolved)
-        status = tests.tm.ok(service.execute())
-        tests.tm.that(status, is_=p.Cli.RuntimeStatus)
-        tests.tm.that(status.components, is_=p.Cli.RuntimeComponents)
+        tm.that(resolved, is_=p.Cli.Settings)
+        tm.that(resolved.model_dump(), eq=supplied.model_dump())
+        tm.ok(service.container.settings is resolved)
+        status = tm.ok(service.execute())
+        tm.that(status, is_=p.Cli.RuntimeStatus)
+        tm.that(status.components, is_=p.Cli.RuntimeComponents)
 
     @staticmethod
     def _elected_native_composition(
@@ -74,10 +71,10 @@ class TestsFlextCliServiceSettingsContract:
             records.append(event)
 
         options = m.StructlogOptions(
-            log_level=tests.u.level_number(c.LogLevel.WARNING),
+            log_level=u.level_number(c.LogLevel.WARNING),
             handlers=(
-                tests.u.create_logging_handler(stream=native_json),
-                tests.u.create_logging_handler(
+                u.create_logging_handler(stream=native_json),
+                u.create_logging_handler(
                     stream=native_console,
                     console_renderer=True,
                 ),
@@ -86,7 +83,7 @@ class TestsFlextCliServiceSettingsContract:
             observers=(observe,),
         )
         service = FlextCli(
-            runtime_settings=flext_cli.settings.clone(
+            runtime_settings=settings.clone(
                 log_level=c.LogLevel.WARNING,
                 debug=False,
                 trace=False,
@@ -100,13 +97,11 @@ class TestsFlextCliServiceSettingsContract:
         )
 
         def emit() -> bool:
-            tests.tm.ok(tests.u.Cli.logging("cli-native-debug", level=c.LogLevel.DEBUG))
-            tests.tm.ok(
-                tests.u.Cli.logging(
-                    "cli-native-event", level=level, exception=exception
-                ),
+            tm.ok(u.log("cli-native-debug", level=c.LogLevel.DEBUG))
+            tm.ok(
+                u.log("cli-native-event", level=level, exception=exception),
             )
-            tests.u.Cli.commands_emit_success_message(
+            u.Cli.commands_emit_success_message(
                 '{"actual":"result"}',
                 c.Cli.MessageTypes.SUCCESS,
             )
@@ -131,37 +126,33 @@ class TestsFlextCliServiceSettingsContract:
             exception=original_exception,
         )
         with bound_contextvars(correlation_id="cli-contract"):
-            first = tests.tm.ok(tests.u.Tests.invoke_app(app, args=["--debug", "emit"]))
-            second = tests.tm.ok(
-                tests.u.Tests.invoke_app(
-                    app, args=["--log-level", c.LogLevel.ERROR, "emit"]
-                ),
+            first = tm.ok(u.Tests.invoke_app(app, args=["--debug", "emit"]))
+            second = tm.ok(
+                u.Tests.invoke_app(app, args=["--log-level", c.LogLevel.ERROR, "emit"]),
             )
 
         for invocation in (first, second):
-            tests.tm.ok(tests.u.Cli.process_succeeded(invocation.outcome))
-            tests.tm.that(
+            tm.ok(u.Cli.process_succeeded(invocation.outcome))
+            tm.that(
                 m.ConfigMap.model_validate_json(invocation.stdout).root,
                 eq={"actual": "result"},
             )
         emitted = [record for record in records if record.message == "cli-native-event"]
-        tests.tm.that(len(emitted), eq=2)
-        tests.tm.that(stages, eq=["processed", "processed"])
-        tests.tm.that(
+        tm.that(len(emitted), eq=2)
+        tm.that(stages, eq=["processed", "processed"])
+        tm.that(
             len([record for record in records if record.message == "cli-native-debug"]),
             eq=1,
         )
         for record in emitted:
-            tests.tm.that(
-                record.context[c.ContextKey.CORRELATION_ID], eq="cli-contract"
-            )
-            tests.tm.that(record.context["application_stage"], eq="selected")
-            tests.tm.ok(record.exception is original_exception)
+            tm.that(record.context[c.ContextKey.CORRELATION_ID], eq="cli-contract")
+            tm.that(record.context["application_stage"], eq="selected")
+            tm.ok(record.exception is original_exception)
         native_events = [
             m.ConfigMap.model_validate_json(line).root
             for line in native_json.getvalue().splitlines()
         ]
-        tests.tm.that(
+        tm.that(
             len([
                 event
                 for event in native_events
@@ -169,9 +160,7 @@ class TestsFlextCliServiceSettingsContract:
             ]),
             eq=len(emitted),
         )
-        tests.tm.that(
-            native_console.getvalue().count("cli-native-event"), eq=len(emitted)
-        )
+        tm.that(native_console.getvalue().count("cli-native-event"), eq=len(emitted))
 
     @pytest.mark.parametrize(
         ("level", "expected_level"),
@@ -193,7 +182,7 @@ class TestsFlextCliServiceSettingsContract:
         records: MutableSequence[p.LoggingRecord] = []
         stages: MutableSequence[str] = []
         original_exception = ValueError("native diagnostic cause")
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
+        with FlextInfraTestRunner.nodes.raises(
             ValueError, match="native diagnostic cause"
         ) as caught:
             raise original_exception
@@ -210,32 +199,30 @@ class TestsFlextCliServiceSettingsContract:
             level=level,
         )
         with bound_contextvars(correlation_id="native-caller"):
-            invocation = tests.tm.ok(
-                tests.u.Tests.invoke_app(app, args=["--debug", "emit"])
-            )
+            invocation = tm.ok(u.Tests.invoke_app(app, args=["--debug", "emit"]))
 
-        tests.tm.ok(tests.u.Cli.process_succeeded(invocation.outcome))
-        tests.tm.that(
+        tm.ok(u.Cli.process_succeeded(invocation.outcome))
+        tm.that(
             m.ConfigMap.model_validate_json(invocation.stdout).root,
             eq={"actual": "result"},
         )
         emitted = [record for record in records if record.message == "cli-native-event"]
-        tests.tm.that(len(emitted), eq=1)
+        tm.that(len(emitted), eq=1)
         record = emitted[0]
-        tests.tm.that(record.level, eq=expected_level.lower())
-        tests.tm.that(record.context[c.ContextKey.LOGGER_NAME], eq=__name__)
-        tests.tm.that(record.context["func_name"], eq="emit")
-        tests.tm.that(record.context[c.ContextKey.CORRELATION_ID], eq="native-caller")
-        tests.tm.that(record.context["application_stage"], eq="selected")
-        tests.tm.ok(record.exception is caught.value)
-        tests.tm.ok(caught.value.__traceback__ is original_traceback)
-        tests.tm.that(stages, eq=["processed"])
-        tests.tm.that(native_json.getvalue().count("cli-native-event"), eq=1)
-        tests.tm.that(native_console.getvalue().count("cli-native-event"), eq=1)
+        tm.that(record.level, eq=expected_level.lower())
+        tm.that(record.context[c.ContextKey.LOGGER_NAME], eq=__name__)
+        tm.that(record.context["func_name"], eq="emit")
+        tm.that(record.context[c.ContextKey.CORRELATION_ID], eq="native-caller")
+        tm.that(record.context["application_stage"], eq="selected")
+        tm.ok(record.exception is caught.value)
+        tm.ok(caught.value.__traceback__ is original_traceback)
+        tm.that(stages, eq=["processed"])
+        tm.that(native_json.getvalue().count("cli-native-event"), eq=1)
+        tm.that(native_console.getvalue().count("cli-native-event"), eq=1)
 
     def test_cli_severity_updates_preserve_selected_composition_and_di(self) -> None:
         """Executed invocations keep the elected composition and DI bindings."""
-        singleton_before = flext_cli.settings.model_dump()
+        singleton_before = settings.model_dump()
         records: MutableSequence[p.LoggingRecord] = []
         stages: MutableSequence[str] = []
         original_exception = ValueError("selected cause")
@@ -248,51 +235,48 @@ class TestsFlextCliServiceSettingsContract:
         )
         selected_provider = m.ConfigMap(root={c.ContextScope.APPLICATION: "selected"})
         _ = service.container.bind("application-provider", selected_provider)
-        original_dispatcher = tests.tm.ok(service.container.dispatcher())
+        original_dispatcher = tm.ok(service.container.dispatcher())
         with bound_contextvars(correlation_id="cli-contract"):
-            invocation = tests.tm.ok(
-                tests.u.Tests.invoke_app(app, args=["--debug", "emit"])
-            )
+            invocation = tm.ok(u.Tests.invoke_app(app, args=["--debug", "emit"]))
 
-        tests.tm.ok(tests.u.Cli.process_succeeded(invocation.outcome))
-        tests.tm.that(
+        tm.ok(u.Cli.process_succeeded(invocation.outcome))
+        tm.that(
             m.ConfigMap.model_validate_json(invocation.stdout).root,
             eq={"actual": "result"},
         )
         emitted = [record for record in records if record.message == "cli-native-event"]
-        tests.tm.that(len(emitted), eq=1)
-        tests.tm.that(stages, eq=["processed"])
-        tests.tm.ok(emitted[0].exception is original_exception)
-        tests.tm.ok(tests.u.logging_options().handlers[0] is options.handlers[0])
-        tests.tm.ok(tests.u.logging_options().handlers[1] is options.handlers[1])
-        tests.tm.that(
-            tests.u.logging_options().processing_stages[0]
-            is options.processing_stages[0],
+        tm.that(len(emitted), eq=1)
+        tm.that(stages, eq=["processed"])
+        tm.ok(emitted[0].exception is original_exception)
+        tm.ok(u.logging_options().handlers[0] is options.handlers[0])
+        tm.ok(u.logging_options().handlers[1] is options.handlers[1])
+        tm.that(
+            u.logging_options().processing_stages[0] is options.processing_stages[0],
             eq=True,
         )
-        tests.tm.ok(tests.u.logging_options().observers[0] is options.observers[0])
-        tests.tm.ok(service.structlog_options is options)
-        tests.tm.fail("structlog_options" in service.model_dump())
-        tests.tm.that(
+        tm.ok(u.logging_options().observers[0] is options.observers[0])
+        tm.ok(service.structlog_options is options)
+        tm.fail("structlog_options" in service.model_dump())
+        tm.that(
             "structlog_options"
             in service.model_json_schema(mode="serialization")["properties"],
             eq=False,
         )
-        tests.tm.ok(tests.u.logging_settings() is service.settings)
-        tests.tm.ok(service.container.settings is service.settings)
-        tests.tm.ok(service.context is original_context)
-        tests.tm.ok(tests.tm.ok(service.container.dispatcher()) is original_dispatcher)
-        tests.tm.that(
-            tests.tm.ok(service.container.resolve("application-provider"))
+        tm.ok(u.logging_settings() is service.settings)
+        tm.ok(service.container.settings is service.settings)
+        tm.ok(service.context is original_context)
+        tm.ok(tm.ok(service.container.dispatcher()) is original_dispatcher)
+        tm.that(
+            tm.ok(service.container.resolve("application-provider"))
             is selected_provider,
             eq=True,
         )
-        tests.tm.that(flext_cli.settings.model_dump(), eq=singleton_before)
+        tm.that(settings.model_dump(), eq=singleton_before)
 
     @staticmethod
     def test_public_constructor_rejects_nonconforming_logging_port() -> None:
         """The model-owned native collaborator is validated at the API boundary."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
+        with FlextInfraTestRunner.nodes.raises(c.ValidationError):
             _ = FlextCli.model_validate({"structlog_options": "not a logging port"})
 
     @staticmethod
@@ -318,7 +302,7 @@ class TestsFlextCliServiceSettingsContract:
         """Explicit severity wins shorthand; the failure renders once."""
         trace = "--trace" in flags
         service = FlextCli.with_settings(
-            flext_cli.settings.clone(
+            settings.clone(
                 log_level=initial_level,
                 debug=False,
                 trace=False,
@@ -330,16 +314,16 @@ class TestsFlextCliServiceSettingsContract:
         def observe(event: p.LoggingRecord) -> None:
             records.append(event)
 
-        tests.u.configure_structlog(
+        u.configure_structlog(
             settings=m.StructlogOptions(async_logging=False, observers=(observe,)),
             runtime_settings=service.settings,
         )
         original_cause = ValueError("original CLI cause")
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
+        with FlextInfraTestRunner.nodes.raises(
             ValueError, match="original CLI cause"
         ) as caught:
             raise original_cause
-        failed = tests.r[t.JsonPayload].fail(
+        failed = r[t.JsonPayload].fail(
             "cli-original-failure",
             exception=caught.value,
             error_code="selected_failure",
@@ -347,7 +331,7 @@ class TestsFlextCliServiceSettingsContract:
         )
 
         def fail(params: p.Tests.SampleInput) -> p.Result[t.JsonPayload]:
-            tests.u.debug("cli-debug-event", input_name=params.name)
+            u.debug("cli-debug-event", input_name=params.name)
             return failed
 
         app = service.create_app_with_common_params(name="policy", help_text="Policy")
@@ -366,49 +350,49 @@ class TestsFlextCliServiceSettingsContract:
             args=[*flags, "fail", "--name", "sample"],
         )
 
-        tests.tm.fail(outcome)
-        tests.tm.ok(outcome.exception is caught.value)
-        tests.tm.that(outcome.error_code, eq=failed.error_code)
-        tests.tm.that(outcome.error_data, eq=failed.error_data)
-        tests.tm.that(service.settings.log_level, eq=expected_level)
-        tests.tm.that(service.settings.trace, eq=trace)
-        tests.tm.that(service.settings.cli_verbose, eq="--verbose" in flags)
+        tm.fail(outcome)
+        tm.ok(outcome.exception is caught.value)
+        tm.that(outcome.error_code, eq=failed.error_code)
+        tm.that(outcome.error_data, eq=failed.error_data)
+        tm.that(service.settings.log_level, eq=expected_level)
+        tm.that(service.settings.trace, eq=trace)
+        tm.that(service.settings.cli_verbose, eq="--verbose" in flags)
         if "--trace" in flags and "--debug" not in flags:
-            tests.tm.fail(service.settings.debug)
+            tm.fail(service.settings.debug)
         debug_events = [
             record for record in records if record.message == "cli-debug-event"
         ]
-        tests.tm.that(bool(debug_events), eq=expected_level == c.LogLevel.DEBUG)
-        tests.tm.that(
+        tm.that(bool(debug_events), eq=expected_level == c.LogLevel.DEBUG)
+        tm.that(
             [record for record in records if record.message == "cli-original-failure"],
             eq=[],
         )
-        tests.tm.that(capsys.readouterr().err, lacks="cli-original-failure")
-        tests.tm.that(service.finalize_result(outcome), eq=c.Cli.EXIT_CODE_FAILURE)
+        tm.that(capsys.readouterr().err, lacks="cli-original-failure")
+        tm.that(service.finalize_result(outcome), eq=c.Cli.EXIT_CODE_FAILURE)
         terminal = [
             record for record in records if record.message == "cli-original-failure"
         ]
-        tests.tm.that(len(terminal), eq=1)
-        tests.tm.that(terminal[0].level, eq=c.LogLevel.CRITICAL.lower())
-        tests.tm.ok(terminal[0].exception is caught.value)
-        tests.tm.that(terminal[0].context["error_code"], eq=failed.error_code)
-        tests.tm.that(terminal[0].context["error_data"], eq=failed.error_data)
+        tm.that(len(terminal), eq=1)
+        tm.that(terminal[0].level, eq=c.LogLevel.CRITICAL.lower())
+        tm.ok(terminal[0].exception is caught.value)
+        tm.that(terminal[0].context["error_code"], eq=failed.error_code)
+        tm.that(terminal[0].context["error_data"], eq=failed.error_data)
         captured = capsys.readouterr()
-        tests.tm.that(captured.out, eq="")
-        tests.tm.that(captured.err.count("cli-original-failure"), eq=1)
-        tests.tm.that(captured.err, has="original CLI cause")
+        tm.that(captured.out, eq="")
+        tm.that(captured.err.count("cli-original-failure"), eq=1)
+        tm.that(captured.err, has="original CLI cause")
 
     @staticmethod
     def test_invalid_level_leaves_settings_and_business_effects_unchanged(
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
         """Rejected policy never rebinds DI or reaches the application command."""
-        service = FlextCli.with_settings(flext_cli.settings.clone())
+        service = FlextCli.with_settings(settings.clone())
         provider = service.settings
         container = service.container
         before = provider.model_dump()
         options = m.StructlogOptions(async_logging=False)
-        tests.u.configure_structlog(settings=options, runtime_settings=provider)
+        u.configure_structlog(settings=options, runtime_settings=provider)
         calls: MutableSequence[str] = []
         app = service.create_app_with_common_params(name="invalid", help_text="Invalid")
 
@@ -423,19 +407,19 @@ class TestsFlextCliServiceSettingsContract:
             args=["--log-level", "INVALID", "--debug", "--verbose", "run"],
         )
 
-        tests.tm.fail(result)
-        tests.tm.that(result.exception, is_=ValueError)
-        tests.tm.that(calls, eq=[])
-        tests.tm.ok(service.settings is provider)
-        tests.tm.that(service.settings.model_dump(), eq=before)
-        tests.tm.ok(service.container is container)
-        tests.tm.ok(tests.u.logging_settings() is provider)
-        tests.tm.ok(tests.u.logging_options() is options)
-        tests.tm.that(capsys.readouterr().err, lacks="INVALID")
-        tests.tm.that(service.finalize_result(result), eq=c.Cli.EXIT_CODE_FAILURE)
+        tm.fail(result)
+        tm.that(result.exception, is_=ValueError)
+        tm.that(calls, eq=[])
+        tm.ok(service.settings is provider)
+        tm.that(service.settings.model_dump(), eq=before)
+        tm.ok(service.container is container)
+        tm.ok(u.logging_settings() is provider)
+        tm.ok(u.logging_options() is options)
+        tm.that(capsys.readouterr().err, lacks="INVALID")
+        tm.that(service.finalize_result(result), eq=c.Cli.EXIT_CODE_FAILURE)
         captured = capsys.readouterr()
-        tests.tm.that(captured.out, eq="")
-        tests.tm.that(captured.err, has="INVALID")
+        tm.that(captured.out, eq="")
+        tm.that(captured.err, has="INVALID")
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -449,7 +433,7 @@ class TestsFlextCliServiceSettingsContract:
     ) -> None:
         """No-option invocations preserve app policy and separate result/diagnostics."""
         service = FlextCli.with_settings(
-            flext_cli.settings.clone(
+            settings.clone(
                 log_level=c.LogLevel.WARNING,
                 debug=False,
                 trace=False,
@@ -459,16 +443,16 @@ class TestsFlextCliServiceSettingsContract:
         )
         provider = service.settings
         before = provider.model_dump()
-        tests.u.configure_structlog(
+        u.configure_structlog(
             settings=m.StructlogOptions(async_logging=False),
             runtime_settings=provider,
         )
         app = service.create_app_with_common_params(name="result", help_text="Result")
 
         def render() -> bool:
-            tests.u.Cli.logging("cli-only-diagnostic", level=c.LogLevel.WARNING)
+            u.log("cli-only-diagnostic", level=c.LogLevel.WARNING)
             if service.settings.cli_output_format == c.Cli.OutputFormats.JSON:
-                tests.u.Cli.commands_emit_success_message(
+                u.Cli.commands_emit_success_message(
                     '{"actual":"result"}',
                     c.Cli.MessageTypes.SUCCESS,
                 )
@@ -477,20 +461,20 @@ class TestsFlextCliServiceSettingsContract:
             return True
 
         service.register_command(app, name="render", help_text="Render", command=render)
-        outcome = tests.tm.ok(tests.u.Tests.invoke_app(app, args=["render"]))
+        outcome = tm.ok(u.Tests.invoke_app(app, args=["render"]))
 
-        tests.tm.ok(tests.u.Cli.process_succeeded(outcome.outcome))
-        tests.tm.ok(service.settings is provider)
-        tests.tm.that(service.settings.model_dump(), eq=before)
-        tests.tm.fail("cli-only-diagnostic" in outcome.stdout)
-        tests.tm.that(outcome.stderr, has="cli-only-diagnostic")
+        tm.ok(u.Cli.process_succeeded(outcome.outcome))
+        tm.ok(service.settings is provider)
+        tm.that(service.settings.model_dump(), eq=before)
+        tm.fail("cli-only-diagnostic" in outcome.stdout)
+        tm.that(outcome.stderr, has="cli-only-diagnostic")
         if output_format == c.Cli.OutputFormats.JSON:
-            tests.tm.that(
+            tm.that(
                 m.ConfigMap.model_validate_json(outcome.stdout).root,
                 eq={"actual": "result"},
             )
         else:
-            tests.tm.that(outcome.stdout, has=["actual", "result"])
+            tm.that(outcome.stdout, has=["actual", "result"])
         if profile == "json":
             diagnostic = m.ConfigMap.model_validate_json(outcome.stderr).root
-            tests.tm.that(diagnostic[c.HandlerType.EVENT], eq="cli-only-diagnostic")
+            tm.that(diagnostic[c.HandlerType.EVENT], eq="cli-only-diagnostic")

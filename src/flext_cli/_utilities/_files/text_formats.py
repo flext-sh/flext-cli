@@ -7,15 +7,17 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import csv
+import functools
 import shutil
 from pathlib import Path
 from typing import TYPE_CHECKING
+from warnings import deprecated
 
-from flext_core import r, u
+from flext_core import u
 
-import flext_cli
-from flext_cli import _utilities, t
-from flext_cli._utilities import _files
+from flext_cli import c, r, t
+from flext_cli._utilities import FlextCliUtilitiesConversion
+from flext_cli._utilities._files import FlextCliUtilitiesFilesWrites
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -23,8 +25,8 @@ if TYPE_CHECKING:
     from flext_cli import p
 
 
-class FlextCliUtilitiesFilesPart01:
-    """Implementation part for FlextCliUtilitiesFilesPart01."""
+class FlextCliUtilitiesFilesTextFormats:
+    """Text format reads and writes."""
 
     @staticmethod
     def files_delete(file_path: t.Cli.TextPath) -> p.Result[bool]:
@@ -44,9 +46,9 @@ class FlextCliUtilitiesFilesPart01:
             else:
                 path.unlink()
 
-        return _files.FlextCliUtilitiesFilesPart02.files_execute_bool(
+        return FlextCliUtilitiesFilesWrites.files_execute_bool(
             _delete,
-            flext_cli.c.Cli.ERR_FILE_DELETION_FAILED,
+            c.Cli.ERR_FILE_DELETION_FAILED,
         )
 
     @staticmethod
@@ -57,9 +59,9 @@ class FlextCliUtilitiesFilesPart01:
             The resulting ``p.Result[str]``.
 
         """
-        return _files.FlextCliUtilitiesFilesPart02.files_execute(
-            lambda: Path(file_path).read_text(encoding=flext_cli.c.DEFAULT_ENCODING),
-            flext_cli.c.Cli.ERR_TEXT_READ_FAILED,
+        return FlextCliUtilitiesFilesWrites.files_execute(
+            lambda: Path(file_path).read_text(encoding=c.DEFAULT_ENCODING),
+            c.Cli.ERR_TEXT_READ_FAILED,
         )
 
     @staticmethod
@@ -72,12 +74,12 @@ class FlextCliUtilitiesFilesPart01:
         """
 
         def _write() -> bool:
-            Path(file_path).write_text(content, encoding=flext_cli.c.DEFAULT_ENCODING)
+            Path(file_path).write_text(content, encoding=c.DEFAULT_ENCODING)
             return True
 
-        return _files.FlextCliUtilitiesFilesPart02.files_execute(
+        return FlextCliUtilitiesFilesWrites.files_execute(
             _write,
-            flext_cli.c.Cli.ERR_TEXT_WRITE_FAILED,
+            c.Cli.ERR_TEXT_WRITE_FAILED,
         )
 
     @staticmethod
@@ -90,14 +92,12 @@ class FlextCliUtilitiesFilesPart01:
         """
 
         def _load() -> t.JsonValue:
-            raw = Path(file_path).read_text(encoding=flext_cli.c.DEFAULT_ENCODING)
-            return (
-                _utilities.FlextCliUtilitiesConversion
-            ).JSON_VALUE_ADAPTER.validate_json(raw)
+            raw = Path(file_path).read_text(encoding=c.DEFAULT_ENCODING)
+            return (FlextCliUtilitiesConversion).JSON_VALUE_ADAPTER.validate_json(raw)
 
-        return _files.FlextCliUtilitiesFilesPart02.files_execute(
+        return FlextCliUtilitiesFilesWrites.files_execute(
             _load,
-            flext_cli.c.Cli.ERR_JSON_LOAD_FAILED,
+            c.Cli.ERR_JSON_LOAD_FAILED,
         )
 
     @staticmethod
@@ -118,9 +118,9 @@ class FlextCliUtilitiesFilesPart01:
             loaded: M = model_type.model_validate_json(raw)
             return loaded
 
-        return _files.FlextCliUtilitiesFilesPart02.files_execute(
+        return FlextCliUtilitiesFilesWrites.files_execute(
             _load,
-            flext_cli.c.Cli.ERR_JSON_LOAD_FAILED,
+            c.Cli.ERR_JSON_LOAD_FAILED,
         )
 
     @staticmethod
@@ -132,15 +132,19 @@ class FlextCliUtilitiesFilesPart01:
 
         """
         return u.Yaml.yaml_safe_load(Path(file_path)).map(
-            _utilities.FlextCliUtilitiesConversion.JSON_VALUE_ADAPTER.validate_python,
+            FlextCliUtilitiesConversion.JSON_VALUE_ADAPTER.validate_python,
         )
 
     @staticmethod
+    @deprecated(
+        "compat: u.Cli.files_read_yaml_model -> u.Yaml.yaml_safe_load; "
+        "fix: u.Yaml.yaml_safe_load(Path(file_path)).map(model_type.model_validate)",
+    )
     def files_read_yaml_model[M: t.Cli.ModelLike](
         file_path: t.Cli.TextPath,
         model_type: t.ModelClass[M],
     ) -> p.Result[M]:
-        """Read YAML directly into one caller-supplied validated model.
+        """Read YAML into one model during the one-week migration window.
 
         Returns:
             The resulting ``p.Result[M]``.
@@ -149,11 +153,17 @@ class FlextCliUtilitiesFilesPart01:
         return u.Yaml.yaml_safe_load(Path(file_path)).map(model_type.model_validate)
 
     @staticmethod
+    @deprecated(
+        "compat: u.Cli.files_read_yaml_model_chain -> u.Yaml.yaml_safe_load + "
+        "u.config_merge; fix: fail on an empty list, load each source with "
+        "u.Yaml.yaml_safe_load, fold the values with u.config_merge, then "
+        ".map(model_type.model_validate) once",
+    )
     def files_read_yaml_model_chain[M: t.Cli.ModelLike](
         file_paths: Sequence[t.Cli.TextPath],
         model_type: t.ModelClass[M],
     ) -> p.Result[M]:
-        """Merge ordered YAML sources and validate the final payload once.
+        """Merge YAML sources into one model during the one-week migration window.
 
         Returns:
             The resulting ``p.Result[M]``.
@@ -161,17 +171,16 @@ class FlextCliUtilitiesFilesPart01:
         """
         sources = tuple(Path(file_path) for file_path in file_paths)
         if not sources:
-            return r[M].fail(flext_cli.c.Cli.ERR_FILE_PATH_EMPTY)
-        first = u.Yaml.yaml_safe_load(sources[0])
-        if first.failure:
-            return first.map(model_type.model_validate)
-        merged: t.JsonMapping = first.value
+            return r[M].fail(c.Cli.ERR_FILE_PATH_EMPTY)
+        merged = u.Yaml.yaml_safe_load(sources[0])
         for source in sources[1:]:
-            loaded = u.Yaml.yaml_safe_load(source)
-            if loaded.failure:
-                return loaded.map(model_type.model_validate)
-            merged = u.config_merge(merged, loaded.value)
-        return r[t.JsonMapping].ok(merged).map(model_type.model_validate)
+            if merged.failure:
+                break
+            base = merged.value
+            merged = u.Yaml.yaml_safe_load(source).map(
+                functools.partial(u.config_merge, base),
+            )
+        return merged.map(model_type.model_validate)
 
     @staticmethod
     def files_write_csv(
@@ -188,7 +197,7 @@ class FlextCliUtilitiesFilesPart01:
         def _write() -> bool:
             with Path(file_path).open(
                 mode="w",
-                encoding=flext_cli.c.DEFAULT_ENCODING,
+                encoding=c.DEFAULT_ENCODING,
                 newline="",
             ) as handle:
                 writer = csv.writer(handle)
@@ -196,10 +205,10 @@ class FlextCliUtilitiesFilesPart01:
                     writer.writerow(list(row))
             return True
 
-        return _files.FlextCliUtilitiesFilesPart02.files_execute(
+        return FlextCliUtilitiesFilesWrites.files_execute(
             _write,
-            flext_cli.c.Cli.ERR_CSV_WRITE_FAILED,
+            c.Cli.ERR_CSV_WRITE_FAILED,
         )
 
 
-__all__: list[str] = ["FlextCliUtilitiesFilesPart01"]
+__all__: list[str] = ["FlextCliUtilitiesFilesTextFormats"]

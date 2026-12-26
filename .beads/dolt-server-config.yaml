@@ -1,0 +1,12 @@
+log_level: warning
+behavior:
+    auto_gc_behavior:
+        archive_level: 0
+listener:
+    host: 127.0.0.1
+    port: 33181
+cfg_dir: /home/marlonsc/flext/flext-cli/.beads/dolt/.doltcfg
+user_session_vars: []
+system_variables:
+    secure_file_priv: /home/marlonsc/flext/flext-cli/.beads/dolt-server-files
+jwks: []

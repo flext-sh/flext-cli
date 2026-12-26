@@ -12,7 +12,7 @@ import os
 import sys
 from typing import TYPE_CHECKING, cast
 
-from flext_cli.typings import RenameAt2
+from flext_cli import t
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -103,7 +103,7 @@ class FlextCliUtilitiesAtomicDirectoryNoreplace:
         return sys.platform, os.name
 
     @staticmethod
-    def _linux_renameat2(path: Path) -> RenameAt2:
+    def _linux_renameat2(path: Path) -> t.Cli.RenameAt2:
         return FlextCliUtilitiesAtomicDirectoryNoreplace._load_rename(
             "renameat2",
             "Linux",
@@ -111,11 +111,11 @@ class FlextCliUtilitiesAtomicDirectoryNoreplace:
         )
 
     @staticmethod
-    def _darwin_renameatx(path: Path) -> RenameAt2:
+    def _darwin_renameatx(path: Path) -> t.Cli.RenameAt2:
         """Load Apple's descriptor-relative exclusive rename, never plain rename.
 
         Returns:
-            The resulting ``RenameAt2``.
+            The resulting ``t.Cli.RenameAt2``.
 
         """
         return FlextCliUtilitiesAtomicDirectoryNoreplace._load_rename(
@@ -125,7 +125,7 @@ class FlextCliUtilitiesAtomicDirectoryNoreplace:
         )
 
     @staticmethod
-    def _load_rename(symbol: str, platform_name: str, path: Path) -> RenameAt2:
+    def _load_rename(symbol: str, platform_name: str, path: Path) -> t.Cli.RenameAt2:
         try:
             library = ctypes.CDLL(None, use_errno=True)
             operation = library[symbol]
@@ -140,7 +140,7 @@ class FlextCliUtilitiesAtomicDirectoryNoreplace:
             ctypes.c_uint,
         )
         operation.restype = ctypes.c_int
-        return cast("RenameAt2", operation)
+        return cast("t.Cli.RenameAt2", operation)
 
     @staticmethod
     def _encode_name(name: str, path: Path) -> bytes:

@@ -61,15 +61,16 @@ names through the native refactoring route; changing facade base order or wideni
 the directory inputs does not resolve their semantic collision.
 
 The cold source closure is `atomic_file_state`, `atomic_file_read`,
-`atomic_file_descriptor`, `atomic_parent_descriptor`, `atomic_parent_failure` and
-`atomic_file_path`. These sources depend at runtime only on stdlib and each other,
-with relative imports retaining descriptor-class identity inside each loading
-namespace. The native read primitive owns its open flags; the public constants
-surface projects them, not the reverse. Ordinary SDK imports retain their normal
-package initialization. A cold consumer may load an explicitly source-published
-bootstrap namespace containing this complete declared closure without executing or
-fabricating `flext_cli` or `_utilities` package initializers. That projection is
-maintained by the resource publisher, never a second implementation of atomic IO.
+`atomic_file_descriptor`, `atomic_file_parent_descriptor`,
+`atomic_file_parent_failure` and `atomic_file_path`. At runtime these sources import
+the standard library, each other through the exports of `flext_cli._utilities`, and,
+in `atomic_file_descriptor`, `c` from `flext_core`, so loading any of them runs the
+normal package initialization. The native read primitive in `atomic_file_read` owns
+its open flags: every reader takes `READ_FLAGS` from it and no constant repeats them.
+Decided and not built: a source-published bootstrap namespace that loads this closure
+without executing or fabricating the `flext_cli` or `_utilities` package initializers.
+The resource publisher would maintain it, never as a second implementation of atomic
+IO.
 
 This extraction does not establish supplier election or operation lifetime. The
 root's pending lifetime binding must span the actual reaped UV process through the

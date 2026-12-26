@@ -1,0 +1,176 @@
+"""Generic TOML helpers shared through ``u.Cli.toml_*``.
+
+Copyright (c) 2026 FLEXT Team. All rights reserved.
+SPDX-License-Identifier: MIT
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import tomlkit
+from flext_core import u
+from tomlkit.exceptions import KeyAlreadyPresent, ParseError
+from tomlkit.toml_document import TOMLDocument
+
+from flext_cli import c, e, m, r, t
+from flext_cli._utilities import FlextCliUtilitiesRuntime
+from flext_cli._utilities._toml import FlextCliUtilitiesTomlConversion
+
+if TYPE_CHECKING:
+    from flext_cli import p
+
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+class FlextCliUtilitiesTomlDocuments:
+    """Reads and writes TOML documents."""
+
+    @staticmethod
+    def toml_read(path: Path) -> TOMLDocument | None:
+        """Read a TOML document, returning ``None`` only when the file is missing.
+
+        A path for which ``Path.exists()`` is false returns ``None``. Read and
+        parse exceptions propagate unchanged.
+
+        Returns:
+            The parsed ``TOMLDocument``, or ``None`` when the path does not exist.
+
+        """
+        if not path.exists():
+            return None
+        return tomlkit.parse(path.read_text(encoding=c.DEFAULT_ENCODING))
+
+    @staticmethod
+    def toml_read_document(
+        path: Path, *, source: str | None = None
+    ) -> p.Result[TOMLDocument]:
+        """Read a TOML document at the typed ``r`` boundary.
+
+        ``source`` retains an already captured source without reading it again.
+        Otherwise ``toml_read`` owns reading and parsing. This boundary carries its
+        outcomes as typed failures that retain the native exception: a missing
+        file fails as not found, an ``OSError`` as a failed read operation, and
+        a ``tomlkit`` ``ParseError`` or ``KeyAlreadyPresent`` as a validation
+        failure. Any other exception propagates unchanged.
+
+        Returns:
+            The parsed document, or the typed failure carrying the native cause.
+
+        """
+        try:
+            doc = (
+                FlextCliUtilitiesTomlDocuments.toml_read(path)
+                if source is None
+                else tomlkit.parse(source)
+            )
+        except OSError as exc:
+            return e.fail_operation("read TOML", exc, result_type=r[TOMLDocument])
+        except (ParseError, KeyAlreadyPresent) as exc:
+            return e.fail_validation(
+                f"TOML parse failed for: {path}",
+                error=exc,
+                result_type=r[TOMLDocument],
+            )
+        if doc is None:
+            return e.fail_not_found("TOML file", str(path), result_type=r[TOMLDocument])
+        return r[TOMLDocument].ok(doc)
+
+    @staticmethod
+    def toml_read_json(path: Path) -> p.Result[t.JsonMapping]:
+        """Read TOML and return the unwrapped root table as ``JsonMapping``.
+
+        Returns:
+            The resulting ``p.Result[t.JsonMapping]``.
+
+        """
+        if not path.exists():
+            return e.fail_not_found(
+                "TOML file",
+                str(path),
+                result_type=r[t.JsonMapping],
+            )
+        try:
+            original_rendered = path.read_text(encoding=c.DEFAULT_ENCODING)
+        except OSError as exc:
+            return e.fail_operation("read TOML", exc, result_type=r[t.JsonMapping])
+        mapping = (FlextCliUtilitiesTomlConversion).toml_mapping_from_text(
+            original_rendered
+        )
+        if mapping is None:
+            return e.fail_validation(
+                f"TOML parse failed for: {path}",
+                result_type=r[t.JsonMapping],
+            )
+        return r[t.JsonMapping].ok(mapping)
+
+    @staticmethod
+    def _resolve_taplo_config(path: Path) -> Path | None:
+        """Resolve the nearest ``.taplo.toml`` for a pyproject file.
+
+        Returns:
+            The resulting ``Path | None``.
+
+        """
+        resolved = path.resolve()
+        for candidate in (resolved.parent, *resolved.parents):
+            config_path = candidate / ".taplo.toml"
+            if config_path.is_file():
+                return config_path
+        return None
+
+    @staticmethod
+    def _format_pyproject(path: Path) -> p.Result[bool]:
+        """Format managed ``pyproject.toml`` files with taplo when available.
+
+        Returns:
+            The resulting ``p.Result[bool]``.
+
+        """
+        if path.name != c.PYPROJECT_FILENAME:
+            return r[bool].ok(value=False)
+        command = ["taplo", "format"]
+        config_path = FlextCliUtilitiesTomlDocuments._resolve_taplo_config(path)
+        if config_path is not None:
+            command.extend(["--config", str(config_path)])
+        command.append(str(path))
+        return (
+            FlextCliUtilitiesRuntime
+            .run(command, m.Cli.RunRequest(cwd=path.parent, check=False))
+            .map_error(lambda err: err or f"taplo format failed: {path}")
+            .flat_map(
+                lambda output: (
+                    r[bool].ok(value=True)
+                    if (FlextCliUtilitiesRuntime).process_succeeded(output.outcome)
+                    else r[bool].fail(
+                        (output.stderr or output.stdout).strip()
+                        or f"taplo format failed: {path}",
+                    )
+                ),
+            )
+        )
+
+    @staticmethod
+    def toml_write_document(path: Path, doc: TOMLDocument) -> p.Result[bool]:
+        """Write a TOML document and format managed pyproject files.
+
+        Returns:
+            The resulting ``p.Result[bool]``.
+
+        """
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            u.write_file(path, doc.as_string(), encoding=c.DEFAULT_ENCODING)
+        except OSError as exc:
+            return e.fail_operation("TOML write", exc, result_type=r[bool])
+        return (
+            FlextCliUtilitiesTomlDocuments
+            ._format_pyproject(path)
+            .map_error(lambda err: err or f"taplo format failed: {path}")
+            .map(lambda _ok: True)
+        )
+
+
+__all__: list[str] = ["FlextCliUtilitiesTomlDocuments"]

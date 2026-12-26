@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tests
+from tests import u
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -24,12 +24,12 @@ def preserve_logging() -> Iterator[None]:
         Control to the test while the original logging policy is retained.
 
     """
-    original_settings = tests.u.logging_settings()
-    original_options = tests.u.logging_options()
+    original_settings = u.logging_settings()
+    original_options = u.logging_options()
     try:
         yield
     finally:
-        tests.u.configure_structlog(
+        u.configure_structlog(
             settings=original_options,
             runtime_settings=original_settings,
         )

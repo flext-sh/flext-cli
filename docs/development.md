@@ -88,6 +88,16 @@ The `cli.result_route` factory accepts five keyword-only parameters: `metadata`,
 `p.Cli.CommandMetadata`; callers can supply `m.Cli.CommandMetadata`.
 `p.Cli.ResultCommandRoute` inherits that same metadata protocol. The output route
 remains flat, and `success_type` retains its keyword and success-style default.
+`c.Cli.MessageTypes.PLAIN` prints the text unchanged, without a marker, for an
+operation that reports a state rather than a success. Routes derived by
+`cli.service_routes` adopt it through
+`cli.styled_routes(routes, success_type=c.Cli.MessageTypes.PLAIN)`, which returns
+new routes validated by `m.Cli.ResultCommandRoute` and changes no other field.
+`cli.operation_routes(operations, provide=...)` publishes the operations a consumer
+selected with `u.service_operations(service, names=...)`; `cli.service_routes` publishes
+all of them. `wrap` puts one step around every operation, such as an audit or a
+precondition. It receives the operation and its runner and returns the runner the route
+calls, so a consumer never rebuilds a route.
 `model_cls` holds the input model class or a zero-argument resolver returning
 it; read `resolved_model_cls` for the class itself.
 
@@ -98,6 +108,14 @@ arguments, including its own `--help`. Listing the application, rendering its
 `--help` or running another command builds none of them. `model_cls` accepts the
 input model class or a zero-argument resolver returning it, so a consumer whose
 model lookup is costly passes the resolver and pays for it only on that command.
+
+`register_result_group` extends the same rule to a whole group. It registers the
+group name and help, and takes `routes`, a zero-argument operation returning the
+routes. Listing the application, rendering its `--help` or running a command
+outside the group never calls `routes`; listing the group or running one of its
+commands calls it once per execution. Typer renders the help of the group from
+the routes it returned, so the text equals that of a group attached with
+`create_group` and `add_group`. The group requires a name.
 
 This authored API boundary groups only command identity and help to satisfy the
 argument-count contract without suppressions, signature mirrors or a second
@@ -349,18 +367,18 @@ existing audited native-owner declaration moved from `runtime.py`, not an added
 exemption. Consumers must authenticate and load the original package asset, not
 copy its body into another execution engine.
 
-File output (`output=FILE`) keeps the separate `stderr_file` destination when
-the consumer needs separate native streams. `output_file` then receives stdout
-and `stderr_file` receives stderr; both are drained, flushed and synchronized by the same contained lifecycle,
-without retaining their contents in memory. Live mirroring uses the corresponding
-stdout/stderr descriptors. Without `stderr_file`, the existing combined-stream
-operation remains available. Destinations identifying the same physical file are
-rejected before either is opened or the child starts. A completed nonzero child
-exit or timeout remains visible in `ProcessOutcome`; transport completion alone
-does not establish `process_succeeded`.
-The durable sink follows Python's raw-I/O contract: `write` accepts a positional
-buffer and returns `int | None`. Partial writes are retried; `None` or non-positive
-progress produces the existing durable-write failure rather than losing output.
+File output (`output=FILE`) keeps the separate `stderr_file` destination when the
+consumer needs separate native streams. `output_file` then receives stdout and
+`stderr_file` receives stderr; both are drained, flushed and synchronized by the same
+contained lifecycle, without retaining their contents in memory. Live mirroring uses the
+corresponding stdout/stderr descriptors. Without `stderr_file`, the existing
+combined-stream operation remains available. Destinations identifying the same physical
+file are rejected before either is opened or the child starts. A completed nonzero child
+exit or timeout remains visible in `ProcessOutcome`; transport completion alone does not
+establish `process_succeeded`. The durable sink follows Python's raw-I/O contract:
+`write` accepts a positional buffer and returns `int | None`. Partial writes are
+retried; `None` or non-positive progress produces the existing durable-write failure
+rather than losing output.
 
 `atomic_iter_binary_file` consumes a required regular file through the existing
 physical-parent and descriptor guards. It yields byte blocks without buffering

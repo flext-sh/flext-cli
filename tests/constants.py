@@ -15,10 +15,9 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from examples import ExamplesFlextCliConstants
-
 from tests._constants import (
     TestsFlextCliConstantsCore,
-    TestsFlextCliConstantsPart01,
+    TestsFlextCliConstantsNamespace,
     TestsFlextCliConstantsRulesOptions,
     TestsFlextCliConstantsYamlOutput,
 )
@@ -29,7 +28,7 @@ class TestsFlextCliConstants(
     TestsFlextCliConstantsCore,
     TestsFlextCliConstantsRulesOptions,
     TestsFlextCliConstantsYamlOutput,
-    TestsFlextCliConstantsPart01,
+    TestsFlextCliConstantsNamespace,
 ):
     """Public facade for TestsFlextCliConstants."""
 

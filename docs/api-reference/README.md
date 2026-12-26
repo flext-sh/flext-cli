@@ -1,5 +1,7 @@
 # flext-cli API Reference
 
+<!-- @flext-generated: full -->
+
 <!-- TOC START -->
 
 - [Source of Truth](#source-of-truth)
@@ -7,8 +9,6 @@
 - [Surface Summary](#surface-summary)
 
 <!-- TOC END -->
-
-<!-- AUTO-GENERATED — DO NOT EDIT MANUALLY -->
 
 This section is generated from public exports and real docstrings.
 
@@ -27,8 +27,8 @@ This section is generated from public exports and real docstrings.
 
 ## Surface Summary
 
-- Primary facades: `FlextCliVersion`, `FlextCliConfig`, `FlextCliSettings`, `FlextCli`,
-  `FlextCliServiceBase`, `FlextCliConstants` (+5 more)
-- Generated module pages: `10`
+- Primary facades: `FlextCliVersion`, `FlextCliConfig`, `FlextCliSettings`,
+  `FlextCliUtilitiesCli`, `FlextCli`, `FlextCliServiceBase` (+7 more)
+- Generated module pages: `11`
 
 Back to [project docs](../index.md).

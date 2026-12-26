@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import tests
+from tests import tm, u
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -29,37 +29,37 @@ class TestsFlextCliUtilitiesEnvExpand:
     def test_env_expand_substitutes_braced_variable(tmp_path: Path) -> None:
         """A ``${VAR}`` token is replaced by the injected value."""
         home = str(tmp_path / "home")
-        result = tests.u.Cli.env_expand(
+        result = u.Cli.env_expand(
             "${FLEXT_CLI_EXPAND_HOME}/.claude",
             {"FLEXT_CLI_EXPAND_HOME": home},
         )
 
-        tests.tm.that(tests.tm.ok(result), eq=f"{home}/.claude")
+        tm.that(tm.ok(result), eq=f"{home}/.claude")
 
     @staticmethod
     def test_env_expand_substitutes_bare_variable(tmp_path: Path) -> None:
         """A bare ``$VAR`` token is replaced by the injected value."""
         base = str(tmp_path / "base")
-        result = tests.u.Cli.env_expand(
+        result = u.Cli.env_expand(
             "$FLEXT_CLI_EXPAND_BARE/bin",
             {"FLEXT_CLI_EXPAND_BARE": base},
         )
 
-        tests.tm.that(tests.tm.ok(result), eq=f"{base}/bin")
+        tm.that(tm.ok(result), eq=f"{base}/bin")
 
     @staticmethod
     def test_env_expand_uses_default_when_unset() -> None:
         """``${VAR:-default}`` falls back to the default when the var is unset."""
-        result = tests.u.Cli.env_expand("${FLEXT_CLI_EXPAND_MISSING:-20000}", {})
+        result = u.Cli.env_expand("${FLEXT_CLI_EXPAND_MISSING:-20000}", {})
 
-        tests.tm.that(tests.tm.ok(result), eq="20000")
+        tm.that(tm.ok(result), eq="20000")
 
     @staticmethod
     def test_env_expand_unset_without_default_is_empty() -> None:
         """An unset variable without a default resolves to an empty segment."""
-        result = tests.u.Cli.env_expand("prefix-${FLEXT_CLI_EXPAND_NONE}-suffix", {})
+        result = u.Cli.env_expand("prefix-${FLEXT_CLI_EXPAND_NONE}-suffix", {})
 
-        tests.tm.that(tests.tm.ok(result), eq="prefix--suffix")
+        tm.that(tm.ok(result), eq="prefix--suffix")
 
     @staticmethod
     def test_env_expand_template_is_data(tmp_path: Path) -> None:
@@ -70,6 +70,4 @@ class TestsFlextCliUtilitiesEnvExpand:
             ("${FLEXT_CLI_EXPAND_H}/.codex/config.toml", f"{home}/.codex/config.toml"),
             ("${FLEXT_CLI_EXPAND_H}/.kube/config", f"{home}/.kube/config"),
         ):
-            tests.tm.that(
-                tests.tm.ok(tests.u.Cli.env_expand(template, environment)), eq=expected
-            )
+            tm.that(tm.ok(u.Cli.env_expand(template, environment)), eq=expected)

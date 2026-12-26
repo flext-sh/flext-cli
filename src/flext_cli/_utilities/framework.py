@@ -8,20 +8,19 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable
-from contextlib import redirect_stdout
 from contextvars import ContextVar
 from inspect import Parameter
-from io import StringIO
 from types import EllipsisType
 from typing import TYPE_CHECKING, override
 
 import click
 import typer
-from flext_core import e, r, u
+from flext_core import u
 from typer.core import TyperCommand, TyperGroup
 from typer.models import OptionInfo
 
-from flext_cli import _utilities, c, p, t
+from flext_cli import c, e, p, r, t
+from flext_cli._utilities import FlextCliUtilitiesConversion
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, MutableMapping, Sequence
@@ -116,9 +115,9 @@ class FlextCliUtilitiesRuntimeTyper:
                 prog_name=prog_name,
                 standalone_mode=standalone_mode,
             )
-            return (
-                _utilities.FlextCliUtilitiesConversion
-            ).JSON_VALUE_ADAPTER.validate_python(result)
+            return (FlextCliUtilitiesConversion).JSON_VALUE_ADAPTER.validate_python(
+                result
+            )
 
     class TypedContextCommand(TyperCommand):
         """Typer command whose contexts are Typer's public ``typer.Context``.
@@ -199,6 +198,28 @@ class FlextCliUtilitiesRuntimeTyper:
                 msg = f"Route {self.name!r} invoked without its built command"
                 raise TypeError(msg)
             return command.invoke(ctx)
+
+    class RouteGroup(TyperGroup):
+        """Group listed by name and help whose commands build when it parses.
+
+        Its registered callback takes no parameters and returns the application
+        holding the commands. Typer parses a group before it renders its help,
+        completes, or runs one of its commands, and never when it only lists it.
+        """
+
+        @override
+        def parse_args(self, ctx: typer.Context, args: list[str]) -> list[str]:
+            """Build the commands and parse the arguments of the group.
+
+            Returns:
+                The arguments left for the chosen command.
+
+            """
+            if self.callback is not None:
+                application = FlextCliUtilitiesRuntimeTyper._unwrap(self.callback())
+                self.commands = typer.main.get_group(application.backend).commands
+                self.callback = None
+            return super().parse_args(ctx, args)
 
     _active_execution: ClassVar[ContextVar[bool]] = ContextVar(
         "flext_cli_active_execution",
@@ -321,6 +342,49 @@ class FlextCliUtilitiesRuntimeTyper:
         """
         cls._unwrap(application).add_typer(group, name=name)
 
+    @classmethod
+    def framework_register_group(
+        cls,
+        application: p.Cli.Application,
+        *,
+        name: str,
+        help_text: str,
+        build: t.Cli.NullaryOperation[p.Cli.Application],
+    ) -> None:
+        """Register one named group whose commands build when it parses.
+
+        Listing the application, rendering its help, or running a command
+        outside the group never calls ``build``.
+
+        Args:
+            application: Parent application receiving the group.
+            name: Group name used on the command line.
+            help_text: Group description shown in CLI help.
+            build: Zero-argument builder returning the group application.
+
+        Raises:
+            ValueError: If the group has no name; Typer would merge its
+                commands into the parent without parsing the group.
+
+        """
+        if not name:
+            msg = "A command group that builds on its first use requires a name"
+            raise ValueError(msg)
+
+        def commands() -> p.Cli.Application:
+            # Typer evaluates a callback's annotations in the callback's module.
+            return build()
+
+        cls._unwrap(application).backend.add_typer(
+            typer.Typer(
+                name=name,
+                help=help_text,
+                cls=FlextCliUtilitiesRuntimeTyper.RouteGroup,
+                callback=commands,
+            ),
+            name=name,
+        )
+
     @staticmethod
     def framework_command_context_annotation() -> type:
         """Return the annotation under which Typer injects the command context.
@@ -378,31 +442,27 @@ class FlextCliUtilitiesRuntimeTyper:
         cls,
         error: m.ValidationError,
         spellings: Mapping[str, str],
-        *,
-        hide_input: bool = False,
     ) -> Never:
         """Reject an input model Pydantic refused as a native Click usage error.
 
         Input validation of CLI arguments is a usage error: Click renders the
         usage line and one message naming the option as the user types it, and
         exits with its own usage code. Like Click itself, the first offending
-        parameter is reported, and the scalar value typed is quoted (Click:
-        ``'x' is not a valid integer.``) unless the model hides its input in
-        errors (``hide_input``).
+        parameter is reported, by the rule it broke and never by the value typed,
+        which may be a credential.
 
         Raises:
             BadParameter: Always.
 
         """
-        first = error.errors()[0]
+        details = error.errors(include_input=False)
+        first = details[0]
         field = str(first["loc"][0]) if first["loc"] else ""
         hint = spellings.get(field)
         raise typer.BadParameter(
             "; ".join(
-                f"{detail['input']!r}: {detail['msg']}"
-                if not hide_input and isinstance(detail.get("input"), (str, int, float))
-                else detail["msg"]
-                for detail in error.errors()
+                detail["msg"]
+                for detail in details
                 if detail["loc"] and str(detail["loc"][0]) == field
             )
             or first["msg"],
@@ -648,37 +708,6 @@ class FlextCliUtilitiesRuntimeTyper:
         except click.ClickException as exc:
             return e.fail_validation(error=exc, result_type=r[bool])
         return cls._exit_code_result(exit_result)
-
-    @classmethod
-    def framework_help_projection(
-        cls, application: p.Cli.Application, *, prog_name: str
-    ) -> dict[str, str]:
-        """Render the registered command tree through the native help handler.
-
-        Returns:
-            Help text by command path, including the empty path for the root.
-
-        """
-        root = typer.main.get_command(cls._unwrap(application).backend)
-        paths: list[tuple[str, ...]] = [()]
-        groups: list[tuple[tuple[str, ...], TyperGroup]] = []
-        if isinstance(root, TyperGroup):
-            groups.append(((), root))
-        while groups:
-            prefix, group = groups.pop()
-            for name, command in group.commands.items():
-                path = (*prefix, name)
-                paths.append(path)
-                if isinstance(command, TyperGroup):
-                    groups.append((path, command))
-        documents: dict[str, str] = {}
-        for path in paths:
-            with redirect_stdout(StringIO()) as output:
-                cls.framework_execute(
-                    application, prog_name=prog_name, args=[*path, "--help"]
-                ).unwrap()
-            documents[" ".join((*path, "--help"))] = output.getvalue()
-        return documents
 
     @classmethod
     def framework_exit(cls, code: int = c.Cli.EXIT_CODE_SUCCESS) -> Never:
