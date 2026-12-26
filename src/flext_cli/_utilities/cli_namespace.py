@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-
 from flext_cli import t
 from flext_cli._utilities import (
     FlextCliUtilitiesAuth,
@@ -78,9 +77,9 @@ class FlextCliUtilitiesCli(
     FlextCliUtilitiesDocuments,
     FlextCliUtilitiesYaml,
 ):
-    """Compose utilities; DOCX and PPTX owners load here, XLSX on its operation."""
+    """Compose the CLI utility domains."""
 
-    model_config: ClassVar[t.ConfigDict] = ConfigDict(ignored_types=(type,))
+    model_config: ClassVar[t.ConfigDict] = {"ignored_types": (type,)}
 
 
 __all__: tuple[str, ...] = ("FlextCliUtilitiesCli",)
