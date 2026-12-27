@@ -12,14 +12,14 @@ import time
 from pathlib import Path
 from typing import ClassVar, override
 
-from flext_infra import FlextInfraTestRunner
+import pytest
 
-from tests import FlextCliUtilitiesCli, c, m, p, tm
+from tests import c, m, p, tm, u
 
-pytestmark = [FlextInfraTestRunner.nodes.mark.slow]
+pytestmark = [pytest.mark.slow]
 
 
-class TestsFlextCliObservedWindowsCli(FlextCliUtilitiesCli):
+class TestsFlextCliObservedWindowsCli(u.Cli):
     """CLI utilities double recording each Windows job active-count query."""
 
     active_counts: ClassVar[list[int]] = []
@@ -92,18 +92,14 @@ class TestsFlextCliRuntimeProcessDescendants:
             "pathlib.Path(sys.argv[1]).write_bytes(child.stdout.readline())"
         )
 
-        result = (
-            FlextCliUtilitiesCli()
-            .run(
-                [sys.executable, "-I", "-S", "-c", parent, str(process_info)],
-                m.Cli.RunRequest(
-                    check=False,
-                    output=c.Cli.ProcessOutputMode.FILE,
-                    output_file=output_file,
-                ),
-            )
-            .map(lambda output: output.outcome)
-        )
+        result = u.Cli.run(
+            [sys.executable, "-I", "-S", "-c", parent, str(process_info)],
+            m.Cli.RunRequest(
+                check=False,
+                output=c.Cli.ProcessOutputMode.FILE,
+                output_file=output_file,
+            ),
+        ).map(lambda output: output.outcome)
 
         tm.ok(result)
         tm.that(result.value.raw_return_code, eq=0)
@@ -118,7 +114,7 @@ class TestsFlextCliRuntimeProcessDescendants:
             return
         tm.fail(_process_exists(child_pid))
         if os.name != "nt":
-            with FlextInfraTestRunner.nodes.raises(ProcessLookupError):
+            with pytest.raises(ProcessLookupError):
                 os.killpg(process_group, 0)
 
     @staticmethod
@@ -145,7 +141,7 @@ class TestsFlextCliRuntimeProcessDescendants:
             tm.that(TestsFlextCliObservedWindowsCli.active_counts, empty=False)
             tm.that(TestsFlextCliObservedWindowsCli.active_counts[-1], eq=0)
             return
-        active_count = FlextCliUtilitiesCli.windows_job_active_count(0)
+        active_count = u.Cli.windows_job_active_count(0)
         tm.ok(active_count.success)
         tm.that(active_count.value, eq=0)
         tm.that(TestsFlextCliObservedWindowsCli.active_counts, empty=True)

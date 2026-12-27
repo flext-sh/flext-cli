@@ -13,9 +13,8 @@ from openpyxl.styles import Protection
 from flext_cli import c, r
 
 if TYPE_CHECKING:
-    from openpyxl.worksheet.worksheet import Worksheet
 
-    from flext_cli import p
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesXlsxProtection:
@@ -26,7 +25,7 @@ class FlextCliUtilitiesXlsxProtection:
     @classmethod
     def _apply_protection(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plan: p.Cli.XlsxSheetProtectionPlan | None,
     ) -> p.Result[bool]:
         if plan is None:
@@ -40,7 +39,7 @@ class FlextCliUtilitiesXlsxProtection:
     @classmethod
     def _apply_protection_unchecked(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plan: p.Cli.XlsxSheetProtectionPlan,
     ) -> p.Result[bool]:
         for item in plan.cells:

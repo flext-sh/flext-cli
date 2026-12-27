@@ -16,8 +16,6 @@ from flext_cli._models._xlsx import FlextCliModelsXlsxStylePrimitives
 class FlextCliModelsXlsxStyleFills:
     """Immutable fill variants used by visual style specifications."""
 
-    # NOTE (multi-agent, mro-j2yt.1): the discriminator mirrors public OOXML
-    # fill variants and keeps gradient configuration outside implementation code.
     class XlsxPatternFillSpec(m.FrozenModel):
         kind: Literal["pattern"] = m.Field(default="pattern", description="Fill kind.")
         pattern: (

@@ -12,19 +12,16 @@ from flext_cli import r
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxConditional,
     FlextCliUtilitiesXlsxProtection,
-    FlextCliUtilitiesXlsxValidations,
 )
 
 if TYPE_CHECKING:
-    from openpyxl.worksheet.worksheet import Worksheet
 
-    from flext_cli import p
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesXlsxRules(
     FlextCliUtilitiesXlsxConditional,
     FlextCliUtilitiesXlsxProtection,
-    FlextCliUtilitiesXlsxValidations,
 ):
     """Apply every rule family through one fail-loud worksheet boundary."""
 
@@ -33,7 +30,7 @@ class FlextCliUtilitiesXlsxRules(
     @classmethod
     def _apply_rules(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plan: p.Cli.XlsxSheetRulesPlan,
     ) -> p.Result[bool]:
         validations = cls._apply_validations(worksheet, plan.validations)
