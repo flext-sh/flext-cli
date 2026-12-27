@@ -2,7 +2,7 @@
 
 Waves are the hot query: configuration validation proves acyclicity through
 them on every import. ``graphlib`` answers it without loading the NetworkX
-engine, which is reached only to explain a cycle.
+engine.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -10,12 +10,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from collections import deque
 from collections.abc import Sequence
 from graphlib import CycleError, TopologicalSorter
 from typing import TYPE_CHECKING
 
 from flext_cli import r
-from flext_cli._utilities._dag import FlextCliUtilitiesDagGraph
 
 if TYPE_CHECKING:
     from flext_cli import p, t
@@ -36,32 +36,18 @@ class FlextCliUtilitiesDagWaves:
             cycle path.
 
         """
-        unknown = FlextCliUtilitiesDagGraph.dag_unknown(edges)
+        unknown = FlextCliUtilitiesDagWaves.dag_unknown(edges)
         if unknown:
             return r[Sequence[Sequence[str]]].fail(
                 "dependency graph references names outside the graph: "
                 + ", ".join(unknown),
             )
-        sorter = TopologicalSorter({
-            node: tuple(sorted(edges[node])) for node in sorted(edges)
-        })
+        sorter = TopologicalSorter(FlextCliUtilitiesDagWaves.dag_links(edges))
         try:
             sorter.prepare()
-        except CycleError as error:
-            # graphlib reports successor order. Reverse it to follow dependencies.
-            # A cycle through the least node with unique outgoing edges is
-            # necessarily the canonical path, even in a disconnected graph.
-            cycle: list[str] = error.args[1]
-            start = min(edges)
-            if start in cycle and all(len(edges[node]) == 1 for node in cycle):
-                path = list(reversed(cycle[:-1]))
-                pivot = path.index(start)
-                return r[Sequence[Sequence[str]]].fail(
-                    "cyclic dependency graph: "
-                    + " -> ".join((*path[pivot:], *path[:pivot], start))
-                )
+        except CycleError:
             return r[Sequence[Sequence[str]]].fail(
-                FlextCliUtilitiesDagGraph.dag_cycle(edges),
+                FlextCliUtilitiesDagWaves.dag_cycle(edges),
             )
         waves: list[tuple[str, ...]] = []
         while sorter.is_active():
@@ -81,6 +67,67 @@ class FlextCliUtilitiesDagWaves:
         return FlextCliUtilitiesDagWaves.dag_waves(edges).map(
             lambda waves: tuple(node for wave in waves for node in wave),
         )
+
+    @staticmethod
+    def dag_unknown(edges: t.Cli.DagEdges) -> Sequence[str]:
+        """Return every referenced dependency that is not a declared node.
+
+        Returns:
+            The unknown references, sorted.
+
+        """
+        return sorted({
+            dependency
+            for dependencies in edges.values()
+            for dependency in dependencies
+            if dependency not in edges
+        })
+
+    @staticmethod
+    def dag_links(edges: t.Cli.DagEdges) -> dict[str, list[str]]:
+        """Order the nodes and their dependencies for a deterministic graph.
+
+        Returns:
+            The sorted dependencies of every sorted node.
+
+        """
+        return {node: sorted(edges[node]) for node in sorted(edges)}
+
+    @staticmethod
+    def dag_cycle(edges: t.Cli.DagEdges) -> str:
+        """Explain the first cycle of a graph the caller proved closed.
+
+        The path starts and ends at the smallest node that any cycle holds,
+        leaves through its smallest dependency that returns to it, and is the
+        shortest one from there.
+
+        Returns:
+            The ``cyclic dependency graph: a -> ... -> a`` message.
+
+        Raises:
+            ValueError: If the graph holds no cycle.
+
+        """
+        links = FlextCliUtilitiesDagWaves.dag_links(edges)
+        for start, successors in links.items():
+            for successor in successors:
+                parents = {successor: start}
+                reached = deque([successor])
+                while reached:
+                    node = reached.popleft()
+                    for dependency in links[node]:
+                        if dependency not in parents:
+                            parents[dependency] = node
+                            reached.append(dependency)
+                if start in parents:
+                    path = [start]
+                    while path[-1] != successor:
+                        path.append(parents[path[-1]])
+                    return "cyclic dependency graph: " + " -> ".join(
+                        (start, *reversed(path)),
+                    )
+        msg = "dependency graph holds no cycle to explain"
+        raise ValueError(msg)
 
 
 __all__: tuple[str, ...] = ("FlextCliUtilitiesDagWaves",)

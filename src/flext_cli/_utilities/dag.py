@@ -8,7 +8,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from flext_cli._utilities import _dag
+from flext_cli._utilities._dag import (
+    FlextCliUtilitiesDagGraph,
+    FlextCliUtilitiesDagWaves,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -31,7 +34,7 @@ class FlextCliUtilitiesDag:
             The ``dag_waves`` result.
 
         """
-        return _dag.FlextCliUtilitiesDagWaves.dag_waves(edges)
+        return FlextCliUtilitiesDagWaves.dag_waves(edges)
 
     @staticmethod
     def dag_order(edges: t.Cli.DagEdges) -> p.Result[Sequence[str]]:
@@ -41,7 +44,7 @@ class FlextCliUtilitiesDag:
             The ``dag_order`` result.
 
         """
-        return _dag.FlextCliUtilitiesDagWaves.dag_order(edges)
+        return FlextCliUtilitiesDagWaves.dag_order(edges)
 
     @staticmethod
     def dag_closure(
@@ -54,7 +57,7 @@ class FlextCliUtilitiesDag:
             The engine's ``dag_closure`` result.
 
         """
-        return _dag.FlextCliUtilitiesDagGraph.dag_closure(edges, roots)
+        return FlextCliUtilitiesDagGraph.dag_closure(edges, roots)
 
     @staticmethod
     def dag_strongly_connected(
@@ -66,7 +69,7 @@ class FlextCliUtilitiesDag:
             The engine's ``dag_strongly_connected`` result.
 
         """
-        return _dag.FlextCliUtilitiesDagGraph.dag_strongly_connected(edges)
+        return FlextCliUtilitiesDagGraph.dag_strongly_connected(edges)
 
 
 __all__: list[str] = ["FlextCliUtilitiesDag"]

@@ -13,7 +13,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
-from flext_core import FlextProtocols
+from flext_core import p
 
 if TYPE_CHECKING:
     from flext_cli import t
@@ -24,7 +24,7 @@ class FlextCliProtocolsProcessRuntime:
     """Own the structural contracts declared by its model source."""
 
     @runtime_checkable
-    class ProcessTreeSignal(FlextProtocols.BaseModel, Protocol):
+    class ProcessTreeSignal(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -38,7 +38,7 @@ class FlextCliProtocolsProcessRuntime:
             ...
 
     @runtime_checkable
-    class RuntimeProcessTiming(FlextProtocols.BaseModel, Protocol):
+    class RuntimeProcessTiming(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -52,7 +52,7 @@ class FlextCliProtocolsProcessRuntime:
             ...
 
     @runtime_checkable
-    class RuntimeHeartbeat(FlextProtocols.BaseModel, Protocol):
+    class RuntimeHeartbeat(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -66,7 +66,7 @@ class FlextCliProtocolsProcessRuntime:
             ...
 
     @runtime_checkable
-    class RuntimeMonitorPhase(FlextProtocols.BaseModel, Protocol):
+    class RuntimeMonitorPhase(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -93,7 +93,7 @@ class FlextCliProtocolsProcessRuntime:
         interrupt_mode: bool
 
     @runtime_checkable
-    class RuntimeOutputPlan(FlextProtocols.BaseModel, Protocol):
+    class RuntimeOutputPlan(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -107,7 +107,7 @@ class FlextCliProtocolsProcessRuntime:
             ...
 
     @runtime_checkable
-    class RuntimeSpawnCommand(FlextProtocols.BaseModel, Protocol):
+    class RuntimeSpawnCommand(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -126,7 +126,7 @@ class FlextCliProtocolsProcessRuntime:
             ...
 
     @runtime_checkable
-    class RuntimePipeDrain(FlextProtocols.BaseModel, Protocol):
+    class RuntimePipeDrain(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         pump: threading.Thread
@@ -134,7 +134,7 @@ class FlextCliProtocolsProcessRuntime:
         direction: Literal["input", "output"]
 
     @runtime_checkable
-    class ProcessIsolationSeal(FlextProtocols.BaseModel, Protocol):
+    class ProcessIsolationSeal(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -153,7 +153,7 @@ class FlextCliProtocolsProcessRuntime:
             ...
 
     @runtime_checkable
-    class NativeElfLayout(FlextProtocols.BaseModel, Protocol):
+    class NativeElfLayout(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property

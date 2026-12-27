@@ -10,14 +10,14 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
-from flext_core import FlextProtocols
+from flext_core import p
 
 
 class FlextCliProtocolsBasePromptSession:
     """Own the structural contracts declared by its model source."""
 
     @runtime_checkable
-    class PromptRuntimeState(FlextProtocols.BaseModel, Protocol):
+    class PromptRuntimeState(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         interactive: bool
@@ -25,7 +25,7 @@ class FlextCliProtocolsBasePromptSession:
         default_timeout: int
 
     @runtime_checkable
-    class AuthCredentialsPayload(FlextProtocols.BaseModel, Protocol):
+    class AuthCredentialsPayload(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         token: str | None

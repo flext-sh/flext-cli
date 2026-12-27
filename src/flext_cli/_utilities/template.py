@@ -33,8 +33,6 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from typing import ClassVar
 
-    from flext_cli import t
-
 
 class FlextCliUtilitiesTemplate:
     """Generic Jinja2 render helpers (ADR-005 template SSOT)."""
@@ -159,7 +157,7 @@ class FlextCliUtilitiesTemplate:
     # fresh environment per render recompiles every template source. One
     # environment per search directory keeps that cache alive for the process
     # while auto_reload still serves edited sources.
-    _environments: ClassVar[t.Cli.TemplateEnvironmentCache] = {}
+    _environments: ClassVar[dict[str, SandboxedEnvironment]] = {}
 
     @staticmethod
     def _install_filters(environment: Environment) -> None:

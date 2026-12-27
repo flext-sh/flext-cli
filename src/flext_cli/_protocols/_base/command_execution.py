@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
-from flext_core import FlextProtocols
+from flext_core import p
 
 if TYPE_CHECKING:
     from flext_cli import t
@@ -21,7 +21,7 @@ class FlextCliProtocolsBaseCommandExecution:
     """Own the structural contracts declared by its model source."""
 
     @runtime_checkable
-    class ProcessOutcome(FlextProtocols.BaseModel, Protocol):
+    class ProcessOutcome(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -40,7 +40,7 @@ class FlextCliProtocolsBaseCommandExecution:
             ...
 
     @runtime_checkable
-    class CommandOutputEnvelope(FlextProtocols.BaseModel, Protocol):
+    class CommandOutputEnvelope(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -97,7 +97,7 @@ class FlextCliProtocolsBaseCommandExecution:
             ...
 
     @runtime_checkable
-    class ProcessDeadline(FlextProtocols.BaseModel, Protocol):
+    class ProcessDeadline(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -111,7 +111,7 @@ class FlextCliProtocolsBaseCommandExecution:
             ...
 
     @runtime_checkable
-    class ProcessEnvironmentSpec(FlextProtocols.BaseModel, Protocol):
+    class ProcessEnvironmentSpec(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property

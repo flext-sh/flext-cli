@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
-from flext_core import FlextProtocols
+from flext_core import p
 
 if TYPE_CHECKING:
     from flext_cli import c, t
@@ -21,7 +21,7 @@ class FlextCliProtocolsBaseTableConfig:
     """Own the structural contracts declared by its model source."""
 
     @runtime_checkable
-    class TableConfig(FlextProtocols.BaseModel, Protocol):
+    class TableConfig(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -94,7 +94,7 @@ class FlextCliProtocolsBaseTableConfig:
             ...
 
     @runtime_checkable
-    class TableRenderRequest(FlextProtocols.BaseModel, Protocol):
+    class TableRenderRequest(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -113,7 +113,7 @@ class FlextCliProtocolsBaseTableConfig:
             ...
 
     @runtime_checkable
-    class DataReportRequest(FlextProtocols.BaseModel, Protocol):
+    class DataReportRequest(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property

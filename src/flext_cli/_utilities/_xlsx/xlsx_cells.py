@@ -15,7 +15,6 @@ from flext_cli import c, r
 from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxFormulaCodec
 
 if TYPE_CHECKING:
-    from openpyxl.worksheet.worksheet import Worksheet
 
     from flext_cli import p, t
 
@@ -40,7 +39,7 @@ class FlextCliUtilitiesXlsxCells:
     @classmethod
     def _apply_cells(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plans: tuple[p.Cli.XlsxCellPlan, ...],
         named_styles: frozenset[str],
     ) -> p.Result[bool]:
