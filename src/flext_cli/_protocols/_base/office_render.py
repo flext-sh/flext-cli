@@ -10,14 +10,14 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
-from flext_core import FlextProtocols
+from flext_core import p
 
 
 class FlextCliProtocolsBaseOfficeRender:
     """Own the structural contracts declared by its model source."""
 
     @runtime_checkable
-    class OfficeRenderRequest(FlextProtocols.BaseModel, Protocol):
+    class OfficeRenderRequest(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -26,7 +26,7 @@ class FlextCliProtocolsBaseOfficeRender:
             ...
 
     @runtime_checkable
-    class OfficeRenderResult(FlextProtocols.BaseModel, Protocol):
+    class OfficeRenderResult(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property

@@ -159,10 +159,10 @@ class FlextCliUtilitiesDocxReader:
         return MappingProxyType(properties)
 
     @staticmethod
-    def _snapshot_alignment(alignment: WD_ALIGN_PARAGRAPH | None) -> str | None:
+    def _snapshot_alignment(alignment: int | None) -> str | None:
         if alignment is None:
             return None
-        mapping: Mapping[WD_ALIGN_PARAGRAPH, str] = {
+        mapping: Mapping[int, str] = {
             WD_ALIGN_PARAGRAPH.LEFT: "left",
             WD_ALIGN_PARAGRAPH.CENTER: "center",
             WD_ALIGN_PARAGRAPH.RIGHT: "right",

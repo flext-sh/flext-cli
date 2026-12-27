@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal, Protocol, runtime_checkable
 
-from flext_core import FlextProtocols
+from flext_core import p
 
 from flext_cli._protocols._base import FlextCliProtocolsBaseAtomicDirectoryChain
 
@@ -20,7 +20,7 @@ class FlextCliProtocolsBaseAtomicPhysicalTree:
     """Own the structural contracts declared by its model source."""
 
     @runtime_checkable
-    class AtomicPhysicalTreeEntry(FlextProtocols.BaseModel, Protocol):
+    class AtomicPhysicalTreeEntry(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -119,7 +119,7 @@ class FlextCliProtocolsBaseAtomicPhysicalTree:
             ...
 
     @runtime_checkable
-    class AtomicDirectoryName(FlextProtocols.BaseModel, Protocol):
+    class AtomicDirectoryName(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -163,7 +163,7 @@ class FlextCliProtocolsBaseAtomicPhysicalTree:
             ...
 
     @runtime_checkable
-    class AtomicPhysicalTreeManifest(FlextProtocols.BaseModel, Protocol):
+    class AtomicPhysicalTreeManifest(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
