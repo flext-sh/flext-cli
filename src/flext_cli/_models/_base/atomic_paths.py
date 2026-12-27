@@ -9,8 +9,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Annotated, ClassVar, Self, override
 
-from flext_core import m, t
+from flext_core import m
 
+from flext_cli import t
 from flext_cli._models import FlextCliModelsAtomicState
 
 

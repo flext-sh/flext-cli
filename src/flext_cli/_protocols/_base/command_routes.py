@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
-from flext_core import FlextProtocols
+from flext_core import p
 
 if TYPE_CHECKING:
     from flext_cli import c, t
@@ -21,18 +21,18 @@ class FlextCliProtocolsBaseCommandRoutes:
     """Own the structural contracts declared by its model source."""
 
     @runtime_checkable
-    class CommandEntryModel(FlextProtocols.BaseModel, Protocol):
+    class CommandEntryModel(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         name: t.NonEmptyStr
         handler: t.Cli.JsonCommandFn
 
     @runtime_checkable
-    class EmptyRequest(FlextProtocols.BaseModel, Protocol):
+    class EmptyRequest(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
     @runtime_checkable
-    class CommandMetadata(FlextProtocols.BaseModel, Protocol):
+    class CommandMetadata(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property

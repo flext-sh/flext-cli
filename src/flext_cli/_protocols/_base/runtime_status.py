@@ -8,19 +8,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol, runtime_checkable
+from typing import Protocol, runtime_checkable
 
-from flext_core import FlextProtocols
-
-if TYPE_CHECKING:
-    from flext_core import p
+from flext_core import p
 
 
 class FlextCliProtocolsBaseRuntimeStatus:
     """Own the structural contracts declared by its model source."""
 
     @runtime_checkable
-    class RuntimeComponents(FlextProtocols.BaseModel, Protocol):
+    class RuntimeComponents(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -44,7 +41,7 @@ class FlextCliProtocolsBaseRuntimeStatus:
             ...
 
     @runtime_checkable
-    class RuntimeStatus(FlextProtocols.BaseModel, Protocol):
+    class RuntimeStatus(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -73,7 +70,7 @@ class FlextCliProtocolsBaseRuntimeStatus:
             ...
 
     @runtime_checkable
-    class SettingsSnapshot(FlextProtocols.BaseModel, Protocol):
+    class SettingsSnapshot(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -102,7 +99,7 @@ class FlextCliProtocolsBaseRuntimeStatus:
             ...
 
     @runtime_checkable
-    class ServiceOptions(FlextProtocols.BaseModel, Protocol):
+    class ServiceOptions(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         structlog_options: p.StructlogOptions | None

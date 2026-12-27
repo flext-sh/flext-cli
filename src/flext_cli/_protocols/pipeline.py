@@ -8,13 +8,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
-from flext_core import FlextProtocols
+from flext_core import p
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from pathlib import Path
-
-    from flext_core import p
 
 
 if TYPE_CHECKING:
@@ -27,7 +25,7 @@ class FlextCliProtocolsPipeline:
     """Pipeline protocol namespace."""
 
     @runtime_checkable
-    class PipelineStageContext(FlextProtocols.BaseModel, Protocol):
+    class PipelineStageContext(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -139,7 +137,7 @@ class FlextCliProtocolsPipeline:
             ...
 
     @runtime_checkable
-    class PipelineStageSpec(FlextProtocols.BaseModel, Protocol):
+    class PipelineStageSpec(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -175,7 +173,7 @@ class FlextCliProtocolsPipeline:
             ...
 
     @runtime_checkable
-    class PipelineStageResult(FlextProtocols.BaseModel, Protocol):
+    class PipelineStageResult(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
@@ -204,7 +202,7 @@ class FlextCliProtocolsPipeline:
             ...
 
     @runtime_checkable
-    class PipelineResult(FlextProtocols.BaseModel, Protocol):
+    class PipelineResult(p.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property

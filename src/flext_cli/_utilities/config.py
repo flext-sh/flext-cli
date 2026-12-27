@@ -18,8 +18,7 @@ from typing import TYPE_CHECKING
 
 from flext_core import u
 
-import flext_cli
-from flext_cli import c, m, p, r, t
+from flext_cli import FlextCliSchemaValidator, c, m, p, r, t
 from flext_cli._utilities import FlextCliUtilitiesJson
 from flext_cli._utilities._toml import FlextCliUtilitiesTomlDocuments
 
@@ -131,7 +130,7 @@ class FlextCliUtilitiesConfig:
         if schema_read.failure:
             return r[bool].from_failure(schema_read)
         schema = dict(schema_read.value)
-        return flext_cli.FlextCliSchemaValidator.validate(schema, data)
+        return FlextCliSchemaValidator.validate(schema, data)
 
 
 __all__: MutableSequence[str] = ["FlextCliUtilitiesConfig"]

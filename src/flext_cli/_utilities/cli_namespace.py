@@ -6,10 +6,6 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import ClassVar
-
-
-from flext_cli import t
 from flext_cli._utilities import (
     FlextCliUtilitiesAuth,
     FlextCliUtilitiesCmd,
@@ -78,9 +74,7 @@ class FlextCliUtilitiesCli(
     FlextCliUtilitiesDocuments,
     FlextCliUtilitiesYaml,
 ):
-    """Compose utilities; DOCX and PPTX owners load here, XLSX on its operation."""
-
-    model_config: ClassVar[t.ConfigDict] = ConfigDict(ignored_types=(type,))
+    """Compose the CLI utility domains."""
 
 
 __all__: tuple[str, ...] = ("FlextCliUtilitiesCli",)
