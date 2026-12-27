@@ -12,8 +12,6 @@ from flext_core import m
 
 from flext_cli import t
 
-# mro-j47u (kimi): models consume the local t facade; m -> t is forward at runtime.
-
 
 class FlextCliModelsXlsxArchive:
     """Immutable archive policies and inspection evidence."""

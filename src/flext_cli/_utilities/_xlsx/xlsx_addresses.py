@@ -71,7 +71,7 @@ class FlextCliUtilitiesXlsxAddresses:
         return r[p.Cli.XlsxCellRange].fail(f"{c.Cli.XlsxError.RANGE_INVALID}: {detail}")
 
     @classmethod
-    def parse_cell_range(
+    def xlsx_parse_range(
         cls,
         request: p.Cli.XlsxParseRangeRequest,
     ) -> p.Result[p.Cli.XlsxCellRange]:
@@ -109,7 +109,7 @@ class FlextCliUtilitiesXlsxAddresses:
 
     # mro-j2yt.1 (xlsx_reference_api): keep vendor formatting behind cli.
     @classmethod
-    def format_cell_reference(
+    def xlsx_format_reference(
         cls,
         request: p.Cli.XlsxFormatReferenceRequest,
     ) -> p.Result[p.Cli.XlsxReference]:
