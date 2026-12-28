@@ -16,8 +16,6 @@ from tomlkit.items import AoT, Array, InlineTable, Item, Table
 from tomlkit.toml_document import TOMLDocument
 from typing_extensions import TypeForm
 
-from flext_cli import _typings
-
 
 class FlextCliTypesBase:
     """Base CLI aliases shared across services and models."""
@@ -49,7 +47,6 @@ class FlextCliTypesBase:
     type TomlValue = TOMLDocument | Table | Item | Array | AoT | Container
     type RuntimeAnnotation = TypeForm
     type SignalHandler = int | Callable[[int, FrameType | None], None] | None
-    type TemplateEnvironmentCache = MutableMapping[str, _typings.SandboxedEnvironment]
 
 
 __all__: list[str] = ["FlextCliTypesBase"]

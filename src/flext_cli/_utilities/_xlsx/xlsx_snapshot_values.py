@@ -15,7 +15,6 @@ from openpyxl.cell.cell import Cell, MergedCell
 from flext_cli import c, m, p, r
 
 if TYPE_CHECKING:
-    from openpyxl.worksheet.worksheet import Worksheet
 
     from flext_cli import t
 
@@ -118,7 +117,7 @@ class FlextCliUtilitiesXlsxSnapshotValues:
     def _snapshot_cell(
         cls,
         formula_cell: Cell,
-        value_sheet: Worksheet,
+        value_sheet: t.Cli.XlsxWorksheet,
         *,
         data_only: bool,
     ) -> p.Result[m.Cli.XlsxCellSnapshot]:
@@ -136,7 +135,7 @@ class FlextCliUtilitiesXlsxSnapshotValues:
     def _snapshot_cell_unchecked(
         cls,
         formula_cell: Cell,
-        value_sheet: Worksheet,
+        value_sheet: t.Cli.XlsxWorksheet,
         *,
         data_only: bool,
     ) -> p.Result[m.Cli.XlsxCellSnapshot]:
@@ -191,8 +190,8 @@ class FlextCliUtilitiesXlsxSnapshotValues:
     @classmethod
     def _snapshot_cells(
         cls,
-        formula_sheet: Worksheet,
-        value_sheet: Worksheet,
+        formula_sheet: t.Cli.XlsxWorksheet,
+        value_sheet: t.Cli.XlsxWorksheet,
         *,
         data_only: bool,
     ) -> p.Result[tuple[m.Cli.XlsxCellSnapshot, ...]]:
@@ -209,8 +208,8 @@ class FlextCliUtilitiesXlsxSnapshotValues:
     @classmethod
     def _snapshot_cells_unchecked(
         cls,
-        formula_sheet: Worksheet,
-        value_sheet: Worksheet,
+        formula_sheet: t.Cli.XlsxWorksheet,
+        value_sheet: t.Cli.XlsxWorksheet,
         *,
         data_only: bool,
     ) -> tuple[m.Cli.XlsxCellSnapshot, ...]:
