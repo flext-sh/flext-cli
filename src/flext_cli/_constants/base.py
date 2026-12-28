@@ -18,7 +18,7 @@ from flext_core import c
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
-    from typing import ClassVar
+    from typing import ClassVar, LiteralString
 
     from flext_core import t
 
@@ -27,6 +27,17 @@ class FlextCliConstantsBase:
     """Base CLI constants for metadata, paths, symbols, and static values."""
 
     ENCODING_DEFAULT: ClassVar[str] = "utf-8"
+    STANDARD_STREAM: ClassVar[str] = "-"
+    JSON_INVALID: ClassVar[str] = "json_invalid"
+    ERR_REPORT_JSON: ClassVar[str] = "report: invalid JSON: {error}"
+    REPORT_PARSE_MIGRATION: ClassVar[LiteralString] = (
+        "compat: flext_cli.report.parse -> m.Cli.DataReportRequest.model_validate; "
+        "fix: m.Cli.DataReportRequest.model_validate(payload)"
+    )
+    REPORT_RENDER_MIGRATION: ClassVar[LiteralString] = (
+        "compat: flext_cli.report.render -> u.Cli.report_render; "
+        "fix: u.Cli.report_render(m.Cli.DataReportRequest.model_validate(payload))"
+    )
     CLI_GLOBAL_PARAM_FIELDS: ClassVar[tuple[str, ...]] = (
         "debug",
         "trace",
@@ -85,6 +96,8 @@ class FlextCliConstantsBase:
     PIPELINE_MAX_RETRY: ClassVar[int] = 3
 
     AUTH_CREDENTIAL_FILE_NAME: ClassVar[str] = "auth_token.json"
+    AUTH_TOKEN_BYTES: ClassVar[int] = 32
+    AUTH_CREDENTIAL_LABELS: ClassVar[tuple[str, str]] = ("Username", "Password")
 
     DICT_KEY_STATUS: ClassVar[str] = "status"
     DICT_KEY_COMMAND: ClassVar[str] = c.HandlerType.COMMAND

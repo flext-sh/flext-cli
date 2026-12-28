@@ -16,8 +16,6 @@ from flext_cli._models._xlsx import FlextCliModelsXlsxCells
 class FlextCliModelsXlsxLayout:
     """Immutable layout operations owned by one worksheet plan."""
 
-    # NOTE (multi-agent, mro-j2yt.1): layout is data-only and contains no
-    # document or customer policy.
     class XlsxMergePlan(m.FrozenModel):
         area: FlextCliModelsXlsxCells.XlsxCellRange = m.Field(
             description="Merged cell range.",
