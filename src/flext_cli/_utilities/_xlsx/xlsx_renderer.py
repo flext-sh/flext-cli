@@ -18,9 +18,7 @@ from flext_cli._utilities._xlsx import (
 )
 
 if TYPE_CHECKING:
-    from openpyxl import Workbook
-    from openpyxl.worksheet.worksheet import Worksheet
-
+    from flext_cli import t
 
 class FlextCliUtilitiesXlsxRenderer(
     FlextCliUtilitiesXlsxRules,
@@ -38,7 +36,7 @@ class FlextCliUtilitiesXlsxRenderer(
     @classmethod
     def _render_sheet(
         cls,
-        workbook: Workbook,
+        workbook: t.Cli.XlsxWorkbook,
         plan: p.Cli.XlsxSheetPlan,
         table_names: frozenset[str],
     ) -> p.Result[frozenset[str]]:
@@ -63,7 +61,7 @@ class FlextCliUtilitiesXlsxRenderer(
     @classmethod
     def _finish_sheet(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plan: p.Cli.XlsxSheetPlan,
         table_names: frozenset[str],
     ) -> p.Result[frozenset[str]]:
@@ -83,7 +81,7 @@ class FlextCliUtilitiesXlsxRenderer(
         return r[frozenset[str]].ok(table_names)
 
     @classmethod
-    def render_workbook(
+    def xlsx_render(
         cls,
         request: p.Cli.XlsxRenderRequest,
     ) -> p.Result[p.Cli.XlsxRenderResult]:
