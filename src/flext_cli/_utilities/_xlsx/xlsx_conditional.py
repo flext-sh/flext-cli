@@ -15,15 +15,13 @@ from openpyxl.styles.numbers import NumberFormat, builtin_format_id
 
 from flext_cli import c, m, p, r
 from flext_cli._utilities._xlsx import (
-    FlextCliUtilitiesXlsxAddresses,
     FlextCliUtilitiesXlsxFormulaCodec,
     FlextCliUtilitiesXlsxStyleCodec,
     FlextCliUtilitiesXlsxValidations,
 )
 
 if TYPE_CHECKING:
-    from openpyxl.worksheet.worksheet import Worksheet
-
+    from flext_cli import t
 
 # mro-j47u (kimi): utilities consume local facades only, never private modules.
 
@@ -31,7 +29,6 @@ if TYPE_CHECKING:
 class FlextCliUtilitiesXlsxConditional(
     FlextCliUtilitiesXlsxStyleCodec,
     FlextCliUtilitiesXlsxValidations,
-    FlextCliUtilitiesXlsxAddresses,
 ):
     """Build differential styles and conditional rules from runtime plans."""
 
@@ -40,7 +37,7 @@ class FlextCliUtilitiesXlsxConditional(
     @classmethod
     def _registered_style(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         name: str,
     ) -> p.Result[p.Cli.XlsxNamedStyleSpec]:
         try:
@@ -120,7 +117,7 @@ class FlextCliUtilitiesXlsxConditional(
     @classmethod
     def _apply_conditional_formats(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plans: tuple[p.Cli.XlsxConditionalFormatPlan, ...],
     ) -> p.Result[bool]:
         try:

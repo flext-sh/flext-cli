@@ -13,14 +13,10 @@ from flext_cli._protocols._base import FlextCliProtocolsBaseProcessHandle
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-
-if TYPE_CHECKING:
-    from flext_cli._protocols._base import FlextCliProtocolsBaseCommandExecution
-
-if TYPE_CHECKING:
     from flext_core import p
 
     from flext_cli._protocols import FlextCliProtocolsProcess
+    from flext_cli._protocols._base import FlextCliProtocolsBaseCommandExecution
 
 
 class FlextCliProtocolsBaseCommandRunner(FlextCliProtocolsBaseProcessHandle):

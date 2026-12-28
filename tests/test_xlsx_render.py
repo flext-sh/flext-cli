@@ -21,9 +21,8 @@ from openpyxl.workbook.defined_name import DefinedName
 from tests import c, m, tm, u
 
 if TYPE_CHECKING:
-    from openpyxl.worksheet.worksheet import Worksheet
 
-    from tests import p
+    from tests import p, t
 
 
 if TYPE_CHECKING:
@@ -451,7 +450,7 @@ def _typed_runtime_plan(style_name: str) -> p.Cli.XlsxWorkbookPlan:
     )
 
 
-def _assert_rendered_workbook(content: bytes, style_name: str) -> Worksheet:
+def _assert_rendered_workbook(content: bytes, style_name: str) -> t.Cli.XlsxWorksheet:
     """Assert the rendered workbook carries formulas, styles, and protection.
 
     Args:
