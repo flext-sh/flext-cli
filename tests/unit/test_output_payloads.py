@@ -50,11 +50,9 @@ class TestsFlextCliOutputPayloads:
     @staticmethod
     def test_plain_message_payload_is_the_message_itself() -> None:
         """A plain message carries no marker and no style."""
-        text, style = tests.u.Cli.output_message_payload(
-            "hello", c.Cli.MessageTypes.PLAIN
-        )
-        tests.tm.that(text, eq="hello")
-        tests.tm.that(style, eq=c.Cli.MessageStyles.NONE)
+        text, style = u.Cli.output_message_payload("hello", c.Cli.MessageTypes.PLAIN)
+        tm.that(text, eq="hello")
+        tm.that(style, eq=c.Cli.MessageStyles.NONE)
 
     # ---- progress line --------------------------------------------------
 

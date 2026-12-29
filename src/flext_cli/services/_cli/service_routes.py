@@ -35,14 +35,10 @@ class FlextCliCliServiceRoutes(FlextCliCliResultRoutes):
         operation name, its summary as help, and its request model or the
         shared ``m.Cli.EmptyRequest``. ``provide`` builds the service only when
         a command executes, so ``--help`` constructs no adapter. A successful
-        result value is rendered; rejected input renders its cause on stderr
+        result value is rendered; rejected input renders its cause on stdout
         and exits non-zero with the ``ValidationError`` as the failure cause.
         Any ``FlextService`` subclass conforms, including sibling service
         hierarchies that share the core contract without the CLI base.
-
-        Routes keep the ``SUCCESS`` style. An operation whose text reports a
-        state, not a success, renders it unchanged when its route passes through
-        ``cli.styled_routes`` with ``success_type=c.Cli.MessageTypes.PLAIN``.
 
         Args:
             service_type: Core service class whose operations become routes.
