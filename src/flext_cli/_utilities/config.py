@@ -17,9 +17,6 @@ from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
 from flext_core import r, u
-from jsonschema import Draft202012Validator
-from jsonschema.exceptions import SchemaError, ValidationError
-from jsonschema.validators import validator_for
 
 import flext_cli
 from flext_cli import _utilities, p, t
@@ -137,12 +134,15 @@ class FlextCliUtilitiesConfig:
         if schema_read.failure:
             return r[bool].from_failure(schema_read)
         schema = dict(schema_read.value)
-        validator_class = validator_for(schema, default=Draft202012Validator)
+        schema_library = flext_cli.FlextCliSchemaValidation.nodes
+        validator_class = schema_library.validators.validator_for(
+            schema, default=schema_library.Draft202012Validator
+        )
         return u.try_(
             lambda: FlextCliUtilitiesConfig._run_validator(
                 validator_class(schema), data
             ),
-            catch=(ValidationError, SchemaError),
+            catch=(schema_library.ValidationError, schema_library.SchemaError),
             op_name="schema_validate",
         )
 
