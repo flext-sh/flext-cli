@@ -12,10 +12,8 @@ from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
 from typing import TYPE_CHECKING
 
-from flext_core import r
-
-import flext_cli
-from flext_cli import _utilities, p
+from flext_cli import c, m, p, r, settings
+from flext_cli._utilities import FlextCliUtilitiesDag
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -46,7 +44,7 @@ class FlextCliUtilitiesPipeline:
 
         if not stages:
             return r[p.Cli.PipelineResult].ok(
-                flext_cli.m.Cli.PipelineResult.model_validate({
+                m.Cli.PipelineResult.model_validate({
                     "stages": [],
                     "total_duration_ms": 0.0,
                 }),
@@ -55,7 +53,7 @@ class FlextCliUtilitiesPipeline:
         stage_map: Mapping[str, p.Cli.PipelineStageSpec] = {
             spec.stage_id: spec for spec in stages
         }
-        waves = _utilities.FlextCliUtilitiesDag.dag_waves({
+        waves = FlextCliUtilitiesDag.dag_waves({
             spec.stage_id: spec.depends_on for spec in stages
         })
         if waves.failure:
@@ -80,7 +78,7 @@ class FlextCliUtilitiesPipeline:
                 completed,
             )
             failed = any(
-                completed[stage_id].status == flext_cli.c.Cli.PipelineStageStatus.FAILED
+                completed[stage_id].status == c.Cli.PipelineStageStatus.FAILED
                 for stage_id in wave
             )
 
@@ -91,7 +89,7 @@ class FlextCliUtilitiesPipeline:
         )
 
         total_ms = (time.monotonic() - pipeline_start) * 1000
-        pipeline_result = flext_cli.m.Cli.PipelineResult.model_validate({
+        pipeline_result = m.Cli.PipelineResult.model_validate({
             "stages": results,
             "total_duration_ms": total_ms,
         })
@@ -115,9 +113,9 @@ class FlextCliUtilitiesPipeline:
     ) -> None:
         """Record every stage of a wave as skipped after a prior failure."""
         for stage_id in wave:
-            completed[stage_id] = flext_cli.m.Cli.PipelineStageResult(
+            completed[stage_id] = m.Cli.PipelineStageResult(
                 stage_id=stage_id,
-                status=flext_cli.c.Cli.PipelineStageStatus.SKIPPED,
+                status=c.Cli.PipelineStageStatus.SKIPPED,
                 error="skipped due to prior failure",
             )
 
@@ -139,9 +137,7 @@ class FlextCliUtilitiesPipeline:
             )
         elif known:
             with ThreadPoolExecutor(
-                max_workers=min(
-                    flext_cli.settings.cli_pipeline_max_workers, len(known)
-                ),
+                max_workers=min(settings.cli_pipeline_max_workers, len(known)),
                 thread_name_prefix="pipeline_",
             ) as executor:
                 futures = {
@@ -171,9 +167,9 @@ class FlextCliUtilitiesPipeline:
         """
         if spec.skip_if is not None and spec.skip_if(context):
             log.debug("stage_skipped", stage_id=spec.stage_id, reason="skip_if")
-            return flext_cli.m.Cli.PipelineStageResult(
+            return m.Cli.PipelineStageResult(
                 stage_id=spec.stage_id,
-                status=flext_cli.c.Cli.PipelineStageStatus.SKIPPED,
+                status=c.Cli.PipelineStageStatus.SKIPPED,
             )
 
         stage_start = time.monotonic()
@@ -186,9 +182,9 @@ class FlextCliUtilitiesPipeline:
 
         error = result.error or f"stage {spec.stage_id} failed"
         log.error("stage_failed", stage_id=spec.stage_id, error=error)
-        return flext_cli.m.Cli.PipelineStageResult(
+        return m.Cli.PipelineStageResult(
             stage_id=spec.stage_id,
-            status=flext_cli.c.Cli.PipelineStageStatus.FAILED,
+            status=c.Cli.PipelineStageStatus.FAILED,
             error=error,
             duration_ms=duration_ms,
         )

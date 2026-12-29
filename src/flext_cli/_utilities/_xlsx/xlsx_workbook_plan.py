@@ -12,7 +12,7 @@ from openpyxl import Workbook
 from openpyxl.workbook.properties import CalcProperties
 from openpyxl.worksheet.worksheet import Worksheet
 
-import flext_cli
+from flext_cli import c, r
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxStyleCodec,
     FlextCliUtilitiesXlsxWorkbookIo,
@@ -41,29 +41,25 @@ class FlextCliUtilitiesXlsxWorkbookPlan(
         table_names: frozenset[str] = frozenset()
         for sheet in plan.sheets:
             if sheet.name in sheet_names:
-                return flext_cli.r[bool].fail(
-                    f"{flext_cli.c.Cli.XlsxError.DUPLICATE_SHEET}: {sheet.name}"
-                )
+                return r[bool].fail(f"{c.Cli.XlsxError.DUPLICATE_SHEET}: {sheet.name}")
             sheet_names = sheet_names.union((sheet.name,))
             for table in sheet.tables:
                 if table.name in table_names:
-                    return flext_cli.r[bool].fail(
-                        f"{flext_cli.c.Cli.XlsxError.DUPLICATE_TABLE}: {table.name}",
+                    return r[bool].fail(
+                        f"{c.Cli.XlsxError.DUPLICATE_TABLE}: {table.name}",
                     )
                 table_names = table_names.union((table.name,))
         for style in plan.named_styles:
             if style.name in style_names:
-                return flext_cli.r[bool].fail(
-                    f"Duplicate named style in plan: {style.name}"
-                )
+                return r[bool].fail(f"Duplicate named style in plan: {style.name}")
             style_names = style_names.union((style.name,))
         for item in plan.defined_names:
             if item.name in defined_names:
-                return flext_cli.r[bool].fail(
-                    f"{flext_cli.c.Cli.XlsxError.DUPLICATE_DEFINED_NAME}: {item.name}",
+                return r[bool].fail(
+                    f"{c.Cli.XlsxError.DUPLICATE_DEFINED_NAME}: {item.name}",
                 )
             defined_names = defined_names.union((item.name,))
-        return flext_cli.r[bool].ok(value=True)
+        return r[bool].ok(value=True)
 
     @classmethod
     def _workbook_for_request(
@@ -72,20 +68,20 @@ class FlextCliUtilitiesXlsxWorkbookPlan(
     ) -> p.Result[Workbook]:
         validation = cls._validate_plan(request.plan)
         if validation.failure:
-            return flext_cli.r[Workbook].from_failure(validation)
+            return r[Workbook].from_failure(validation)
         if request.template is None:
             workbook = cls._new_workbook()
         else:
             loaded = cls._load_workbook(request.template)
             if loaded.failure:
-                return flext_cli.r[Workbook].from_failure(loaded)
+                return r[Workbook].from_failure(loaded)
             workbook = loaded.value
         try:
             return cls._prepare_workbook(workbook, request.plan)
         except (KeyError, TypeError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return flext_cli.r[Workbook].fail(
-                f"{flext_cli.c.Cli.XlsxError.RENDER_FAILED}: {detail}",
+            return r[Workbook].fail(
+                f"{c.Cli.XlsxError.RENDER_FAILED}: {detail}",
                 exception=exc,
             )
 
@@ -106,17 +102,15 @@ class FlextCliUtilitiesXlsxWorkbookPlan(
         for sheet in plan.sheets:
             created = workbook.create_sheet(sheet.name)
             if not isinstance(created, Worksheet):
-                return flext_cli.r[Workbook].fail(
-                    f"Worksheet creation failed: {sheet.name}"
-                )
+                return r[Workbook].fail(f"Worksheet creation failed: {sheet.name}")
         full = plan.full_calculation_on_load
         workbook.calculation = CalcProperties(
-            calcMode=flext_cli.c.Cli.XLSX_DEFAULT_CALCULATION_MODE,
+            calcMode=c.Cli.XLSX_DEFAULT_CALCULATION_MODE,
             fullCalcOnLoad=full,
             forceFullCalc=full,
             calcOnSave=full,
         )
-        return flext_cli.r[Workbook].ok(workbook)
+        return r[Workbook].ok(workbook)
 
 
 __all__: tuple[str, ...] = ("FlextCliUtilitiesXlsxWorkbookPlan",)

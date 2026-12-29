@@ -9,8 +9,13 @@ from __future__ import annotations
 import os
 from typing import TYPE_CHECKING
 
-from flext_cli import _utilities
-from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+from flext_cli._utilities import (
+    FlextCliUtilitiesAtomicFileDescriptor,
+    FlextCliUtilitiesAtomicFileDurability,
+    FlextCliUtilitiesAtomicFilePath,
+    FlextCliUtilitiesAtomicFileState,
+    FlextCliUtilitiesAtomicParentFailure,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -30,7 +35,7 @@ class FlextCliUtilitiesAtomicFileCleanup:
         cleanup_errors: list[OSError] = []
         try:
             # Publication adds a second link to this authenticated staging inode.
-            _utilities.FlextCliUtilitiesAtomicFilePath.require_identity(
+            FlextCliUtilitiesAtomicFilePath.require_identity(
                 temporary,
                 FlextCliUtilitiesAtomicFileDescriptor.entry_stat(parent, temporary),
                 identity,
@@ -41,11 +46,11 @@ class FlextCliUtilitiesAtomicFileCleanup:
         except OSError as cleanup_error:
             cleanup_errors.append(cleanup_error)
         try:
-            _utilities.FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
+            FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
         except OSError as cleanup_error:
             cleanup_errors.append(cleanup_error)
         if cleanup_errors:
-            _utilities.FlextCliUtilitiesAtomicParentFailure.raise_combined_failure(
+            FlextCliUtilitiesAtomicParentFailure.raise_combined_failure(
                 temporary,
                 operation_error,
                 cleanup_errors,
@@ -64,7 +69,7 @@ class FlextCliUtilitiesAtomicFileCleanup:
         cleanup_errors: list[OSError] = []
         if identity is None and descriptor is not None:
             try:
-                identity = _utilities.FlextCliUtilitiesAtomicFilePath.path_identity(
+                identity = FlextCliUtilitiesAtomicFilePath.path_identity(
                     os.fstat(descriptor),
                 )
             except OSError as cleanup_error:
@@ -78,17 +83,17 @@ class FlextCliUtilitiesAtomicFileCleanup:
         # Leave unknown artifacts untouched; the original operation still raises.
         if identity is not None:
             try:
-                _utilities.FlextCliUtilitiesAtomicFileState.assert_temporary_owned(
+                FlextCliUtilitiesAtomicFileState.assert_temporary_owned(
                     temporary,
                     identity,
                     parent=parent,
                 )
                 FlextCliUtilitiesAtomicFileDescriptor.unlink_entry(parent, temporary)
-                _utilities.FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
+                FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
             except OSError as cleanup_error:
                 cleanup_errors.append(cleanup_error)
         if cleanup_errors:
-            _utilities.FlextCliUtilitiesAtomicParentFailure.raise_combined_failure(
+            FlextCliUtilitiesAtomicParentFailure.raise_combined_failure(
                 temporary,
                 operation_error,
                 cleanup_errors,

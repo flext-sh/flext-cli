@@ -10,7 +10,7 @@ import shlex
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import flext_cli
+from flext_cli import c, m, p, r, settings
 from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessExecution
 
 if TYPE_CHECKING:
@@ -40,8 +40,8 @@ class FlextCliUtilitiesRuntimeCommands(
     def run(
         cls,
         cmd: Sequence[str],
-        request: flext_cli.p.Cli.RunRequest | None = None,
-    ) -> flext_cli.p.Result[flext_cli.p.Cli.CommandOutput]:
+        request: p.Cli.RunRequest | None = None,
+    ) -> p.Result[p.Cli.CommandOutput]:
         """Shape one validated request around the unchanged streamed engine.
 
         The ``output`` mode selects capture, inherited streams or durable
@@ -59,24 +59,22 @@ class FlextCliUtilitiesRuntimeCommands(
 
         """
         request = (
-            flext_cli.m.Cli.RunRequest()
+            m.Cli.RunRequest()
             if request is None
-            else flext_cli.m.Cli.RunRequest.model_validate(
-                request, from_attributes=True
-            )
+            else m.Cli.RunRequest.model_validate(request, from_attributes=True)
         )
         mode = request.output
-        to_file = mode == flext_cli.c.Cli.ProcessOutputMode.FILE
+        to_file = mode == c.Cli.ProcessOutputMode.FILE
         # The command is materialized only after the engine ran, inside its
         # pre-spawn signal capture; an iterable is never read before it.
 
         def shape(
-            output: flext_cli.p.Cli.CommandBytesOutput,
-        ) -> flext_cli.p.Result[flext_cli.p.Cli.CommandOutput]:
+            output: p.Cli.CommandBytesOutput,
+        ) -> p.Result[p.Cli.CommandOutput]:
             fields = {"outcome": output.outcome, "duration": output.duration}
-            if mode == flext_cli.c.Cli.ProcessOutputMode.BYTES:
-                return flext_cli.r[flext_cli.p.Cli.CommandOutput].ok(
-                    flext_cli.m.Cli.CommandOutput.model_validate({
+            if mode == c.Cli.ProcessOutputMode.BYTES:
+                return r[p.Cli.CommandOutput].ok(
+                    m.Cli.CommandOutput.model_validate({
                         **fields,
                         "stdout_bytes": output.stdout,
                         "stderr_bytes": output.stderr,
@@ -86,12 +84,12 @@ class FlextCliUtilitiesRuntimeCommands(
                 stdout = output.stdout.decode("utf-8")
                 stderr = output.stderr.decode("utf-8")
             except UnicodeDecodeError as exc:
-                return flext_cli.r[flext_cli.p.Cli.CommandOutput].fail(
+                return r[p.Cli.CommandOutput].fail(
                     f"non-UTF-8 output from {shlex.join(list(cmd))}: {exc}",
                     exception=exc,
                 )
-            return flext_cli.r[flext_cli.p.Cli.CommandOutput].ok(
-                flext_cli.m.Cli.CommandOutput.model_validate({
+            return r[p.Cli.CommandOutput].ok(
+                m.Cli.CommandOutput.model_validate({
                     **fields,
                     "stdout": stdout,
                     "stderr": stderr,
@@ -99,10 +97,10 @@ class FlextCliUtilitiesRuntimeCommands(
             )
 
         def require_success(
-            output: flext_cli.p.Cli.CommandOutput,
-        ) -> flext_cli.p.Result[flext_cli.p.Cli.CommandOutput]:
+            output: p.Cli.CommandOutput,
+        ) -> p.Result[p.Cli.CommandOutput]:
             if not request.check or cls.process_succeeded(output.outcome):
-                return flext_cli.r[flext_cli.p.Cli.CommandOutput].ok(output)
+                return r[p.Cli.CommandOutput].ok(output)
             detail = "\n".join(
                 filter(
                     None,
@@ -117,25 +115,22 @@ class FlextCliUtilitiesRuntimeCommands(
                     ),
                 ),
             )
-            return flext_cli.r[flext_cli.p.Cli.CommandOutput].fail(
+            return r[p.Cli.CommandOutput].fail(
                 f"failed ({output.outcome.raw_return_code}): "
                 f"{shlex.join(list(cmd))}: "
                 f"timed_out={output.outcome.timed_out}, "
                 f"elapsed={output.duration:.3f}s, "
                 f"forwarded_signal={output.outcome.forwarded_signal}: {detail}",
                 error_code=(
-                    flext_cli.c.Cli.ERROR_CODE_PROCESS_EXIT
-                    if output.outcome.raw_return_code
-                    != flext_cli.c.Cli.EXIT_CODE_SUCCESS
+                    c.Cli.ERROR_CODE_PROCESS_EXIT
+                    if output.outcome.raw_return_code != c.Cli.EXIT_CODE_SUCCESS
                     and not output.outcome.timed_out
                     else None
                 ),
                 error_data={
-                    flext_cli.c.Cli.PROCESS_EXIT_CODE_KEY: (
-                        output.outcome
-                    ).raw_return_code,
-                    flext_cli.c.Cli.PROCESS_TIMED_OUT_KEY: output.outcome.timed_out,
-                    flext_cli.c.Cli.PROCESS_FORWARDED_SIGNAL_KEY: (
+                    c.Cli.PROCESS_EXIT_CODE_KEY: (output.outcome).raw_return_code,
+                    c.Cli.PROCESS_TIMED_OUT_KEY: output.outcome.timed_out,
+                    c.Cli.PROCESS_FORWARDED_SIGNAL_KEY: (
                         output.outcome.forwarded_signal
                     ),
                 },
@@ -144,7 +139,7 @@ class FlextCliUtilitiesRuntimeCommands(
         return (
             cls
             ._execute_streamed_process(
-                flext_cli.m.Cli.RuntimeProcessRequest.model_validate({
+                m.Cli.RuntimeProcessRequest.model_validate({
                     "cmd": cmd,
                     "cwd": request.cwd,
                     "env": cls._resolved_env(
@@ -158,7 +153,7 @@ class FlextCliUtilitiesRuntimeCommands(
                     "deadline": request.deadline,
                     "live": request.live,
                     "heartbeat_seconds": (
-                        flext_cli.settings.cli_process_heartbeat_seconds
+                        settings.cli_process_heartbeat_seconds
                         if to_file
                         and request.live
                         and request.heartbeat_seconds is None
@@ -169,8 +164,8 @@ class FlextCliUtilitiesRuntimeCommands(
                     "signal_wave": request.signal_wave,
                     "capture_output": mode
                     in {
-                        flext_cli.c.Cli.ProcessOutputMode.TEXT,
-                        flext_cli.c.Cli.ProcessOutputMode.BYTES,
+                        c.Cli.ProcessOutputMode.TEXT,
+                        c.Cli.ProcessOutputMode.BYTES,
                     },
                     "output_path": (
                         Path(request.output_file)

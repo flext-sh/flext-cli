@@ -10,7 +10,14 @@ import errno
 import os
 from typing import TYPE_CHECKING
 
-from flext_cli import _utilities
+from flext_cli._utilities import (
+    FlextCliUtilitiesAtomicDirectoryDescriptor,
+    FlextCliUtilitiesAtomicDirectoryState,
+    FlextCliUtilitiesAtomicFileDurability,
+    FlextCliUtilitiesAtomicFilePath,
+    FlextCliUtilitiesAtomicFileRead,
+    FlextCliUtilitiesAtomicParentFailure,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -39,7 +46,7 @@ class FlextCliUtilitiesAtomicDirectoryCleanup:
         except OSError as cleanup_error:
             cleanup_errors.append(cleanup_error)
         if cleanup_errors:
-            _utilities.FlextCliUtilitiesAtomicParentFailure.raise_combined_failure(
+            FlextCliUtilitiesAtomicParentFailure.raise_combined_failure(
                 path,
                 operation_error,
                 cleanup_errors,
@@ -52,14 +59,12 @@ class FlextCliUtilitiesAtomicDirectoryCleanup:
         path: Path,
         identity: tuple[int, int] | None,
     ) -> None:
-        state = (
-            _utilities.FlextCliUtilitiesAtomicDirectoryState
-        ).directory_destination_state(
+        state = (FlextCliUtilitiesAtomicDirectoryState).directory_destination_state(
             path,
             parent=parent,
         )
         if state is None:
-            _utilities.FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
+            FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
             return
         owned_identity = (
             FlextCliUtilitiesAtomicDirectoryCleanup._require_cleanup_identity(
@@ -68,19 +73,15 @@ class FlextCliUtilitiesAtomicDirectoryCleanup:
                 identity,
             )
         )
-        authenticated = (
-            _utilities.FlextCliUtilitiesAtomicDirectoryState
-        ).read_empty_state(
+        authenticated = (FlextCliUtilitiesAtomicDirectoryState).read_empty_state(
             parent,
             path,
             state,
         )
-        _utilities.FlextCliUtilitiesAtomicFilePath.require_identity(
+        FlextCliUtilitiesAtomicFilePath.require_identity(
             path, authenticated, owned_identity, subject="directory"
         )
-        current = (
-            _utilities.FlextCliUtilitiesAtomicDirectoryState
-        ).directory_destination_state(
+        current = (FlextCliUtilitiesAtomicDirectoryState).directory_destination_state(
             path,
             parent=parent,
         )
@@ -89,8 +90,8 @@ class FlextCliUtilitiesAtomicDirectoryCleanup:
             current,
             authenticated,
         )
-        _utilities.FlextCliUtilitiesAtomicDirectoryDescriptor.remove_entry(parent, path)
-        _utilities.FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
+        FlextCliUtilitiesAtomicDirectoryDescriptor.remove_entry(parent, path)
+        FlextCliUtilitiesAtomicFileDurability.sync_parent(parent)
 
     @staticmethod
     def _require_cleanup_identity(
@@ -101,7 +102,7 @@ class FlextCliUtilitiesAtomicDirectoryCleanup:
         if identity is None:
             message = f"refusing unauthenticated directory cleanup: {path}"
             raise OSError(errno.ESTALE, message, path)
-        _utilities.FlextCliUtilitiesAtomicFilePath.require_identity(
+        FlextCliUtilitiesAtomicFilePath.require_identity(
             path, state, identity, subject="directory"
         )
         return identity
@@ -115,9 +116,9 @@ class FlextCliUtilitiesAtomicDirectoryCleanup:
         if current is None:
             message = f"atomic directory changed before cleanup: {path}"
             raise OSError(errno.ESTALE, message, path)
-        if _utilities.FlextCliUtilitiesAtomicFileRead.state_key(
+        if FlextCliUtilitiesAtomicFileRead.state_key(
             current,
-        ) != _utilities.FlextCliUtilitiesAtomicFileRead.state_key(authenticated):
+        ) != FlextCliUtilitiesAtomicFileRead.state_key(authenticated):
             message = f"atomic directory changed before cleanup: {path}"
             raise OSError(errno.ESTALE, message, path)
 

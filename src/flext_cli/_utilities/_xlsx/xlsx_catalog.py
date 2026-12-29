@@ -9,8 +9,7 @@ from __future__ import annotations
 from hashlib import sha256
 from typing import TYPE_CHECKING
 
-import flext_cli
-from flext_cli import m, p
+from flext_cli import m, p, r
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxStyleCodec,
     FlextCliUtilitiesXlsxWorkbookIo,
@@ -53,16 +52,14 @@ class FlextCliUtilitiesXlsxCatalog(
     ) -> p.Result[tuple[p.Cli.XlsxSourceVisualStyle, ...]]:
         workbook_result = cls._load_workbook(source)
         if workbook_result.failure:
-            return flext_cli.r[tuple[p.Cli.XlsxSourceVisualStyle, ...]].from_failure(
+            return r[tuple[p.Cli.XlsxSourceVisualStyle, ...]].from_failure(
                 workbook_result,
             )
         source_styles: list[p.Cli.XlsxSourceVisualStyle] = []
         for cell in cls._distinct_style_cells(workbook_result.value):
             visual_result = cls._visual_from_styleable(cell)
             if visual_result.failure:
-                return flext_cli.r[
-                    tuple[p.Cli.XlsxSourceVisualStyle, ...]
-                ].from_failure(
+                return r[tuple[p.Cli.XlsxSourceVisualStyle, ...]].from_failure(
                     visual_result,
                 )
             source_styles.append(
@@ -72,7 +69,7 @@ class FlextCliUtilitiesXlsxCatalog(
                 }),
             )
         ordered = tuple(sorted(source_styles, key=cls._source_style_id))
-        return flext_cli.r[tuple[p.Cli.XlsxSourceVisualStyle, ...]].ok(ordered)
+        return r[tuple[p.Cli.XlsxSourceVisualStyle, ...]].ok(ordered)
 
     @staticmethod
     def _distinct_style_cells(workbook: Workbook) -> Iterator[Cell | MergedCell]:
@@ -126,7 +123,7 @@ class FlextCliUtilitiesXlsxCatalog(
     ) -> p.Result[m.Cli.XlsxStyleCatalog]:
         source_result = cls._source_visuals(request.source)
         if source_result.failure:
-            return flext_cli.r[m.Cli.XlsxStyleCatalog].from_failure(source_result)
+            return r[m.Cli.XlsxStyleCatalog].from_failure(source_result)
         styles: tuple[m.Cli.XlsxNamedStyleSpec, ...] = ()
         style_map: tuple[m.Cli.XlsxStyleMapEntry, ...] = ()
         for source in source_result.value:
@@ -140,7 +137,7 @@ class FlextCliUtilitiesXlsxCatalog(
                     visual=m.Cli.XlsxVisualStyleSpec.model_validate(source.visual),
                 )
                 if any(style.name == existing.name for style in styles):
-                    return flext_cli.r[m.Cli.XlsxStyleCatalog].fail(
+                    return r[m.Cli.XlsxStyleCatalog].fail(
                         f"Deterministic style-name collision: {existing.name}",
                     )
                 styles = (*styles, existing)
@@ -151,7 +148,7 @@ class FlextCliUtilitiesXlsxCatalog(
                     style_name=existing.name,
                 ),
             )
-        return flext_cli.r[p.Cli.XlsxStyleCatalog].ok(
+        return r[p.Cli.XlsxStyleCatalog].ok(
             m.Cli.XlsxStyleCatalog(
                 style_map=tuple(
                     m.Cli.XlsxStyleMapEntry.model_validate(item, from_attributes=True)
@@ -182,19 +179,15 @@ class FlextCliUtilitiesXlsxCatalog(
             ),
         )
         if catalog_result.failure:
-            return flext_cli.r[p.Cli.XlsxStyleTemplateResult].from_failure(
-                catalog_result
-            )
+            return r[p.Cli.XlsxStyleTemplateResult].from_failure(catalog_result)
         catalog = catalog_result.value
         workbook = cls._new_workbook()
         for spec in catalog.styles:
             workbook.add_named_style(cls._named_style(spec))
         content_result = cls._serialize_workbook(workbook)
         if content_result.failure:
-            return flext_cli.r[p.Cli.XlsxStyleTemplateResult].from_failure(
-                content_result
-            )
-        return flext_cli.r[p.Cli.XlsxStyleTemplateResult].ok(
+            return r[p.Cli.XlsxStyleTemplateResult].from_failure(content_result)
+        return r[p.Cli.XlsxStyleTemplateResult].ok(
             m.Cli.XlsxStyleTemplateResult(
                 content=content_result.value,
                 style_map=tuple(

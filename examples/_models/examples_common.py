@@ -8,8 +8,7 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar
 
-import flext_cli
-from examples import c, t
+from examples import c, settings, t
 from flext_cli import m
 
 
@@ -55,8 +54,8 @@ class ExamplesFlextCliModelsExamplesCommon:
                 "API Key": f"{self.api_key[:10]}..." if self.api_key else "Not set",
                 "Max Workers": str(self.max_workers),
                 "Timeout": f"{self.timeout}s",
-                "Debug": str(flext_cli.settings.debug),
-                "App": flext_cli.settings.cli_app_name,
+                "Debug": str(settings.debug),
+                "App": settings.cli_app_name,
             }
             cli.show_table(rows, show_header=True, title="⚙️  Application Settings")
 

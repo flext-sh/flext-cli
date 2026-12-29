@@ -15,10 +15,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from flext_cli import _utilities
+from flext_cli._utilities import (
+    FlextCliUtilitiesAtomicFilePath,
+    FlextCliUtilitiesAtomicParentFailure,
+)
 
 if TYPE_CHECKING:
-    from flext_cli.typings import DirectoryChainInspection
+    from flext_cli import t
 
 
 class FlextCliUtilitiesAtomicParentDescriptor:
@@ -54,7 +57,7 @@ class FlextCliUtilitiesAtomicParentDescriptor:
 
         """
         FlextCliUtilitiesAtomicParentDescriptor.require_traversal_capabilities(path)
-        _utilities.FlextCliUtilitiesAtomicFilePath.validate_directory_path(path)
+        FlextCliUtilitiesAtomicFilePath.validate_directory_path(path)
         descriptors: list[int] = []
         operation_error: BaseException | None = None
         try:
@@ -113,12 +116,8 @@ class FlextCliUtilitiesAtomicParentDescriptor:
             raise OSError(errno.EINVAL, message, path)
         root = Path(path.anchor)
         root_state = root.lstat()
-        (_utilities.FlextCliUtilitiesAtomicFilePath).validate_directory_state(
-            root, root_state
-        )
-        if (_utilities.FlextCliUtilitiesAtomicFilePath).path_identity(
-            root_state
-        ) != ancestry[0]:
+        (FlextCliUtilitiesAtomicFilePath).validate_directory_state(root, root_state)
+        if (FlextCliUtilitiesAtomicFilePath).path_identity(root_state) != ancestry[0]:
             message = f"atomic file parent ancestry changed: {path}"
             raise OSError(errno.ESTALE, message, path)
         for index, holder in enumerate(lineage):
@@ -131,24 +130,24 @@ class FlextCliUtilitiesAtomicParentDescriptor:
                 raise FileNotFoundError(errno.ENOENT, message, absent) from missing
             if not stat.S_ISDIR(
                 state.st_mode,
-            ) or _utilities.FlextCliUtilitiesAtomicFilePath.reparse_point(state):
-                _utilities.FlextCliUtilitiesAtomicFilePath.validate_directory_state(
+            ) or FlextCliUtilitiesAtomicFilePath.reparse_point(state):
+                FlextCliUtilitiesAtomicFilePath.validate_directory_state(
                     root.joinpath(*parts[1 : index + 2]),
                     state,
                 )
             if (
-                _utilities.FlextCliUtilitiesAtomicFilePath.path_identity(state)
+                FlextCliUtilitiesAtomicFilePath.path_identity(state)
                 != ancestry[index + 1]
             ):
                 message = f"atomic file parent ancestry changed: {path}"
                 raise OSError(errno.ESTALE, message, path)
 
     @staticmethod
-    def inspect_directory_chain(path: Path) -> DirectoryChainInspection:
+    def inspect_directory_chain(path: Path) -> t.Cli.DirectoryChainInspection:
         """Find the exact existing anchor and every contiguous missing directory.
 
         Returns:
-            The resulting ``DirectoryChainInspection``.
+            The resulting ``t.Cli.DirectoryChainInspection``.
 
         Raises:
             OSError: If ``current.ancestry != ancestry or
@@ -156,9 +155,7 @@ class FlextCliUtilitiesAtomicParentDescriptor:
                 != (state.st_dev, state.st_ino)``.
 
         """
-        target = (_utilities.FlextCliUtilitiesAtomicFilePath).validate_directory_path(
-            path
-        )
+        target = (FlextCliUtilitiesAtomicFilePath).validate_directory_path(path)
         FlextCliUtilitiesAtomicParentDescriptor.require_traversal_capabilities(target)
         descriptors: list[int] = []
         try:
@@ -191,7 +188,7 @@ class FlextCliUtilitiesAtomicParentDescriptor:
         ) as current:
             if (
                 current.ancestry != ancestry
-                or _utilities.FlextCliUtilitiesAtomicFilePath.path_identity(
+                or FlextCliUtilitiesAtomicFilePath.path_identity(
                     current.state,
                 )
                 != (
@@ -245,9 +242,9 @@ class FlextCliUtilitiesAtomicParentDescriptor:
         descriptor = os.open(root, flags)
         descriptors.append(descriptor)
         state = os.fstat(descriptor)
-        _utilities.FlextCliUtilitiesAtomicFilePath.validate_directory_state(root, state)
+        FlextCliUtilitiesAtomicFilePath.validate_directory_state(root, state)
         ancestry: list[tuple[int, int]] = [
-            _utilities.FlextCliUtilitiesAtomicFilePath.path_identity(state),
+            FlextCliUtilitiesAtomicFilePath.path_identity(state),
         ]
         parts = path.relative_to(root).parts
         for index, component in enumerate(parts):
@@ -265,32 +262,28 @@ class FlextCliUtilitiesAtomicParentDescriptor:
                 raise FileNotFoundError(errno.ENOENT, message, absent) from missing
             if not stat.S_ISDIR(
                 relative_state.st_mode,
-            ) or _utilities.FlextCliUtilitiesAtomicFilePath.reparse_point(
+            ) or FlextCliUtilitiesAtomicFilePath.reparse_point(
                 relative_state,
             ):
-                _utilities.FlextCliUtilitiesAtomicFilePath.validate_directory_state(
+                FlextCliUtilitiesAtomicFilePath.validate_directory_state(
                     root.joinpath(*parts[: index + 1]),
                     relative_state,
                 )
             next_descriptor = os.open(component, flags, dir_fd=descriptor)
             descriptors.append(next_descriptor)
             descriptor_state = os.fstat(next_descriptor)
-            _utilities.FlextCliUtilitiesAtomicFilePath.validate_directory_state(
+            FlextCliUtilitiesAtomicFilePath.validate_directory_state(
                 path,
                 descriptor_state,
             )
-            if _utilities.FlextCliUtilitiesAtomicFilePath.path_identity(
+            if FlextCliUtilitiesAtomicFilePath.path_identity(
                 relative_state,
-            ) != (_utilities.FlextCliUtilitiesAtomicFilePath).path_identity(
-                descriptor_state
-            ):
+            ) != (FlextCliUtilitiesAtomicFilePath).path_identity(descriptor_state):
                 message = f"atomic parent component identity changed: {path}"
                 raise OSError(errno.ESTALE, message, path)
             descriptor = next_descriptor
             state = descriptor_state
-            ancestry.append(
-                (_utilities.FlextCliUtilitiesAtomicFilePath).path_identity(state)
-            )
+            ancestry.append((FlextCliUtilitiesAtomicFilePath).path_identity(state))
         return descriptor, state, tuple(ancestry), len(parts)
 
     @staticmethod
@@ -329,7 +322,7 @@ class FlextCliUtilitiesAtomicParentDescriptor:
                 path,
             )
         except OSError as close_error:
-            _utilities.FlextCliUtilitiesAtomicParentFailure.raise_combined_failure(
+            FlextCliUtilitiesAtomicParentFailure.raise_combined_failure(
                 path,
                 operation_error,
                 (close_error,),

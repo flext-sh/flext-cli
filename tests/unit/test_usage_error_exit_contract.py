@@ -12,14 +12,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_infra
 import pytest
+from flext_infra import FlextInfraTestRunner
 
-import tests
-from tests import c, m, p, t, u
+from tests import FlextCli, c, m, p, r, settings, t, tm, u
 
 
-@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
+@FlextInfraTestRunner.nodes.mark.usefixtures("preserve_logging")
 class TestsFlextCliUsageErrorExitContract:
     """Usage errors and domain failures exit with distinct native codes."""
 
@@ -37,19 +36,19 @@ class TestsFlextCliUsageErrorExitContract:
             msg = "unexpected request type"
             raise TypeError(msg)
         if request.explode:
-            return tests.r[str].fail("domain failure")
+            return r[str].fail("domain failure")
         if request.raises == "usage":
             invalid: t.JsonMapping = {"folder": "x", "block": 0}
             try:
                 TestsFlextCliUsageErrorExitContract.Request.model_validate(invalid)
             except m.ValidationError as exc:
                 u.Cli.framework_reject_input(exc, {"block": "--block"})
-        return tests.r[str].ok(request.folder)
+        return r[str].ok(request.folder)
 
     @classmethod
     def _run(cls, args: t.StrSequence, records: list[p.LoggingRecord]) -> int:
-        service = tests.FlextCli(
-            runtime_settings=tests.settings.clone(
+        service = FlextCli(
+            runtime_settings=settings.clone(
                 log_level=c.LogLevel.INFO,
                 debug=False,
                 trace=False,
@@ -76,13 +75,13 @@ class TestsFlextCliUsageErrorExitContract:
     @pytest.mark.parametrize(
         ("args", "fragment"),
         [
-            flext_infra.FlextInfraTestRunner.nodes.param(
+            FlextInfraTestRunner.nodes.param(
                 [], "--folder", id="missing-required-option"
             ),
-            flext_infra.FlextInfraTestRunner.nodes.param(
+            FlextInfraTestRunner.nodes.param(
                 ["--folder", "x", "--nope"], "--nope", id="unknown-option"
             ),
-            flext_infra.FlextInfraTestRunner.nodes.param(
+            FlextInfraTestRunner.nodes.param(
                 ["--folder", "x", "--block", "0"], "--block", id="model-validation"
             ),
         ],
@@ -95,14 +94,14 @@ class TestsFlextCliUsageErrorExitContract:
     ) -> None:
         """A usage failure retains native help and emits no log event."""
         records: list[p.LoggingRecord] = []
-        tests.tm.that(self._run(["run", *args], records), eq=c.Cli.EXIT_CODE_USAGE)
-        tests.tm.that(records, eq=[])
+        tm.that(self._run(["run", *args], records), eq=c.Cli.EXIT_CODE_USAGE)
+        tm.that(records, eq=[])
 
         stderr = capsys.readouterr().err
-        tests.tm.that(stderr, has=fragment)
-        tests.tm.that(stderr, lacks="Traceback")
-        tests.tm.that(stderr, has="Usage:")
-        tests.tm.that(
+        tm.that(stderr, has=fragment)
+        tm.that(stderr, lacks="Traceback")
+        tm.that(stderr, has="Usage:")
+        tm.that(
             sum(line.startswith("Error:") for line in stderr.splitlines()),
             eq=1,
         )
@@ -113,13 +112,13 @@ class TestsFlextCliUsageErrorExitContract:
     ) -> None:
         """A mistyped command prints one native error, no log event, no traceback."""
         records: list[p.LoggingRecord] = []
-        tests.tm.that(self._run(["not-a-command"], records), eq=c.Cli.EXIT_CODE_USAGE)
-        tests.tm.that(records, eq=[])
+        tm.that(self._run(["not-a-command"], records), eq=c.Cli.EXIT_CODE_USAGE)
+        tm.that(records, eq=[])
         stderr = capsys.readouterr().err
-        tests.tm.that(stderr, has="No such command")
-        tests.tm.that(stderr, lacks="Traceback")
-        tests.tm.that(stderr.lower(), lacks="critical")
-        tests.tm.that(
+        tm.that(stderr, has="No such command")
+        tm.that(stderr, lacks="Traceback")
+        tm.that(stderr.lower(), lacks="critical")
+        tm.that(
             sum(line.startswith("Error:") for line in stderr.splitlines()),
             eq=1,
         )
@@ -141,23 +140,23 @@ class TestsFlextCliUsageErrorExitContract:
     ) -> None:
         """A BadParameter raised by the command keeps native usage and no log."""
         records: list[p.LoggingRecord] = []
-        tests.tm.that(
+        tm.that(
             self._run(["run", "--folder", "x", "--raises", "usage"], records),
             eq=c.Cli.EXIT_CODE_USAGE,
         )
-        tests.tm.that(capsys.readouterr().err, has="--block")
-        tests.tm.that(records, eq=[])
+        tm.that(capsys.readouterr().err, has="--block")
+        tm.that(records, eq=[])
 
     @pytest.mark.parametrize(
         ("exit_code", "expected_exit", "critical"),
         [
-            flext_infra.FlextInfraTestRunner.nodes.param(
+            FlextInfraTestRunner.nodes.param(
                 c.Cli.EXIT_CODE_FAILURE,
                 c.Cli.EXIT_CODE_FAILURE,
                 1,
                 id="click-failure-exit-1",
             ),
-            flext_infra.FlextInfraTestRunner.nodes.param(
+            FlextInfraTestRunner.nodes.param(
                 c.Cli.EXIT_CODE_USAGE,
                 c.Cli.EXIT_CODE_USAGE,
                 0,
@@ -179,16 +178,16 @@ class TestsFlextCliUsageErrorExitContract:
                 async_logging=False, observers=(records.append,)
             ),
         )
-        failure = tests.r[bool].fail(
+        failure = r[bool].fail(
             "click failure", exception=self.ClickLikeError(exit_code)
         )
-        tests.tm.that(tests.FlextCli.finalize_result(failure), eq=expected_exit)
+        tm.that(FlextCli.finalize_result(failure), eq=expected_exit)
         terminal = [
             record for record in records if record.level == c.LogLevel.CRITICAL.lower()
         ]
-        tests.tm.that(len(terminal), eq=critical)
+        tm.that(len(terminal), eq=critical)
         if critical:
-            tests.tm.that(capsys.readouterr().err, has="click failure")
+            tm.that(capsys.readouterr().err, has="click failure")
 
     def test_domain_failure_exits_with_failure_code(
         self,
@@ -196,27 +195,27 @@ class TestsFlextCliUsageErrorExitContract:
     ) -> None:
         """A domain failure keeps its exit code and one terminal event."""
         records: list[p.LoggingRecord] = []
-        tests.tm.that(
+        tm.that(
             self._run(["run", "--folder", "x", "--explode"], records),
             eq=c.Cli.EXIT_CODE_FAILURE,
         )
         captured = capsys.readouterr()
-        tests.tm.that(captured.out, eq="")
-        tests.tm.that(captured.err.count("domain failure"), eq=1)
+        tm.that(captured.out, eq="")
+        tm.that(captured.err.count("domain failure"), eq=1)
         terminal = [
             record for record in records if record.level == c.LogLevel.CRITICAL.lower()
         ]
-        tests.tm.that(len(terminal), eq=1)
-        tests.tm.that(terminal[0].message, eq="domain failure")
+        tm.that(len(terminal), eq=1)
+        tm.that(terminal[0].message, eq="domain failure")
 
     def test_success_exits_with_success_code(self) -> None:
         """A valid invocation exits zero without a terminal failure event."""
         records: list[p.LoggingRecord] = []
-        tests.tm.that(
+        tm.that(
             self._run(["run", "--folder", "x"], records),
             eq=c.Cli.EXIT_CODE_SUCCESS,
         )
-        tests.tm.that(
+        tm.that(
             [
                 record
                 for record in records

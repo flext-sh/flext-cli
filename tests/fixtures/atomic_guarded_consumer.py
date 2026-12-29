@@ -9,12 +9,11 @@ from __future__ import annotations
 import errno
 import sys
 from pathlib import Path
-
-from flext_tests import tm
-
-import tests
-from tests import c
 from typing import TYPE_CHECKING
+
+from tests import tm
+from tests import u
+from tests import c
 
 if TYPE_CHECKING:
     from tests import t
@@ -28,7 +27,7 @@ class TestsFlextCliAtomicGuardedConsumer:
     def run(root: Path, scenario: str) -> None:
         """Verify publication and cleanup for one isolated audit scenario."""
         destination = root / "atomic.txt"
-        before = tm.ok(tests.u.Cli.atomic_read_binary_file_state(destination))
+        before = tm.ok(u.Cli.atomic_read_binary_file_state(destination))
         armed = True
 
         def audit(event: str, args: tuple[t.Scalar, ...],) -> None:
@@ -44,7 +43,7 @@ class TestsFlextCliAtomicGuardedConsumer:
                 destination.write_bytes(b"concurrent")
 
         sys.addaudithook(audit)
-        result = tests.u.Cli.atomic_write_binary_file_guarded(
+        result = u.Cli.atomic_write_binary_file_guarded(
             before,
             b"published" if scenario == "unlink-failure" else b"replacement",
             permission_mode=0o600,

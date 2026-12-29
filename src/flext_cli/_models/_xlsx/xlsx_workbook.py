@@ -10,7 +10,7 @@ from typing import Annotated
 
 from flext_core import m
 
-from flext_cli._models._base import FlextCliModelsBasePart05
+from flext_cli._models._base import FlextCliModelsBaseOfficeRender
 from flext_cli._models._xlsx import (
     FlextCliModelsXlsxCells,
     FlextCliModelsXlsxLayout,
@@ -61,12 +61,12 @@ class FlextCliModelsXlsxWorkbook:
             description="Require complete formula recalculation.",
         )
 
-    class XlsxRenderRequest(FlextCliModelsBasePart05.OfficeRenderRequest):
+    class XlsxRenderRequest(FlextCliModelsBaseOfficeRender.OfficeRenderRequest):
         plan: FlextCliModelsXlsxWorkbook.XlsxWorkbookPlan = m.Field(
             description="Validated workbook plan.",
         )
 
-    class XlsxRenderResult(FlextCliModelsBasePart05.OfficeRenderResult):
+    class XlsxRenderResult(FlextCliModelsBaseOfficeRender.OfficeRenderResult):
         plan: FlextCliModelsXlsxWorkbook.XlsxWorkbookPlan = m.Field(
             description="Exact source plan."
         )

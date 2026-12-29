@@ -9,8 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
-import flext_cli
-from flext_cli import c
+from flext_cli import c, m
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -198,7 +197,7 @@ class FlextCliUtilitiesTablesRenderer:
         cells = cls._prepare_cells(data_rows, column_count, settings=settings)
         numeric_columns = cls._numeric_columns(cells, settings=settings)
         return cls._compose(
-            flext_cli.m.Cli.TableLayout(
+            m.Cli.TableLayout(
                 cells=tuple(tuple(row) for row in cells),
                 header_labels=tuple(header_labels),
                 widths=tuple(

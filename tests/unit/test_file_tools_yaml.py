@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import tests
+from tests import t, tm, u
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -20,15 +20,15 @@ class TestsFlextCliYamlModelLoading:
     @staticmethod
     def test_json_writers_preserve_null_order_and_whitespace(tmp_path: Path) -> None:
         """Both public writers retain nullable JSON metadata and ordered values."""
-        payload: tests.t.JsonDict = {
+        payload: t.JsonDict = {
             "unset": None,
             "options": {"enabled": False, "unset": None},
             "ordered": ["zulu", " alpha ", None, 1.25],
             "records": [{"name": "second"}, {"name": "first", "value": None}],
             "spacing": "  value  ",
         }
-        rendered = tests.u.Cli.yaml_dump_str(payload, sort_keys=True)
-        tests.tm.that(tests.tm.ok(tests.u.Cli.yaml_parse(rendered)), eq=payload)
+        rendered = u.Cli.yaml_dump_str(payload, sort_keys=True)
+        tm.that(tm.ok(u.Cli.yaml_parse(rendered)), eq=payload)
         destination = tmp_path / "new-directory" / "metadata.yaml"
-        tests.tm.ok(tests.u.Cli.yaml_dump(destination, payload, sort_keys=True))
-        tests.tm.that(tests.tm.ok(tests.u.Cli.yaml_safe_load(destination)), eq=payload)
+        tm.ok(u.Cli.yaml_dump(destination, payload, sort_keys=True))
+        tm.that(tm.ok(u.Cli.yaml_safe_load(destination)), eq=payload)

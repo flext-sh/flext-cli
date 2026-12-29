@@ -17,7 +17,7 @@ from flext_cli import p
 from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
 
 if TYPE_CHECKING:
-    from flext_cli.typings import PhysicalState
+    from flext_cli import t
 
 
 class FlextCliUtilitiesAtomicFileModel:
@@ -169,7 +169,7 @@ class FlextCliUtilitiesAtomicFileModel:
             yield destination_parent, staged_parent
 
     @staticmethod
-    def physical_state(state: os.stat_result) -> PhysicalState:
+    def physical_state(state: os.stat_result) -> t.Cli.PhysicalState:
         """Return every caller-visible physical identity field from host state.
 
         Returns:
@@ -187,7 +187,7 @@ class FlextCliUtilitiesAtomicFileModel:
     @staticmethod
     def planned_physical_state(
         state: p.Cli.AtomicFileIdentity, *, subject: str
-    ) -> PhysicalState:
+    ) -> t.Cli.PhysicalState:
         """Return the physical identity a present snapshot recorded.
 
         Returns:

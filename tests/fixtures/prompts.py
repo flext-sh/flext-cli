@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 import pytest
 
-from flext_cli import services
-import tests
+from tests import FlextCliPrompts
+from tests import m
+from tests import c
 from tests import p
-from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -60,12 +61,12 @@ def make_prompts() -> Callable[..., p.Tests.Prompts]:
         password: str = "",
         error: Exception | None = None,
     ) -> p.Tests.Prompts:
-        prompts = services.FlextCliPrompts(
+        prompts = FlextCliPrompts(
             input_reader=_scripted_reader(inputs, error),
             password_reader=_scripted_reader((password,), error),
         )
         return prompts.configure(
-            tests.m.Cli.PromptRuntimeState() if state is None else state,
+            m.Cli.PromptRuntimeState() if state is None else state,
         )
 
     return _make
@@ -80,8 +81,8 @@ def scripted_password_pair() -> Callable[[], tuple[str, str]]:
 
     """
     return lambda: (
-        os.environ.get(tests.c.Tests.PROMPT_SHORT_ENV_NAME, "short"),
+        os.environ.get(c.Tests.PROMPT_SHORT_ENV_NAME, "short"),
         os.environ.get(
-            tests.c.Tests.PROMPT_VALID_ENV_NAME, "v" + tests.c.ParserBooleanToken.ZERO * 15
+            c.Tests.PROMPT_VALID_ENV_NAME, "v" + c.ParserBooleanToken.ZERO * 15
         ),
     )

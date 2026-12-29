@@ -16,17 +16,16 @@ import traceback
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import flext_infra
 import pytest
+from flext_infra import FlextInfraTestRunner
 
-import tests
-from tests import c
+from tests import c, m, tm, u
 
 if TYPE_CHECKING:
     from types import FrameType
 
 
-pytestmark = [flext_infra.FlextInfraTestRunner.nodes.mark.slow]
+pytestmark = [FlextInfraTestRunner.nodes.mark.slow]
 
 
 class TestsFlextCliRuntimeProcessCompletion:
@@ -41,11 +40,11 @@ class TestsFlextCliRuntimeProcessCompletion:
         clock or private scheduling state, proves that it did not.
         """
         result = (
-            tests.u
+            u
             .Cli()
             .run(
                 [sys.executable, "-I", "-S", "-c", "print('complete')"],
-                tests.m.Cli.RunRequest(
+                m.Cli.RunRequest(
                     timeout=4,
                     check=False,
                     output=c.Cli.ProcessOutputMode.FILE,
@@ -55,10 +54,10 @@ class TestsFlextCliRuntimeProcessCompletion:
             .map(lambda output: output.outcome)
         )
 
-        outcome = tests.tm.ok(result)
-        tests.tm.that(outcome.raw_return_code, eq=0)
-        tests.tm.fail(outcome.timed_out)
-        tests.tm.that((tmp_path / "completion.log").read_text(), eq="complete\n")
+        outcome = tm.ok(result)
+        tm.that(outcome.raw_return_code, eq=0)
+        tm.fail(outcome.timed_out)
+        tm.that((tmp_path / "completion.log").read_text(), eq="complete\n")
 
     @staticmethod
     def _cancelled_process_ids(process_info: Path) -> tuple[int, int, int]:
@@ -71,8 +70,8 @@ class TestsFlextCliRuntimeProcessCompletion:
         root_pid, group, child_pid = map(
             int, process_info.read_text(encoding="utf-8").split()
         )
-        tests.tm.that(root_pid, eq=group)
-        tests.tm.that(group, ne=os.getpgrp())
+        tm.that(root_pid, eq=group)
+        tm.that(group, ne=os.getpgrp())
         try:
             os.killpg(group, 0)
         except ProcessLookupError:
@@ -84,7 +83,7 @@ class TestsFlextCliRuntimeProcessCompletion:
         return root_pid, group, child_pid
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.skipif(
+    @FlextInfraTestRunner.nodes.mark.skipif(
         os.name == "nt", reason="Requires native POSIX user signals"
     )
     @pytest.mark.parametrize("durable", [False, True])
@@ -150,21 +149,19 @@ class TestsFlextCliRuntimeProcessCompletion:
         try:
             if before_waiter:
                 sys.setprofile(release_child)
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
+            with FlextInfraTestRunner.nodes.raises(
                 pytest.fail.Exception, match="original process"
             ) as raised:
-                tests.u.Cli.run(
+                u.Cli.run(
                     command,
-                    tests.m.Cli.RunRequest(
+                    m.Cli.RunRequest(
                         check=False,
                         output=c.Cli.ProcessOutputMode.FILE,
                         output_file=os.devnull,
                     ),
-                ).map(lambda output: output.outcome) if durable else tests.u.Cli.run(
+                ).map(lambda output: output.outcome) if durable else u.Cli.run(
                     command,
-                    tests.m.Cli.RunRequest(
-                        check=False, output=c.Cli.ProcessOutputMode.BYTES
-                    ),
+                    m.Cli.RunRequest(check=False, output=c.Cli.ProcessOutputMode.BYTES),
                 )
         finally:
             sys.setprofile(previous_profile)
@@ -174,28 +171,28 @@ class TestsFlextCliRuntimeProcessCompletion:
             TestsFlextCliRuntimeProcessCompletion._cancelled_process_ids(process_info)
         )
 
-        tests.tm.that(raised.value is interrupted, eq=True)
-        tests.tm.that(raised.value.__cause__ is cause, eq=True)
-        tests.tm.that(
+        tm.that(raised.value is interrupted, eq=True)
+        tm.that(raised.value.__cause__ is cause, eq=True)
+        tm.that(
             traceback.extract_tb(raised.value.__traceback__)[-1].name, eq="interrupt"
         )
-        tests.tm.that(raised.value.__notes__[0], eq="original caller note")
+        tm.that(raised.value.__notes__[0], eq="original caller note")
         if durable:
-            tests.tm.that(
+            tm.that(
                 any(
                     "durable log flush error" in note for note in raised.value.__notes__
                 ),
                 eq=True,
             )
         else:
-            tests.tm.that(raised.value.__notes__, eq=["original caller note"])
+            tm.that(raised.value.__notes__, eq=["original caller note"])
         for pid in (root_pid, child_pid):
-            with flext_infra.FlextInfraTestRunner.nodes.raises(ProcessLookupError):
+            with FlextInfraTestRunner.nodes.raises(ProcessLookupError):
                 os.kill(pid, 0)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(ProcessLookupError):
+        with FlextInfraTestRunner.nodes.raises(ProcessLookupError):
             os.killpg(group, 0)
-        tests.tm.that(tuple(threading.enumerate()), eq=threads)
-        tests.tm.that(
+        tm.that(tuple(threading.enumerate()), eq=threads)
+        tm.that(
             tuple(
                 signal.getsignal(number)
                 for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
@@ -219,8 +216,7 @@ class TestsFlextCliRuntimeProcessCompletion:
     ) -> None:
         """A fresh interruption during cleanup must not become an ordinary result."""
         handlers = tuple(
-            signal.getsignal(number)
-            for number in tests.u.Cli.process_forwarded_signals()
+            signal.getsignal(number) for number in u.Cli.process_forwarded_signals()
         )
 
         def interrupt_cleanup[T](frame: FrameType, event: str, _argument: T) -> None:
@@ -233,12 +229,10 @@ class TestsFlextCliRuntimeProcessCompletion:
         previous_profile = sys.getprofile()
         try:
             sys.setprofile(interrupt_cleanup)
-            with flext_infra.FlextInfraTestRunner.nodes.raises(
-                type(interrupted)
-            ) as raised:
-                tests.u.Cli.run(
+            with FlextInfraTestRunner.nodes.raises(type(interrupted)) as raised:
+                u.Cli.run(
                     [sys.executable, "-I", "-S", "-c", "pass"],
-                    tests.m.Cli.RunRequest(
+                    m.Cli.RunRequest(
                         check=False,
                         output=c.Cli.ProcessOutputMode.FILE,
                         output_file=tmp_path,
@@ -247,11 +241,10 @@ class TestsFlextCliRuntimeProcessCompletion:
         finally:
             sys.setprofile(previous_profile)
 
-        tests.tm.that(raised.value is interrupted, eq=True)
-        tests.tm.that(
+        tm.that(raised.value is interrupted, eq=True)
+        tm.that(
             tuple(
-                signal.getsignal(number)
-                for number in tests.u.Cli.process_forwarded_signals()
+                signal.getsignal(number) for number in u.Cli.process_forwarded_signals()
             ),
             eq=handlers,
         )
@@ -266,12 +259,12 @@ class TestsFlextCliRuntimeProcessCompletion:
         """
         held = [os.open(os.devnull, os.O_RDONLY) for _ in range(1100)]
         try:
-            result = tests.u.Cli.run(
+            result = u.Cli.run(
                 [sys.executable, "-I", "-S", "-c", "print('beyond-select')"],
-                tests.m.Cli.RunRequest(timeout=10),
+                m.Cli.RunRequest(timeout=10),
             )
         finally:
             for descriptor in held:
                 os.close(descriptor)
-        output = tests.tm.ok(result)
-        tests.tm.that(output.stdout.strip(), eq="beyond-select")
+        output = tm.ok(result)
+        tm.that(output.stdout.strip(), eq="beyond-select")

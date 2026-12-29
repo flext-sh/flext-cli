@@ -11,14 +11,13 @@ import os
 import stat
 from typing import TYPE_CHECKING
 
-import flext_cli
-from flext_cli import _utilities
+from flext_cli import m
+from flext_cli._utilities import FlextCliUtilitiesAtomicFileModel
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from flext_cli import p
-    from flext_cli.typings import DirectoryPhysicalState
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesAtomicDirectoryModel:
@@ -36,7 +35,7 @@ class FlextCliUtilitiesAtomicDirectoryModel:
             The resulting ``m.Cli.AtomicDirectoryState``.
 
         """
-        return flext_cli.m.Cli.AtomicDirectoryState(
+        return m.Cli.AtomicDirectoryState(
             path=path,
             exists=observed is not None,
             parent_device=None if parent is None else parent.st_dev,
@@ -92,7 +91,7 @@ class FlextCliUtilitiesAtomicDirectoryModel:
             OSError: If the presence or physical state changed after the snapshot.
 
         """
-        current = _utilities.FlextCliUtilitiesAtomicFileModel.require_snapshot_presence(
+        current = FlextCliUtilitiesAtomicFileModel.require_snapshot_presence(
             planned.path, observed, present=planned.exists, subject="directory"
         )
         if current is not None and FlextCliUtilitiesAtomicDirectoryModel._planned_state(
@@ -102,7 +101,9 @@ class FlextCliUtilitiesAtomicDirectoryModel:
             raise OSError(errno.ESTALE, message, planned.path)
 
     @staticmethod
-    def _directory_physical_state(state: os.stat_result) -> DirectoryPhysicalState:
+    def _directory_physical_state(
+        state: os.stat_result,
+    ) -> t.Cli.DirectoryPhysicalState:
         """Return every caller-visible directory identity field.
 
         Returns:
@@ -111,17 +112,19 @@ class FlextCliUtilitiesAtomicDirectoryModel:
         """
         return (
             stat.S_IMODE(state.st_mode),
-            *_utilities.FlextCliUtilitiesAtomicFileModel.physical_state(state),
+            *FlextCliUtilitiesAtomicFileModel.physical_state(state),
         )
 
     @staticmethod
-    def _planned_state(state: p.Cli.AtomicDirectoryState) -> DirectoryPhysicalState:
+    def _planned_state(
+        state: p.Cli.AtomicDirectoryState,
+    ) -> t.Cli.DirectoryPhysicalState:
         if state.mode is None:
             message = f"existing atomic directory lacks physical identity: {state.path}"
             raise OSError(errno.EINVAL, message, state.path)
         return (
             state.mode,
-            *_utilities.FlextCliUtilitiesAtomicFileModel.planned_physical_state(
+            *FlextCliUtilitiesAtomicFileModel.planned_physical_state(
                 state, subject="directory"
             ),
         )

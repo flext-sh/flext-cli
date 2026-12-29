@@ -14,8 +14,7 @@ from __future__ import annotations
 from collections.abc import Mapping, MutableSequence
 from typing import TYPE_CHECKING
 
-import flext_cli
-from examples import c, m
+from examples import c, cli, m
 from flext_cli import FlextCliUtilities
 
 if TYPE_CHECKING:
@@ -46,14 +45,12 @@ class ExamplesFlextCliUtilities(FlextCliUtilities):
         bold_style: c.Cli.MessageStyles = c.Cli.MessageStyles.BOLD_GREEN,
     ) -> None:
         """Print standardized demo completion message using cli."""
-        flext_cli.cli.print(f"\n🎉 {demo_name} Complete", style=bold_style)
-        flext_cli.cli.print(f"✅ {demo_name} Completed!", style=style)
-        flext_cli.cli.print(
-            "\nKey Features Demonstrated:", style=c.Cli.MessageStyles.CYAN
-        )
+        cli.print(f"\n🎉 {demo_name} Complete", style=bold_style)
+        cli.print(f"✅ {demo_name} Completed!", style=style)
+        cli.print("\nKey Features Demonstrated:", style=c.Cli.MessageStyles.CYAN)
         for feature in features:
-            flext_cli.cli.print(f"  • {feature}", style=c.Cli.MessageStyles.WHITE)
-        flext_cli.cli.print(
+            cli.print(f"  • {feature}", style=c.Cli.MessageStyles.WHITE)
+        cli.print(
             "\nAll operations used r pattern for error handling!",
             style=c.Cli.MessageStyles.YELLOW,
         )
@@ -74,7 +71,7 @@ class ExamplesFlextCliUtilities(FlextCliUtilities):
             dumped = config_data.model_dump(mode="json")
             for key, value in dumped.items():
                 rows.append({"Setting": key, "Value": str(value)})
-        flext_cli.cli.show_table(rows, headers=headers)
+        cli.show_table(rows, headers=headers)
 
     @staticmethod
     def display_success_summary(
@@ -82,15 +79,13 @@ class ExamplesFlextCliUtilities(FlextCliUtilities):
         details: p.Cli.SuccessSummaryDetails | None = None,
     ) -> None:
         """Display a standardized success summary using cli."""
-        flext_cli.cli.print(
+        cli.print(
             f"✅ {operation} completed successfully!",
             style=c.Cli.MessageStyles.BOLD_GREEN,
         )
         if details is not None:
             for key, value in details.root.items():
-                flext_cli.cli.print(
-                    f"   {key}: {value}", style=c.Cli.MessageStyles.CYAN
-                )
+                cli.print(f"   {key}: {value}", style=c.Cli.MessageStyles.CYAN)
 
 
 u = ExamplesFlextCliUtilities

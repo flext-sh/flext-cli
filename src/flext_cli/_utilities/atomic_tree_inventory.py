@@ -9,7 +9,7 @@ from __future__ import annotations
 from itertools import chain
 from typing import TYPE_CHECKING
 
-import flext_cli
+from flext_cli import m
 from flext_cli._utilities import FlextCliUtilitiesAtomicTreeQueryTopology
 
 if TYPE_CHECKING:
@@ -72,7 +72,7 @@ class FlextCliUtilitiesAtomicTreeInventory(
         ):
             msg = "directory query publication identities disagree"
             raise ValueError(msg)
-        return flext_cli.m.Cli.AtomicDirectoryQueryBoundary(
+        return m.Cli.AtomicDirectoryQueryBoundary(
             published=published,
             created={item.path: item for item in proof.directories},
             ancestors=cls._published_ancestors(proof.files),

@@ -9,8 +9,7 @@ from __future__ import annotations
 from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
-import flext_cli
-from flext_cli import p, s
+from flext_cli import c, p, r, s, u
 
 if TYPE_CHECKING:
     from flext_cli import t
@@ -53,13 +52,13 @@ class FlextCliCommonParams(s[p.Cli.RuntimeStatus]):
 
         """
         try:
-            params_to_use = flext_cli.u.Cli.params_resolve(params, kwargs)
-        except flext_cli.c.ValidationError as exc:
-            return flext_cli.r[p.Cli.Settings].fail(
-                flext_cli.c.Cli.CLI_PARAM_ERR_APPLY_FAILED_FMT.format(error=exc),
+            params_to_use = u.Cli.params_resolve(params, kwargs)
+        except c.ValidationError as exc:
+            return r[p.Cli.Settings].fail(
+                c.Cli.CLI_PARAM_ERR_APPLY_FAILED_FMT.format(error=exc),
                 exception=exc,
             )
-        return flext_cli.u.Cli.params_apply(settings, params_to_use)
+        return u.Cli.params_apply(settings, params_to_use)
 
 
 __all__: MutableSequence[str] = ["FlextCliCommonParams"]

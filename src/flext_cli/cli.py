@@ -8,8 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from flext_cli import api, m
-from flext_cli.report import report_command
+from flext_cli import FlextCli, m, report_command
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -29,22 +28,23 @@ def main(args: Sequence[str] | None = None) -> int:
         The resulting exit code.
 
     """
-    application = api.cli.create_app_with_common_params(
+    cli = FlextCli.fetch_global()
+    application = cli.create_app_with_common_params(
         name="flext-cli",
         help_text="FLEXT developer CLI and SSOT for CLI-adjacent domains.",
     )
-    api.cli.register_command(
+    cli.register_command(
         application,
         name="report",
         help_text="Render a unified FLEXT data report (JSON payload in, table out).",
         command=report_command,
     )
-    executed = api.cli.execute_app(
+    executed = cli.execute_app(
         application,
         prog_name="flext-cli",
         args=args,
     )
-    return api.cli.finalize_result(executed)
+    return cli.finalize_result(executed)
 
 
 def __getattr__(name: str) -> object:
@@ -59,7 +59,7 @@ def __getattr__(name: str) -> object:
     """
     if name.startswith("_") or name in dir(m.BaseModel):
         raise AttributeError(name)
-    return getattr(api.cli, name)
+    return getattr(FlextCli.fetch_global(), name)
 
 
 def __dir__() -> list[str]:
@@ -69,7 +69,7 @@ def __dir__() -> list[str]:
         The resulting ``list[str]``.
 
     """
-    return sorted({*dir(api.cli), "main"})
+    return sorted({*dir(FlextCli.fetch_global()), "main"})
 
 
 __all__: list[str] = ["main"]

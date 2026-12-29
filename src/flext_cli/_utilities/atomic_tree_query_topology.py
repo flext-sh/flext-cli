@@ -8,8 +8,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from flext_cli import _utilities
-from flext_cli._utilities import FlextCliUtilitiesAtomicTreeQueryMembership
+from flext_cli._utilities import (
+    FlextCliUtilitiesAtomicDirectoryChain,
+    FlextCliUtilitiesAtomicTreeQueryMembership,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -39,9 +41,9 @@ class FlextCliUtilitiesAtomicTreeQueryTopology(
         for witness in topology:
             observed = observations.get(witness.target)
             if observed is None:
-                observed = (
-                    _utilities.FlextCliUtilitiesAtomicDirectoryChain
-                ).plan_directory_chain(witness.target)
+                observed = (FlextCliUtilitiesAtomicDirectoryChain).plan_directory_chain(
+                    witness.target
+                )
                 observations[witness.target] = observed
             cls._require_ancestry_current(witness, observed, boundary.created)
             if cls._consumes_selectors(witness) and not observed.directories:

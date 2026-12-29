@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, override
 from markdown_it import MarkdownIt
 from markdown_it.rules_inline import backtick
 
-import flext_cli
+from flext_cli import c
 
 if TYPE_CHECKING:
     from markdown_it.rules_inline import StateInline
@@ -48,7 +48,7 @@ class FlextCliMarkdownParser:
             source = state.src[start + width : state.pos - width]
             if len(token.content) < len(source):
                 source = source.removesuffix(" ")
-            token.meta[flext_cli.c.Cli.MARKDOWN_MULTILINE_CODE_SOURCE] = source
+            token.meta[c.Cli.MARKDOWN_MULTILINE_CODE_SOURCE] = source
         return matched
 
     @staticmethod
@@ -61,15 +61,15 @@ class FlextCliMarkdownParser:
 
         """
         parser = FlextCliMarkdownParser.VerbatimMarkdownIt(
-            flext_cli.c.Cli.MARKDOWN_PARSER_PRESET,
+            c.Cli.MARKDOWN_PARSER_PRESET,
         )
         parser.inline.ruler.at(
-            flext_cli.c.Cli.MARKDOWN_BACKTICKS_RULE,
+            c.Cli.MARKDOWN_BACKTICKS_RULE,
             lambda state, silent: FlextCliMarkdownParser._markdown_backtick(
                 state, silent=silent
             ),
         )
-        return parser.enable(list(flext_cli.c.Cli.MARKDOWN_PARSER_RULES))
+        return parser.enable(list(c.Cli.MARKDOWN_PARSER_RULES))
 
 
 __all__: list[str] = ["FlextCliMarkdownParser"]

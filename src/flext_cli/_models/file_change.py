@@ -12,7 +12,7 @@ from typing import Annotated, ClassVar, Self
 from flext_core import m
 
 from flext_cli import t
-from flext_cli._models._base import FlextCliModelsBasePart02
+from flext_cli._models import FlextCliModelsAtomicPaths
 
 
 class FlextCliModelsFileChange:
@@ -29,7 +29,7 @@ class FlextCliModelsFileChange:
 
         path: Annotated[Path, m.Field(description="Absolute destination path")]
         before: Annotated[
-            FlextCliModelsBasePart02.AtomicFileState,
+            FlextCliModelsAtomicPaths.AtomicFileState,
             m.Field(description="Destination state observed while planning"),
         ]
         desired_content: Annotated[

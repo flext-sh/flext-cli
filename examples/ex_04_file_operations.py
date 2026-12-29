@@ -10,9 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
-import examples
-import flext_cli
-from examples import p
+from examples import c, cli, m, p, r
 
 if TYPE_CHECKING:
     from examples import t
@@ -42,20 +40,20 @@ class ExamplesFlextCliFileOperations:
         """
         config_file = config_dir / "preferences.json"
 
-        write_result = flext_cli.cli.write_json_file(config_file, preferences)
+        write_result = cli.write_json_file(config_file, preferences)
 
         if write_result.failure:
-            flext_cli.cli.print(
+            cli.print(
                 f"❌ Failed to save: {write_result.error}",
-                style=examples.c.Cli.MessageStyles.BOLD_RED,
+                style=c.Cli.MessageStyles.BOLD_RED,
             )
-            return examples.r[bool].from_failure(write_result)
+            return r[bool].from_failure(write_result)
 
-        flext_cli.cli.print(
+        cli.print(
             f"✅ Saved preferences to {config_file.name}",
-            style=examples.c.Cli.MessageStyles.GREEN,
+            style=c.Cli.MessageStyles.GREEN,
         )
-        return examples.r[bool].ok(value=True)
+        return r[bool].ok(value=True)
 
     @staticmethod
     def load_user_preferences(config_dir: Path) -> p.Result[p.Cli.LoadedConfig]:
@@ -67,25 +65,23 @@ class ExamplesFlextCliFileOperations:
         """
         config_file = config_dir / "preferences.json"
 
-        read_result = flext_cli.cli.read_json_file(config_file)
+        read_result = cli.read_json_file(config_file)
 
         if read_result.failure:
-            flext_cli.cli.print(
+            cli.print(
                 f"⚠️  Could not load: {read_result.error}",
-                style=examples.c.Cli.MessageStyles.YELLOW,
+                style=c.Cli.MessageStyles.YELLOW,
             )
-            return examples.r[p.Cli.LoadedConfig].from_failure(read_result)
+            return r[p.Cli.LoadedConfig].from_failure(read_result)
         if not isinstance(read_result.value, Mapping):
-            return examples.r[p.Cli.LoadedConfig].fail(
-                "Preferences content must be a mapping"
-            )
+            return r[p.Cli.LoadedConfig].fail("Preferences content must be a mapping")
 
-        flext_cli.cli.print(
+        cli.print(
             f"✅ Loaded preferences from {config_file.name}",
-            style=examples.c.Cli.MessageStyles.GREEN,
+            style=c.Cli.MessageStyles.GREEN,
         )
-        return examples.r[p.Cli.LoadedConfig].ok(
-            examples.m.Cli.LoadedConfig(content=dict(read_result.value)),
+        return r[p.Cli.LoadedConfig].ok(
+            m.Cli.LoadedConfig(content=dict(read_result.value)),
         )
 
     @staticmethod
@@ -101,19 +97,17 @@ class ExamplesFlextCliFileOperations:
             The resulting ``p.Result[bool]``.
 
         """
-        write_result = flext_cli.cli.write_yaml_file(config_file, settings)
+        write_result = cli.write_yaml_file(config_file, settings)
 
         if write_result.failure:
-            flext_cli.cli.print(
+            cli.print(
                 f"❌ Config save failed: {write_result.error}",
-                style=examples.c.Cli.MessageStyles.BOLD_RED,
+                style=c.Cli.MessageStyles.BOLD_RED,
             )
-            return examples.r[bool].from_failure(write_result)
+            return r[bool].from_failure(write_result)
 
-        flext_cli.cli.print(
-            "✅ Saved deployment settings", style=examples.c.Cli.MessageStyles.GREEN
-        )
-        return examples.r[bool].ok(value=True)
+        cli.print("✅ Saved deployment settings", style=c.Cli.MessageStyles.GREEN)
+        return r[bool].ok(value=True)
 
     @staticmethod
     def load_deployment_config(config_file: Path) -> p.Result[p.Cli.LoadedConfig]:
@@ -125,21 +119,17 @@ class ExamplesFlextCliFileOperations:
             The resulting ``p.Result[p.Cli.LoadedConfig]``.
 
         """
-        load_result = flext_cli.cli.load_file_auto_dict(config_file)
+        load_result = cli.load_file_auto_dict(config_file)
 
         if load_result.failure:
-            flext_cli.cli.print(
+            cli.print(
                 f"❌ Config load failed: {load_result.error}",
-                style=examples.c.Cli.MessageStyles.BOLD_RED,
+                style=c.Cli.MessageStyles.BOLD_RED,
             )
-            return examples.r[p.Cli.LoadedConfig].from_failure(load_result)
+            return r[p.Cli.LoadedConfig].from_failure(load_result)
 
-        flext_cli.cli.print(
-            "✅ Loaded deployment settings", style=examples.c.Cli.MessageStyles.GREEN
-        )
-        return examples.r[p.Cli.LoadedConfig].ok(
-            examples.m.Cli.LoadedConfig(content=load_result.value)
-        )
+        cli.print("✅ Loaded deployment settings", style=c.Cli.MessageStyles.GREEN)
+        return r[p.Cli.LoadedConfig].ok(m.Cli.LoadedConfig(content=load_result.value))
 
     @staticmethod
     def validate_and_import_data(input_file: Path) -> p.Result[p.Cli.LoadedConfig]:
@@ -149,31 +139,25 @@ class ExamplesFlextCliFileOperations:
             The resulting ``p.Result[p.Cli.LoadedConfig]``.
 
         """
-        read_result = flext_cli.cli.read_json_file(input_file)
+        read_result = cli.read_json_file(input_file)
 
         if read_result.failure:
-            flext_cli.cli.print(
+            cli.print(
                 f"❌ Read failed: {read_result.error}",
-                style=examples.c.Cli.MessageStyles.BOLD_RED,
+                style=c.Cli.MessageStyles.BOLD_RED,
             )
-            return examples.r[p.Cli.LoadedConfig].from_failure(read_result)
+            return r[p.Cli.LoadedConfig].from_failure(read_result)
 
         data = read_result.value
         if not isinstance(data, Mapping):
-            return examples.r[p.Cli.LoadedConfig].fail("Input data must be a mapping")
+            return r[p.Cli.LoadedConfig].fail("Input data must be a mapping")
 
         for field in ExamplesFlextCliFileOperations._EXAMPLE_REQUIRED_DATA_FIELDS:
             if field not in data:
-                return examples.r[p.Cli.LoadedConfig].fail(
-                    f"Missing required field: {field}"
-                )
+                return r[p.Cli.LoadedConfig].fail(f"Missing required field: {field}")
 
-        flext_cli.cli.print(
-            "✅ Data validated successfully", style=examples.c.Cli.MessageStyles.GREEN
-        )
-        return examples.r[p.Cli.LoadedConfig].ok(
-            examples.m.Cli.LoadedConfig(content=data)
-        )
+        cli.print("✅ Data validated successfully", style=c.Cli.MessageStyles.GREEN)
+        return r[p.Cli.LoadedConfig].ok(m.Cli.LoadedConfig(content=data))
 
 
 __all__: list[str] = ["ExamplesFlextCliFileOperations"]

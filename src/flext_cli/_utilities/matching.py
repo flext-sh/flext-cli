@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
-import flext_cli
+from flext_cli import c
 
 if TYPE_CHECKING:
     from flext_cli import t
@@ -49,7 +49,7 @@ class FlextCliUtilitiesMatching:
         """
         return FlextCliUtilitiesMatching.matches_regex(
             error_msg,
-            *flext_cli.c.Cli.CLI_USAGE_ERROR_REGEXES,
+            *c.Cli.CLI_USAGE_ERROR_REGEXES,
         )
 
 
