@@ -10,11 +10,12 @@ from typing import ClassVar
 
 from pydantic import ConfigDict
 
-from flext_cli import _utilities, t
+from flext_cli import t
 from flext_cli._utilities import (
     FlextCliUtilitiesAuth,
     FlextCliUtilitiesCmd,
     FlextCliUtilitiesCommands,
+    FlextCliUtilitiesConfig,
     FlextCliUtilitiesConversion,
     FlextCliUtilitiesDag,
     FlextCliUtilitiesDocuments,
@@ -49,7 +50,7 @@ class FlextCliUtilitiesCli(
     FlextCliUtilitiesAuth,
     FlextCliUtilitiesCmd,
     FlextCliUtilitiesCommands,
-    _utilities.FlextCliUtilitiesConfig,
+    FlextCliUtilitiesConfig,
     FlextCliUtilitiesConversion,
     FlextCliUtilitiesDag,
     FlextCliUtilitiesEnv,

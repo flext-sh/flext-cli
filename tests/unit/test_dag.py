@@ -11,10 +11,9 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
-from flext_cli import settings
-from tests import m, tm, u
+from tests import m, settings, tm, u
 from tests.fixtures import dag_report
 
 if TYPE_CHECKING:
@@ -67,7 +66,7 @@ class TestsFlextCliDag:
     # Measured 2026-12-17: the first dag_closure call in a worker pays the
     # shared graph-engine cold import under coverage and crossed the 2 s
     # ordinary call budget (2.01-2.09 s) under concurrent host load.
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @FlextInfraTestRunner.nodes.mark.slow
     def test_closure_includes_roots_and_transitive_dependencies() -> None:
         """The closure holds the roots and everything they depend on."""
         closure = tm.ok(
@@ -76,7 +75,7 @@ class TestsFlextCliDag:
         tm.that(closure, eq=frozenset({"app", "api", "core"}))
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @FlextInfraTestRunner.nodes.mark.slow
     def test_closure_rejects_unknown_roots() -> None:
         """A root outside the graph is a typed failure, never silently skipped."""
         result = u.Cli.dag_closure(TestsFlextCliDag._EDGES, frozenset({"ghost"}))
@@ -89,7 +88,7 @@ class TestsFlextCliDag:
     # budget with the stack inside that import traced by coverage, while idle
     # runs measured 0.28 s call/0.57 s wall uncovered and 0.43-0.73 s call
     # under coverage.
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @FlextInfraTestRunner.nodes.mark.slow
     def test_strongly_connected_components_are_sorted() -> None:
         """Components are frozensets ordered by their sorted members."""
         components = u.Cli.dag_strongly_connected({
@@ -123,7 +122,7 @@ class TestsFlextCliDag:
     # Measured 2026-11-18: two fresh interpreter subprocesses with distinct
     # hash seeds cost 3.18 s call under coverage, above the 2 s ordinary
     # budget; the probe contract requires a cold interpreter per seed.
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @FlextInfraTestRunner.nodes.mark.slow
     def test_results_do_not_depend_on_hash_seed() -> None:
         """Fresh interpreters with different hash seeds report identical results."""
         project = Path(__file__).resolve().parents[2]

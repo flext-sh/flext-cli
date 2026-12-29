@@ -10,10 +10,9 @@ from typing import Annotated
 
 from flext_core import m
 
-import flext_cli
-from flext_cli import t
+from flext_cli import c, t
 from flext_cli._models import FlextCliModelsDocxStyles
-from flext_cli._models._base import FlextCliModelsBasePart05
+from flext_cli._models._base import FlextCliModelsBaseOfficeRender
 
 
 class FlextCliModelsDocxDocument:
@@ -116,11 +115,11 @@ class FlextCliModelsDocxDocument:
             description="Document sections.",
         )
         core_properties: t.JsonMapping = m.Field(
-            default_factory=lambda: flext_cli.c.Cli.EMPTY_JSON_MAPPING,
+            default_factory=lambda: c.Cli.EMPTY_JSON_MAPPING,
             description="Core document properties.",
         )
 
-    class DocxRenderRequest(FlextCliModelsBasePart05.OfficeRenderRequest):
+    class DocxRenderRequest(FlextCliModelsBaseOfficeRender.OfficeRenderRequest):
         plan: FlextCliModelsDocxDocument.DocxDocumentPlan = m.Field(
             description="Validated document plan.",
         )
@@ -138,7 +137,7 @@ class FlextCliModelsDocxDocument:
             description="Fix core-property and archive timestamps for reproducibility.",
         )
 
-    class DocxRenderResult(FlextCliModelsBasePart05.OfficeRenderResult):
+    class DocxRenderResult(FlextCliModelsBaseOfficeRender.OfficeRenderResult):
         plan: FlextCliModelsDocxDocument.DocxDocumentPlan = m.Field(
             description="Exact source plan.",
         )

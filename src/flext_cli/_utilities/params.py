@@ -8,10 +8,10 @@ from __future__ import annotations
 
 from collections.abc import MutableSequence
 
-from flext_core import r, u
+from flext_core import u
 
-import flext_cli
-from flext_cli import _utilities, t
+from flext_cli import c, m, p, r, t
+from flext_cli._utilities import FlextCliUtilitiesValidation
 
 
 class FlextCliUtilitiesParams:
@@ -19,27 +19,27 @@ class FlextCliUtilitiesParams:
 
     @staticmethod
     def params_resolve(
-        params: flext_cli.p.Cli.CliParamsConfig | None,
+        params: p.Cli.CliParamsConfig | None,
         kwargs: t.Cli.CliParamKwargs,
-    ) -> flext_cli.p.Cli.CliParamsConfig:
+    ) -> p.Cli.CliParamsConfig:
         """Resolve explicit params and kwargs into one validated model.
 
         Returns:
             The resulting ``m.Cli.CliParamsConfig``.
 
         """
-        kwargs_model = flext_cli.m.Cli.CliParamsConfig.model_validate(kwargs)
+        kwargs_model = m.Cli.CliParamsConfig.model_validate(kwargs)
         if params is None:
             return kwargs_model
-        if not isinstance(params, flext_cli.m.Cli.CliParamsConfig):
+        if not isinstance(params, m.Cli.CliParamsConfig):
             return kwargs_model
         return params.model_copy(update=kwargs_model.model_dump(exclude_none=True))
 
     @staticmethod
     def _params_set_bool(
-        settings: flext_cli.p.Cli.Settings,
-        params: flext_cli.p.Cli.CliParamsConfig,
-    ) -> flext_cli.p.Result[flext_cli.p.Cli.Settings]:
+        settings: p.Cli.Settings,
+        params: p.Cli.CliParamsConfig,
+    ) -> p.Result[p.Cli.Settings]:
         """Apply Core policy and the independent CLI display booleans.
 
         Returns:
@@ -57,9 +57,9 @@ class FlextCliUtilitiesParams:
 
     @staticmethod
     def _params_set_log_level(
-        settings: flext_cli.p.Cli.Settings,
-        params: flext_cli.p.Cli.CliParamsConfig,
-    ) -> flext_cli.p.Result[flext_cli.p.Cli.Settings]:
+        settings: p.Cli.Settings,
+        params: p.Cli.CliParamsConfig,
+    ) -> p.Result[p.Cli.Settings]:
         """Resolve optional logging flags through the canonical Core policy.
 
         Returns:
@@ -70,7 +70,7 @@ class FlextCliUtilitiesParams:
 
         """
         if params.log_level is None and params.debug is None and params.trace is None:
-            return r[flext_cli.p.Cli.Settings].ok(settings)
+            return r[p.Cli.Settings].ok(settings)
         try:
             resolved = u.resolve_logging_settings(
                 runtime_settings=settings,
@@ -78,18 +78,18 @@ class FlextCliUtilitiesParams:
                 debug=params.debug,
                 trace=params.trace,
             )
-        except (flext_cli.c.ValidationError, ValueError) as exc:
-            return r[flext_cli.p.Cli.Settings].fail(str(exc), exception=exc)
-        if not isinstance(resolved, flext_cli.p.Cli.Settings):
+        except (c.ValidationError, ValueError) as exc:
+            return r[p.Cli.Settings].fail(str(exc), exception=exc)
+        if not isinstance(resolved, p.Cli.Settings):
             msg = "Resolved logging settings do not satisfy the CLI settings contract"
             raise TypeError(msg)
-        return r[flext_cli.p.Cli.Settings].ok(resolved)
+        return r[p.Cli.Settings].ok(resolved)
 
     @staticmethod
     def _params_set_format(
-        settings: flext_cli.p.Cli.Settings,
-        params: flext_cli.p.Cli.CliParamsConfig,
-    ) -> flext_cli.p.Result[flext_cli.p.Cli.Settings]:
+        settings: p.Cli.Settings,
+        params: p.Cli.CliParamsConfig,
+    ) -> p.Result[p.Cli.Settings]:
         """Set output/log format values with canonical validation helpers.
 
         Returns:
@@ -99,11 +99,11 @@ class FlextCliUtilitiesParams:
         next_config = settings
         if params.log_format is not None:
             try:
-                log_verbosity = flext_cli.c.Cli.LogVerbosity(params.log_format.lower())
+                log_verbosity = c.Cli.LogVerbosity(params.log_format.lower())
             except ValueError:
-                valid = ", ".join(flext_cli.c.Cli.CLI_VALID_LOG_FORMATS)
-                return r[flext_cli.p.Cli.Settings].fail(
-                    flext_cli.c.Cli.CLI_PARAM_ERR_INVALID_WITH_VALID_FMT.format(
+                valid = ", ".join(c.Cli.CLI_VALID_LOG_FORMATS)
+                return r[p.Cli.Settings].fail(
+                    c.Cli.CLI_PARAM_ERR_INVALID_WITH_VALID_FMT.format(
                         field_label="log format",
                         field_value=params.log_format,
                         valid_values=valid,
@@ -111,26 +111,26 @@ class FlextCliUtilitiesParams:
                 )
             next_config = next_config.clone(cli_log_verbosity=str(log_verbosity))
         if params.output_format is not None:
-            validated_result = _utilities.FlextCliUtilitiesValidation.validate_format(
+            validated_result = FlextCliUtilitiesValidation.validate_format(
                 params.output_format,
             )
             if validated_result.failure:
-                valid = ", ".join(flext_cli.c.Cli.OUTPUT_FORMATS)
-                return r[flext_cli.p.Cli.Settings].fail(
-                    flext_cli.c.Cli.CLI_PARAM_ERR_INVALID_WITH_VALID_FMT.format(
+                valid = ", ".join(c.Cli.OUTPUT_FORMATS)
+                return r[p.Cli.Settings].fail(
+                    c.Cli.CLI_PARAM_ERR_INVALID_WITH_VALID_FMT.format(
                         field_label="output format",
                         field_value=params.output_format,
                         valid_values=valid,
                     ),
                 )
             next_config = next_config.clone(cli_output_format=validated_result.value)
-        return r[flext_cli.p.Cli.Settings].ok(next_config)
+        return r[p.Cli.Settings].ok(next_config)
 
     @staticmethod
     def params_apply(
-        settings: flext_cli.p.Cli.Settings,
-        params: flext_cli.p.Cli.CliParamsConfig,
-    ) -> flext_cli.p.Result[flext_cli.p.Cli.Settings]:
+        settings: p.Cli.Settings,
+        params: p.Cli.CliParamsConfig,
+    ) -> p.Result[p.Cli.Settings]:
         """Apply all parameter-setting stages to one settings model.
 
         Returns:

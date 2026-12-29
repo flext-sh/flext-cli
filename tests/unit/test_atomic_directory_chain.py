@@ -9,9 +9,9 @@ from __future__ import annotations
 import stat
 from typing import TYPE_CHECKING
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
-import tests
+from tests import tm, u
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -28,44 +28,44 @@ class TestsFlextCliAtomicDirectoryChain:
         (anchor / "README.md").write_text("owner", encoding="utf-8")
         target = anchor / "api-reference" / "generated"
 
-        result = tests.u.Cli.atomic_plan_directory_chain(target)
+        result = u.Cli.atomic_plan_directory_chain(target)
 
-        tests.tm.ok(result)
+        tm.ok(result)
         plan = result.value
         anchor_state = anchor.lstat()
-        tests.tm.that(plan.anchor_path, eq=anchor)
-        tests.tm.that(plan.anchor_device, eq=anchor_state.st_dev)
-        tests.tm.that(plan.anchor_inode, eq=anchor_state.st_ino)
-        tests.tm.that(plan.directories, eq=(anchor / "api-reference", target))
+        tm.that(plan.anchor_path, eq=anchor)
+        tm.that(plan.anchor_device, eq=anchor_state.st_dev)
+        tm.that(plan.anchor_inode, eq=anchor_state.st_ino)
+        tm.that(plan.directories, eq=(anchor / "api-reference", target))
 
     @staticmethod
     def test_materialize_then_resnapshot_file_parent(tmp_path: Path) -> None:
         """Bind file absence only after its planned parent physically exists."""
         target = tmp_path / "docs" / "api-reference" / "generated"
-        plan_result = tests.u.Cli.atomic_plan_directory_chain(target)
-        tests.tm.ok(plan_result)
+        plan_result = u.Cli.atomic_plan_directory_chain(target)
+        tm.ok(plan_result)
 
-        created = tests.u.Cli.atomic_create_directory_chain_guarded(
+        created = u.Cli.atomic_create_directory_chain_guarded(
             plan_result.value,
             permission_mode=0o750,
         )
 
-        tests.tm.ok(created)
-        tests.tm.that(
+        tm.ok(created)
+        tm.that(
             tuple(state.path for state in created.value),
             eq=plan_result.value.directories,
         )
         for directory in plan_result.value.directories:
-            tests.tm.that(stat.S_IMODE(directory.lstat().st_mode), eq=0o750)
+            tm.that(stat.S_IMODE(directory.lstat().st_mode), eq=0o750)
         file_path = target / "overview.md"
-        before = tests.u.Cli.atomic_read_binary_file_state(file_path)
-        tests.tm.ok(before)
+        before = u.Cli.atomic_read_binary_file_state(file_path)
+        tm.ok(before)
         parent_state = target.lstat()
-        tests.tm.that(before.value.parent_device, eq=parent_state.st_dev)
-        tests.tm.that(before.value.parent_inode, eq=parent_state.st_ino)
-        published = tests.u.Cli.atomic_write_text_file_guarded(before.value, "overview")
-        tests.tm.ok(published)
-        tests.tm.that(file_path.read_text(encoding="utf-8"), eq="overview")
+        tm.that(before.value.parent_device, eq=parent_state.st_dev)
+        tm.that(before.value.parent_inode, eq=parent_state.st_ino)
+        published = u.Cli.atomic_write_text_file_guarded(before.value, "overview")
+        tm.ok(published)
+        tm.that(file_path.read_text(encoding="utf-8"), eq="overview")
 
     @staticmethod
     def test_materialization_rejects_replaced_anchor(tmp_path: Path) -> None:
@@ -73,20 +73,20 @@ class TestsFlextCliAtomicDirectoryChain:
         anchor = tmp_path / "docs"
         anchor.mkdir()
         target = anchor / "generated"
-        plan_result = tests.u.Cli.atomic_plan_directory_chain(target)
-        tests.tm.ok(plan_result)
+        plan_result = u.Cli.atomic_plan_directory_chain(target)
+        tm.ok(plan_result)
         original = tmp_path / "original-docs"
         anchor.rename(original)
         anchor.mkdir()
 
-        result = tests.u.Cli.atomic_create_directory_chain_guarded(
+        result = u.Cli.atomic_create_directory_chain_guarded(
             plan_result.value,
             permission_mode=0o700,
         )
 
-        tests.tm.fail(result)
-        tests.tm.fail(target.exists())
-        tests.tm.fail((original / target.name).exists())
+        tm.fail(result)
+        tm.fail(target.exists())
+        tm.fail((original / target.name).exists())
 
     @staticmethod
     def test_existing_target_is_verified_without_effect(tmp_path: Path) -> None:
@@ -94,18 +94,18 @@ class TestsFlextCliAtomicDirectoryChain:
         target = tmp_path / "existing"
         target.mkdir()
         (target / "owned.txt").write_text("content", encoding="utf-8")
-        plan_result = tests.u.Cli.atomic_plan_directory_chain(target)
-        tests.tm.ok(plan_result)
-        tests.tm.that(plan_result.value.directories, eq=())
+        plan_result = u.Cli.atomic_plan_directory_chain(target)
+        tm.ok(plan_result)
+        tm.that(plan_result.value.directories, eq=())
 
-        result = tests.u.Cli.atomic_create_directory_chain_guarded(
+        result = u.Cli.atomic_create_directory_chain_guarded(
             plan_result.value,
             permission_mode=0o700,
         )
 
-        tests.tm.ok(result)
-        tests.tm.that(tuple(result.value), eq=())
-        tests.tm.that((target / "owned.txt").read_text(encoding="utf-8"), eq="content")
+        tm.ok(result)
+        tm.that(tuple(result.value), eq=())
+        tm.that((target / "owned.txt").read_text(encoding="utf-8"), eq="content")
 
     @staticmethod
     def test_planner_rejects_ancestor_alias(tmp_path: Path) -> None:
@@ -115,10 +115,10 @@ class TestsFlextCliAtomicDirectoryChain:
         alias = tmp_path / "alias"
         alias.symlink_to(physical, target_is_directory=True)
 
-        result = tests.u.Cli.atomic_plan_directory_chain(alias / "generated")
+        result = u.Cli.atomic_plan_directory_chain(alias / "generated")
 
-        tests.tm.fail(result)
-        tests.tm.that(tuple(physical.iterdir()), eq=())
+        tm.fail(result)
+        tm.that(tuple(physical.iterdir()), eq=())
 
     @staticmethod
     def test_verifier_rejects_transplanted_target(tmp_path: Path) -> None:
@@ -126,20 +126,16 @@ class TestsFlextCliAtomicDirectoryChain:
         anchor = tmp_path / "anchor"
         anchor.mkdir()
         target = anchor / "target"
-        plan = tests.tm.ok(tests.u.Cli.atomic_plan_directory_chain(target))
-        created = tests.tm.ok(
-            tests.u.Cli.atomic_create_directory_chain_guarded(
-                plan, permission_mode=0o700
-            )
+        plan = tm.ok(u.Cli.atomic_plan_directory_chain(target))
+        created = tm.ok(
+            u.Cli.atomic_create_directory_chain_guarded(plan, permission_mode=0o700)
         )
-        tests.u.Cli.verify_guarded_directory_chain(plan, created)
+        u.Cli.verify_guarded_directory_chain(plan, created)
 
         original = tmp_path / "original"
         anchor.rename(original)
         anchor.mkdir()
         (original / target.name).rename(target)
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
-            OSError, match="ancestry changed"
-        ):
-            tests.u.Cli.verify_guarded_directory_chain(plan, created)
+        with FlextInfraTestRunner.nodes.raises(OSError, match="ancestry changed"):
+            u.Cli.verify_guarded_directory_chain(plan, created)

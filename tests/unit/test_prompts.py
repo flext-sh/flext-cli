@@ -6,13 +6,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests.unit.cases.test_prompts.testsflextcliprompts_part_01 import (
-    TestsFlextCliPromptsPart01,
-)
-from tests.unit.cases.test_prompts.testsflextcliprompts_part_02 import (
-    TestsFlextCliPromptsPart02,
+from tests.unit.cases.test_prompts import (
+    TestsFlextCliPromptsEdgeCases,
+    TestsFlextCliPromptsInteraction,
 )
 
 
-class TestsFlextCliPrompts(TestsFlextCliPromptsPart01, TestsFlextCliPromptsPart02):
+class TestsFlextCliPrompts(
+    TestsFlextCliPromptsInteraction, TestsFlextCliPromptsEdgeCases
+):
     """Public facade for TestsFlextCliPrompts."""

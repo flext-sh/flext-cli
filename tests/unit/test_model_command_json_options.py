@@ -17,9 +17,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import flext_cli
-import tests
-from tests import m, t
+from flext_cli import cli
+from tests import c, m, t, tm, u
 
 if TYPE_CHECKING:
     from tests import p
@@ -76,14 +75,12 @@ class TestsFlextCliModelCommandJsonOptions:
             received.append(params)
             return True
 
-        app = flext_cli.cli.create_app_with_common_params(
-            name="json-app", help_text="JSON app"
-        )
-        flext_cli.cli.register_command(
+        app = cli.create_app_with_common_params(name="json-app", help_text="JSON app")
+        cli.register_command(
             app,
             name="run",
             help_text="Run",
-            command=flext_cli.cli.model_command(model_cls, _capture, settings=settings),
+            command=cli.model_command(model_cls, _capture, settings=settings),
         )
         return app
 
@@ -96,15 +93,15 @@ class TestsFlextCliModelCommandJsonOptions:
     ) -> tuple[p.Cli.CommandOutput, list[M]]:
         received: list[M] = []
         app = self._app(model_cls, received, settings=settings)
-        invocation = tests.u.Tests.invoke_app(app, args=["run", *args])
-        tests.tm.ok(invocation)
+        invocation = u.Tests.invoke_app(app, args=["run", *args])
+        tm.ok(invocation)
         return invocation.value, received
 
     @staticmethod
     def _json(
         value: t.JsonMapping | t.Cli.ModelLike | Sequence[t.Cli.ModelLike],
     ) -> str:
-        return tests.u.to_json(value).decode()
+        return u.to_json(value).decode()
 
     def test_mapping_option_json_reaches_model(self) -> None:
         """A JSON object passed to a mapping option is the model's mapping."""
@@ -113,8 +110,8 @@ class TestsFlextCliModelCommandJsonOptions:
             self.MappingModel,
             ["--labels", self._json(expected.labels)],
         )
-        tests.tm.ok(tests.u.Cli.process_succeeded(invocation.outcome))
-        tests.tm.that(received, eq=[expected])
+        tm.ok(u.Cli.process_succeeded(invocation.outcome))
+        tm.that(received, eq=[expected])
 
     def test_nested_model_options_json_reach_model(self) -> None:
         """Nested models and their sequences validate from JSON options."""
@@ -130,14 +127,14 @@ class TestsFlextCliModelCommandJsonOptions:
                 self._json(others),
             ],
         )
-        tests.tm.ok(tests.u.Cli.process_succeeded(invocation.outcome))
-        tests.tm.that(received, eq=[expected])
+        tm.ok(u.Cli.process_succeeded(invocation.outcome))
+        tm.that(received, eq=[expected])
 
     def test_omitted_json_options_deliver_model_defaults(self) -> None:
         """Omitted JSON options deliver the model's own defaults."""
         invocation, received = self._invoke(self.JsonDefaultsModel, [])
-        tests.tm.ok(tests.u.Cli.process_succeeded(invocation.outcome))
-        tests.tm.that(received, eq=[self.JsonDefaultsModel()])
+        tm.ok(u.Cli.process_succeeded(invocation.outcome))
+        tm.that(received, eq=[self.JsonDefaultsModel()])
 
     def test_omitted_json_options_take_settings_values(self) -> None:
         """A settings model seeds omitted JSON options with its values."""
@@ -150,8 +147,8 @@ class TestsFlextCliModelCommandJsonOptions:
             [],
             settings=settings,
         )
-        tests.tm.ok(tests.u.Cli.process_succeeded(invocation.outcome))
-        tests.tm.that(received, eq=[settings])
+        tm.ok(u.Cli.process_succeeded(invocation.outcome))
+        tm.that(received, eq=[settings])
 
     @pytest.mark.parametrize(
         ("raw", "error_type"),
@@ -164,37 +161,37 @@ class TestsFlextCliModelCommandJsonOptions:
     ) -> None:
         """Malformed JSON or a schema mismatch fails before the handler runs."""
         invocation, received = self._invoke(self.MappingModel, ["--labels", raw])
-        tests.tm.fail(tests.u.Cli.process_succeeded(invocation.outcome))
-        tests.tm.that(received, empty=True)
+        tm.fail(u.Cli.process_succeeded(invocation.outcome))
+        tm.that(received, empty=True)
 
         executed: list[TestsFlextCliModelCommandJsonOptions.MappingModel] = []
         app = self._app(self.MappingModel, executed)
-        result = flext_cli.cli.execute_app(
+        result = cli.execute_app(
             app, prog_name="json-app", args=["run", "--labels", raw]
         )
-        tests.tm.fail(result, has=error_type)
-        tests.tm.that(executed, empty=True)
+        tm.fail(result, has=error_type)
+        tm.that(executed, empty=True)
 
     def test_help_renders_json_options(self) -> None:
         """Help renders every JSON option with the JSON format marker."""
         invocation, received = self._invoke(self.JsonDefaultsModel, ["--help"])
-        tests.tm.ok(tests.u.Cli.process_succeeded(invocation.outcome))
-        tests.tm.that(invocation.stdout, has=["--labels", "--prefs"])
-        tests.tm.that(invocation.stdout, has=tests.c.Cli.CLI_JSON_OPTION_METAVAR)
-        tests.tm.that(received, empty=True)
+        tm.ok(u.Cli.process_succeeded(invocation.outcome))
+        tm.that(invocation.stdout, has=["--labels", "--prefs"])
+        tm.that(invocation.stdout, has=c.Cli.CLI_JSON_OPTION_METAVAR)
+        tm.that(received, empty=True)
 
     def test_optional_sequence_option_accepts_single_value(self) -> None:
         """An optional string sequence given once validates as a one-item sequence."""
         invocation, received = self._invoke(
             self.OptionalSequenceModel, ["--projects", "."]
         )
-        tests.tm.ok(tests.u.Cli.process_succeeded(invocation.outcome))
-        tests.tm.that(received, eq=[self.OptionalSequenceModel(projects=["."])])
+        tm.ok(u.Cli.process_succeeded(invocation.outcome))
+        tm.that(received, eq=[self.OptionalSequenceModel(projects=["."])])
 
     def test_optional_sequence_option_repeats(self) -> None:
         """An optional string sequence collects every repeated value in order."""
         invocation, received = self._invoke(
             self.OptionalSequenceModel, ["--projects", "a", "--projects", "b"]
         )
-        tests.tm.ok(tests.u.Cli.process_succeeded(invocation.outcome))
-        tests.tm.that(received, eq=[self.OptionalSequenceModel(projects=["a", "b"])])
+        tm.ok(u.Cli.process_succeeded(invocation.outcome))
+        tm.that(received, eq=[self.OptionalSequenceModel(projects=["a", "b"])])

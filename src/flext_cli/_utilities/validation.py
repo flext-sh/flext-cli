@@ -9,9 +9,7 @@ from __future__ import annotations
 from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
-from flext_core import r
-
-import flext_cli
+from flext_cli import c, r
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -30,9 +28,9 @@ class FlextCliUtilitiesValidation:
         """
         fmt = format_type.lower()
 
-        if fmt not in set(flext_cli.c.Cli.OUTPUT_FORMATS):
+        if fmt not in set(c.Cli.OUTPUT_FORMATS):
             return r[str].fail(
-                flext_cli.c.Cli.ERR_INVALID_OUTPUT_FORMAT.format(format=format_type),
+                c.Cli.ERR_INVALID_OUTPUT_FORMAT.format(format=format_type),
             )
         return r[str].ok(fmt)
 

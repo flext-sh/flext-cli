@@ -9,8 +9,8 @@ from __future__ import annotations
 from collections.abc import MutableMapping, MutableSequence
 from typing import TYPE_CHECKING
 
-import flext_cli
-from flext_cli import _utilities, p
+from flext_cli import c, m, p
+from flext_cli._utilities import FlextCliUtilitiesMarkdownParsing
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -34,29 +34,23 @@ class FlextCliUtilitiesMarkdownLinks:
         links: MutableSequence[p.Cli.MarkdownLink] = []
 
         def collect(child: Token, line: int, _prefix: str) -> None:
-            if (
-                child.type == flext_cli.c.Cli.MarkdownTokenType.LINK_OPEN
-                and child.markup
-                not in {
-                    flext_cli.c.Cli.MARKDOWN_AUTOLINK_MARKUP,
-                    flext_cli.c.Cli.MARKDOWN_LINKIFY_MARKUP,
-                }
-            ):
+            if child.type == c.Cli.MarkdownTokenType.LINK_OPEN and child.markup not in {
+                c.Cli.MARKDOWN_AUTOLINK_MARKUP,
+                c.Cli.MARKDOWN_LINKIFY_MARKUP,
+            }:
                 links.append(
-                    flext_cli.m.Cli.MarkdownLink(
-                        target=str(child.attrs["href"]), line=line
-                    ),
+                    m.Cli.MarkdownLink(target=str(child.attrs["href"]), line=line),
                 )
-            elif child.type == flext_cli.c.Cli.MarkdownTokenType.IMAGE:
+            elif child.type == c.Cli.MarkdownTokenType.IMAGE:
                 links.append(
-                    flext_cli.m.Cli.MarkdownLink(
+                    m.Cli.MarkdownLink(
                         target=str(child.attrs["src"]),
                         line=line,
                         image=True,
                     ),
                 )
 
-        _utilities.FlextCliUtilitiesMarkdownParsing.markdown_inline_walk(text, collect)
+        FlextCliUtilitiesMarkdownParsing.markdown_inline_walk(text, collect)
         return tuple(links)
 
     @staticmethod
@@ -153,9 +147,9 @@ class FlextCliUtilitiesMarkdownLinks:
 
         """
         covered: set[int] = set()
-        for token in _utilities.FlextCliUtilitiesMarkdownParsing.markdown_tokens(text):
+        for token in FlextCliUtilitiesMarkdownParsing.markdown_tokens(text):
             if (
-                token.type not in flext_cli.c.Cli.MARKDOWN_NON_PROSE_TOKEN_TYPES
+                token.type not in c.Cli.MARKDOWN_NON_PROSE_TOKEN_TYPES
                 or token.map is None
             ):
                 continue
@@ -178,7 +172,7 @@ class FlextCliUtilitiesMarkdownLinks:
             target_start += 1
         parsed: tuple[int, int, int, str] | None = None
         if (
-            indent <= flext_cli.c.Cli.MARKDOWN_REFERENCE_DEFINITION_MAX_INDENT
+            indent <= c.Cli.MARKDOWN_REFERENCE_DEFINITION_MAX_INDENT
             and content.startswith("[", indent)
             and label_end >= 0
             and target_start < len(content)
@@ -233,7 +227,7 @@ class FlextCliUtilitiesMarkdownLinks:
                 continue
             label_start, target_start, target_end, target = parsed
             located.append((
-                flext_cli.m.Cli.MarkdownLink(target=target, line=index + 1),
+                m.Cli.MarkdownLink(target=target, line=index + 1),
                 (label_start, target_start, target_end, target_end),
             ))
         return located
@@ -341,11 +335,8 @@ class FlextCliUtilitiesMarkdownLinks:
         """
         if touched is not None and not touched:
             return
-        for token in _utilities.FlextCliUtilitiesMarkdownParsing.markdown_tokens(text):
-            if (
-                token.type != flext_cli.c.Cli.MarkdownTokenType.TABLE_OPEN
-                or token.map is None
-            ):
+        for token in FlextCliUtilitiesMarkdownParsing.markdown_tokens(text):
+            if token.type != c.Cli.MarkdownTokenType.TABLE_OPEN or token.map is None:
                 continue
             start, end = token.map
             if touched is not None and touched.isdisjoint(range(start, end)):
@@ -393,7 +384,7 @@ class FlextCliUtilitiesMarkdownLinks:
         if any(len(row) != len(delimiter) for row in cells):
             return rows
         widths = [
-            max(flext_cli.c.Cli.MARKDOWN_TABLE_DELIMITER_MIN_WIDTH, *map(len, column))
+            max(c.Cli.MARKDOWN_TABLE_DELIMITER_MIN_WIDTH, *map(len, column))
             for column in zip(cells[0], *cells[2:], strict=True)
         ]
         padding = [

@@ -4,9 +4,6 @@ Path-walking over nested mappings and safe scalar extraction. Composed into
 ``FlextCliUtilitiesJson`` via MRO in ``json.py``; consumes the core mixin
 through the base class.
 
-NOTE (multi-agent): mro-i6nq.13 — extracted from the removed numbered
-``_json_parts`` navigation half (part_02).
-
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
 """
@@ -18,7 +15,8 @@ from typing import TYPE_CHECKING
 
 from flext_core import u
 
-from flext_cli import _utilities, t
+from flext_cli import t
+from flext_cli._utilities import FlextCliUtilitiesConversion
 from flext_cli._utilities._json import FlextCliUtilitiesJsonCore
 
 if TYPE_CHECKING:
@@ -64,9 +62,7 @@ class FlextCliUtilitiesJsonNavigate(FlextCliUtilitiesJsonCore):
         return (
             None
             if leaf is None
-            else (
-                _utilities.FlextCliUtilitiesConversion
-            ).JSON_VALUE_ADAPTER.validate_python(leaf)
+            else (FlextCliUtilitiesConversion).JSON_VALUE_ADAPTER.validate_python(leaf)
         )
 
     @staticmethod

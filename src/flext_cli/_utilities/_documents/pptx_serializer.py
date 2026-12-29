@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_cli
-from flext_cli import _utilities
+from flext_cli import c
+from flext_cli._utilities import FlextCliUtilitiesFiles
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -33,8 +33,8 @@ class FlextCliUtilitiesPptxSerializer:
             The resulting ``p.Result[bytes]``.
 
         """
-        return _utilities.FlextCliUtilitiesFiles.files_save_bytes(
-            presentation.save, str(flext_cli.c.Cli.PptxError.SERIALIZE_FAILED)
+        return FlextCliUtilitiesFiles.files_save_bytes(
+            presentation.save, str(c.Cli.PptxError.SERIALIZE_FAILED)
         )
 
 

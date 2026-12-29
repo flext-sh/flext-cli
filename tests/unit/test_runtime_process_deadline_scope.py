@@ -11,24 +11,22 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
-import tests
-from tests import c
+from tests import c, m, tm, u
 
 if TYPE_CHECKING:
     from typing import ClassVar
 
 
-pytestmark = [flext_infra.FlextInfraTestRunner.nodes.mark.slow]
+pytestmark = [FlextInfraTestRunner.nodes.mark.slow]
 
 
 class TestsFlextCliRuntimeProcessDeadlineScope:
     """An expired deadline stops the owned child and exits with the timeout status."""
 
-    HOLDER: ClassVar[Path] = (
-        Path(__file__).parents[1] / "fixtures" / "process_deadline_holder.py"
-    )
+    HOLDER: ClassVar[str] = "tests.fixtures.process_deadline_holder"
+    PROJECT: ClassVar[Path] = Path(__file__).resolve().parents[2]
 
     @staticmethod
     def _alive(pid: int) -> bool:
@@ -40,20 +38,22 @@ class TestsFlextCliRuntimeProcessDeadlineScope:
 
     @classmethod
     def _expire(cls, tmp_path: Path, mode: str, deadline_seconds: str) -> None:
-        result = tests.u.Cli.run([
-            sys.executable,
-            str(cls.HOLDER),
-            str(tmp_path),
-            mode,
-            deadline_seconds,
-        ])
-        tests.tm.fail(result)
-        data = tests.tm.not_none(result.error_data)
-        tests.tm.that(
-            data[c.Cli.PROCESS_EXIT_CODE_KEY], eq=c.Cli.PROCESS_TIMEOUT_EXIT_CODE
+        result = u.Cli.run(
+            [
+                sys.executable,
+                "-m",
+                cls.HOLDER,
+                str(tmp_path),
+                mode,
+                deadline_seconds,
+            ],
+            m.Cli.RunRequest(cwd=cls.PROJECT),
         )
+        tm.fail(result)
+        data = tm.not_none(result.error_data)
+        tm.that(data[c.Cli.PROCESS_EXIT_CODE_KEY], eq=c.Cli.PROCESS_TIMEOUT_EXIT_CODE)
         child = int((tmp_path / "child.pid").read_text(encoding="utf-8"))
-        tests.tm.that(cls._alive(child), eq=False)
+        tm.that(cls._alive(child), eq=False)
 
     @classmethod
     def test_expired_deadline_stops_the_owned_child(cls, tmp_path: Path) -> None:
@@ -75,13 +75,17 @@ class TestsFlextCliRuntimeProcessDeadlineScope:
         cls, tmp_path: Path
     ) -> None:
         """A handler only records its signal: a burst never wedges the wait."""
-        result = tests.u.Cli.run([
-            sys.executable,
-            str(cls.HOLDER),
-            str(tmp_path),
-            "storm",
-            "0",
-        ])
-        tests.tm.ok(result)
+        result = u.Cli.run(
+            [
+                sys.executable,
+                "-m",
+                cls.HOLDER,
+                str(tmp_path),
+                "storm",
+                "0",
+            ],
+            m.Cli.RunRequest(cwd=cls.PROJECT),
+        )
+        tm.ok(result)
         child = int((tmp_path / "child.pid").read_text(encoding="utf-8"))
-        tests.tm.that(cls._alive(child), eq=False)
+        tm.that(cls._alive(child), eq=False)

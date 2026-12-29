@@ -14,14 +14,12 @@ import time
 from pathlib import Path
 from typing import cast
 
-import flext_infra
 import pytest
+from flext_infra import FlextInfraTestRunner
 
-import tests
-from flext_cli import FlextCliUtilitiesCli
-from tests import c, m, p, u
+from tests import FlextCliUtilitiesCli, c, m, p, tm, u
 
-_OUTPUT_CASES = flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+_OUTPUT_CASES = FlextInfraTestRunner.nodes.mark.parametrize(
     "case",
     m.Tests.RuntimeCommandCase.output_cases(),
     ids=m.Tests.RuntimeCommandCase.id_for,
@@ -73,14 +71,14 @@ def _start_session_descendant(
         ],
         start_new_session=True,
     )
-    process = tests.tm.ok(result)
-    tests.tm.ok(process.wait(timeout=10))
+    process = tm.ok(result)
+    tm.ok(process.wait(timeout=10))
     descendant_pid = read_recorded_pid(pid_file)
-    tests.tm.ok(descendant_pid > 0)
+    tm.ok(descendant_pid > 0)
     return process, descendant_pid
 
 
-@flext_infra.FlextInfraTestRunner.nodes.fixture
+@FlextInfraTestRunner.nodes.fixture
 def runner() -> FlextCliUtilitiesCli:
     """Provide the public process facade to synchronous and managed consumers.
 
@@ -108,8 +106,8 @@ class TestsFlextCliUtilitiesRuntimeCore:
             ),
         )
 
-        output = m.Cli.CommandOutput.model_validate(tests.tm.ok(result))
-        tests.tm.that(output.stdout, eq="missing")
+        output = m.Cli.CommandOutput.model_validate(tm.ok(result))
+        tm.that(output.stdout, eq="missing")
 
     @staticmethod
     def _case_output(
@@ -122,9 +120,9 @@ class TestsFlextCliUtilitiesRuntimeCore:
             The validated command output for the declared case.
 
         """
-        output = m.Cli.CommandOutput.model_validate(tests.tm.ok(result))
+        output = m.Cli.CommandOutput.model_validate(tm.ok(result))
         if case.stdout_has:
-            tests.tm.that(output.stdout, has=case.stdout_has)
+            tm.that(output.stdout, has=case.stdout_has)
         return output
 
     @staticmethod
@@ -153,11 +151,11 @@ class TestsFlextCliUtilitiesRuntimeCore:
         if case.expect_success:
             output = TestsFlextCliUtilitiesRuntimeCore._case_output(result, case)
             if case.stderr_has:
-                tests.tm.that(output.stderr, has=case.stderr_has)
+                tm.that(output.stderr, has=case.stderr_has)
             if case.use_tmp_path:
-                tests.tm.that(output.stdout.strip(), eq=str(tmp_path))
+                tm.that(output.stdout.strip(), eq=str(tmp_path))
             if case.exit_code is not None:
-                tests.tm.that(
+                tm.that(
                     (
                         FlextCliUtilitiesCli.process_succeeded(output.outcome),
                         output.outcome.raw_return_code,
@@ -165,9 +163,9 @@ class TestsFlextCliUtilitiesRuntimeCore:
                     eq=(case.exit_code == c.Cli.EXIT_CODE_SUCCESS, case.exit_code),
                 )
 
-            tests.tm.that(output.outcome.timed_out, eq=case.timed_out)
+            tm.that(output.outcome.timed_out, eq=case.timed_out)
             return
-        tests.tm.fail(result, has=case.error_has)
+        tm.fail(result, has=case.error_has)
 
     @staticmethod
     @_OUTPUT_CASES
@@ -187,10 +185,10 @@ class TestsFlextCliUtilitiesRuntimeCore:
         if case.expect_success:
             output = TestsFlextCliUtilitiesRuntimeCore._case_output(result, case)
             if case.use_tmp_path:
-                tests.tm.that(output.stdout.strip(), eq=str(tmp_path))
-            tests.tm.that(output.outcome.timed_out, eq=case.timed_out)
+                tm.that(output.stdout.strip(), eq=str(tmp_path))
+            tm.that(output.outcome.timed_out, eq=case.timed_out)
             return
-        tests.tm.fail(result, has=case.error_has)
+        tm.fail(result, has=case.error_has)
 
     @staticmethod
     @_OUTPUT_CASES
@@ -208,13 +206,13 @@ class TestsFlextCliUtilitiesRuntimeCore:
             ),
         ).map(lambda output: output.stdout.strip())
         if case.expect_success:
-            output = u.type_adapter(str).validate_python(tests.tm.ok(result))
+            output = u.type_adapter(str).validate_python(tm.ok(result))
             if case.use_tmp_path:
-                tests.tm.that(output, eq=str(tmp_path))
+                tm.that(output, eq=str(tmp_path))
                 return
-            tests.tm.that(output, eq=case.expected)
+            tm.that(output, eq=case.expected)
             return
-        tests.tm.fail(result, has=case.error_has)
+        tm.fail(result, has=case.error_has)
 
     @staticmethod
     def test_bytes_output_accepts_text_and_binary_stdin(
@@ -225,7 +223,7 @@ class TestsFlextCliUtilitiesRuntimeCore:
             ("text-payload", b"text-payload"),
             (b"\x00\xff\x01", b"\x00\xff\x01"),
         ):
-            output = tests.tm.ok(
+            output = tm.ok(
                 runner.run(
                     ("cat",),
                     m.Cli.RunRequest(
@@ -234,16 +232,16 @@ class TestsFlextCliUtilitiesRuntimeCore:
                     ),
                 ),
             )
-            tests.tm.that(output.stdout_bytes, eq=expected)
+            tm.that(output.stdout_bytes, eq=expected)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @FlextInfraTestRunner.nodes.mark.slow
     def test_default_options_match_omitted_options(
         runner: FlextCliUtilitiesCli,
     ) -> None:
         """Public model defaults and omitted options produce equivalent outputs."""
         defaults = m.Cli.ProcessOptions()
-        tests.tm.ok(isinstance(cast("object", defaults), p.Cli.ProcessOptions))
+        tm.ok(isinstance(cast("object", defaults), p.Cli.ProcessOptions))
         command = (
             sys.executable,
             "-c",
@@ -253,35 +251,35 @@ class TestsFlextCliUtilitiesRuntimeCore:
             ),
         )
         explicit = m.Cli.RunRequest.model_validate(dict(defaults))
-        implicit_text = tests.tm.ok(runner.run(command))
-        explicit_text = tests.tm.ok(runner.run(command, explicit))
-        tests.tm.that(explicit_text.stdout, eq=implicit_text.stdout)
-        tests.tm.that(explicit_text.stderr, eq=implicit_text.stderr)
-        tests.tm.that(explicit_text.outcome, eq=implicit_text.outcome)
+        implicit_text = tm.ok(runner.run(command))
+        explicit_text = tm.ok(runner.run(command, explicit))
+        tm.that(explicit_text.stdout, eq=implicit_text.stdout)
+        tm.that(explicit_text.stderr, eq=implicit_text.stderr)
+        tm.that(explicit_text.outcome, eq=implicit_text.outcome)
         as_bytes = {"output": c.Cli.ProcessOutputMode.BYTES}
-        implicit_bytes = tests.tm.ok(runner.run(command, m.Cli.RunRequest(**as_bytes)))
-        explicit_bytes = tests.tm.ok(
+        implicit_bytes = tm.ok(runner.run(command, m.Cli.RunRequest(**as_bytes)))
+        explicit_bytes = tm.ok(
             runner.run(
                 command,
                 m.Cli.RunRequest.model_validate({**dict(defaults), **as_bytes}),
             ),
         )
-        tests.tm.that(explicit_bytes.stdout_bytes, eq=implicit_bytes.stdout_bytes)
-        tests.tm.that(explicit_bytes.stderr_bytes, eq=implicit_bytes.stderr_bytes)
-        tests.tm.that(explicit_bytes.outcome, eq=implicit_bytes.outcome)
+        tm.that(explicit_bytes.stdout_bytes, eq=implicit_bytes.stdout_bytes)
+        tm.that(explicit_bytes.stderr_bytes, eq=implicit_bytes.stderr_bytes)
+        tm.that(explicit_bytes.outcome, eq=implicit_bytes.outcome)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @FlextInfraTestRunner.nodes.mark.slow
     def test_checked_rejects_a_real_timeout(runner: FlextCliUtilitiesCli) -> None:
         """A terminated child cannot become a successful boolean receipt."""
         result = runner.run(
             [sys.executable, "-c", "import time; time.sleep(10)"],
             m.Cli.RunRequest(timeout=1),
         ).map(lambda _: True)
-        tests.tm.fail(result, has="timed_out=True")
-        tests.tm.that(result.error_code, none=True)
-        tests.tm.that(
-            tests.tm.not_none(result.error_data)[c.Cli.PROCESS_TIMED_OUT_KEY],
+        tm.fail(result, has="timed_out=True")
+        tm.that(result.error_code, none=True)
+        tm.that(
+            tm.not_none(result.error_data)[c.Cli.PROCESS_TIMED_OUT_KEY],
             eq=True,
         )
 
@@ -294,10 +292,10 @@ class TestsFlextCliUtilitiesRuntimeCore:
             ("sh", "-c", "echo streamed-line"),
             m.Cli.RunRequest(output=c.Cli.ProcessOutputMode.INHERIT),
         )
-        output = m.Cli.CommandOutput.model_validate(tests.tm.ok(result))
-        tests.tm.ok(FlextCliUtilitiesCli.process_succeeded(output.outcome))
-        tests.tm.that(output.stdout, eq="")
-        tests.tm.that(output.stderr, eq="")
+        output = m.Cli.CommandOutput.model_validate(tm.ok(result))
+        tm.ok(FlextCliUtilitiesCli.process_succeeded(output.outcome))
+        tm.that(output.stdout, eq="")
+        tm.that(output.stderr, eq="")
 
     @staticmethod
     def test_run_capture_true_default_still_captures(
@@ -305,8 +303,8 @@ class TestsFlextCliUtilitiesRuntimeCore:
     ) -> None:
         """Verify run() default capture=True still captures stdout."""
         result = runner.run(("echo", "captured-line"))
-        output = m.Cli.CommandOutput.model_validate(tests.tm.ok(result))
-        tests.tm.that(output.stdout, has="captured-line")
+        output = m.Cli.CommandOutput.model_validate(tm.ok(result))
+        tm.that(output.stdout, has="captured-line")
 
     @staticmethod
     def test_inherit_output_streams_and_exit_checks(
@@ -317,10 +315,10 @@ class TestsFlextCliUtilitiesRuntimeCore:
             ("sh", "-c", "echo live-ok"),
             m.Cli.RunRequest(output=c.Cli.ProcessOutputMode.INHERIT),
         )
-        ok_output = m.Cli.CommandOutput.model_validate(tests.tm.ok(ok_result))
-        tests.tm.that(ok_output.stdout, eq="")
-        tests.tm.ok(FlextCliUtilitiesCli.process_succeeded(ok_output.outcome))
-        tests.tm.fail(
+        ok_output = m.Cli.CommandOutput.model_validate(tm.ok(ok_result))
+        tm.that(ok_output.stdout, eq="")
+        tm.ok(FlextCliUtilitiesCli.process_succeeded(ok_output.outcome))
+        tm.fail(
             runner.run(
                 ("sh", "-c", "exit 7"),
                 m.Cli.RunRequest(output=c.Cli.ProcessOutputMode.INHERIT),
@@ -329,7 +327,7 @@ class TestsFlextCliUtilitiesRuntimeCore:
         )
 
 
-@flext_infra.FlextInfraTestRunner.nodes.mark.slow
+@FlextInfraTestRunner.nodes.mark.slow
 class TestsFlextCliManagedProcesses:
     """Managed process streams, descriptor inheritance and lifecycle operations."""
 
@@ -337,16 +335,16 @@ class TestsFlextCliManagedProcesses:
     def test_process_start_wait_captures_stdout(runner: FlextCliUtilitiesCli) -> None:
         """Verify that process start wait captures stdout."""
         result = runner.process_start([sys.executable, "-c", "print('managed-ok')"])
-        tests.tm.ok(result)
+        tm.ok(result)
         process = result.value
 
-        tests.tm.ok(process.pid > 0)
-        tests.tm.that(process.poll(), eq=None)
+        tm.ok(process.pid > 0)
+        tm.that(process.poll(), eq=None)
         wait_result = process.wait(timeout=5)
-        tests.tm.ok(wait_result, eq=0)
-        tests.tm.that(process.returncode, eq=0)
-        tests.tm.that(process.stdout.strip(), eq="managed-ok")
-        tests.tm.that(process.stderr, eq="")
+        tm.ok(wait_result, eq=0)
+        tm.that(process.returncode, eq=0)
+        tm.that(process.stdout.strip(), eq="managed-ok")
+        tm.that(process.stderr, eq="")
 
     @staticmethod
     def test_process_start_inherits_streams(
@@ -363,11 +361,11 @@ class TestsFlextCliManagedProcesses:
             capture=False,
             start_new_session=True,
         ).unwrap()
-        tests.tm.ok(child.wait(timeout=5), eq=0)
+        tm.ok(child.wait(timeout=5), eq=0)
         captured = capfd.readouterr()
-        tests.tm.that(captured.out.strip(), eq="inherited-out")
-        tests.tm.that(captured.err.strip(), eq="inherited-error")
-        tests.tm.that((child.stdout, child.stderr), eq=("", ""))
+        tm.that(captured.out.strip(), eq="inherited-out")
+        tm.that(captured.err.strip(), eq="inherited-error")
+        tm.that((child.stdout, child.stderr), eq=("", ""))
 
     @staticmethod
     def test_process_start_inherited_stdin_data_reaches_child(
@@ -392,12 +390,12 @@ class TestsFlextCliManagedProcesses:
                 capture=False,
                 start_new_session=True,
             ).unwrap()
-            tests.tm.ok(child.wait(timeout=5), eq=0)
+            tm.ok(child.wait(timeout=5), eq=0)
         finally:
             os.dup2(saved_stdin, 0)
             os.close(saved_stdin)
             os.close(read_end)
-        tests.tm.that(capfd.readouterr().out.strip(), eq="inherited-input")
+        tm.that(capfd.readouterr().out.strip(), eq="inherited-input")
 
     @staticmethod
     @pytest.mark.parametrize("inherit_environment", [False, True])
@@ -417,14 +415,14 @@ class TestsFlextCliManagedProcesses:
             "status = child.wait(timeout=5).unwrap(); "
             "print(child.stdout, end=''); sys.exit(status)"
         )
-        output = tests.tm.ok(
+        output = tm.ok(
             u.Cli.run(
                 [sys.executable, "-c", script, str(inherit_environment)],
                 m.Cli.RunRequest(env={"FLEXT_PARENT_ONLY": "parent"}, check=False),
             ),
         )
-        tests.tm.ok(FlextCliUtilitiesCli.process_succeeded(output.outcome))
-        tests.tm.that(
+        tm.ok(FlextCliUtilitiesCli.process_succeeded(output.outcome))
+        tm.that(
             output.stdout.splitlines(),
             eq=["parent" if inherit_environment else "absent", "child"],
         )
@@ -437,16 +435,16 @@ class TestsFlextCliManagedProcesses:
         start_new_session: bool,
     ) -> None:
         """The public child boundary either retains or owns its POSIX session."""
-        child = tests.tm.ok(
+        child = tm.ok(
             runner.process_start(
                 [sys.executable, "-c", "import os; print(os.getsid(0), os.getpgrp())"],
                 start_new_session=start_new_session,
             ),
         )
-        tests.tm.that(tests.tm.ok(child.wait(timeout=5)), eq=0)
+        tm.that(tm.ok(child.wait(timeout=5)), eq=0)
         session, group = (int(value) for value in child.stdout.split())
-        tests.tm.that(session, eq=child.pid if start_new_session else os.getsid(0))
-        tests.tm.that(group, eq=child.pid if start_new_session else os.getpgrp())
+        tm.that(session, eq=child.pid if start_new_session else os.getsid(0))
+        tm.that(group, eq=child.pid if start_new_session else os.getpgrp())
 
     @staticmethod
     def test_process_start_passes_only_the_declared_descriptors(
@@ -464,13 +462,13 @@ class TestsFlextCliManagedProcesses:
                 [sys.executable, "-c", script, str(child_end.fileno())],
                 options=m.Cli.ProcessOptions(pass_fds=(child_end.fileno(),)),
             )
-            tests.tm.ok(result)
+            tm.ok(result)
             process = result.value
             child_end.close()
             parent_end.settimeout(5)
-            tests.tm.that(parent_end.recv(16), eq=b"ready")
+            tm.that(parent_end.recv(16), eq=b"ready")
             wait_result = process.wait(timeout=5)
-            tests.tm.ok(wait_result, eq=0)
+            tm.ok(wait_result, eq=0)
         finally:
             parent_end.close()
 
@@ -491,19 +489,19 @@ class TestsFlextCliManagedProcesses:
             cwd=tmp_path,
             options=m.Cli.ProcessOptions(env={"FLEXT_CLI_PROCESS_TEST": "env-ok"}),
         )
-        tests.tm.ok(result)
+        tm.ok(result)
         process = result.value
 
-        tests.tm.that(process.cwd, eq=tmp_path)
+        tm.that(process.cwd, eq=tmp_path)
         process_env = process.env
-        process_env = tests.tm.not_none(process_env)
-        tests.tm.that(process_env["FLEXT_CLI_PROCESS_TEST"], eq="env-ok")
+        process_env = tm.not_none(process_env)
+        tm.that(process_env["FLEXT_CLI_PROCESS_TEST"], eq="env-ok")
         wait_result = process.wait(timeout=5)
-        tests.tm.ok(wait_result)
+        tm.ok(wait_result)
         stdout_lines = process.stdout.splitlines()
-        tests.tm.that(stdout_lines[0], eq=str(tmp_path))
-        tests.tm.that(stdout_lines[1], eq="env-ok")
-        tests.tm.that(process.stderr.strip(), eq="err-marker")
+        tm.that(stdout_lines[0], eq=str(tmp_path))
+        tm.that(stdout_lines[1], eq="env-ok")
+        tm.that(process.stderr.strip(), eq="err-marker")
 
     @staticmethod
     def test_process_start_forwards_passed_file_descriptors(
@@ -519,9 +517,9 @@ class TestsFlextCliManagedProcesses:
             )
             os.close(write_fd)
             write_fd = -1
-            process = tests.tm.ok(result)
-            tests.tm.that(tests.tm.ok(process.wait(timeout=5)), eq=0)
-            tests.tm.that(os.read(read_fd, len(b"fd-forwarded")), eq=b"fd-forwarded")
+            process = tm.ok(result)
+            tm.that(tm.ok(process.wait(timeout=5)), eq=0)
+            tm.that(os.read(read_fd, len(b"fd-forwarded")), eq=b"fd-forwarded")
         finally:
             os.close(read_fd)
             if write_fd >= 0:
@@ -535,16 +533,16 @@ class TestsFlextCliManagedProcesses:
             "-c",
             "import time; time.sleep(10)",
         ])
-        tests.tm.ok(result)
+        tm.ok(result)
         process = result.value
 
         timeout_result = process.wait(timeout=0.01)
-        tests.tm.fail(timeout_result, has="timeout")
-        tests.tm.that(process.poll(), eq=None)
-        tests.tm.ok(process.terminate())
+        tm.fail(timeout_result, has="timeout")
+        tm.that(process.poll(), eq=None)
+        tm.ok(process.terminate())
         wait_result = process.wait(timeout=5)
-        tests.tm.ok(wait_result)
-        tests.tm.ok(process.returncode is not None)
+        tm.ok(wait_result)
+        tm.ok(process.returncode is not None)
 
     @staticmethod
     def test_process_start_kill_lifecycle(runner: FlextCliUtilitiesCli) -> None:
@@ -554,13 +552,13 @@ class TestsFlextCliManagedProcesses:
             "-c",
             "import time; time.sleep(10)",
         ])
-        tests.tm.ok(result)
+        tm.ok(result)
         process = result.value
 
-        tests.tm.ok(process.kill())
+        tm.ok(process.kill())
         wait_result = process.wait(timeout=5)
-        tests.tm.ok(wait_result)
-        tests.tm.ok(process.returncode is not None)
+        tm.ok(wait_result)
+        tm.ok(process.returncode is not None)
 
     @staticmethod
     def test_process_start_terminate_reaches_leader_exited_descendants(
@@ -577,13 +575,13 @@ class TestsFlextCliManagedProcesses:
             "terminate",
         )
 
-        tests.tm.ok(process.terminate())
+        tm.ok(process.terminate())
 
         deadline = time.monotonic() + 10
         while not sentinel.exists() and time.monotonic() < deadline:
             time.sleep(0.05)
-        tests.tm.ok(sentinel.exists())
-        tests.tm.ok(process.kill())
+        tm.ok(sentinel.exists())
+        tm.ok(process.kill())
 
     @staticmethod
     def test_process_start_kill_stops_leader_exited_descendants(
@@ -599,7 +597,7 @@ class TestsFlextCliManagedProcesses:
             "sleep",
         )
 
-        tests.tm.ok(process.kill())
+        tm.ok(process.kill())
 
         deadline = time.monotonic() + 10
         gone = False
@@ -610,7 +608,7 @@ class TestsFlextCliManagedProcesses:
                 gone = True
                 break
             time.sleep(0.05)
-        tests.tm.ok(gone)
+        tm.ok(gone)
 
     @staticmethod
     def test_process_start_terminate_without_session_leaves_descendants(
@@ -627,14 +625,14 @@ class TestsFlextCliManagedProcesses:
             "terminate",
             str(pid_file),
         ])
-        tests.tm.ok(result)
+        tm.ok(result)
         process = result.value
 
-        tests.tm.ok(process.wait(timeout=10))
+        tm.ok(process.wait(timeout=10))
         descendant_pid = read_recorded_pid(pid_file)
-        tests.tm.ok(descendant_pid > 0)
-        tests.tm.ok(process.terminate())
+        tm.ok(descendant_pid > 0)
+        tm.ok(process.terminate())
 
         time.sleep(0.5)
-        tests.tm.fail(sentinel.exists())
+        tm.fail(sentinel.exists())
         os.kill(descendant_pid, signal.SIGKILL)

@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 
 if TYPE_CHECKING:
-    from flext_cli._protocols._base import FlextCliProtocolsBaseFlextclimodelsbasePart02
+    from flext_cli._protocols._base import FlextCliProtocolsBaseAtomicPaths
 
 
 class FlextCliProtocolsFileChange:
@@ -31,9 +31,7 @@ class FlextCliProtocolsFileChange:
             ...
 
         @property
-        def before(
-            self,
-        ) -> FlextCliProtocolsBaseFlextclimodelsbasePart02.AtomicFileState:
+        def before(self) -> FlextCliProtocolsBaseAtomicPaths.AtomicFileState:
             """Destination state observed while planning."""
             ...
 

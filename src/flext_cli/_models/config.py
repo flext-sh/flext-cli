@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Literal, get_args
 from flext_core import m, u
 
 if TYPE_CHECKING:
-    from flext_core import t
+    from flext_cli import t
 
 type DeniedSyscallName = Literal[
     "socket",

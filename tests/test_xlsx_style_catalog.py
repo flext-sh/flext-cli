@@ -11,7 +11,7 @@ from io import BytesIO
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill, Protection
 
-import tests
+from tests import m, tm, u
 
 
 class TestsFlextCliXlsxStyleCatalog:
@@ -32,31 +32,29 @@ class TestsFlextCliXlsxStyleCatalog:
         source = BytesIO()
         workbook.save(source)
 
-        result = tests.u.Cli.xlsx_style_template(
-            tests.m.Cli.XlsxStyleTemplateRequest(
+        result = u.Cli.xlsx_style_template(
+            m.Cli.XlsxStyleTemplateRequest(
                 source=source.getvalue(),
                 style_name_prefix="visual",
             ),
         )
 
-        tests.tm.ok(result.success)
-        tests.tm.that(result.value.style_map, len=len(cells))
+        tm.ok(result.success)
+        tm.that(result.value.style_map, len=len(cells))
         style_names = frozenset(entry.style_name for entry in result.value.style_map)
-        tests.tm.that(style_names, len=1)
-        tests.tm.ok(next(iter(style_names)).startswith("visual_"))
+        tm.that(style_names, len=1)
+        tm.ok(next(iter(style_names)).startswith("visual_"))
         template = load_workbook(BytesIO(result.value.content))
-        tests.tm.that(
-            tuple(template.named_styles), eq=("Normal", next(iter(style_names)))
-        )
+        tm.that(tuple(template.named_styles), eq=("Normal", next(iter(style_names))))
         worksheet = template.worksheets[0]
-        tests.tm.that(worksheet.max_row, eq=1)
-        tests.tm.that(worksheet.max_column, eq=1)
-        tests.tm.that(worksheet["A1"].value, eq=None)
+        tm.that(worksheet.max_row, eq=1)
+        tm.that(worksheet.max_column, eq=1)
+        tm.that(worksheet["A1"].value, eq=None)
 
-        inspection = tests.u.Cli.xlsx_inspect(
-            tests.m.Cli.XlsxArchiveInspectionRequest(
+        inspection = u.Cli.xlsx_inspect(
+            m.Cli.XlsxArchiveInspectionRequest(
                 source=result.value.content,
-                policy=tests.m.Cli.XlsxArchivePolicy(
+                policy=m.Cli.XlsxArchivePolicy(
                     forbidden_worksheet_tags=frozenset(("c", "f", "mergeCells")),
                     required_worksheet_count=1,
                     reject_defined_names=True,
@@ -64,5 +62,5 @@ class TestsFlextCliXlsxStyleCatalog:
                 ),
             ),
         )
-        tests.tm.ok(inspection.success)
-        tests.tm.ok(inspection.value.clean)
+        tm.ok(inspection.success)
+        tm.ok(inspection.value.clean)

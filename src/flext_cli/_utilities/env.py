@@ -10,10 +10,7 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING
 
-from flext_core import r
-
-import flext_cli
-from flext_cli import t
+from flext_cli import c, r, t
 
 if TYPE_CHECKING:
     from flext_cli import p
@@ -170,7 +167,7 @@ class FlextCliUtilitiesEnv:
 
         """
         current = template
-        for _ in range(flext_cli.c.Cli.ENV_EXPAND_MAX_PASSES):
+        for _ in range(c.Cli.ENV_EXPAND_MAX_PASSES):
             pieces: list[str] = []
             position = 0
             for match in FlextCliUtilitiesEnv._STRICT_PATTERN.finditer(current):
@@ -198,7 +195,7 @@ class FlextCliUtilitiesEnv:
                 return r[str].ok(expanded)
             current = expanded
         return r[str].fail(
-            f"no fixed point after {flext_cli.c.Cli.ENV_EXPAND_MAX_PASSES} expansion "
+            f"no fixed point after {c.Cli.ENV_EXPAND_MAX_PASSES} expansion "
             f"passes: {template!r}",
         )
 

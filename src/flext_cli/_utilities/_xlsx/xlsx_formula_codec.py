@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
-import flext_cli
+from flext_cli import c
 
 if TYPE_CHECKING:
     from typing import ClassVar
@@ -36,8 +36,8 @@ class FlextCliUtilitiesXlsxFormulaCodec:
             The formula text in its OOXML storage form.
 
         """
-        future = flext_cli.c.Cli.XLSX_FUTURE_FUNCTIONS
-        prefix = flext_cli.c.Cli.XLSX_FUTURE_FUNCTION_PREFIX
+        future = c.Cli.XLSX_FUTURE_FUNCTIONS
+        prefix = c.Cli.XLSX_FUTURE_FUNCTION_PREFIX
 
         def stored(match: re.Match[str]) -> str:
             run = match.group()

@@ -16,8 +16,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import flext_cli
-from flext_cli import m
+from flext_cli import c, m, r, u
 
 if TYPE_CHECKING:
     from typing import Never
@@ -45,18 +44,18 @@ def render(payload: object) -> str:
         ValueError: If ``not rendered.success``.
 
     """
-    rendered = flext_cli.u.Cli.report_render(parse(payload))
+    rendered = u.Cli.report_render(parse(payload))
     if not rendered.success:
-        raise ValueError(flext_cli.r.require_error(rendered))
+        raise ValueError(r.require_error(rendered))
     return rendered.value
 
 
 def _abort(message: str, *, exception: Exception) -> Never:
     """Exit non-zero with one terminal event and the original cause."""
-    failure = flext_cli.r[bool].fail(message, exception=exception)
-    flext_cli.u.Cli.framework_exit_result(failure)
-    flext_cli.u.Cli.commands_emit_result_error(failure)
-    flext_cli.u.Cli.framework_exit(flext_cli.c.Cli.EXIT_CODE_FAILURE)
+    failure = r[bool].fail(message, exception=exception)
+    u.Cli.framework_exit_result(failure)
+    u.Cli.commands_emit_result_error(failure)
+    u.Cli.framework_exit(c.Cli.EXIT_CODE_FAILURE)
 
 
 def _load_payload(input_path: str) -> object:
@@ -84,7 +83,7 @@ def report_command(input_path: str = "-", output_path: str = "-") -> None:
     """
     try:
         text = render(_load_payload(input_path))
-    except flext_cli.c.ValidationError as exc:
+    except c.ValidationError as exc:
         if exc.errors()[0]["type"] == "json_invalid":
             _abort(f"report: invalid JSON: {exc}", exception=exc)
         _abort(str(exc), exception=exc)
@@ -94,3 +93,8 @@ def report_command(input_path: str = "-", output_path: str = "-") -> None:
         _emit(text, output_path)
     except OSError as exc:
         _abort(str(exc), exception=exc)
+
+
+__all__: list[str] = [
+    "report_command",
+]

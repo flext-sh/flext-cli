@@ -11,10 +11,10 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import flext_infra
 import pytest
+from flext_infra import FlextInfraTestRunner
 
-import tests
+from tests import m, tm, u
 
 if TYPE_CHECKING:
     from tests import p
@@ -33,17 +33,15 @@ class TestsFlextCliAtomicPhysicalTree:
         path = root / "payload.bin"
         payload = bytes(range(256)) * 16_385
         path.write_bytes(payload)
-        manifest = tests.tm.ok(tests.u.Cli.atomic_inventory_physical_tree(root))
-        snapshot = tests.tm.ok(
-            tests.u.Cli.atomic_read_binary_file_state(path, required=True)
-        )
-        tests.tm.that(snapshot.content, eq=payload)
-        tests.tm.that(len(manifest.entries), eq=1)
+        manifest = tm.ok(u.Cli.atomic_inventory_physical_tree(root))
+        snapshot = tm.ok(u.Cli.atomic_read_binary_file_state(path, required=True))
+        tm.that(snapshot.content, eq=payload)
+        tm.that(len(manifest.entries), eq=1)
         entry = manifest.entries[0]
-        tests.tm.that(entry.path, eq=path)
-        tests.tm.that(entry.size, eq=len(payload))
-        tests.tm.that(entry.sha256, eq=tests.u.Cli.sha256_bytes(payload))
-        tests.tm.that((entry.device, entry.inode), eq=(snapshot.device, snapshot.inode))
+        tm.that(entry.path, eq=path)
+        tm.that(entry.size, eq=len(payload))
+        tm.that(entry.sha256, eq=u.Cli.sha256_bytes(payload))
+        tm.that((entry.device, entry.inode), eq=(snapshot.device, snapshot.inode))
 
     @staticmethod
     def test_reference_inventory_equals_a_full_inventory_of_an_unchanged_tree(
@@ -54,13 +52,11 @@ class TestsFlextCliAtomicPhysicalTree:
         (root / "nested").mkdir(parents=True)
         (root / "a.bin").write_bytes(b"alpha")
         (root / "nested" / "b.bin").write_bytes(b"beta")
-        proven = tests.tm.ok(tests.u.Cli.atomic_inventory_physical_tree(root))
+        proven = tm.ok(u.Cli.atomic_inventory_physical_tree(root))
 
-        reused = tests.tm.ok(tests.u.Cli.atomic_inventory_physical_tree(root, proven))
+        reused = tm.ok(u.Cli.atomic_inventory_physical_tree(root, proven))
 
-        tests.tm.that(
-            reused, eq=tests.tm.ok(tests.u.Cli.atomic_inventory_physical_tree(root))
-        )
+        tm.that(reused, eq=tm.ok(u.Cli.atomic_inventory_physical_tree(root)))
 
     @staticmethod
     def test_reference_from_a_renamed_root_rebases_onto_the_new_root(
@@ -71,16 +67,14 @@ class TestsFlextCliAtomicPhysicalTree:
         (before / "nested" / "deep").mkdir(parents=True)
         (before / "a.bin").write_bytes(b"alpha")
         (before / "nested" / "deep" / "b.bin").write_bytes(b"beta")
-        proven = tests.tm.ok(tests.u.Cli.atomic_inventory_physical_tree(before))
+        proven = tm.ok(u.Cli.atomic_inventory_physical_tree(before))
         after = tmp_path / "after"
         before.rename(after)
 
-        reused = tests.tm.ok(tests.u.Cli.atomic_inventory_physical_tree(after, proven))
+        reused = tm.ok(u.Cli.atomic_inventory_physical_tree(after, proven))
 
-        tests.tm.that(
-            reused, eq=tests.tm.ok(tests.u.Cli.atomic_inventory_physical_tree(after))
-        )
-        tests.tm.that(
+        tm.that(reused, eq=tm.ok(u.Cli.atomic_inventory_physical_tree(after)))
+        tm.that(
             tuple(entry.path for entry in reused.entries),
             eq=tuple(
                 after / entry.path.relative_to(before) for entry in proven.entries
@@ -95,17 +89,15 @@ class TestsFlextCliAtomicPhysicalTree:
         root = tmp_path / "tree"
         root.mkdir()
         (root / "payload.txt").write_text("payload", encoding="utf-8")
-        manifest = tests.tm.ok(tests.u.Cli.atomic_inventory_physical_tree(root))
+        manifest = tm.ok(u.Cli.atomic_inventory_physical_tree(root))
         forged = manifest.entries[0].model_copy(
             update={"path": tmp_path / "tree-sibling" / "payload.txt"},
         )
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
-            tests.m.ValidationError, match="outside its root"
+        with FlextInfraTestRunner.nodes.raises(
+            m.ValidationError, match="outside its root"
         ):
-            tests.m.Cli.AtomicPhysicalTreeManifest(
-                root=manifest.root, entries=(forged,)
-            )
+            m.Cli.AtomicPhysicalTreeManifest(root=manifest.root, entries=(forged,))
 
     @staticmethod
     def test_reference_inventory_rereads_a_file_whose_version_identity_differs(
@@ -116,7 +108,7 @@ class TestsFlextCliAtomicPhysicalTree:
         root.mkdir()
         payload = root / "payload.bin"
         payload.write_bytes(b"before")
-        proven = tests.tm.ok(tests.u.Cli.atomic_inventory_physical_tree(root))
+        proven = tm.ok(u.Cli.atomic_inventory_physical_tree(root))
         prior = proven.entries[0]
         payload.write_bytes(b"after!")
         os.utime(payload, ns=(prior.mtime_ns, prior.mtime_ns))
@@ -127,13 +119,11 @@ class TestsFlextCliAtomicPhysicalTree:
             },
         )
 
-        observed = tests.tm.ok(
-            tests.u.Cli.atomic_inventory_physical_tree(root, reference)
-        )
+        observed = tm.ok(u.Cli.atomic_inventory_physical_tree(root, reference))
 
         entry = observed.entries[0]
-        tests.tm.that((entry.size, entry.mtime_ns), eq=(prior.size, prior.mtime_ns))
-        tests.tm.that(entry.sha256, eq=tests.u.Cli.sha256_bytes(b"after!"))
+        tm.that((entry.size, entry.mtime_ns), eq=(prior.size, prior.mtime_ns))
+        tm.that(entry.sha256, eq=u.Cli.sha256_bytes(b"after!"))
 
     def test_inventory_preserves_mount_identity_across_entries_and_reads(
         self,
@@ -148,12 +138,12 @@ class TestsFlextCliAtomicPhysicalTree:
         first = self._inventory(root)
         second = self._inventory(root)
 
-        tests.tm.ok(first.root.mount_id > 0)
-        tests.tm.that(second.root.mount_id, eq=first.root.mount_id)
-        tests.tm.that(first.entries[0].mount_id, eq=first.root.mount_id)
-        tests.tm.that(second.entries[0].mount_id, eq=first.entries[0].mount_id)
-        tests.tm.ok(tests.u.Cli.atomic_cleanup_physical_tree_guarded(second))
-        tests.tm.fail(root.exists())
+        tm.ok(first.root.mount_id > 0)
+        tm.that(second.root.mount_id, eq=first.root.mount_id)
+        tm.that(first.entries[0].mount_id, eq=first.root.mount_id)
+        tm.that(second.entries[0].mount_id, eq=first.entries[0].mount_id)
+        tm.ok(u.Cli.atomic_cleanup_physical_tree_guarded(second))
+        tm.fail(root.exists())
 
     @staticmethod
     def test_inventory_records_ordered_parent_bound_physical_state(
@@ -166,30 +156,28 @@ class TestsFlextCliAtomicPhysicalTree:
         payload = child / "payload.bin"
         payload.write_bytes(b"payload")
 
-        result = tests.u.Cli.atomic_inventory_physical_tree(root)
+        result = u.Cli.atomic_inventory_physical_tree(root)
 
-        tests.tm.ok(result)
+        tm.ok(result)
         manifest = result.value
-        tests.tm.that(manifest.root.path, eq=root)
-        tests.tm.that(manifest.root.kind, eq="directory")
-        tests.tm.that(
-            tuple(entry.path for entry in manifest.entries), eq=(child, payload)
-        )
+        tm.that(manifest.root.path, eq=root)
+        tm.that(manifest.root.kind, eq="directory")
+        tm.that(tuple(entry.path for entry in manifest.entries), eq=(child, payload))
         directory, file_entry = manifest.entries
-        tests.tm.that(
+        tm.that(
             (directory.parent_device, directory.parent_inode),
             eq=(manifest.root.device, manifest.root.inode),
         )
-        tests.tm.that(
+        tm.that(
             (file_entry.parent_device, file_entry.parent_inode),
             eq=(directory.device, directory.inode),
         )
-        tests.tm.that(file_entry.size, eq=len(b"payload"))
-        tests.tm.that(file_entry.sha256, eq=hashlib.sha256(b"payload").hexdigest())
-        restored = tests.m.Cli.AtomicPhysicalTreeManifest.model_validate_json(
+        tm.that(file_entry.size, eq=len(b"payload"))
+        tm.that(file_entry.sha256, eq=hashlib.sha256(b"payload").hexdigest())
+        restored = m.Cli.AtomicPhysicalTreeManifest.model_validate_json(
             manifest.model_dump_json(),
         )
-        tests.tm.that(restored, eq=manifest)
+        tm.that(restored, eq=manifest)
 
     def test_cleanup_removes_exact_files_then_directories(self, tmp_path: Path) -> None:
         """Consume the exact manifest and remove the root without recursive delete."""
@@ -200,10 +188,10 @@ class TestsFlextCliAtomicPhysicalTree:
         (deepest / "leaf.txt").write_text("leaf", encoding="utf-8")
         manifest = self._inventory(root)
 
-        result = tests.u.Cli.atomic_cleanup_physical_tree_guarded(manifest)
+        result = u.Cli.atomic_cleanup_physical_tree_guarded(manifest)
 
-        tests.tm.ok(result)
-        tests.tm.fail(root.exists())
+        tm.ok(result)
+        tm.fail(root.exists())
 
     @pytest.mark.parametrize("drift", ["unknown", "missing", "content", "metadata"])
     def test_manifest_drift_fails_before_any_effect(
@@ -232,13 +220,13 @@ class TestsFlextCliAtomicPhysicalTree:
                 ns=(observed.st_atime_ns, observed.st_mtime_ns + 1_000_000_000),
             )
 
-        result = tests.u.Cli.atomic_cleanup_physical_tree_guarded(manifest)
+        result = u.Cli.atomic_cleanup_physical_tree_guarded(manifest)
 
-        tests.tm.fail(result)
-        tests.tm.that(protected.read_bytes(), eq=b"protected")
+        tm.fail(result)
+        tm.that(protected.read_bytes(), eq=b"protected")
         if target.exists():
             expected = b"after" if drift == "content" else b"before"
-            tests.tm.that(target.read_bytes(), eq=expected)
+            tm.that(target.read_bytes(), eq=expected)
 
     def test_replaced_root_inode_is_preserved(self, tmp_path: Path) -> None:
         """Never apply an old manifest to a new tree at the same pathname."""
@@ -251,13 +239,11 @@ class TestsFlextCliAtomicPhysicalTree:
         root.mkdir()
         (root / "payload.txt").write_text("payload", encoding="utf-8")
 
-        result = tests.u.Cli.atomic_cleanup_physical_tree_guarded(manifest)
+        result = u.Cli.atomic_cleanup_physical_tree_guarded(manifest)
 
-        tests.tm.fail(result)
-        tests.tm.that((root / "payload.txt").read_text(encoding="utf-8"), eq="payload")
-        tests.tm.that(
-            (original / "payload.txt").read_text(encoding="utf-8"), eq="payload"
-        )
+        tm.fail(result)
+        tm.that((root / "payload.txt").read_text(encoding="utf-8"), eq="payload")
+        tm.that((original / "payload.txt").read_text(encoding="utf-8"), eq="payload")
 
     @staticmethod
     def test_inventory_and_cleanup_treat_symlink_as_authenticated_leaf(
@@ -271,14 +257,14 @@ class TestsFlextCliAtomicPhysicalTree:
         root.mkdir()
         (root / "alias").symlink_to(target, target_is_directory=True)
 
-        result = tests.u.Cli.atomic_inventory_physical_tree(root)
+        result = u.Cli.atomic_inventory_physical_tree(root)
 
-        tests.tm.ok(result)
-        tests.tm.that(result.value.entries[0].kind, eq="symlink")
-        tests.tm.that(result.value.entries[0].link_target, eq=str(target))
-        tests.tm.ok(tests.u.Cli.atomic_cleanup_physical_tree_guarded(result.value))
-        tests.tm.fail(root.exists())
-        tests.tm.that((target / "owned.txt").read_text(encoding="utf-8"), eq="owned")
+        tm.ok(result)
+        tm.that(result.value.entries[0].kind, eq="symlink")
+        tm.that(result.value.entries[0].link_target, eq=str(target))
+        tm.ok(u.Cli.atomic_cleanup_physical_tree_guarded(result.value))
+        tm.fail(root.exists())
+        tm.that((target / "owned.txt").read_text(encoding="utf-8"), eq="owned")
 
     @staticmethod
     def test_inventory_rejects_hardlinked_file(tmp_path: Path) -> None:
@@ -290,11 +276,11 @@ class TestsFlextCliAtomicPhysicalTree:
         alias = tmp_path / "alias.txt"
         alias.hardlink_to(payload)
 
-        result = tests.u.Cli.atomic_inventory_physical_tree(root)
+        result = u.Cli.atomic_inventory_physical_tree(root)
 
-        tests.tm.fail(result)
-        tests.tm.that(payload.read_text(encoding="utf-8"), eq="payload")
-        tests.tm.that(alias.read_text(encoding="utf-8"), eq="payload")
+        tm.fail(result)
+        tm.that(payload.read_text(encoding="utf-8"), eq="payload")
+        tm.that(alias.read_text(encoding="utf-8"), eq="payload")
 
     @staticmethod
     def test_inventory_accepts_hardlinked_names_inside_the_tree(
@@ -308,10 +294,10 @@ class TestsFlextCliAtomicPhysicalTree:
         alias = root / "alias.txt"
         alias.hardlink_to(payload)
 
-        result = tests.u.Cli.atomic_inventory_physical_tree(root)
+        result = u.Cli.atomic_inventory_physical_tree(root)
 
-        manifest = tests.tm.ok(result)
-        tests.tm.that(
+        manifest = tm.ok(result)
+        tm.that(
             {entry.path.name for entry in manifest.entries if entry.kind == "file"},
             eq={"payload.txt", "alias.txt"},
         )
@@ -324,12 +310,12 @@ class TestsFlextCliAtomicPhysicalTree:
         special = root / "fifo"
         os.mkfifo(special)
 
-        result = tests.u.Cli.atomic_inventory_physical_tree(root)
+        result = u.Cli.atomic_inventory_physical_tree(root)
 
-        tests.tm.fail(result)
-        tests.tm.that(result.exception, is_=OSError)
-        tests.tm.that(result.error, has="not regular or a directory")
-        tests.tm.ok(special.exists())
+        tm.fail(result)
+        tm.that(result.exception, is_=OSError)
+        tm.that(result.error, has="not regular or a directory")
+        tm.ok(special.exists())
 
     def test_model_rejects_forged_topology(self, tmp_path: Path) -> None:
         """Keep outside paths, bind aliases, and device crossings unrepresentable."""
@@ -345,10 +331,8 @@ class TestsFlextCliAtomicPhysicalTree:
             {"device": entry.device + 1},
         ):
             forged = entry.model_copy(update=update)
-            with flext_infra.FlextInfraTestRunner.nodes.raises(tests.m.ValidationError):
-                tests.m.Cli.AtomicPhysicalTreeManifest(
-                    root=manifest.root, entries=(forged,)
-                )
+            with FlextInfraTestRunner.nodes.raises(m.ValidationError):
+                m.Cli.AtomicPhysicalTreeManifest(root=manifest.root, entries=(forged,))
 
     def test_forged_parent_binding_fails_before_every_delete(
         self,
@@ -365,14 +349,14 @@ class TestsFlextCliAtomicPhysicalTree:
         )
         forged = manifest.model_copy(update={"root": forged_root})
 
-        result = tests.u.Cli.atomic_cleanup_physical_tree_guarded(forged)
+        result = u.Cli.atomic_cleanup_physical_tree_guarded(forged)
 
-        tests.tm.fail(result)
-        tests.tm.that(result.exception, is_=OSError)
-        tests.tm.that(payload.read_text(encoding="utf-8"), eq="payload")
+        tm.fail(result)
+        tm.that(result.exception, is_=OSError)
+        tm.that(payload.read_text(encoding="utf-8"), eq="payload")
 
     @staticmethod
     def _inventory(root: Path) -> p.Cli.AtomicPhysicalTreeManifest:
-        result = tests.u.Cli.atomic_inventory_physical_tree(root)
-        tests.tm.ok(result)
+        result = u.Cli.atomic_inventory_physical_tree(root)
+        tm.ok(result)
         return result.value

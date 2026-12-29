@@ -20,8 +20,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_cli
-from examples import c
+from examples import c, cli
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -43,9 +42,7 @@ class ExamplesFlextCliOutputFormatting:
             The resulting ``p.Result[str]``.
 
         """
-        return flext_cli.cli.format_table(
-            list(data) if data else [], table_format=format_type
-        )
+        return cli.format_table(list(data) if data else [], table_format=format_type)
 
 
 __all__: list[str] = ["ExamplesFlextCliOutputFormatting"]

@@ -8,11 +8,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_infra
 import pytest
+from flext_infra import FlextInfraTestRunner
 
-import tests
-from tests import c, m, t
+from tests import c, m, t, tm, u
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -39,31 +38,29 @@ class TestsFlextCliConfigDocumentIngress:
             "kinds": [member.value],
             "labels": ["left", "right"],
         }
-        parsed = tests.tm.ok(tests.u.Cli.yaml_parse(tests.u.Cli.yaml_dump_str(source)))
+        parsed = tm.ok(u.Cli.yaml_parse(u.Cli.yaml_dump_str(source)))
 
-        payload = tests.u.Cli.config_decode(
+        payload = u.Cli.config_decode(
             parsed, TestsFlextCliConfigDocumentIngress.Contract
         )
 
-        tests.tm.ok(payload.kind is member)
-        tests.tm.ok(payload.kinds[0] is member)
-        tests.tm.that(payload.labels, eq=("left", "right"))
-        tests.tm.ok(payload.model_dump()["kind"] is member)
-        tests.tm.that(payload.model_dump(mode="json")["kind"], eq=member.value)
+        tm.ok(payload.kind is member)
+        tm.ok(payload.kinds[0] is member)
+        tm.that(payload.labels, eq=("left", "right"))
+        tm.ok(payload.model_dump()["kind"] is member)
+        tm.that(payload.model_dump(mode="json")["kind"], eq=member.value)
         restored = type(payload).model_validate_json(payload.model_dump_json())
-        tests.tm.ok(restored.kind is member)
-        tests.tm.ok(restored.kinds[0] is member)
+        tm.ok(restored.kind is member)
+        tm.ok(restored.kinds[0] is member)
 
     @staticmethod
     def test_document_context_preserves_typed_defaults() -> None:
         """Absent enum/tuple inputs keep their validated typed defaults."""
-        payload = tests.u.Cli.config_decode(
-            {}, TestsFlextCliConfigDocumentIngress.Contract
-        )
+        payload = u.Cli.config_decode({}, TestsFlextCliConfigDocumentIngress.Contract)
 
-        tests.tm.ok(payload.kind is c.DEFAULT_HANDLER_TYPE)
-        tests.tm.that(payload.kinds, empty=True)
-        tests.tm.that(payload.labels, eq=("source", "target"))
+        tm.ok(payload.kind is c.DEFAULT_HANDLER_TYPE)
+        tm.that(payload.kinds, empty=True)
+        tm.that(payload.labels, eq=("source", "target"))
 
     @staticmethod
     @pytest.mark.parametrize(
@@ -82,12 +79,10 @@ class TestsFlextCliConfigDocumentIngress:
         source: t.JsonMapping,
     ) -> None:
         """Native source decoding cannot admit invalid members, items or arity."""
-        parsed = tests.tm.ok(tests.u.Cli.yaml_parse(tests.u.Cli.yaml_dump_str(source)))
+        parsed = tm.ok(u.Cli.yaml_parse(u.Cli.yaml_dump_str(source)))
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
-            tests.u.Cli.config_decode(
-                parsed, TestsFlextCliConfigDocumentIngress.Contract
-            )
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError):
+            u.Cli.config_decode(parsed, TestsFlextCliConfigDocumentIngress.Contract)
 
     @staticmethod
     def test_python_construction_retains_its_strict_contract() -> None:
@@ -95,12 +90,12 @@ class TestsFlextCliConfigDocumentIngress:
         domain = TestsFlextCliConfigDocumentIngress.Contract
         valid = domain.model_validate({"kind": c.DEFAULT_HANDLER_TYPE})
 
-        tests.tm.ok(valid.kind is c.DEFAULT_HANDLER_TYPE)
+        tm.ok(valid.kind is c.DEFAULT_HANDLER_TYPE)
         for source in (
             {"kind": c.DEFAULT_HANDLER_TYPE.value},
             {"kinds": [c.DEFAULT_HANDLER_TYPE]},
         ):
-            with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError):
+            with FlextInfraTestRunner.nodes.raises(m.ValidationError):
                 domain.model_validate(source)
 
     @staticmethod
@@ -108,14 +103,14 @@ class TestsFlextCliConfigDocumentIngress:
         """The entry owner adds provenance without replacing the native failure."""
         source = tmp_path / "policy.yaml"
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(m.ValidationError) as raised:
-            tests.u.Cli.config_decode(
+        with FlextInfraTestRunner.nodes.raises(m.ValidationError) as raised:
+            u.Cli.config_decode(
                 {"kind": None},
                 TestsFlextCliConfigDocumentIngress.Contract,
                 source_path=source,
             )
 
-        tests.tm.that(raised.value.__notes__, has=f"Document source: {source}")
+        tm.that(raised.value.__notes__, has=f"Document source: {source}")
 
 
 __all__: list[str] = ["TestsFlextCliConfigDocumentIngress"]

@@ -13,7 +13,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import tests
+from tests import c, tm, u
 
 
 class TestsFlextCliUtilitiesEnv:
@@ -22,25 +22,25 @@ class TestsFlextCliUtilitiesEnv:
     @staticmethod
     def test_env_read_returns_value_when_set() -> None:
         """A set environment variable is returned by name."""
-        result = tests.u.Cli.env_read(
-            tests.c.Tests.ENV_READ_PROBE_NAME,
-            {tests.c.Tests.ENV_READ_PROBE_NAME: tests.c.Tests.ENV_READ_PROBE_VALUE},
+        result = u.Cli.env_read(
+            c.Tests.ENV_READ_PROBE_NAME,
+            {c.Tests.ENV_READ_PROBE_NAME: c.Tests.ENV_READ_PROBE_VALUE},
         )
 
-        tests.tm.that(tests.tm.ok(result), eq=tests.c.Tests.ENV_READ_PROBE_VALUE)
+        tm.that(tm.ok(result), eq=c.Tests.ENV_READ_PROBE_VALUE)
 
     @staticmethod
     def test_env_read_returns_empty_when_unset() -> None:
         """An unset environment variable resolves to an empty string, not a failure."""
-        result = tests.u.Cli.env_read(tests.c.Tests.ENV_READ_ABSENT_NAME, {})
+        result = u.Cli.env_read(c.Tests.ENV_READ_ABSENT_NAME, {})
 
-        tests.tm.that(tests.tm.ok(result), eq="")
+        tm.that(tm.ok(result), eq="")
 
     @staticmethod
     def test_env_read_name_is_data() -> None:
         """The variable name is a plain argument, so callers pass it as data."""
-        for name, expected in tests.c.Tests.ENV_READ_CASES.items():
-            tests.tm.that(
-                tests.tm.ok(tests.u.Cli.env_read(name, tests.c.Tests.ENV_READ_CASES)),
+        for name, expected in c.Tests.ENV_READ_CASES.items():
+            tm.that(
+                tm.ok(u.Cli.env_read(name, c.Tests.ENV_READ_CASES)),
                 eq=expected,
             )

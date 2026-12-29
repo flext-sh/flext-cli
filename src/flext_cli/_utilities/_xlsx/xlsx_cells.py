@@ -8,12 +8,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from flext_core import r
 from openpyxl.cell.cell import Cell
 from openpyxl.utils.exceptions import IllegalCharacterError
 
-import flext_cli
-from flext_cli._utilities import _xlsx
+from flext_cli import c, r
+from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxFormulaCodec
 
 if TYPE_CHECKING:
     from openpyxl.worksheet.worksheet import Worksheet
@@ -35,7 +34,7 @@ class FlextCliUtilitiesXlsxCells:
         if value.kind == "blank":
             return None
         if value.kind == "formula":
-            return _xlsx.FlextCliUtilitiesXlsxFormulaCodec.storage_formula(value.value)
+            return FlextCliUtilitiesXlsxFormulaCodec.storage_formula(value.value)
         return value.value
 
     @classmethod
@@ -49,8 +48,7 @@ class FlextCliUtilitiesXlsxCells:
             for plan in plans:
                 if plan.style not in named_styles:
                     return r[bool].fail(
-                        f"{flext_cli.c.Cli.XlsxError.NAMED_STYLE_MISSING}: "
-                        f"{plan.style}",
+                        f"{c.Cli.XlsxError.NAMED_STYLE_MISSING}: {plan.style}",
                     )
                 cell = worksheet.cell(row=plan.at.row, column=plan.at.column)
                 if not isinstance(cell, Cell):
@@ -62,7 +60,7 @@ class FlextCliUtilitiesXlsxCells:
                 cell.style = plan.style
         except (IllegalCharacterError, TypeError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
-            return r[bool].fail(f"{flext_cli.c.Cli.XlsxError.RENDER_FAILED}: {detail}")
+            return r[bool].fail(f"{c.Cli.XlsxError.RENDER_FAILED}: {detail}")
         return r[bool].ok(value=True)
 
 

@@ -11,16 +11,16 @@ from __future__ import annotations
 
 import pytest
 
-import flext_cli
+from tests import FlextCliSettings
 
 
 def pytest_runtest_setup(item: pytest.Item) -> None:
     """Reset CLI settings before each test item."""
     _ = item
-    flext_cli.FlextCliSettings.reset_for_testing()
+    FlextCliSettings.reset_for_testing()
 
 
 def pytest_runtest_teardown(item: pytest.Item, nextitem: pytest.Item | None) -> None:
     """Reset CLI settings after each test item."""
     _ = item, nextitem
-    flext_cli.FlextCliSettings.reset_for_testing()
+    FlextCliSettings.reset_for_testing()

@@ -24,8 +24,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import examples
-import flext_cli
+from examples import c, cli, m, r, u
 
 if TYPE_CHECKING:
     from examples import p, t
@@ -43,9 +42,9 @@ class ExamplesFlextCliSingleResultCommand:
 
         """
         if not request.name.strip():
-            return examples.r[str].fail(examples.c.EXAMPLE_ERR_BLANK_NAME)
-        greeting = examples.c.EXAMPLE_GREETING_FMT.format(name=request.name)
-        return examples.r[str].ok(greeting.upper() if request.shout else greeting)
+            return r[str].fail(c.EXAMPLE_ERR_BLANK_NAME)
+        greeting = c.EXAMPLE_GREETING_FMT.format(name=request.name)
+        return r[str].ok(greeting.upper() if request.shout else greeting)
 
     @staticmethod
     def main(argv: t.StrSequence | None = None) -> int:
@@ -55,10 +54,10 @@ class ExamplesFlextCliSingleResultCommand:
             The process exit code.
 
         """
-        return flext_cli.cli.run_result_command(
-            examples.m.Examples.GreetingRequest,
+        return cli.run_result_command(
+            m.Examples.GreetingRequest,
             ExamplesFlextCliSingleResultCommand.greet,
-            examples.m.Cli.CommandMetadata(name=examples.c.EXAMPLE_GREET_PROG_NAME),
+            m.Cli.CommandMetadata(name=c.EXAMPLE_GREET_PROG_NAME),
             args=argv,
             success_formatter=str,
         )
@@ -66,7 +65,7 @@ class ExamplesFlextCliSingleResultCommand:
     @staticmethod
     def run() -> None:
         """Run the greeting command as the whole process."""
-        examples.u.Cli.process_main(ExamplesFlextCliSingleResultCommand.main)
+        u.Cli.process_main(ExamplesFlextCliSingleResultCommand.main)
 
 
 if __name__ == "__main__":

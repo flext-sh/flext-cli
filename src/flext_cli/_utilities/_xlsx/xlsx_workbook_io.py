@@ -11,13 +11,12 @@ from io import BytesIO
 from typing import TYPE_CHECKING
 from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
 
-from flext_core import r
 from openpyxl import Workbook, load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 from openpyxl.writer.excel import ExcelWriter
 
-import flext_cli
-from flext_cli import _utilities
+from flext_cli import c, m, r
+from flext_cli._utilities import FlextCliUtilitiesFiles
 from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxArchive
 
 if TYPE_CHECKING:
@@ -36,9 +35,9 @@ class FlextCliUtilitiesXlsxWorkbookIo(FlextCliUtilitiesXlsxArchive):
         *,
         data_only: bool = False,
     ) -> p.Result[Workbook]:
-        inspection_request = flext_cli.m.Cli.XlsxArchiveInspectionRequest(
+        inspection_request = m.Cli.XlsxArchiveInspectionRequest(
             source=source,
-            policy=flext_cli.m.Cli.XlsxArchivePolicy(),
+            policy=m.Cli.XlsxArchivePolicy(),
         )
         inspection_result = cls.inspect_archive(inspection_request)
         if inspection_result.failure:
@@ -50,7 +49,7 @@ class FlextCliUtilitiesXlsxWorkbookIo(FlextCliUtilitiesXlsxArchive):
                 for item in inspection.violations
             )
             return r[Workbook].fail(
-                f"{flext_cli.c.Cli.XlsxError.ARCHIVE_POLICY_VIOLATION}: {detail}",
+                f"{c.Cli.XlsxError.ARCHIVE_POLICY_VIOLATION}: {detail}",
             )
         try:
             workbook = load_workbook(
@@ -63,7 +62,7 @@ class FlextCliUtilitiesXlsxWorkbookIo(FlextCliUtilitiesXlsxArchive):
         except (BadZipFile, InvalidFileException, KeyError, OSError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[Workbook].fail(
-                f"{flext_cli.c.Cli.XlsxError.WORKBOOK_LOAD_FAILED}: {detail}",
+                f"{c.Cli.XlsxError.WORKBOOK_LOAD_FAILED}: {detail}",
                 exception=exc,
             )
         return r[Workbook].ok(workbook)
@@ -92,9 +91,9 @@ class FlextCliUtilitiesXlsxWorkbookIo(FlextCliUtilitiesXlsxArchive):
                 workbook.properties.modified = datetime.now(tz=UTC).replace(tzinfo=None)
                 ExcelWriter(workbook, archive).save()
 
-        return _utilities.FlextCliUtilitiesFiles.files_save_bytes(
+        return FlextCliUtilitiesFiles.files_save_bytes(
             save,
-            str(flext_cli.c.Cli.XlsxError.SERIALIZE_FAILED),
+            str(c.Cli.XlsxError.SERIALIZE_FAILED),
             catch=(KeyError, OSError, TypeError, ValueError),
         )
 
