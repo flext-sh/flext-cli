@@ -1,3 +1,4 @@
+# AUTO-GENERATED FILE — Regenerate with: make check
 """Private MRO composition for generic XLSX models.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.

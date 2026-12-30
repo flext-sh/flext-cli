@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING
 from flext_cli import c, p, r, s, u
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from flext_cli import t
 
 
@@ -59,6 +61,25 @@ class FlextCliCommonParams(s[p.Cli.RuntimeStatus]):
                 exception=exc,
             )
         return u.Cli.params_apply(settings, params_to_use)
+
+    @staticmethod
+    def reorder_prefixed_options(
+        args: Sequence[str],
+        *,
+        bool_options: Sequence[str],
+        value_options: Sequence[str],
+    ) -> list[str]:
+        """Normalize shared options before selecting a command route.
+
+        Returns:
+            The arguments in command order.
+
+        """
+        return u.Cli.reorder_prefixed_options(
+            args,
+            bool_options=bool_options,
+            value_options=value_options,
+        )
 
 
 __all__: MutableSequence[str] = ["FlextCliCommonParams"]

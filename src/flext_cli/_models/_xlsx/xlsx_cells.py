@@ -18,8 +18,6 @@ from flext_cli import t
 class FlextCliModelsXlsxCells:
     """Immutable cell coordinates, values, and write plans."""
 
-    # NOTE (multi-agent, mro-j2yt.1): cells carry typed values from the
-    # validated ingress to the external workbook egress without mappings.
     class XlsxCellAddress(m.FrozenModel):
         row: Annotated[int, m.Field(ge=1, description="One-based row index.")]
         column: Annotated[int, m.Field(ge=1, description="One-based column index.")]
@@ -38,7 +36,6 @@ class FlextCliModelsXlsxCells:
             m.Field(min_length=1, description="Concrete A1 cell or range reference."),
         ]
 
-    # mro-j2yt.1 (xlsx_reference_api): typed public reference formatting contract.
     class XlsxFormatReferenceRequest(m.FrozenModel):
         area: FlextCliModelsXlsxCells.XlsxCellRange = m.Field(
             description="Validated cell range to format.",

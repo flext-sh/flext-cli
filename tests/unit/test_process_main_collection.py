@@ -12,7 +12,7 @@ from tests import c, m, tm, u
 
 _PROBE = """
 import gc
-from flext_cli import u
+from flext_cli import FlextCliProcess
 
 def entry():
     before = sum(row["collections"] for row in gc.get_stats())
@@ -24,7 +24,7 @@ def entry():
     print("collector", gc.isenabled())
     return 0
 
-u.Cli.process_main(entry)
+FlextCliProcess.process_main(entry)
 """
 # The default threshold of the interpreter collects about a hundred times here.
 _MAX_COLLECTIONS = 10

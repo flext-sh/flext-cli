@@ -13,8 +13,6 @@ from flext_core import FlextProtocols
 if TYPE_CHECKING:
     from pathlib import Path
 
-
-if TYPE_CHECKING:
     from flext_cli._protocols._base import FlextCliProtocolsBaseAtomicPaths
 
 

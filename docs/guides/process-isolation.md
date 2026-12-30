@@ -6,6 +6,12 @@
 
 <!-- TOC END -->
 
+A console entry point can import `FlextCliProcess` from `flext_cli` and call its
+`process_main` operation to establish the signal handlers and interpreter GC
+settings before executing its command. This entry point shares the launch
+implementation with `u.Cli.process_main`. Grouped command consumers can call
+`FlextCli.reorder_prefixed_options` to normalize shared flags before dispatch.
+
 `u.Cli.run` accepts an optional `isolation` field in its `m.Cli.RunRequest` (the field
 inherited from `m.Cli.ProcessOptions`), for every `output` mode. The existing process
 owner prepares and starts the isolated child; its deadline, byte streams, signals,

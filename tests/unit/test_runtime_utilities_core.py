@@ -157,7 +157,7 @@ class TestsFlextCliUtilitiesRuntimeCore:
             if case.exit_code is not None:
                 tm.that(
                     (
-                        FlextCliUtilitiesCli.process_succeeded(output.outcome),
+                        u.Cli.process_succeeded(output.outcome),
                         output.outcome.raw_return_code,
                     ),
                     eq=(case.exit_code == c.Cli.EXIT_CODE_SUCCESS, case.exit_code),
@@ -293,7 +293,7 @@ class TestsFlextCliUtilitiesRuntimeCore:
             m.Cli.RunRequest(output=c.Cli.ProcessOutputMode.INHERIT),
         )
         output = m.Cli.CommandOutput.model_validate(tm.ok(result))
-        tm.ok(FlextCliUtilitiesCli.process_succeeded(output.outcome))
+        tm.ok(u.Cli.process_succeeded(output.outcome))
         tm.that(output.stdout, eq="")
         tm.that(output.stderr, eq="")
 
@@ -317,7 +317,7 @@ class TestsFlextCliUtilitiesRuntimeCore:
         )
         ok_output = m.Cli.CommandOutput.model_validate(tm.ok(ok_result))
         tm.that(ok_output.stdout, eq="")
-        tm.ok(FlextCliUtilitiesCli.process_succeeded(ok_output.outcome))
+        tm.ok(u.Cli.process_succeeded(ok_output.outcome))
         tm.fail(
             runner.run(
                 ("sh", "-c", "exit 7"),
@@ -421,7 +421,7 @@ class TestsFlextCliManagedProcesses:
                 m.Cli.RunRequest(env={"FLEXT_PARENT_ONLY": "parent"}, check=False),
             ),
         )
-        tm.ok(FlextCliUtilitiesCli.process_succeeded(output.outcome))
+        tm.ok(u.Cli.process_succeeded(output.outcome))
         tm.that(
             output.stdout.splitlines(),
             eq=["parent" if inherit_environment else "absent", "child"],
