@@ -18,10 +18,8 @@ from flext_cli._utilities._xlsx import (
 )
 
 if TYPE_CHECKING:
-    from openpyxl import Workbook
-    from openpyxl.worksheet.worksheet import Worksheet
 
-    from flext_cli import p
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesXlsxTables(FlextCliUtilitiesXlsxAddresses):
@@ -32,7 +30,7 @@ class FlextCliUtilitiesXlsxTables(FlextCliUtilitiesXlsxAddresses):
     @classmethod
     def _apply_tables(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plans: tuple[p.Cli.XlsxTablePlan, ...],
         used_names: frozenset[str],
     ) -> p.Result[frozenset[str]]:
@@ -45,7 +43,7 @@ class FlextCliUtilitiesXlsxTables(FlextCliUtilitiesXlsxAddresses):
     @classmethod
     def _apply_tables_unchecked(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plans: tuple[p.Cli.XlsxTablePlan, ...],
         used_names: frozenset[str],
     ) -> p.Result[frozenset[str]]:
@@ -76,7 +74,7 @@ class FlextCliUtilitiesXlsxTables(FlextCliUtilitiesXlsxAddresses):
     @classmethod
     def _apply_defined_names(
         cls,
-        workbook: Workbook,
+        workbook: t.Cli.XlsxWorkbook,
         plans: tuple[p.Cli.XlsxDefinedNamePlan, ...],
     ) -> p.Result[bool]:
         names: frozenset[str] = frozenset()

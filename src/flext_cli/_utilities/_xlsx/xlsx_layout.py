@@ -15,9 +15,8 @@ from flext_cli import c, r
 from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxAddresses
 
 if TYPE_CHECKING:
-    from openpyxl.worksheet.worksheet import Worksheet
 
-    from flext_cli import p
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesXlsxLayout(FlextCliUtilitiesXlsxAddresses):
@@ -28,7 +27,7 @@ class FlextCliUtilitiesXlsxLayout(FlextCliUtilitiesXlsxAddresses):
     @classmethod
     def _apply_layout(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plan: p.Cli.XlsxSheetLayoutPlan,
     ) -> p.Result[bool]:
         try:
@@ -40,7 +39,7 @@ class FlextCliUtilitiesXlsxLayout(FlextCliUtilitiesXlsxAddresses):
     @classmethod
     def _apply_layout_unchecked(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plan: p.Cli.XlsxSheetLayoutPlan,
     ) -> p.Result[bool]:
         annotations = cls._apply_cell_annotations(worksheet, plan)
@@ -61,7 +60,7 @@ class FlextCliUtilitiesXlsxLayout(FlextCliUtilitiesXlsxAddresses):
     @classmethod
     def _apply_cell_annotations(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plan: p.Cli.XlsxSheetLayoutPlan,
     ) -> p.Result[bool]:
         """Apply comments before links, rejecting merged cells at the same step.
@@ -101,7 +100,7 @@ class FlextCliUtilitiesXlsxLayout(FlextCliUtilitiesXlsxAddresses):
     @classmethod
     def _apply_dimensions_and_groups(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plan: p.Cli.XlsxSheetLayoutPlan,
     ) -> None:
         """Apply explicit dimensions before outline groups."""
