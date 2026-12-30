@@ -22,7 +22,7 @@ class FlextCliUtilitiesXlsxSnapshot(
     # NOTE (multi-agent, mro-j2yt.1): the formula view owns structure and
     # counts; a second data-only view supplies cached values only when asked.
     @classmethod
-    def snapshot_workbook(
+    def xlsx_snapshot(
         cls,
         request: p.Cli.XlsxSnapshotRequest,
     ) -> p.Result[p.Cli.XlsxWorkbookSnapshot]:
