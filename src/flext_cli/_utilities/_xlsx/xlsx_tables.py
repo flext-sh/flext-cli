@@ -8,20 +8,16 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from openpyxl.workbook.defined_name import DefinedName
-from openpyxl.worksheet.table import Table, TableStyleInfo
-
 from flext_cli import c, r
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxAddresses,
     FlextCliUtilitiesXlsxFormulaCodec,
+    engine,
 )
 
 if TYPE_CHECKING:
-    from openpyxl import Workbook
-    from openpyxl.worksheet.worksheet import Worksheet
 
-    from flext_cli import p
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesXlsxTables(FlextCliUtilitiesXlsxAddresses):
@@ -32,7 +28,7 @@ class FlextCliUtilitiesXlsxTables(FlextCliUtilitiesXlsxAddresses):
     @classmethod
     def _apply_tables(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plans: tuple[p.Cli.XlsxTablePlan, ...],
         used_names: frozenset[str],
     ) -> p.Result[frozenset[str]]:
@@ -45,7 +41,7 @@ class FlextCliUtilitiesXlsxTables(FlextCliUtilitiesXlsxAddresses):
     @classmethod
     def _apply_tables_unchecked(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plans: tuple[p.Cli.XlsxTablePlan, ...],
         used_names: frozenset[str],
     ) -> p.Result[frozenset[str]]:
@@ -61,8 +57,8 @@ class FlextCliUtilitiesXlsxTables(FlextCliUtilitiesXlsxAddresses):
                     return r[frozenset[str]].fail(
                         f"Invalid table header: {plan.name} column {column}",
                     )
-            table = Table(displayName=plan.name, ref=cls._range_ref(plan.area))
-            table.tableStyleInfo = TableStyleInfo(
+            table = engine.Table(displayName=plan.name, ref=cls._range_ref(plan.area))
+            table.tableStyleInfo = engine.TableStyleInfo(
                 name=plan.style,
                 showFirstColumn=plan.show_first_column,
                 showLastColumn=plan.show_last_column,
@@ -76,7 +72,7 @@ class FlextCliUtilitiesXlsxTables(FlextCliUtilitiesXlsxAddresses):
     @classmethod
     def _apply_defined_names(
         cls,
-        workbook: Workbook,
+        workbook: t.Cli.XlsxWorkbook,
         plans: tuple[p.Cli.XlsxDefinedNamePlan, ...],
     ) -> p.Result[bool]:
         names: frozenset[str] = frozenset()
@@ -98,7 +94,7 @@ class FlextCliUtilitiesXlsxTables(FlextCliUtilitiesXlsxAddresses):
                     plan.expression,
                 )
             workbook.defined_names.add(
-                DefinedName(name=plan.name, attr_text=expression),
+                engine.DefinedName(name=plan.name, attr_text=expression),
             )
             names = names.union((plan.name,))
         return r[bool].ok(value=True)

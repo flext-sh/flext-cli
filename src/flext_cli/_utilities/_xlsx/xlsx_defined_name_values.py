@@ -10,18 +10,15 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from openpyxl.cell.cell import Cell
-from openpyxl.workbook.defined_name import DefinedName
-
 from flext_cli import c, m, p, r
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxSnapshotValues,
     FlextCliUtilitiesXlsxWorkbookIo,
+    engine,
 )
 
 if TYPE_CHECKING:
-    from openpyxl.worksheet.worksheet import Worksheet
-
+    from flext_cli import t
 
 class FlextCliUtilitiesXlsxDefinedNameValues(
     FlextCliUtilitiesXlsxSnapshotValues,
@@ -33,7 +30,7 @@ class FlextCliUtilitiesXlsxDefinedNameValues(
     # values of its cell extent; workbook parsing stays inside this boundary so
     # no consumer re-implements openpyxl range resolution.
     @classmethod
-    def resolve_defined_name_values(
+    def xlsx_defined_name_values(
         cls,
         request: p.Cli.XlsxDefinedNameValuesRequest,
     ) -> p.Result[p.Cli.XlsxDefinedNameValuesResult]:
@@ -69,7 +66,7 @@ class FlextCliUtilitiesXlsxDefinedNameValues(
             )
         workbook = loaded.value
         defined_name = workbook.defined_names.get(request.name)
-        if not isinstance(defined_name, DefinedName):
+        if not isinstance(defined_name, engine.DefinedName):
             return r[p.Cli.XlsxDefinedNameValuesResult].fail(
                 f"{c.Cli.XlsxError.DEFINED_NAME_MISSING}: {request.name}",
             )
@@ -97,7 +94,7 @@ class FlextCliUtilitiesXlsxDefinedNameValues(
     @classmethod
     def _destination_cells(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         coordinate: str,
     ) -> p.Result[tuple[m.Cli.XlsxDefinedNameCell, ...]]:
         cells: tuple[m.Cli.XlsxDefinedNameCell, ...] = ()
@@ -127,11 +124,12 @@ class FlextCliUtilitiesXlsxDefinedNameValues(
 
     @staticmethod
     def _flatten_cells(
-        selection: Cell | tuple[Cell | tuple[Cell, ...], ...],
-    ) -> tuple[Cell, ...]:
-        if isinstance(selection, Cell):
+        selection: t.Cli.XlsxEngineCell
+        | tuple[t.Cli.XlsxEngineCell | tuple[t.Cli.XlsxEngineCell, ...], ...],
+    ) -> tuple[t.Cli.XlsxEngineCell, ...]:
+        if isinstance(selection, engine.Cell):
             return (selection,)
-        flattened: tuple[Cell, ...] = ()
+        flattened: tuple[t.Cli.XlsxEngineCell, ...] = ()
         for item in selection:
             flattened = (
                 *flattened,

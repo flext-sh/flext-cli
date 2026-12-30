@@ -18,13 +18,13 @@
   Python Modules, Typing :: Typed
 - Project class: `domain`
 - Keywords: `cli`, `command-line`, `enterprise`, `flext`, `tools`, `typed`
-- Main facades: `FlextCliVersion`, `FlextCliConfig`, `FlextCliSettings`,
-  `FlextCliUtilitiesCli`, `FlextCli`, `FlextCliServiceBase`, `FlextCliConstants`,
-  `FlextCliMarkdownParser` (+5 more)
+- Main facades: `FlextCliVersion`, `FlextCliConfig`, `FlextCliSettings`, `FlextCli`,
+  `FlextCliServiceBase`, `FlextCliConstants`, `FlextCliMarkdownParser`, `FlextCliModels`
+  (+4 more)
 - Alias exports: `s`, `c`, `m`, `p`, `t`, `u`, `d`, `e`, `h`, `r`, `x`
 - Public symbol exports: `FlextCliVersion`, `FlextCliConfig`, `config`,
-  `FlextCliSettings`, `settings`, `FlextCliUtilitiesCli`, `FlextCli`, `cli`,
-  `FlextCliServiceBase`, `main` (+8 more)
+  `FlextCliSettings`, `settings`, `FlextCli`, `cli`, `FlextCliServiceBase`, `main`,
+  `FlextCliConstants` (+7 more)
 - Exported module shortcuts: *none*
 - Generated module pages: `11`
 

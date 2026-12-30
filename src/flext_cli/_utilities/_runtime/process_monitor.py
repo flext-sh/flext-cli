@@ -211,7 +211,7 @@ class FlextCliUtilitiesRuntimeProcessMonitor(
         """Signal the owned tree and retain a delivery failure as evidence."""
         cls._record_signal_error(
             state.failures,
-            cls._signal_process_tree(process, state.job_handle, tree_signal),
+            cls.signal_process_tree(process, state.job_handle, tree_signal),
         )
 
     @staticmethod
