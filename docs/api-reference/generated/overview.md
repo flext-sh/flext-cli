@@ -20,13 +20,13 @@
 - Keywords: `cli`, `command-line`, `enterprise`, `flext`, `tools`, `typed`
 - Main facades: `FlextCliVersion`, `FlextCliConfig`, `FlextCliSettings`,
   `FlextCliUtilitiesCli`, `FlextCli`, `FlextCliServiceBase`, `FlextCliConstants`,
-  `FlextCliMarkdownParser` (+5 more)
+  `FlextCliMarkdownParser` (+6 more)
 - Alias exports: `s`, `c`, `m`, `p`, `t`, `u`, `d`, `e`, `h`, `r`, `x`
 - Public symbol exports: `FlextCliVersion`, `FlextCliConfig`, `config`,
   `FlextCliSettings`, `settings`, `FlextCliUtilitiesCli`, `FlextCli`, `cli`,
-  `FlextCliServiceBase`, `main` (+8 more)
+  `FlextCliServiceBase`, `main` (+9 more)
 - Exported module shortcuts: *none*
-- Generated module pages: `11`
+- Generated module pages: `12`
 
 ## Next Pages
 

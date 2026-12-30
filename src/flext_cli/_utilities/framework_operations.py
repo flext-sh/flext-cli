@@ -6,24 +6,23 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import gc
-import signal
 from typing import TYPE_CHECKING, override
 
 from flext_cli import c
 from flext_cli._utilities import FlextCliUtilitiesRuntimeTyper
-from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessCleanup
+from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessEntry
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, MutableMapping, Sequence
+    from collections.abc import Mapping, MutableMapping, Sequence
     from inspect import Parameter
-    from types import FrameType
     from typing import Never
 
     from flext_cli import m, p, t
 
 
-class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
+class FlextCliUtilitiesFramework(
+    FlextCliUtilitiesRuntimeTyper, FlextCliUtilitiesRuntimeProcessEntry
+):
     """Run CLI operations through the private runtime adapter on first use."""
 
     @classmethod
@@ -228,27 +227,6 @@ class FlextCliUtilitiesFramework(FlextCliUtilitiesRuntimeTyper):
     def framework_exit(cls, code: int = c.Cli.EXIT_CODE_SUCCESS) -> Never:
         """Exit through Typer only while an adapter-owned execution is active."""
         FlextCliUtilitiesRuntimeTyper.framework_exit(code)
-
-    @classmethod
-    def process_main(cls, entry: Callable[[], int]) -> Never:
-        """Run one process entry with signals, collection pace and finalization.
-
-        Raises:
-            SystemExit: With the entry status or the forwarded signal status.
-
-        """
-
-        def stop(signum: int, _frame: FrameType | None) -> Never:
-            raise SystemExit(c.Cli.SIGNAL_EXIT_OFFSET + signum)
-
-        for stopped in (
-            FlextCliUtilitiesRuntimeProcessCleanup
-        ).process_forwarded_signals():
-            signal.signal(stopped, stop)
-        gc.set_threshold(*c.Cli.PROCESS_GC_THRESHOLD)
-        code = entry()
-        gc.freeze()
-        raise SystemExit(code)
 
 
 __all__: list[str] = ["FlextCliUtilitiesFramework"]

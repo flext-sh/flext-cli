@@ -15,9 +15,10 @@ from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 from flext_core import FlextProtocols
 
 from flext_cli import c, t
-from flext_cli._protocols._base import (
-    FlextCliProtocolsBaseCommandExecution,
-    FlextCliProtocolsBaseProcessHandle,
+from flext_cli._protocols._base import FlextCliProtocolsBaseCommandExecution
+from flext_cli._protocols._services import (
+    FlextCliProtocolsServicesBaseProcessHandle,
+    FlextCliProtocolsServicesProcess,
 )
 
 if TYPE_CHECKING:
@@ -27,8 +28,6 @@ if TYPE_CHECKING:
 
 
 if TYPE_CHECKING:
-    from collections.abc import Buffer
-
     from flext_cli._protocols._base import (
         FlextCliProtocolsBaseAtomicPaths,
         FlextCliProtocolsBaseAtomicPhysicalTree,
@@ -112,42 +111,6 @@ class FlextCliProtocolsProcess:
             timeout: float,
         ) -> p.Result[bytes]:
             """Read through the delimiter within the supplied deadline."""
-            ...
-
-    @runtime_checkable
-    class RuntimeClosableStream(Protocol):
-        """The cleanup capability shared by owned input and output streams."""
-
-        def close(self) -> None:
-            """Release the stream."""
-            ...
-
-    @runtime_checkable
-    class RuntimeBinaryStream(RuntimeClosableStream, Protocol):
-        """Opaque durable sink, retained by identity rather than serialized."""
-
-        def write(self, data: Buffer, /) -> int | None:
-            """Write bytes to the sink."""
-            ...
-
-        def flush(self) -> None:
-            """Flush buffered bytes."""
-            ...
-
-        def fileno(self) -> int:
-            """Return the underlying descriptor."""
-            ...
-
-    @runtime_checkable
-    class SignalWave(Protocol):
-        """Operator-signal forwarding owned by the main thread for worker lifecycles."""
-
-        def subscribe(
-            self,
-            received_signals: MutableSequence[int],
-            wake: threading.Event,
-        ) -> Callable[[], None]:
-            """Deliver each received signal to one lifecycle until unsubscribed."""
             ...
 
     @runtime_checkable
@@ -263,7 +226,7 @@ class FlextCliProtocolsProcess:
             """Explicit native read-only confinement request."""
             ...
 
-        signal_wave: FlextCliProtocolsProcess.SignalWave | None
+        signal_wave: FlextCliProtocolsServicesProcess.SignalWave | None
 
     @runtime_checkable
     class PythonScriptExecution(FlextProtocols.BaseModel, Protocol):
@@ -515,16 +478,16 @@ class FlextCliProtocolsProcess:
             ...
 
         pass_fds: tuple[int, ...]
-        signal_wave: FlextCliProtocolsProcess.SignalWave | None
+        signal_wave: FlextCliProtocolsServicesProcess.SignalWave | None
 
     @runtime_checkable
     class RuntimeProcessState(FlextProtocols.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
-        process: FlextCliProtocolsBaseProcessHandle.ProcessHandle | None
+        process: FlextCliProtocolsServicesBaseProcessHandle.ProcessHandle | None
         waiter: threading.Thread | None
-        durable_log: FlextCliProtocolsProcess.RuntimeBinaryStream | None
-        durable_stderr: FlextCliProtocolsProcess.RuntimeBinaryStream | None
+        durable_log: FlextCliProtocolsServicesProcess.RuntimeBinaryStream | None
+        durable_stderr: FlextCliProtocolsServicesProcess.RuntimeBinaryStream | None
         job_handle: int
         failures: MutableSequence[str]
         cleanup_errors: MutableSequence[str]
@@ -535,10 +498,14 @@ class FlextCliProtocolsProcess:
         stdout_output: bytearray
         stderr_output: bytearray
         pump_streams: MutableSequence[
-            tuple[threading.Thread, FlextCliProtocolsProcess.RuntimeClosableStream]
+            tuple[
+                threading.Thread, FlextCliProtocolsServicesProcess.RuntimeClosableStream
+            ]
         ]
         input_pump: (
-            tuple[threading.Thread, FlextCliProtocolsProcess.RuntimeClosableStream]
+            tuple[
+                threading.Thread, FlextCliProtocolsServicesProcess.RuntimeClosableStream
+            ]
             | None
         )
         pump_stop: threading.Event
@@ -556,7 +523,7 @@ class FlextCliProtocolsProcess:
     class RuntimeOutputTarget(FlextProtocols.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
-        durable_log: FlextCliProtocolsProcess.RuntimeBinaryStream | None
+        durable_log: FlextCliProtocolsServicesProcess.RuntimeBinaryStream | None
         captured_output: bytearray | None
         live_fd: int | None
 

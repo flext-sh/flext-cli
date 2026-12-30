@@ -118,6 +118,9 @@ if TYPE_CHECKING:
     from flext_cli._utilities.documents import FlextCliUtilitiesDocuments
     from flext_cli._utilities.env import FlextCliUtilitiesEnv
     from flext_cli._utilities.file_changes import FlextCliUtilitiesFileChanges
+    from flext_cli._utilities.file_model_migration import (
+        FlextCliUtilitiesFileModelMigration,
+    )
     from flext_cli._utilities.file_test_helpers import FlextCliUtilitiesFileTestHelpers
     from flext_cli._utilities.files import FlextCliUtilitiesFiles
     from flext_cli._utilities.formatters import FlextCliUtilitiesFormatters
@@ -202,6 +205,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliUtilitiesDocuments": ".documents",
     "FlextCliUtilitiesEnv": ".env",
     "FlextCliUtilitiesFileChanges": ".file_changes",
+    "FlextCliUtilitiesFileModelMigration": ".file_model_migration",
     "FlextCliUtilitiesFileTestHelpers": ".file_test_helpers",
     "FlextCliUtilitiesFiles": ".files",
     "FlextCliUtilitiesFormatters": ".formatters",
@@ -281,6 +285,7 @@ __all__ = (
     "FlextCliUtilitiesDocuments",
     "FlextCliUtilitiesEnv",
     "FlextCliUtilitiesFileChanges",
+    "FlextCliUtilitiesFileModelMigration",
     "FlextCliUtilitiesFileTestHelpers",
     "FlextCliUtilitiesFiles",
     "FlextCliUtilitiesFormatters",

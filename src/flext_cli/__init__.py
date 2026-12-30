@@ -34,6 +34,7 @@ if TYPE_CHECKING:
     from flext_cli.constants import FlextCliConstants, c
     from flext_cli.markdown_parser import FlextCliMarkdownParser
     from flext_cli.models import FlextCliModels, m
+    from flext_cli.process import FlextCliProcess
     from flext_cli.protocols import FlextCliProtocols, p
     from flext_cli.report import report_command
     from flext_cli.schema_validator import FlextCliSchemaValidator
@@ -47,6 +48,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliConstants": ".constants",
     "FlextCliMarkdownParser": ".markdown_parser",
     "FlextCliModels": ".models",
+    "FlextCliProcess": ".process",
     "FlextCliProtocols": ".protocols",
     "FlextCliSchemaValidator": ".schema_validator",
     "FlextCliServiceBase": ".base",
@@ -86,6 +88,7 @@ __all__ = (
     "FlextCliConstants",
     "FlextCliMarkdownParser",
     "FlextCliModels",
+    "FlextCliProcess",
     "FlextCliProtocols",
     "FlextCliSchemaValidator",
     "FlextCliServiceBase",

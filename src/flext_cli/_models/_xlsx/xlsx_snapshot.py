@@ -16,8 +16,6 @@ from flext_cli._models._xlsx import FlextCliModelsXlsxCells
 class FlextCliModelsXlsxSnapshot:
     """Immutable workbook evidence for semantic parity comparisons."""
 
-    # NOTE (multi-agent, mro-j2yt.1): snapshots retain typed cell values and
-    # ordered workbook structure without exposing vendor objects or mappings.
     class XlsxSnapshotRequest(m.FrozenModel):
         source: Annotated[
             bytes,

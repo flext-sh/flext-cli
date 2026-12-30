@@ -1,3 +1,4 @@
+# AUTO-GENERATED FILE — Regenerate with: make check
 """FlextCli protocol definitions - Structural typing contracts.
 
 The generated model-protocol holders mirror the m.Cli models; composing them
@@ -31,8 +32,6 @@ from flext_cli._protocols._base import (
 
 
 class FlextCliProtocolsBase(
-    FlextCliProtocolsAtomicPublication,
-    FlextCliProtocolsAtomicSymlink,
     FlextCliProtocolsBaseCommandExecution,
     FlextCliProtocolsBaseAtomicPaths,
     FlextCliProtocolsBaseCommandRoutes,
@@ -46,6 +45,8 @@ class FlextCliProtocolsBase(
     FlextCliProtocolsBaseAtomicPhysicalTree,
     FlextCliProtocolsBaseAtomicObservations,
     FlextCliProtocolsBaseYamlModule,
+    FlextCliProtocolsAtomicPublication,
+    FlextCliProtocolsAtomicSymlink,
 ):
     """Public facade for FlextCliProtocolsBase."""
 

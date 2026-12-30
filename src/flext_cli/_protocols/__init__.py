@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from flext_cli._protocols.process_runtime import FlextCliProtocolsProcessRuntime
     from flext_cli._protocols.report import FlextCliProtocolsReport
     from flext_cli._protocols.rules import FlextCliProtocolsRules
+    from flext_cli._protocols.services import FlextCliProtocolsServices
     from flext_cli._protocols.table_render import FlextCliProtocolsTableRender
     from flext_cli._protocols.template import FlextCliProtocolsTemplate
     from flext_cli._protocols.xlsx import FlextCliProtocolsXlsx
@@ -75,6 +76,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliProtocolsProcessRuntime": ".process_runtime",
     "FlextCliProtocolsReport": ".report",
     "FlextCliProtocolsRules": ".rules",
+    "FlextCliProtocolsServices": ".services",
     "FlextCliProtocolsTableRender": ".table_render",
     "FlextCliProtocolsTemplate": ".template",
     "FlextCliProtocolsXlsx": ".xlsx",
@@ -106,6 +108,7 @@ __all__ = (
     "FlextCliProtocolsProcessRuntime",
     "FlextCliProtocolsReport",
     "FlextCliProtocolsRules",
+    "FlextCliProtocolsServices",
     "FlextCliProtocolsTableRender",
     "FlextCliProtocolsTemplate",
     "FlextCliProtocolsXlsx",
