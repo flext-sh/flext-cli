@@ -69,6 +69,8 @@ class FlextCliConstantsErrors:
     ERR_AUTH_SAVE_FAILED: ClassVar[str] = "Failed to save token: {error}"
     ERR_AUTH_LOAD_FAILED: ClassVar[str] = "Failed to load token: {error}"
     ERR_AUTH_FILE_NOT_FOUND: ClassVar[str] = "Token file does not exist"
+    ERR_AUTH_FILE_MAPPING: ClassVar[str] = "Token file must contain a mapping"
+    ERR_AUTH_FILE_INVALID: ClassVar[str] = "Token file does not contain a valid token"
     ERR_INVALID_OUTPUT_FORMAT: ClassVar[str] = "Invalid output format: {format}"
     ERR_SETTINGS_INFO_FAILED: ClassVar[str] = "Settings info failed: {error}"
 

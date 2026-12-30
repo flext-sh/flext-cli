@@ -15,10 +15,7 @@ from openpyxl.styles.fills import Fill, PatternFill, Stop
 from flext_cli import m, p, r
 
 if TYPE_CHECKING:
-    from openpyxl.styles import Color
-    from openpyxl.styles.borders import Side
-    from openpyxl.styles.styleable import StyleableObject
-
+    from flext_cli import t
 
 class FlextCliUtilitiesXlsxStyleReaders:
     """Validate external style proxies into the canonical visual models."""
@@ -26,7 +23,7 @@ class FlextCliUtilitiesXlsxStyleReaders:
     # NOTE (multi-agent, mro-j2yt.1): copy() is the documented openpyxl proxy
     # boundary; each copied component is runtime-checked before model ingress.
     @staticmethod
-    def _color_spec(color: Color | None) -> p.Cli.XlsxColor | None:
+    def _color_spec(color: t.Cli.XlsxEngineColor | None) -> p.Cli.XlsxColor | None:
         if color is None:
             return None
         value = color.value
@@ -96,7 +93,7 @@ class FlextCliUtilitiesXlsxStyleReaders:
         raise TypeError(msg)
 
     @classmethod
-    def _side_spec(cls, side: Side | None) -> p.Cli.XlsxBorderSideSpec | None:
+    def _side_spec(cls, side: t.Cli.XlsxEngineSide | None) -> p.Cli.XlsxBorderSideSpec | None:
         if side is None:
             return None
         return m.Cli.XlsxBorderSideSpec.model_validate({
@@ -138,7 +135,7 @@ class FlextCliUtilitiesXlsxStyleReaders:
     @classmethod
     def _visual_from_styleable(
         cls,
-        value: StyleableObject,
+        value: t.Cli.XlsxStyleableObject,
     ) -> p.Result[p.Cli.XlsxVisualStyleSpec]:
         try:
             visual = cls._visual_from_styleable_unchecked(value)
@@ -150,7 +147,7 @@ class FlextCliUtilitiesXlsxStyleReaders:
     @classmethod
     def _visual_from_styleable_unchecked(
         cls,
-        value: StyleableObject,
+        value: t.Cli.XlsxStyleableObject,
     ) -> p.Cli.XlsxVisualStyleSpec:
         font = copy(value.font)
         fill = copy(value.fill)

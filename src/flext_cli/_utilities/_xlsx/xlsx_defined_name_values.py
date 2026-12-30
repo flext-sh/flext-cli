@@ -20,8 +20,7 @@ from flext_cli._utilities._xlsx import (
 )
 
 if TYPE_CHECKING:
-    from openpyxl.worksheet.worksheet import Worksheet
-
+    from flext_cli import t
 
 class FlextCliUtilitiesXlsxDefinedNameValues(
     FlextCliUtilitiesXlsxSnapshotValues,
@@ -33,7 +32,7 @@ class FlextCliUtilitiesXlsxDefinedNameValues(
     # values of its cell extent; workbook parsing stays inside this boundary so
     # no consumer re-implements openpyxl range resolution.
     @classmethod
-    def resolve_defined_name_values(
+    def xlsx_defined_name_values(
         cls,
         request: p.Cli.XlsxDefinedNameValuesRequest,
     ) -> p.Result[p.Cli.XlsxDefinedNameValuesResult]:
@@ -97,7 +96,7 @@ class FlextCliUtilitiesXlsxDefinedNameValues(
     @classmethod
     def _destination_cells(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         coordinate: str,
     ) -> p.Result[tuple[m.Cli.XlsxDefinedNameCell, ...]]:
         cells: tuple[m.Cli.XlsxDefinedNameCell, ...] = ()
