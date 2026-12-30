@@ -1,4 +1,4 @@
-"""Worksheet assembly for typed XLSX semantic snapshots.
+"""t.Cli.XlsxWorksheet assembly for typed XLSX semantic snapshots.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -15,8 +15,7 @@ from flext_cli._utilities._xlsx import (
 )
 
 if TYPE_CHECKING:
-    from openpyxl.worksheet.worksheet import Worksheet
-
+    from flext_cli import t
 
 class FlextCliUtilitiesXlsxSnapshotSheet(
     FlextCliUtilitiesXlsxSnapshotValues,
@@ -28,7 +27,7 @@ class FlextCliUtilitiesXlsxSnapshotSheet(
     # while data_only selects only the typed value exposed for each cell.
     @staticmethod
     def _snapshot_state(
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
     ) -> p.Result[Literal["visible", "hidden", "veryHidden"]]:
         sheet_state: str = worksheet.sheet_state
         if sheet_state == "visible":
@@ -44,8 +43,8 @@ class FlextCliUtilitiesXlsxSnapshotSheet(
     @classmethod
     def _snapshot_sheet(
         cls,
-        formula_sheet: Worksheet,
-        value_sheet: Worksheet,
+        formula_sheet: t.Cli.XlsxWorksheet,
+        value_sheet: t.Cli.XlsxWorksheet,
         *,
         position: int,
     ) -> p.Result[m.Cli.XlsxSheetSnapshot]:
@@ -65,8 +64,8 @@ class FlextCliUtilitiesXlsxSnapshotSheet(
     @classmethod
     def _snapshot_sheet_unchecked(
         cls,
-        formula_sheet: Worksheet,
-        value_sheet: Worksheet,
+        formula_sheet: t.Cli.XlsxWorksheet,
+        value_sheet: t.Cli.XlsxWorksheet,
         *,
         position: int,
     ) -> m.Cli.XlsxSheetSnapshot:
@@ -98,7 +97,7 @@ class FlextCliUtilitiesXlsxSnapshotSheet(
             legacy_password_hash,
             str,
         ):
-            msg = "Worksheet legacy protection hash is not textual"
+            msg = "t.Cli.XlsxWorksheet legacy protection hash is not textual"
             raise TypeError(msg)
         return m.Cli.XlsxSheetSnapshot(
             name=formula_sheet.title,

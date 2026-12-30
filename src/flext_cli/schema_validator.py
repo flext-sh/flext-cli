@@ -8,12 +8,11 @@ from __future__ import annotations
 
 from collections.abc import MutableSequence
 
-from flext_core import u
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, ValidationError
 from jsonschema.validators import validator_for
 
-from flext_cli import p, t
+from flext_cli import p, r, t
 
 
 class FlextCliSchemaValidator:
@@ -28,26 +27,11 @@ class FlextCliSchemaValidator:
 
         """
         validator_class = validator_for(schema, default=Draft202012Validator)
-        return u.try_(
-            lambda: FlextCliSchemaValidator._run_validator(
-                validator_class(schema), data
-            ),
-            catch=(ValidationError, SchemaError),
-            op_name="schema_validate",
-        )
-
-    @staticmethod
-    def _run_validator(
-        validator: p.Cli.JsonSchemaValidator, data: t.JsonMapping
-    ) -> bool:
-        """Run the selected validator; raise on first violation, else ``True``.
-
-        Returns:
-            The resulting ``bool``.
-
-        """
-        validator.validate(dict(data))
-        return True
+        try:
+            validator_class(schema).validate(dict(data))
+        except (ValidationError, SchemaError) as exc:
+            return r[bool].fail_op("schema_validate", exc)
+        return r[bool].ok(value=True)
 
 
 __all__: MutableSequence[str] = ["FlextCliSchemaValidator"]

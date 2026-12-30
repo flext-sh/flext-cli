@@ -11,7 +11,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import override
 
-import examples
 from examples import c, cli, m, p, r, s, settings, t, u
 
 
@@ -118,10 +117,7 @@ class ExamplesFlextCliGettingStarted(s[t.JsonMapping]):
         )
         result_summary: t.JsonMapping = {
             "ok.success": r[str].ok(c.EXAMPLE_MSG_OPERATION_COMPLETED).success,
-            "fail.failure": examples
-            .r[str]
-            .fail(c.EXAMPLE_MSG_ERROR_SOMETHING_FAILED)
-            .failure,
+            "fail.failure": r[str].fail(c.EXAMPLE_MSG_ERROR_SOMETHING_FAILED).failure,
             "settings_model": type(app_settings).__name__,
             "loaded_model": type(loaded_config).__name__,
         }

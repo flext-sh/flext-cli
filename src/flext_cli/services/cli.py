@@ -6,36 +6,35 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import MutableSequence
 from inspect import Signature
 
 from flext_core import FlextContainer
 
-from flext_cli import c, m, p, r, s, t, u
-from flext_cli.services import FlextCliCommonParams
+from flext_cli import c, m, p, r, s, u
 from flext_cli.services._cli import FlextCliCliServiceRoutes
 
 
 class FlextCliCli(s[p.Cli.RuntimeStatus], FlextCliCliServiceRoutes):
     """Public facade for FlextCliCli."""
 
-    def _apply_common_params_to_config(self, *, params: p.Cli.CliParamsConfig) -> None:
-        """Validate optional overrides before electing this application's runtime."""
-        applied = FlextCliCommonParams.apply_to_config(self.settings, params=params)
+    def _apply_common_params_to_config(self, params: p.Cli.CliParamsConfig) -> bool:
+        """Apply validated options and rebind the existing runtime.
+
+        Returns:
+            True after the application adopts the settings.
+
+        """
+        applied = u.Cli.params_apply(self.settings, params)
         if applied.failure:
             self._exit_failure(r[bool].from_failure(applied))
         u.configure_structlog(
             settings=self.structlog_options,
             runtime_settings=applied.value,
         )
-        self._apply_updated_settings(applied.value)
-
-    def _apply_updated_settings(self, updated_settings: p.Cli.Settings) -> None:
-        """Rebind the existing DI scope without replacing settings singletons."""
         current = self._get_runtime()
         self._runtime = FlextContainer.build_service_runtime(
             m.RuntimeBootstrapOptions(
-                settings=updated_settings,
+                settings=applied.value,
                 container=current.container,
                 context=current.context,
                 dispatcher=current.dispatcher,
@@ -43,6 +42,7 @@ class FlextCliCli(s[p.Cli.RuntimeStatus], FlextCliCliServiceRoutes):
                 logging_options=self.structlog_options,
             ),
         )
+        return True
 
     def create_app_with_common_params(
         self,
@@ -68,20 +68,13 @@ class FlextCliCli(s[p.Cli.RuntimeStatus], FlextCliCliServiceRoutes):
             add_completion=add_completion,
         )
 
-        def apply_common_params(params: p.Cli.CliParamsConfig) -> bool:
-            self._apply_common_params_to_config(params=params)
-            return True
-
-        parameters: MutableSequence[t.Cli.CommandParameter] = []
-        for field_name in c.Cli.CLI_GLOBAL_PARAM_FIELDS:
-            parameter = self._build_model_parameter(
-                field_name,
-                m.Cli.CliParamsConfig.model_fields[field_name],
-                None,
-            )
-            parameters.append(parameter)
+        fields = m.Cli.CliParamsConfig.model_fields
+        parameters = [
+            self._build_model_parameter(name, fields[name], None)
+            for name in c.Cli.CLI_GLOBAL_PARAM_FIELDS
+        ]
         global_callback = self._ModelCommand(
-            handler=apply_common_params,
+            handler=self._apply_common_params_to_config,
             model_cls=m.Cli.CliParamsConfig,
             signature=Signature(parameters, return_annotation=bool),
         )

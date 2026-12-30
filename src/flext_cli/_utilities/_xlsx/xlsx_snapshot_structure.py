@@ -15,9 +15,7 @@ from openpyxl.worksheet.table import Table
 from flext_cli import c, m, p, r
 
 if TYPE_CHECKING:
-    from openpyxl import Workbook
-    from openpyxl.worksheet.worksheet import Worksheet
-
+    from flext_cli import t
 
 # Why: tier-whitelist forbids bare pydantic imports outside flext-core;
 # route through the c facade re-export (matches conversion.py/tables.py/yaml.py).
@@ -70,7 +68,7 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
 
     @staticmethod
     def _snapshot_tables(
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
     ) -> p.Result[tuple[m.Cli.XlsxTableSnapshot, ...]]:
         tables: tuple[m.Cli.XlsxTableSnapshot, ...] = ()
         try:
@@ -114,7 +112,7 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
 
     @staticmethod
     def _snapshot_rows(
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
     ) -> p.Result[tuple[m.Cli.XlsxRowDimensionSnapshot, ...]]:
         rows: tuple[m.Cli.XlsxRowDimensionSnapshot, ...] = ()
         try:
@@ -141,7 +139,7 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
 
     @staticmethod
     def _snapshot_columns(
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
     ) -> p.Result[tuple[m.Cli.XlsxColumnDimensionSnapshot, ...]]:
         columns: tuple[m.Cli.XlsxColumnDimensionSnapshot, ...] = ()
         try:
@@ -174,7 +172,7 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
 
     @staticmethod
     def _snapshot_names(
-        workbook: Workbook,
+        workbook: t.Cli.XlsxWorkbook,
     ) -> p.Result[tuple[m.Cli.XlsxDefinedNameSnapshot, ...]]:
         names: tuple[m.Cli.XlsxDefinedNameSnapshot, ...] = ()
         try:

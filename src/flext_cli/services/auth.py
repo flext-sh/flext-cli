@@ -1,10 +1,4 @@
-"""FLEXT CLI - Auth Abstraction Layer.
-
-This is the ONLY file in the entire FLEXT ecosystem allowed to import Typer/Click.
-All CLI framework functionality is exposed through this unified interface.
-
-Implementation: Uses Typer as the backend framework. Since Typer is built on Click,
-it generates Click-compatible commands internally.
+"""Coordinate credential validation and token storage.
 
 Copyright (c) 2025 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -12,22 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import secrets
 from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
 from flext_cli import c, m, p, r, s, settings, u
-from flext_cli.services import FlextCliFileTools
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
 
 class FlextCliAuth(s[p.Cli.RuntimeStatus]):
-    """Unified Typer/Click abstraction marker for the FLEXT CLI ecosystem.
-
-    Container and logger are provided by x via MRO.
-    """
+    """Orchestrate the credential and file operations exposed by the CLI facade."""
 
     @staticmethod
     def validate_credentials(username: str, password: str) -> p.Result[bool]:
@@ -56,10 +45,12 @@ class FlextCliAuth(s[p.Cli.RuntimeStatus]):
         """
         if not token.strip():
             return r[bool].fail(
-                c.Cli.VALIDATION_MSG_FIELD_CANNOT_BE_EMPTY.format(field_name="token"),
+                c.Cli.VALIDATION_MSG_FIELD_CANNOT_BE_EMPTY.format(
+                    field_name=c.Cli.DICT_KEY_LOGIN_FIELD,
+                ),
             )
         token_file_path = u.Cli.auth_token_file_path(settings.cli_token_file)
-        return FlextCliFileTools.write_json_file(
+        return u.Cli.json_write(
             token_file_path,
             {c.Cli.DICT_KEY_LOGIN_FIELD: token},
         )
@@ -73,7 +64,7 @@ class FlextCliAuth(s[p.Cli.RuntimeStatus]):
 
         """
         token_file_path = u.Cli.auth_token_file_path(settings.cli_token_file)
-        return FlextCliFileTools.read_json_file(token_file_path).flat_map(
+        return u.Cli.files_read_json(token_file_path).flat_map(
             u.Cli.auth_extract_token,
         )
 
@@ -100,7 +91,7 @@ class FlextCliAuth(s[p.Cli.RuntimeStatus]):
             self
             .validate_credentials(payload.username, payload.password)
             .map_error(lambda err: err or c.Cli.ERR_INVALID_CREDENTIALS)
-            .map(lambda _ok: secrets.token_urlsafe(32))
+            .map(lambda _ok: u.Cli.auth_generate_token())
         )
 
     def _persist_token(self, token: str) -> p.Result[str]:
