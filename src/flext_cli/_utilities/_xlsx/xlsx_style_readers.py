@@ -9,7 +9,7 @@ from __future__ import annotations
 from copy import copy
 from typing import TYPE_CHECKING, cast
 
-from flext_cli import m, p, r
+from flext_cli import e, m, p, r
 from flext_cli._utilities._xlsx import engine
 
 if TYPE_CHECKING:
@@ -143,7 +143,7 @@ class FlextCliUtilitiesXlsxStyleReaders:
         try:
             visual = cls._visual_from_styleable_unchecked(value)
         except (TypeError, m.ValidationError, ValueError) as exc:
-            detail = str(exc).strip() or exc.__class__.__name__
+            detail = e.error_text(exc).strip() or exc.__class__.__name__
             return r[p.Cli.XlsxVisualStyleSpec].fail(detail)
         return r[p.Cli.XlsxVisualStyleSpec].ok(visual)
 

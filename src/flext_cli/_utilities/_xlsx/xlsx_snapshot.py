@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_cli import m, p, r
+from flext_cli import e, m, p, r
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxSnapshotSheet,
     FlextCliUtilitiesXlsxWorkbookIo,
@@ -36,7 +36,8 @@ class FlextCliUtilitiesXlsxSnapshot(
             snapshot = cls._snapshot_workbook(request)
         except (TypeError, m.ValidationError, ValueError) as exc:
             return r[p.Cli.XlsxWorkbookSnapshot].fail(
-                f"Workbook snapshot failed ({exc.__class__.__name__}): {exc}",
+                f"Workbook snapshot failed ({exc.__class__.__name__}): "
+                f"{e.error_text(exc)}",
                 exception=exc,
             )
         return snapshot.map_error(

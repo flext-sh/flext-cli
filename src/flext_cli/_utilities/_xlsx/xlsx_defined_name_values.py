@@ -10,7 +10,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from flext_cli import c, m, p, r
+from flext_cli import c, e, m, p, r
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxSnapshotValues,
     FlextCliUtilitiesXlsxWorkbookIo,
@@ -44,7 +44,7 @@ class FlextCliUtilitiesXlsxDefinedNameValues(
         try:
             return cls._defined_name_values_unchecked(request)
         except (TypeError, m.ValidationError, ValueError) as exc:
-            detail = str(exc).strip() or exc.__class__.__name__
+            detail = e.error_text(exc).strip() or exc.__class__.__name__
             return r[p.Cli.XlsxDefinedNameValuesResult].fail(
                 f"{c.Cli.XlsxError.DEFINED_NAME_INVALID}: {detail}",
             )

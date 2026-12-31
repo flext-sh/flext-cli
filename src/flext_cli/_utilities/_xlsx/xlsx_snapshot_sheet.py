@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal, cast
 
-from flext_cli import m, p, r
+from flext_cli import e, m, p, r
 from flext_cli._utilities._xlsx import (
     FlextCliUtilitiesXlsxSnapshotStructure,
     FlextCliUtilitiesXlsxSnapshotValues,
@@ -57,7 +57,8 @@ class FlextCliUtilitiesXlsxSnapshotSheet(
             )
         except (TypeError, m.ValidationError, ValueError) as exc:
             return r[m.Cli.XlsxSheetSnapshot].fail(
-                f"Worksheet snapshot failed ({exc.__class__.__name__}): {exc}",
+                f"Worksheet snapshot failed ({exc.__class__.__name__}): "
+                f"{e.error_text(exc)}",
                 exception=exc,
             )
         return r[m.Cli.XlsxSheetSnapshot].ok(snapshot)

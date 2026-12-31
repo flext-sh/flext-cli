@@ -11,7 +11,7 @@ from io import BytesIO
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from flext_cli import c, m, r
+from flext_cli import c, e, m, r
 from flext_cli._utilities import (
     FlextCliUtilitiesAtomicFile,
     FlextCliUtilitiesAtomicFileDelete,
@@ -122,7 +122,9 @@ class FlextCliUtilitiesFilesWrites:
         try:
             FlextCliUtilitiesAtomicFilePath.validate_atomic_path(path)
         except OSError as exc:
-            return r[bool].fail(error_template.format(error=exc), exception=exc)
+            return r[bool].fail(
+                error_template.format(error=e.error_text(exc)), exception=exc
+            )
         ensure_result = FlextCliUtilitiesFilesWrites.ensure_dir(path.parent)
         if ensure_result.failure:
             return r[bool].from_failure(ensure_result)
@@ -218,7 +220,7 @@ class FlextCliUtilitiesFilesWrites:
             )
         except OSError as exc:
             return r[bool].fail(
-                c.Cli.ERR_FILE_DELETION_FAILED.format(error=exc),
+                c.Cli.ERR_FILE_DELETION_FAILED.format(error=e.error_text(exc)),
                 exception=exc,
             )
         return r[bool].ok(value=True)
@@ -260,7 +262,7 @@ class FlextCliUtilitiesFilesWrites:
             return r[T].ok(operation_func())
         except c.EXC_BROAD_RUNTIME_OS as exc:
             return r[T].fail(
-                error_template.format(error=exc, **format_kwargs),
+                error_template.format(error=e.error_text(exc), **format_kwargs),
                 exception=exc,
             )
 
@@ -300,7 +302,7 @@ class FlextCliUtilitiesFilesWrites:
             target.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
             return r[Path].fail(
-                c.Cli.ERR_ENSURE_DIR_FAILED.format(error=exc),
+                c.Cli.ERR_ENSURE_DIR_FAILED.format(error=e.error_text(exc)),
                 exception=exc,
             )
         return r[Path].ok(target)

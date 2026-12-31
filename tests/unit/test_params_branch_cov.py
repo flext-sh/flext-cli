@@ -120,7 +120,7 @@ class TestsFlextCliParams:
         result = u.Cli.params_apply(current, params)
         tm.fail(result)
         tm.that(result.exception, is_=ValueError)
-        tm.that(result.error, eq=str(result.exception))
+        tm.that(result.error, has="Invalid log level")
 
     # -- params_set_format --------------------------------------------------
 

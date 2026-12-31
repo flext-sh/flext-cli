@@ -10,7 +10,7 @@ import datetime as dt
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, cast
 
-from flext_cli import c, m, p, r
+from flext_cli import c, e, m, p, r
 from flext_cli._utilities._xlsx import engine
 
 if TYPE_CHECKING:
@@ -54,7 +54,7 @@ class FlextCliUtilitiesXlsxSnapshotValues:
                 formula_view=formula_view,
             )
         except (InvalidOperation, m.ValidationError, ValueError) as exc:
-            detail = str(exc).strip() or exc.__class__.__name__
+            detail = e.error_text(exc).strip() or exc.__class__.__name__
             return r[p.Cli.XlsxCellValue].fail(
                 f"{c.Cli.XlsxError.CELL_VALUE_UNSUPPORTED}: {detail}",
             )
@@ -126,7 +126,7 @@ class FlextCliUtilitiesXlsxSnapshotValues:
                 data_only=data_only,
             )
         except (IndexError, TypeError, m.ValidationError, ValueError) as exc:
-            detail = str(exc).strip() or exc.__class__.__name__
+            detail = e.error_text(exc).strip() or exc.__class__.__name__
             return r[m.Cli.XlsxCellSnapshot].fail(detail)
 
     @classmethod
@@ -200,7 +200,9 @@ class FlextCliUtilitiesXlsxSnapshotValues:
                 data_only=data_only,
             )
         except ValueError as exc:
-            return r[tuple[m.Cli.XlsxCellSnapshot, ...]].fail(str(exc), exception=exc)
+            return r[tuple[m.Cli.XlsxCellSnapshot, ...]].fail(
+                e.error_text(exc), exception=exc
+            )
         return r[tuple[m.Cli.XlsxCellSnapshot, ...]].ok(cells)
 
     @classmethod
