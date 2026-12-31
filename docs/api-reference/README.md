@@ -28,7 +28,7 @@ This section is generated from public exports and real docstrings.
 ## Surface Summary
 
 - Primary facades: `FlextCliVersion`, `FlextCliConfig`, `FlextCliSettings`,
-  `FlextCliUtilitiesCli`, `FlextCli`, `FlextCliServiceBase` (+8 more)
-- Generated module pages: `12`
+  `FlextCliUtilitiesCli`, `FlextCli`, `FlextCliServiceBase` (+6 more)
+- Generated module pages: `10`
 
 Back to [project docs](../index.md).

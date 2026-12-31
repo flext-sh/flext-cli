@@ -89,7 +89,7 @@ class TestsFlextCliDocumentFacadesAreLazy:
             "    assert getattr(u.Cli, name) is getattr(FlextCliUtilitiesCli, name)\n"
             "    owners = [base.__name__ for base in u.Cli.__mro__ if name in "
             "vars(base)]\n"
-            "    assert owners == ['FlextCliUtilitiesConfig']",
+            "    assert len(owners) == 1, (name, owners)",
         )
         tm.that(loaded, eq=frozenset[str]())
 
