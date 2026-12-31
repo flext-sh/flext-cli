@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from io import BytesIO
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Literal, cast
+from typing import TYPE_CHECKING, cast
 from zipfile import BadZipFile
 
 from docx import Document
@@ -18,21 +18,10 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_UNDERLINE
 from flext_cli import c, m, p, r, t
 
 if TYPE_CHECKING:
-    from docx.table import Table
-
-
-if TYPE_CHECKING:
     from docx.document import Document as DocumentType
+    from docx.table import Table
     from docx.text.paragraph import Paragraph
     from docx.text.run import Run
-
-
-type _DOCX_UNDERLINE_VALUE = Literal[
-    "single",
-    "double",
-    "singleAccounting",
-    "doubleAccounting",
-]
 
 
 class FlextCliUtilitiesDocxReader:
@@ -175,10 +164,10 @@ class FlextCliUtilitiesDocxReader:
     def _snapshot_underline(
         *,
         underline: WD_UNDERLINE | int | bool | None,
-    ) -> _DOCX_UNDERLINE_VALUE | None:
+    ) -> t.Cli.DOCX_UNDERLINE_VALUE | None:
         if underline is None or underline is False:
             return None
-        mapping: Mapping[WD_UNDERLINE | int, _DOCX_UNDERLINE_VALUE] = {
+        mapping: Mapping[WD_UNDERLINE | int, t.Cli.DOCX_UNDERLINE_VALUE] = {
             WD_UNDERLINE.SINGLE: "single",
             WD_UNDERLINE.DOUBLE: "double",
             9: "singleAccounting",
