@@ -1,4 +1,4 @@
-"""Shared markdown-it-py parsers behind the ``u.Cli.markdown_*`` queries.
+"""Verbatim markdown-it-py dialect shared by the Markdown operations.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -18,8 +18,8 @@ if TYPE_CHECKING:
     from markdown_it.rules_inline import StateInline
 
 
-class FlextCliMarkdownParser:
-    """Create the verbatim Markdown parser on first use."""
+class FlextCliUtilitiesMarkdownDialect:
+    """Build the one cached parser that keeps authored bytes."""
 
     class VerbatimMarkdownIt(MarkdownIt):
         """Parser that keeps link destinations exactly as authored."""
@@ -60,16 +60,16 @@ class FlextCliMarkdownParser:
             The cached ``MarkdownIt`` instance.
 
         """
-        parser = FlextCliMarkdownParser.VerbatimMarkdownIt(
+        parser = FlextCliUtilitiesMarkdownDialect.VerbatimMarkdownIt(
             c.Cli.MARKDOWN_PARSER_PRESET,
         )
         parser.inline.ruler.at(
             c.Cli.MARKDOWN_BACKTICKS_RULE,
-            lambda state, silent: FlextCliMarkdownParser._markdown_backtick(
+            lambda state, silent: FlextCliUtilitiesMarkdownDialect._markdown_backtick(
                 state, silent=silent
             ),
         )
         return parser.enable(list(c.Cli.MARKDOWN_PARSER_RULES))
 
 
-__all__: list[str] = ["FlextCliMarkdownParser"]
+__all__: list[str] = ["FlextCliUtilitiesMarkdownDialect"]
