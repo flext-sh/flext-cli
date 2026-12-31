@@ -68,3 +68,4 @@ class TestsFlextCliRejectedValueStaysOut:
         tm.fail(result, has="properties/port/type='integer'")
         tm.that(result.error, lacks=_REJECTED)
         tm.that(result.exception, none=False)
+        tm.that(str(result.exception), lacks=_REJECTED)
