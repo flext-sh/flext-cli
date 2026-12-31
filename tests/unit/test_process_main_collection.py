@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import sys
 
+from flext_infra import FlextInfraTestRunner
+
 from tests import c, m, tm, u
 
 _PROBE = """
@@ -34,6 +36,7 @@ class TestsFlextCliProcessMainCollection:
     """``process_main`` sets the pace of the garbage collector."""
 
     @staticmethod
+    @FlextInfraTestRunner.nodes.mark.slow
     def test_a_growing_graph_is_not_scanned_again_and_again() -> None:
         """The collector stays on, but runs a few times for 200 000 objects."""
         output = tm.ok(u.Cli.run((sys.executable, "-c", _PROBE), m.Cli.RunRequest()))
