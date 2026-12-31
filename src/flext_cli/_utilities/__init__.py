@@ -132,9 +132,8 @@ if TYPE_CHECKING:
     from flext_cli._utilities.markdown_parsing import FlextCliUtilitiesMarkdownParsing
     from flext_cli._utilities.matching import FlextCliUtilitiesMatching
     from flext_cli._utilities.native_runtime import (
+        FlextCliUtilitiesNativeRuntime,
         TimeoutExpired,
-        spawn_streamed_process,
-        streamed_creation_flags,
     )
     from flext_cli._utilities.option_builder import FlextCliUtilitiesOptionBuilder
     from flext_cli._utilities.options_annotations import (
@@ -215,6 +214,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliUtilitiesMarkdownLinks": ".markdown_links",
     "FlextCliUtilitiesMarkdownParsing": ".markdown_parsing",
     "FlextCliUtilitiesMatching": ".matching",
+    "FlextCliUtilitiesNativeRuntime": ".native_runtime",
     "FlextCliUtilitiesOptionBuilder": ".option_builder",
     "FlextCliUtilitiesOptionsAnnotations": ".options_annotations",
     "FlextCliUtilitiesOptionsFields": ".options_fields",
@@ -235,8 +235,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliUtilitiesXlsx": ".xlsx",
     "FlextCliUtilitiesYaml": ".yaml",
     "TimeoutExpired": ".native_runtime",
-    "spawn_streamed_process": ".native_runtime",
-    "streamed_creation_flags": ".native_runtime",
 }
 __all__ = (
     "FlextCliUtilitiesAtomicDirectoryChain",
@@ -295,6 +293,7 @@ __all__ = (
     "FlextCliUtilitiesMarkdownLinks",
     "FlextCliUtilitiesMarkdownParsing",
     "FlextCliUtilitiesMatching",
+    "FlextCliUtilitiesNativeRuntime",
     "FlextCliUtilitiesOptionBuilder",
     "FlextCliUtilitiesOptionsAnnotations",
     "FlextCliUtilitiesOptionsFields",
@@ -315,8 +314,6 @@ __all__ = (
     "FlextCliUtilitiesXlsx",
     "FlextCliUtilitiesYaml",
     "TimeoutExpired",
-    "spawn_streamed_process",
-    "streamed_creation_flags",
 )
 
 install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

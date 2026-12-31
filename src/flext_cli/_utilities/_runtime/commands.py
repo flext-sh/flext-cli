@@ -12,11 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, override
 
 from flext_cli import c, m, p, r, settings
-from flext_cli._utilities import (
-    TimeoutExpired,
-    spawn_streamed_process,
-    streamed_creation_flags,
-)
+from flext_cli._utilities import FlextCliUtilitiesNativeRuntime, TimeoutExpired
 from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessExecution
 
 if TYPE_CHECKING:
@@ -86,7 +82,7 @@ class FlextCliUtilitiesRuntimeCommands(
             The resulting ``p.Cli.ProcessHandle``.
 
         """
-        return spawn_streamed_process(
+        return FlextCliUtilitiesNativeRuntime.spawn_streamed_process(
             command.cmd,
             command.cwd,
             command.env,
@@ -127,7 +123,7 @@ class FlextCliUtilitiesRuntimeCommands(
             The resulting ``int``.
 
         """
-        return streamed_creation_flags()
+        return FlextCliUtilitiesNativeRuntime.streamed_creation_flags()
 
     @classmethod
     def run(

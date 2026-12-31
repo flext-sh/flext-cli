@@ -24,17 +24,16 @@ _LINE = r"^[^\r\n\u2028\u2029\x85\x0b\x0c\x1c-\x1e]+$"
 _TEXT = r"^[^\r\n\u2028\u2029\x85\x0b\x0c\x1c-\x1e]*$"
 
 
-class _Normalized(m.FrozenModel):
-    """Frozen model whose string fields are stripped at the boundary."""
-
-    @m.field_validator("*", mode="before")
-    @classmethod
-    def _strip(cls, value: object) -> object:
-        return value.strip() if isinstance(value, str) else value
-
-
 class FlextCliModelsReport:
     """Report payload models, exposed flat in ``m.Cli.*``."""
+
+    class _Normalized(m.FrozenModel):
+        """Frozen model whose string fields are stripped at the boundary."""
+
+        @m.field_validator("*", mode="before")
+        @classmethod
+        def _strip(cls, value: object) -> object:
+            return value.strip() if isinstance(value, str) else value
 
     class ReportItem(_Normalized):
         """One measured item and the evidence behind it."""
