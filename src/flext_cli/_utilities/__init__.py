@@ -118,6 +118,9 @@ if TYPE_CHECKING:
     from flext_cli._utilities.documents import FlextCliUtilitiesDocuments
     from flext_cli._utilities.env import FlextCliUtilitiesEnv
     from flext_cli._utilities.file_changes import FlextCliUtilitiesFileChanges
+    from flext_cli._utilities.file_model_migration import (
+        FlextCliUtilitiesFileModelMigration,
+    )
     from flext_cli._utilities.file_test_helpers import FlextCliUtilitiesFileTestHelpers
     from flext_cli._utilities.files import FlextCliUtilitiesFiles
     from flext_cli._utilities.formatters import FlextCliUtilitiesFormatters
@@ -129,9 +132,8 @@ if TYPE_CHECKING:
     from flext_cli._utilities.markdown_parsing import FlextCliUtilitiesMarkdownParsing
     from flext_cli._utilities.matching import FlextCliUtilitiesMatching
     from flext_cli._utilities.native_runtime import (
+        FlextCliUtilitiesNativeRuntime,
         TimeoutExpired,
-        spawn_streamed_process,
-        streamed_creation_flags,
     )
     from flext_cli._utilities.option_builder import FlextCliUtilitiesOptionBuilder
     from flext_cli._utilities.options_annotations import (
@@ -146,6 +148,7 @@ if TYPE_CHECKING:
     from flext_cli._utilities.prompts import FlextCliUtilitiesPrompts
     from flext_cli._utilities.report import FlextCliUtilitiesReport
     from flext_cli._utilities.runtime import FlextCliUtilitiesRuntime
+    from flext_cli._utilities.schema import FlextCliUtilitiesSchema
     from flext_cli._utilities.settings import FlextCliUtilitiesSettings
     from flext_cli._utilities.tables import FlextCliUtilitiesTables
     from flext_cli._utilities.template import FlextCliUtilitiesTemplate
@@ -202,6 +205,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliUtilitiesDocuments": ".documents",
     "FlextCliUtilitiesEnv": ".env",
     "FlextCliUtilitiesFileChanges": ".file_changes",
+    "FlextCliUtilitiesFileModelMigration": ".file_model_migration",
     "FlextCliUtilitiesFileTestHelpers": ".file_test_helpers",
     "FlextCliUtilitiesFiles": ".files",
     "FlextCliUtilitiesFormatters": ".formatters",
@@ -211,6 +215,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliUtilitiesMarkdownLinks": ".markdown_links",
     "FlextCliUtilitiesMarkdownParsing": ".markdown_parsing",
     "FlextCliUtilitiesMatching": ".matching",
+    "FlextCliUtilitiesNativeRuntime": ".native_runtime",
     "FlextCliUtilitiesOptionBuilder": ".option_builder",
     "FlextCliUtilitiesOptionsAnnotations": ".options_annotations",
     "FlextCliUtilitiesOptionsFields": ".options_fields",
@@ -223,6 +228,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliUtilitiesReport": ".report",
     "FlextCliUtilitiesRuntime": ".runtime",
     "FlextCliUtilitiesRuntimeTyper": ".framework",
+    "FlextCliUtilitiesSchema": ".schema",
     "FlextCliUtilitiesSettings": ".settings",
     "FlextCliUtilitiesTables": ".tables",
     "FlextCliUtilitiesTemplate": ".template",
@@ -231,8 +237,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliUtilitiesXlsx": ".xlsx",
     "FlextCliUtilitiesYaml": ".yaml",
     "TimeoutExpired": ".native_runtime",
-    "spawn_streamed_process": ".native_runtime",
-    "streamed_creation_flags": ".native_runtime",
 }
 __all__ = (
     "FlextCliUtilitiesAtomicDirectoryChain",
@@ -281,6 +285,7 @@ __all__ = (
     "FlextCliUtilitiesDocuments",
     "FlextCliUtilitiesEnv",
     "FlextCliUtilitiesFileChanges",
+    "FlextCliUtilitiesFileModelMigration",
     "FlextCliUtilitiesFileTestHelpers",
     "FlextCliUtilitiesFiles",
     "FlextCliUtilitiesFormatters",
@@ -290,6 +295,7 @@ __all__ = (
     "FlextCliUtilitiesMarkdownLinks",
     "FlextCliUtilitiesMarkdownParsing",
     "FlextCliUtilitiesMatching",
+    "FlextCliUtilitiesNativeRuntime",
     "FlextCliUtilitiesOptionBuilder",
     "FlextCliUtilitiesOptionsAnnotations",
     "FlextCliUtilitiesOptionsFields",
@@ -302,6 +308,7 @@ __all__ = (
     "FlextCliUtilitiesReport",
     "FlextCliUtilitiesRuntime",
     "FlextCliUtilitiesRuntimeTyper",
+    "FlextCliUtilitiesSchema",
     "FlextCliUtilitiesSettings",
     "FlextCliUtilitiesTables",
     "FlextCliUtilitiesTemplate",
@@ -310,8 +317,6 @@ __all__ = (
     "FlextCliUtilitiesXlsx",
     "FlextCliUtilitiesYaml",
     "TimeoutExpired",
-    "spawn_streamed_process",
-    "streamed_creation_flags",
 )
 
 install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

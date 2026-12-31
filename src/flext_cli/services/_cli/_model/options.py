@@ -114,13 +114,7 @@ class FlextCliCliModelOptions:
                     values, by_name=True, strict=False
                 )
             except m.ValidationError as exc:
-                u.Cli.framework_reject_input(
-                    exc,
-                    self._spellings,
-                    hide_input=bool(
-                        self._model_cls.model_config.get("hide_input_in_errors")
-                    ),
-                )
+                u.Cli.framework_reject_input(exc, self._spellings)
             return self._handler(model)
 
     @staticmethod

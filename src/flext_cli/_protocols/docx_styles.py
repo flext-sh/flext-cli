@@ -8,11 +8,14 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import Literal, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
 from flext_core import FlextProtocols
 
 from flext_cli._protocols import FlextCliProtocolsColor
+
+if TYPE_CHECKING:
+    from flext_cli import t
 
 
 class FlextCliProtocolsDocxStyles:
@@ -55,9 +58,7 @@ class FlextCliProtocolsDocxStyles:
             ...
 
         @property
-        def underline(
-            self,
-        ) -> Literal["single", "double", "singleAccounting", "doubleAccounting"] | None:
+        def underline(self) -> t.Cli.UnderlineStyle | None:
             """Underline style."""
             ...
 

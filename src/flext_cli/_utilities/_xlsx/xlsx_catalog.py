@@ -18,8 +18,7 @@ from flext_cli._utilities._xlsx import (
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from openpyxl import Workbook
-    from openpyxl.cell.cell import Cell, MergedCell
+    from flext_cli import t
 
 
 class FlextCliUtilitiesXlsxCatalog(
@@ -72,7 +71,9 @@ class FlextCliUtilitiesXlsxCatalog(
         return r[tuple[p.Cli.XlsxSourceVisualStyle, ...]].ok(ordered)
 
     @staticmethod
-    def _distinct_style_cells(workbook: Workbook) -> Iterator[Cell | MergedCell]:
+    def _distinct_style_cells(
+        workbook: t.Cli.XlsxWorkbook,
+    ) -> Iterator[t.Cli.XlsxEngineCell | t.Cli.XlsxMergedCell]:
         """Yield the first used cell of every distinct source style, in order.
 
         Yields:
@@ -92,7 +93,7 @@ class FlextCliUtilitiesXlsxCatalog(
                     yield cell
 
     @staticmethod
-    def _cell_in_use(cell: Cell | MergedCell) -> bool:
+    def _cell_in_use(cell: t.Cli.XlsxEngineCell | t.Cli.XlsxMergedCell) -> bool:
         """Report whether one cell carries a value, style, comment, or link.
 
         Returns:
@@ -104,7 +105,7 @@ class FlextCliUtilitiesXlsxCatalog(
         return cell.comment is not None or cell.hyperlink is not None
 
     @classmethod
-    def extract_style_catalog(
+    def xlsx_style_catalog(
         cls,
         request: p.Cli.XlsxStyleCatalogRequest,
     ) -> p.Result[p.Cli.XlsxStyleCatalog]:
@@ -162,7 +163,7 @@ class FlextCliUtilitiesXlsxCatalog(
         )
 
     @classmethod
-    def build_style_template(
+    def xlsx_style_template(
         cls,
         request: p.Cli.XlsxStyleTemplateRequest,
     ) -> p.Result[p.Cli.XlsxStyleTemplateResult]:

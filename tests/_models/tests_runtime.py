@@ -58,12 +58,6 @@ class TestsFlextCliModelsRuntime:
             c.Cli.OutputFormats.JSON
         )
 
-    class ModelCommandHiddenInput(m.BaseModel):
-        """Target model that hides rejected input in its validation errors."""
-
-        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(hide_input_in_errors=True)
-        count: Annotated[int, m.Field(description="Item count")] = 1
-
     class RuntimeCommandCase(m.BaseModel):
         """Runtime command parametrization case."""
 

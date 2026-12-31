@@ -146,7 +146,7 @@ class FlextCliUtilitiesRuntimeProcessExecution(
             exc.add_note(r[str].fail(str(exc), exception=exc).error or str(exc))
             state.primary_error = exc
             if state.process is not None:
-                signal_result = cls._signal_process_tree(
+                signal_result = cls.signal_process_tree(
                     state.process,
                     state.job_handle,
                     m.Cli.ProcessTreeSignal(signal_number=signal.SIGKILL, force=True),

@@ -19,6 +19,9 @@ if TYPE_CHECKING:
     from tests.unit.test_runtime_executable_and_deadline import (
         TestsFlextCliRuntimeExecutableAndDeadline,
     )
+    from tests.unit.test_service_route_selection import (
+        TestsFlextCliServiceRouteSelection,
+    )
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
@@ -27,11 +30,13 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "TestsFlextCliRuntimeExecutableAndDeadline": (
         ".test_runtime_executable_and_deadline"
     ),
+    "TestsFlextCliServiceRouteSelection": ".test_service_route_selection",
 }
 __all__ = (
     "TestsFlextCliConfigDocumentIngress",
     "TestsFlextCliRuntimeArgvVerbatim",
     "TestsFlextCliRuntimeExecutableAndDeadline",
+    "TestsFlextCliServiceRouteSelection",
 )
 
 install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

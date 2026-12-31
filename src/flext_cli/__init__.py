@@ -32,12 +32,10 @@ if TYPE_CHECKING:
     from flext_cli.base import FlextCliServiceBase, s
     from flext_cli.cli import main
     from flext_cli.constants import FlextCliConstants, c
-    from flext_cli.help_projection import FlextCliHelpProjection
-    from flext_cli.markdown_parser import FlextCliMarkdownParser
     from flext_cli.models import FlextCliModels, m
+    from flext_cli.process import FlextCliProcess
     from flext_cli.protocols import FlextCliProtocols, p
     from flext_cli.report import report_command
-    from flext_cli.schema_validator import FlextCliSchemaValidator
     from flext_cli.typings import FlextCliTypes, t
     from flext_cli.utilities import FlextCliUtilities, u
 
@@ -46,11 +44,9 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCli": ".api",
     "FlextCliConfig": "._config",
     "FlextCliConstants": ".constants",
-    "FlextCliHelpProjection": ".help_projection",
-    "FlextCliMarkdownParser": ".markdown_parser",
     "FlextCliModels": ".models",
+    "FlextCliProcess": ".process",
     "FlextCliProtocols": ".protocols",
-    "FlextCliSchemaValidator": ".schema_validator",
     "FlextCliServiceBase": ".base",
     "FlextCliSettings": "._settings",
     "FlextCliTypes": ".typings",
@@ -86,11 +82,9 @@ __all__ = (
     "FlextCli",
     "FlextCliConfig",
     "FlextCliConstants",
-    "FlextCliHelpProjection",
-    "FlextCliMarkdownParser",
     "FlextCliModels",
+    "FlextCliProcess",
     "FlextCliProtocols",
-    "FlextCliSchemaValidator",
     "FlextCliServiceBase",
     "FlextCliSettings",
     "FlextCliTypes",

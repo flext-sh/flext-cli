@@ -19,6 +19,9 @@ if TYPE_CHECKING:
     from flext_cli._utilities._runtime.process_cleanup import (
         FlextCliUtilitiesRuntimeProcessCleanup,
     )
+    from flext_cli._utilities._runtime.process_entry import (
+        FlextCliUtilitiesRuntimeProcessEntry,
+    )
     from flext_cli._utilities._runtime.process_execution import (
         FlextCliUtilitiesRuntimeProcessExecution,
     )
@@ -73,6 +76,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliUtilitiesRuntimeCommands": ".commands",
     "FlextCliUtilitiesRuntimeDarwinProcessGroup": ".darwin_process_group",
     "FlextCliUtilitiesRuntimeProcessCleanup": ".process_cleanup",
+    "FlextCliUtilitiesRuntimeProcessEntry": ".process_entry",
     "FlextCliUtilitiesRuntimeProcessExecution": ".process_execution",
     "FlextCliUtilitiesRuntimeProcessGroup": ".process_group",
     "FlextCliUtilitiesRuntimeProcessIsolation": ".process_isolation",
@@ -94,6 +98,7 @@ __all__ = (
     "FlextCliUtilitiesRuntimeCommands",
     "FlextCliUtilitiesRuntimeDarwinProcessGroup",
     "FlextCliUtilitiesRuntimeProcessCleanup",
+    "FlextCliUtilitiesRuntimeProcessEntry",
     "FlextCliUtilitiesRuntimeProcessExecution",
     "FlextCliUtilitiesRuntimeProcessGroup",
     "FlextCliUtilitiesRuntimeProcessIsolation",

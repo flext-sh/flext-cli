@@ -17,7 +17,7 @@ from flext_core import FlextProtocols
 
 if TYPE_CHECKING:
     from flext_cli import t
-    from flext_cli._protocols import FlextCliProtocolsProcess
+    from flext_cli._protocols._services import FlextCliProtocolsServicesProcess
 
 
 class FlextCliProtocolsProcessRuntime:
@@ -130,7 +130,7 @@ class FlextCliProtocolsProcessRuntime:
         """Structural data contract projected from the owning model."""
 
         pump: threading.Thread
-        stream: FlextCliProtocolsProcess.RuntimeClosableStream
+        stream: FlextCliProtocolsServicesProcess.RuntimeClosableStream
         direction: Literal["input", "output"]
 
     @runtime_checkable

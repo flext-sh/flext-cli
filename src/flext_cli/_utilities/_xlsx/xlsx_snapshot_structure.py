@@ -8,16 +8,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from openpyxl.utils.cell import column_index_from_string
-from openpyxl.workbook.defined_name import DefinedName
-from openpyxl.worksheet.table import Table
-
-from flext_cli import c, m, p, r
+from flext_cli import c, e, m, p, r
+from flext_cli._utilities._xlsx import engine
 
 if TYPE_CHECKING:
-    from openpyxl import Workbook
-    from openpyxl.worksheet.worksheet import Worksheet
-
+    from flext_cli import t
 
 # Why: tier-whitelist forbids bare pydantic imports outside flext-core;
 # route through the c facade re-export (matches conversion.py/tables.py/yaml.py).
@@ -70,12 +65,12 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
 
     @staticmethod
     def _snapshot_tables(
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
     ) -> p.Result[tuple[m.Cli.XlsxTableSnapshot, ...]]:
         tables: tuple[m.Cli.XlsxTableSnapshot, ...] = ()
         try:
             for item in worksheet.tables.values():
-                if not isinstance(item, Table):
+                if not isinstance(item, engine.Table):
                     return r[tuple[m.Cli.XlsxTableSnapshot, ...]].fail(
                         f"Unsupported table value: {item.__class__.__name__}",
                     )
@@ -102,7 +97,7 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
             c.ValidationError,
             ValueError,
         ) as exc:
-            detail = str(exc).strip() or exc.__class__.__name__
+            detail = e.error_text(exc).strip() or exc.__class__.__name__
             return r[tuple[m.Cli.XlsxTableSnapshot, ...]].fail(
                 f"Table snapshot failed: {detail}",
             )
@@ -114,7 +109,7 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
 
     @staticmethod
     def _snapshot_rows(
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
     ) -> p.Result[tuple[m.Cli.XlsxRowDimensionSnapshot, ...]]:
         rows: tuple[m.Cli.XlsxRowDimensionSnapshot, ...] = ()
         try:
@@ -129,7 +124,7 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
                     ),
                 )
         except (TypeError, c.ValidationError, ValueError) as exc:
-            detail = str(exc).strip() or exc.__class__.__name__
+            detail = e.error_text(exc).strip() or exc.__class__.__name__
             return r[tuple[m.Cli.XlsxRowDimensionSnapshot, ...]].fail(
                 f"Row-dimension snapshot failed: {detail}",
             )
@@ -141,12 +136,12 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
 
     @staticmethod
     def _snapshot_columns(
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
     ) -> p.Result[tuple[m.Cli.XlsxColumnDimensionSnapshot, ...]]:
         columns: tuple[m.Cli.XlsxColumnDimensionSnapshot, ...] = ()
         try:
             for item in worksheet.column_dimensions.values():
-                anchor = column_index_from_string(item.index)
+                anchor = engine.column_index_from_string(item.index)
                 columns = (
                     *columns,
                     m.Cli.XlsxColumnDimensionSnapshot(
@@ -159,7 +154,7 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
                     ),
                 )
         except (TypeError, c.ValidationError, ValueError) as exc:
-            detail = str(exc).strip() or exc.__class__.__name__
+            detail = e.error_text(exc).strip() or exc.__class__.__name__
             return r[tuple[m.Cli.XlsxColumnDimensionSnapshot, ...]].fail(
                 f"Column-dimension snapshot failed: {detail}",
             )
@@ -174,12 +169,12 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
 
     @staticmethod
     def _snapshot_names(
-        workbook: Workbook,
+        workbook: t.Cli.XlsxWorkbook,
     ) -> p.Result[tuple[m.Cli.XlsxDefinedNameSnapshot, ...]]:
         names: tuple[m.Cli.XlsxDefinedNameSnapshot, ...] = ()
         try:
             for item in workbook.defined_names.values():
-                if not isinstance(item, DefinedName):
+                if not isinstance(item, engine.DefinedName):
                     return r[tuple[m.Cli.XlsxDefinedNameSnapshot, ...]].fail(
                         f"Unsupported defined name: {item.__class__.__name__}",
                     )
@@ -198,7 +193,7 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
                     ),
                 )
         except (TypeError, c.ValidationError, ValueError) as exc:
-            detail = str(exc).strip() or exc.__class__.__name__
+            detail = e.error_text(exc).strip() or exc.__class__.__name__
             return r[tuple[m.Cli.XlsxDefinedNameSnapshot, ...]].fail(
                 f"Defined-name snapshot failed: {detail}",
             )

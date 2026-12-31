@@ -11,35 +11,11 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Literal, get_args
+from typing import get_args
 
-from flext_core import m, u
+from flext_core import m
 
-if TYPE_CHECKING:
-    from flext_cli import t
-
-type DeniedSyscallName = Literal[
-    "socket",
-    "socketpair",
-    "connect",
-    "bind",
-    "listen",
-    "accept",
-    "accept4",
-    "sendto",
-    "recvfrom",
-    "sendmsg",
-    "recvmsg",
-    "sendmmsg",
-    "recvmmsg",
-    "io_uring_setup",
-    "io_uring_enter",
-    "io_uring_register",
-]
-"""Closed vocabulary of complete symbolic syscalls the native policy may deny.
-
-Names such as ``listen`` are syscall identifiers, not CQRS action prefixes.
-"""
+from flext_cli import t
 
 
 class FlextCliModelsConfig:
@@ -64,7 +40,7 @@ class FlextCliModelsConfig:
                 "Exact relative parts elected in the declared distribution RECORD"
             ),
         )
-        denied_syscalls: tuple[DeniedSyscallName, ...] = m.Field(
+        denied_syscalls: tuple[t.Cli.DeniedSyscallName, ...] = m.Field(
             description="Symbolic native network and io_uring denials",
         )
 
@@ -118,8 +94,8 @@ class FlextCliModelsConfig:
         @m.field_validator("denied_syscalls")
         @classmethod
         def _validate_policy_floor(
-            cls, value: tuple[DeniedSyscallName, ...]
-        ) -> tuple[DeniedSyscallName, ...]:
+            cls, value: tuple[t.Cli.DeniedSyscallName, ...]
+        ) -> tuple[t.Cli.DeniedSyscallName, ...]:
             """Require every native syscall obligation exactly once.
 
             Returns:
@@ -129,9 +105,7 @@ class FlextCliModelsConfig:
                 ValueError: If a required syscall is missing or duplicated.
 
             """
-            required = u.type_adapter(tuple[DeniedSyscallName, ...]).validate_python(
-                get_args(DeniedSyscallName.__value__), strict=True
-            )
+            required = get_args(t.Cli.DeniedSyscallName.__value__)
             if len(value) != len(required) or set(value) != set(required):
                 msg = (
                     "denied_syscalls must contain every native syscall obligation "

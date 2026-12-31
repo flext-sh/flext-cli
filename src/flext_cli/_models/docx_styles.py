@@ -10,6 +10,7 @@ from typing import Annotated, Literal
 
 from flext_core import m
 
+from flext_cli import t
 from flext_cli._models import FlextCliModelsColor
 
 
@@ -38,9 +39,10 @@ class FlextCliModelsDocxStyles:
         size: Annotated[float, m.Field(gt=0, description="Font size.")] | None = None
         bold: bool | None = m.Field(default=None, description="Bold font state.")
         italic: bool | None = m.Field(default=None, description="Italic font state.")
-        underline: (
-            Literal["single", "double", "singleAccounting", "doubleAccounting"] | None
-        ) = m.Field(default=None, description="Underline style.")
+        underline: t.Cli.UnderlineStyle | None = m.Field(
+            default=None,
+            description="Underline style.",
+        )
         strike: bool | None = m.Field(default=None, description="Strike font state.")
         color: FlextCliModelsDocxStyles.DocxColor | None = m.Field(
             default=None,

@@ -62,12 +62,6 @@ class TestsFlextCliProtocolsTestsRuntime:
         output: c.Cli.OutputFormats
 
     @runtime_checkable
-    class ModelCommandHiddenInput(FlextTestsProtocols.BaseModel, Protocol):
-        """Structural data contract projected from the owning model."""
-
-        count: int
-
-    @runtime_checkable
     class RuntimeCommandCase(FlextTestsProtocols.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 

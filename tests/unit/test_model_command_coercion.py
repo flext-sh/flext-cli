@@ -132,8 +132,8 @@ raise SystemExit(flext_cli.cli.finalize_result(result))
             has=["<path>", "<int>", "<float>", "<list[Path]>", f"<{choices}>"],
         )
 
-    def test_a_bad_choice_is_the_models_message_with_the_input(self) -> None:
-        """An unknown or wrongly cased choice is refused by the model, naming it."""
+    def test_a_bad_choice_is_the_models_message_without_the_input(self) -> None:
+        """An unknown or wrongly cased choice is refused by the rule it broke."""
         for value in ("bogus", "YAML"):
             bound: list[t.Cli.ModelLike] = []
             outcome = u.Tests.cli_in_process(
@@ -142,7 +142,8 @@ raise SystemExit(flext_cli.cli.finalize_result(result))
             )
 
             tm.that(outcome.outcome.raw_return_code, eq=2)
-            tm.that(outcome.stderr, has=["--output", repr(value), "Input should be"])
+            tm.that(outcome.stderr, has=["--output", "Input should be"])
+            tm.that(outcome.stderr, lacks=repr(value))
             tm.that(bound, empty=True)
 
     def test_a_missing_required_option_still_names_the_option(self) -> None:
@@ -156,11 +157,11 @@ raise SystemExit(flext_cli.cli.finalize_result(result))
         tm.that(outcome.stderr, has="--root")
         tm.that(outcome.stderr, lacks="<path>")
 
-    def test_a_model_hiding_its_input_keeps_it_out_of_the_message(self) -> None:
-        """A model with ``hide_input_in_errors`` never has its input echoed."""
+    def test_a_rejected_value_never_reaches_the_message(self) -> None:
+        """The value typed may be a credential, so no model has it echoed."""
         outcome = u.Tests.cli_in_process(
-            self._entrypoint(m.Tests.ModelCommandHiddenInput, []),
-            ["run", "--count", "secret-not-a-number"],
+            self._entrypoint(m.Tests.ModelCommandTyped, []),
+            ["run", "--root", "/srv", "--count", "secret-not-a-number"],
         )
 
         tm.that(outcome.outcome.raw_return_code, eq=2)

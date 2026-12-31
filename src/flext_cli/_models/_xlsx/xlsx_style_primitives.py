@@ -10,6 +10,7 @@ from typing import Annotated, Literal
 
 from flext_core import m
 
+from flext_cli import t
 from flext_cli._models import FlextCliModelsColor
 
 
@@ -50,9 +51,10 @@ class FlextCliModelsXlsxStylePrimitives:
             description="Condensed font state.",
         )
         extend: bool | None = m.Field(default=None, description="Extended font state.")
-        underline: (
-            Literal["single", "double", "singleAccounting", "doubleAccounting"] | None
-        ) = m.Field(default=None, description="Underline style.")
+        underline: t.Cli.UnderlineStyle | None = m.Field(
+            default=None,
+            description="Underline style.",
+        )
         vertical_align: Literal["superscript", "subscript", "baseline"] | None = (
             m.Field(default=None, description="Vertical font alignment.")
         )

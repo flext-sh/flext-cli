@@ -18,16 +18,15 @@ from typing import TYPE_CHECKING
 
 from flext_core import u
 
-import flext_cli
 from flext_cli import c, m, p, r, t
-from flext_cli._utilities import FlextCliUtilitiesJson
+from flext_cli._utilities import FlextCliUtilitiesJson, FlextCliUtilitiesSchema
 from flext_cli._utilities._toml import FlextCliUtilitiesTomlDocuments
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 
-class FlextCliUtilitiesConfig:
+class FlextCliUtilitiesConfig(FlextCliUtilitiesSchema):
     """Universal multi-format config load + schema validation (ADR-005)."""
 
     @staticmethod
@@ -115,23 +114,6 @@ class FlextCliUtilitiesConfig:
                 schema_ref=str(schema_path) if schema_path is not None else None,
             ),
         )
-
-    @staticmethod
-    def schema_validate(data: t.JsonMapping, schema_path: Path) -> p.Result[bool]:
-        """Validate ``data`` against the JSON Schema at ``schema_path`` → ``r[bool]``.
-
-        The schema's own ``$schema`` selects the draft; Draft 2020-12 applies
-        only when the schema declares none.
-
-        Returns:
-            The resulting ``p.Result[bool]``.
-
-        """
-        schema_read = FlextCliUtilitiesJson.json_read(schema_path)
-        if schema_read.failure:
-            return r[bool].from_failure(schema_read)
-        schema = dict(schema_read.value)
-        return flext_cli.FlextCliSchemaValidator.validate(schema, data)
 
 
 __all__: MutableSequence[str] = ["FlextCliUtilitiesConfig"]

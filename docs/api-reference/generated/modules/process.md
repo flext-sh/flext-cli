@@ -1,4 +1,4 @@
-# flext_cli.schema_validator
+# flext_cli.process
 
 <!-- @flext-generated: full -->
 
@@ -6,7 +6,7 @@
 
 <!-- TOC END -->
 
-::: flext_cli.schema_validator
+::: flext_cli.process
 
     options:
       show_root_heading: true

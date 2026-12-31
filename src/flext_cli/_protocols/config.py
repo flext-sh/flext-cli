@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Protocol, runtime_checkable
 from flext_core import FlextProtocols
 
 if TYPE_CHECKING:
-    from typing import Literal
+    from flext_cli import t
 
 
 class FlextCliProtocolsConfig:
@@ -45,29 +45,7 @@ class FlextCliProtocolsConfig:
             ...
 
         @property
-        def denied_syscalls(
-            self,
-        ) -> tuple[
-            Literal[
-                "socket",
-                "socketpair",
-                "connect",
-                "bind",
-                "listen",
-                "accept",
-                "accept4",
-                "sendto",
-                "recvfrom",
-                "sendmsg",
-                "recvmsg",
-                "sendmmsg",
-                "recvmmsg",
-                "io_uring_setup",
-                "io_uring_enter",
-                "io_uring_register",
-            ],
-            ...,
-        ]:
+        def denied_syscalls(self) -> tuple[t.Cli.DeniedSyscallName, ...]:
             """Symbolic native network and io_uring denials."""
             ...
 

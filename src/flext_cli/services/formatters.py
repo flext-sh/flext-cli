@@ -41,8 +41,8 @@ class FlextCliFormatters(s[p.Cli.RuntimeStatus]):
 
         Args:
             message: Message to display.
-            message_type: Message type (info, success, error, warning); the
-                default type applies when omitted.
+            message_type: Message type; ``PLAIN`` has no marker or style, and
+                the default type applies when omitted.
 
         """
         payload, style = u.Cli.output_message_payload(message, message_type)

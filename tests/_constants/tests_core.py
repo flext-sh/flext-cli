@@ -33,6 +33,7 @@ class TestsFlextCliConstantsCore:
         "networkx",
         "markdown_it",
         "jsonschema",
+        "jinja2",
     )
     ENV_READ_ABSENT_NAME: ClassVar[str] = "FLEXT_CLI_ENV_READ_ABSENT"
     ENV_READ_CASES: ClassVar[Mapping[str, str]] = MappingProxyType({
@@ -41,6 +42,7 @@ class TestsFlextCliConstantsCore:
     })
     ENV_READ_PROBE_NAME: ClassVar[str] = "FLEXT_CLI_ENV_READ_PROBE"
     ENV_READ_PROBE_VALUE: ClassVar[str] = "probe-value"
+    SYSTEM_MOUNTS: ClassVar[Sequence[str]] = ("/sys", "/dev")
     VERSION_VALID_SEMVER: ClassVar[str] = c.Cli.CLI_VERSION
     VERSION_COMPATIBLE: ClassVar[str] = ".".join(VERSION_VALID_SEMVER.split(".")[:2])
     VERSION_VALID_SEMVER_COMPLEX: ClassVar[str] = "1.2.3-alpha.1+build.123"
