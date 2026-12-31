@@ -10,6 +10,8 @@ import time
 import uuid
 from pathlib import Path
 
+from flext_infra import FlextInfraTestRunner
+
 from tests import c, m, tm, u
 
 _TOOL = "flext-probe-tool"
@@ -100,6 +102,7 @@ class TestsFlextCliRuntimeExecutableAndDeadline:
         tm.that(result.error or "", has=name)
         tm.that(result.error_code, eq=c.Cli.ERROR_CODE_EXECUTABLE_NOT_FOUND)
 
+    @FlextInfraTestRunner.nodes.mark.slow
     def test_deadline_kills_the_whole_process_group(self) -> None:
         """Expiry stops child and grandchild and reports a failure."""
         seconds = f"29.{uuid.uuid4().int % 10**6:06d}"
