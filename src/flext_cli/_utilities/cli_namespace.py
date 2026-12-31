@@ -8,8 +8,6 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from pydantic import ConfigDict
-
 from flext_cli import t
 from flext_cli._utilities import (
     FlextCliUtilitiesAuth,
@@ -21,6 +19,7 @@ from flext_cli._utilities import (
     FlextCliUtilitiesDocuments,
     FlextCliUtilitiesEnv,
     FlextCliUtilitiesFileChanges,
+    FlextCliUtilitiesFileModelMigration,
     FlextCliUtilitiesFiles,
     FlextCliUtilitiesFileTestHelpers,
     FlextCliUtilitiesFormatters,
@@ -35,7 +34,6 @@ from flext_cli._utilities import (
     FlextCliUtilitiesProcesses,
     FlextCliUtilitiesPrompts,
     FlextCliUtilitiesReport,
-    FlextCliUtilitiesRuntime,
     FlextCliUtilitiesSettings,
     FlextCliUtilitiesTables,
     FlextCliUtilitiesTemplate,
@@ -57,6 +55,7 @@ class FlextCliUtilitiesCli(
     FlextCliUtilitiesTemplate,
     FlextCliUtilitiesFileTestHelpers,
     FlextCliUtilitiesFileChanges,
+    FlextCliUtilitiesFileModelMigration,
     FlextCliUtilitiesFiles,
     FlextCliUtilitiesFormatters,
     FlextCliUtilitiesFramework,
@@ -70,7 +69,6 @@ class FlextCliUtilitiesCli(
     FlextCliUtilitiesPrompts,
     FlextCliUtilitiesReport,
     FlextCliUtilitiesProcesses,
-    FlextCliUtilitiesRuntime,
     FlextCliUtilitiesSettings,
     FlextCliUtilitiesTables,
     FlextCliUtilitiesToml,
@@ -79,9 +77,9 @@ class FlextCliUtilitiesCli(
     FlextCliUtilitiesDocuments,
     FlextCliUtilitiesYaml,
 ):
-    """Compose utilities; DOCX and PPTX owners load here, XLSX on its operation."""
+    """Compose the CLI utility domains."""
 
-    model_config: ClassVar[t.ConfigDict] = ConfigDict(ignored_types=(type,))
+    model_config: ClassVar[t.ConfigDict] = {"ignored_types": (type,)}
 
 
 __all__: tuple[str, ...] = ("FlextCliUtilitiesCli",)

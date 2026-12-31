@@ -1,3 +1,4 @@
+# AUTO-GENERATED FILE — Regenerate with: make check
 """CLI Pydantic domain models.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
@@ -27,8 +28,6 @@ from flext_cli._models._base import (
 
 
 class FlextCliModelsBase(
-    FlextCliModelsAtomicPublication,
-    FlextCliModelsAtomicSymlink,
     FlextCliModelsBaseCommandExecution,
     FlextCliModelsBaseAtomicPaths,
     FlextCliModelsBaseCommandRoutes,
@@ -41,6 +40,8 @@ class FlextCliModelsBase(
     FlextCliModelsBaseAtomicDirectoryChain,
     FlextCliModelsBaseAtomicPhysicalTree,
     FlextCliModelsBaseAtomicObservations,
+    FlextCliModelsAtomicPublication,
+    FlextCliModelsAtomicSymlink,
 ):
     """Public facade for FlextCliModelsBase."""
 

@@ -32,6 +32,7 @@ from flext_cli._protocols import (
     FlextCliProtocolsTableRender,
     FlextCliProtocolsTemplate,
     FlextCliProtocolsXlsx,
+    services,
 )
 
 
@@ -43,6 +44,7 @@ class FlextCliProtocols(FlextProtocols):
     """
 
     class Cli(
+        services.FlextCliProtocolsServices.Cli,
         FlextCliProtocolsAtomicFile,
         FlextCliProtocolsAtomicQueries,
         FlextCliProtocolsBase,

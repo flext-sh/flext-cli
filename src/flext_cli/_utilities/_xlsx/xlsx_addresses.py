@@ -6,14 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from openpyxl.utils.cell import (
-    absolute_coordinate,
-    get_column_letter,
-    quote_sheetname,
-    range_boundaries,
-)
-
 from flext_cli import c, m, p, r
+from flext_cli._utilities._xlsx import engine
 
 
 class FlextCliUtilitiesXlsxAddresses:
@@ -23,7 +17,7 @@ class FlextCliUtilitiesXlsxAddresses:
     # policy, shared by cells, layout, tables, names, and worksheet rules.
     @staticmethod
     def _cell_ref(address: p.Cli.XlsxCellAddress) -> str:
-        return f"{get_column_letter(address.column)}{address.row}"
+        return f"{engine.get_column_letter(address.column)}{address.row}"
 
     @classmethod
     def _range_ref(cls, area: p.Cli.XlsxCellRange) -> str:
@@ -37,17 +31,17 @@ class FlextCliUtilitiesXlsxAddresses:
 
     @classmethod
     def _absolute_range_ref(cls, area: p.Cli.XlsxCellRange) -> str:
-        reference: str = absolute_coordinate(cls._range_ref(area))
+        reference: str = engine.absolute_coordinate(cls._range_ref(area))
         return reference
 
     @staticmethod
     def _column_ref(index: int) -> str:
-        reference: str = get_column_letter(index)
+        reference: str = engine.get_column_letter(index)
         return reference
 
     @staticmethod
     def _sheet_ref(name: str) -> str:
-        reference: str = quote_sheetname(name)
+        reference: str = engine.quote_sheetname(name)
         return reference
 
     @classmethod
@@ -71,7 +65,7 @@ class FlextCliUtilitiesXlsxAddresses:
         return r[p.Cli.XlsxCellRange].fail(f"{c.Cli.XlsxError.RANGE_INVALID}: {detail}")
 
     @classmethod
-    def parse_cell_range(
+    def xlsx_parse_range(
         cls,
         request: p.Cli.XlsxParseRangeRequest,
     ) -> p.Result[p.Cli.XlsxCellRange]:
@@ -82,7 +76,7 @@ class FlextCliUtilitiesXlsxAddresses:
 
         """
         try:
-            first_column, first_row, last_column, last_row = range_boundaries(
+            first_column, first_row, last_column, last_row = engine.range_boundaries(
                 request.reference,
             )
         except (TypeError, ValueError) as exc:
@@ -109,7 +103,7 @@ class FlextCliUtilitiesXlsxAddresses:
 
     # mro-j2yt.1 (xlsx_reference_api): keep vendor formatting behind cli.
     @classmethod
-    def format_cell_reference(
+    def xlsx_format_reference(
         cls,
         request: p.Cli.XlsxFormatReferenceRequest,
     ) -> p.Result[p.Cli.XlsxReference]:

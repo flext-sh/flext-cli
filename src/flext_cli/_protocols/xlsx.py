@@ -1,3 +1,4 @@
+# AUTO-GENERATED FILE — Regenerate with: make check
 """Public-shape protocols for the private XLSX byte boundary.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.

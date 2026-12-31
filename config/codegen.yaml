@@ -3,3 +3,22 @@ Infra:
     repository:
       namespace_scan_dirs:
       - src
+      project:
+        package_name: flext_cli
+        class_stem: FlextCli
+        namespace: Cli
+        constant_name: flext-cli
+        namespace_attribute: cli
+        alias: cli
+        environment_prefix: FLEXT_CLI_
+        description: FLEXT CLI - Developer Command Line Interface
+        license: MIT
+        author_name: FLEXT Team
+        author_email: team@flext.sh
+        upstream: flext_core
+        homepage: https://github.com/flext-sh/flext-cli
+        documentation: https://github.com/flext-sh/flext-cli/blob/main/README.md
+        repository_root_rel: .
+        year: 2026
+        runtime_dependency_overlay:
+          - "openpyxl>=3.1.5"

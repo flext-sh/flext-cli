@@ -28,6 +28,7 @@ if TYPE_CHECKING:
 class FlextCliUtilitiesAtomicDirectoryDescriptor:
     """Canonical namespace owner."""
 
+    _DIRECTORY_CREATE_MODE: ClassVar[int] = 0o700
     _SECURE_DIRECTORY_CREATE_MODE: ClassVar[int] = 0o700
 
     @staticmethod

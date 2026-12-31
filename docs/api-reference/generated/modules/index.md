@@ -14,6 +14,7 @@ These pages are generated from public modules and their docstrings.
 - [flext_cli.constants](constants.md)
 - [flext_cli.markdown_parser](markdown_parser.md)
 - [flext_cli.models](models.md)
+- [flext_cli.process](process.md)
 - [flext_cli.protocols](protocols.md)
 - [flext_cli.report](report.md)
 - [flext_cli.schema_validator](schema_validator.md)

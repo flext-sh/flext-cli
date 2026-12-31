@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from tests import c, m, t, tm, u
+from tests import FlextCli, c, m, t, tm, u
 
 
 class TestsFlextCliOptions:
@@ -159,7 +159,7 @@ class TestsFlextCliOptions:
     @staticmethod
     def test_reorder_prefixed_options_moves_shared_flags_after_subcommand() -> None:
         """Verify that reorder prefixed options moves shared flags after subcommand."""
-        reordered = u.Cli.reorder_prefixed_options(
+        reordered = FlextCli.reorder_prefixed_options(
             ["--debug", "--log-level", "DEBUG", "check", "--all"],
             bool_options=("--debug",),
             value_options=("--log-level",),
