@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 from flext_core import u
 from typing_extensions import TypeForm
 
-from flext_cli import c, m, p, r, t
+from flext_cli import c, e, m, p, r, t
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -428,7 +428,7 @@ class FlextCliUtilitiesTablesRenderer:
             resolved = m.Cli.TableConfig.model_validate(settings_data)
         except c.ValidationError as exc:
             return r[p.Cli.TableConfig].fail(
-                c.Cli.OUTPUT_TABLE_CONFIG_INVALID_FMT.format(error=exc),
+                c.Cli.OUTPUT_TABLE_CONFIG_INVALID_FMT.format(error=e.error_text(exc)),
                 exception=exc,
             )
         return r[p.Cli.TableConfig].ok(resolved)
@@ -451,7 +451,7 @@ class FlextCliUtilitiesTablesRenderer:
             )
         except c.ValidationError as exc:
             return r[Sequence[t.Cli.TableRow]].fail(
-                c.Cli.OUTPUT_TABLE_DATA_INVALID_FMT.format(error=exc),
+                c.Cli.OUTPUT_TABLE_DATA_INVALID_FMT.format(error=e.error_text(exc)),
                 exception=exc,
             )
 

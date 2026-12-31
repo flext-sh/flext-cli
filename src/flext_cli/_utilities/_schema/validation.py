@@ -42,7 +42,12 @@ class FlextCliUtilitiesSchemaValidation:
         validator_class = validator_for(schema, default=Draft202012Validator)
         try:
             validator_class(schema).validate(dict(data))
-        except (ValidationError, SchemaError) as exc:
+        except ValidationError as exc:
+            # The native message quotes the rejected value: name the rule instead.
+            return r[bool].fail_op(
+                "schema_validate", f"{exc.json_path}: rejected by {exc.validator}"
+            )
+        except SchemaError as exc:
             return r[bool].fail_op("schema_validate", exc)
         return r[bool].ok(value=True)
 
