@@ -618,10 +618,15 @@ class FlextCliUtilitiesRuntimeTyper:
             adapter: t.ValueAdapter[t.JsonPayload] = u.type_adapter(annotation)
             try:
                 return adapter.validate_json(raw)
-            except ValueError as exc:
+            except c.ValidationError as exc:
                 # Click's parser hook discards a ValueError's text; the usage
-                # error carries the Pydantic cause and chains the original.
-                raise typer.BadParameter(str(exc)) from exc
+                # error names each rule, never the typed value, and chains the
+                # original.
+                rules = "; ".join(
+                    f"{issue['loc']}: {issue['msg']} [type={issue['type']}]"
+                    for issue in e.validation_issues(exc)
+                )
+                raise typer.BadParameter(rules) from exc
 
         return parse
 

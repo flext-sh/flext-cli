@@ -8,14 +8,19 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import pytest
 from flext_tests import tm
 
-from tests import u
+from tests import m, u
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 _REJECTED = "S3CR3T-MARKER"
+
+
+class _Port(m.BaseModel):
+    port: int
 
 
 class TestsFlextCliRejectedValueStaysOut:
@@ -38,11 +43,15 @@ class TestsFlextCliRejectedValueStaysOut:
         tm.that(result.error, lacks=_REJECTED)
 
     @staticmethod
-    def test_table_config_override_of_a_wrong_type() -> None:
-        """The failure names the option, not the value given to it."""
-        result = u.Cli.tables_resolve_config(show_header=_REJECTED)
+    @pytest.mark.parametrize("content", [f'"{_REJECTED}"', f'{{"port": "{_REJECTED}'])
+    def test_json_file_that_is_rejected(tmp_path: Path, content: str) -> None:
+        """A wrong shape or a broken document never repeats the file's text."""
+        source = tmp_path / "input.json"
+        source.write_text(content, encoding="utf-8")
 
-        tm.fail(result, has="show_header")
+        result = u.Cli.files_read_json_model(source, _Port)
+
+        tm.fail(result)
         tm.that(result.error, lacks=_REJECTED)
 
     @staticmethod
@@ -56,5 +65,6 @@ class TestsFlextCliRejectedValueStaysOut:
 
         result = u.Cli.schema_validate({"port": _REJECTED}, schema)
 
-        tm.fail(result, has="port")
+        tm.fail(result, has="properties/port/type='integer'")
         tm.that(result.error, lacks=_REJECTED)
+        tm.that(result.exception, none=False)
