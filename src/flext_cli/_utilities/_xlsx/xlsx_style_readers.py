@@ -42,7 +42,7 @@ class FlextCliUtilitiesXlsxStyleReaders:
         # NOTE (multi-agent): openpyxl-stubs types size/bold/italic/underline as
         # unparameterized ``Alias`` descriptors (Unknown); the pinned
         # ``p.Cli.XlsxFontStyleSurface`` view carries the real runtime value
-        # types (``t.Cli.XlsxUnderlineStyle`` for underline) consumed by the model.
+        # types (``t.Cli.UnderlineStyle`` for underline) consumed by the model.
         font_surface = cast("p.Cli.XlsxFontStyleSurface", font)
         return m.Cli.XlsxFontSpec.model_validate({
             "name": font.name,

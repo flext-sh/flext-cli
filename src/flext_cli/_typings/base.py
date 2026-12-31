@@ -66,7 +66,7 @@ class FlextCliTypesBase:
         "io_uring_enter",
         "io_uring_register",
     ]
-    type DOCX_UNDERLINE_VALUE = Literal[
+    type UnderlineStyle = Literal[
         "single",
         "double",
         "singleAccounting",

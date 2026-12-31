@@ -204,7 +204,7 @@ class FlextCliProtocolsDomain:
         size: float | None
         bold: bool | None
         italic: bool | None
-        underline: t.Cli.XlsxUnderlineStyle | None
+        underline: t.Cli.UnderlineStyle | None
 
     @runtime_checkable
     class XlsxProtectionSurface(Protocol):

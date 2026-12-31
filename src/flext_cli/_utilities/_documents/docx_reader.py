@@ -164,10 +164,10 @@ class FlextCliUtilitiesDocxReader:
     def _snapshot_underline(
         *,
         underline: WD_UNDERLINE | int | bool | None,
-    ) -> t.Cli.DOCX_UNDERLINE_VALUE | None:
+    ) -> t.Cli.UnderlineStyle | None:
         if underline is None or underline is False:
             return None
-        mapping: Mapping[WD_UNDERLINE | int, t.Cli.DOCX_UNDERLINE_VALUE] = {
+        mapping: Mapping[WD_UNDERLINE | int, t.Cli.UnderlineStyle] = {
             WD_UNDERLINE.SINGLE: "single",
             WD_UNDERLINE.DOUBLE: "double",
             9: "singleAccounting",
