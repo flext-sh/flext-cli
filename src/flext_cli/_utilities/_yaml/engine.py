@@ -24,7 +24,7 @@ from flext_core import u
 from ruamel.yaml.comments import CommentedMap
 from ruamel.yaml.error import YAMLError
 
-from flext_cli import c, r, t
+from flext_cli import c, e, r, t
 from flext_cli._utilities import FlextCliUtilitiesConversion, FlextCliUtilitiesJson
 from flext_cli._utilities._yaml import FlextCliUtilitiesYamlConvert
 
@@ -284,7 +284,8 @@ class FlextCliUtilitiesYamlEngine(FlextCliUtilitiesYamlConvert):
             )
         except c.ValidationError as exc:
             return r[Sequence[t.JsonMapping]].fail(
-                c.Cli.YAML_ERR_VALIDATION_FMT.format(error=exc), exception=exc
+                c.Cli.YAML_ERR_VALIDATION_FMT.format(error=e.error_text(exc)),
+                exception=exc,
             )
         return r[Sequence[t.JsonMapping]].ok(documents)
 

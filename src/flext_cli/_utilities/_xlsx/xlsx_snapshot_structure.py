@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from flext_cli import c, m, p, r
+from flext_cli import c, e, m, p, r
 from flext_cli._utilities._xlsx import engine
 
 if TYPE_CHECKING:
@@ -97,7 +97,7 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
             c.ValidationError,
             ValueError,
         ) as exc:
-            detail = str(exc).strip() or exc.__class__.__name__
+            detail = e.error_text(exc).strip() or exc.__class__.__name__
             return r[tuple[m.Cli.XlsxTableSnapshot, ...]].fail(
                 f"Table snapshot failed: {detail}",
             )
@@ -124,7 +124,7 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
                     ),
                 )
         except (TypeError, c.ValidationError, ValueError) as exc:
-            detail = str(exc).strip() or exc.__class__.__name__
+            detail = e.error_text(exc).strip() or exc.__class__.__name__
             return r[tuple[m.Cli.XlsxRowDimensionSnapshot, ...]].fail(
                 f"Row-dimension snapshot failed: {detail}",
             )
@@ -154,7 +154,7 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
                     ),
                 )
         except (TypeError, c.ValidationError, ValueError) as exc:
-            detail = str(exc).strip() or exc.__class__.__name__
+            detail = e.error_text(exc).strip() or exc.__class__.__name__
             return r[tuple[m.Cli.XlsxColumnDimensionSnapshot, ...]].fail(
                 f"Column-dimension snapshot failed: {detail}",
             )
@@ -193,7 +193,7 @@ class FlextCliUtilitiesXlsxSnapshotStructure:
                     ),
                 )
         except (TypeError, c.ValidationError, ValueError) as exc:
-            detail = str(exc).strip() or exc.__class__.__name__
+            detail = e.error_text(exc).strip() or exc.__class__.__name__
             return r[tuple[m.Cli.XlsxDefinedNameSnapshot, ...]].fail(
                 f"Defined-name snapshot failed: {detail}",
             )

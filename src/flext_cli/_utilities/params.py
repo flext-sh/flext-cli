@@ -10,7 +10,7 @@ from collections.abc import MutableSequence
 
 from flext_core import u
 
-from flext_cli import c, m, p, r, t
+from flext_cli import c, e, m, p, r, t
 from flext_cli._utilities import FlextCliUtilitiesValidation
 
 
@@ -79,7 +79,7 @@ class FlextCliUtilitiesParams:
                 trace=params.trace,
             )
         except (c.ValidationError, ValueError) as exc:
-            return r[p.Cli.Settings].fail(str(exc), exception=exc)
+            return r[p.Cli.Settings].fail(e.error_text(exc), exception=exc)
         if not isinstance(resolved, p.Cli.Settings):
             msg = "Resolved logging settings do not satisfy the CLI settings contract"
             raise TypeError(msg)
