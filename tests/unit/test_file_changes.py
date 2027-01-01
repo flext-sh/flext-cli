@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from flext_infra import FlextInfraTestRunner
 
-from tests import FlextCliSettings, m, tm, u
+from tests import FlextCliSettings, m, t, tm, u
 
 if TYPE_CHECKING:
     from tests import p
@@ -19,6 +19,36 @@ if TYPE_CHECKING:
 
 class TestsFlextCliFileChanges:
     """Observe publication through the public ``u.Cli``/``m.Cli`` surface."""
+
+    @staticmethod
+    @FlextInfraTestRunner.nodes.mark.parametrize("level", ["INFO", "DEBUG"])
+    def test_publication_diagnostics_use_elected_logging(
+        tmp_path: Path,
+        capsys: t.Tests.CaptureFixture[str],
+        level: str,
+        preserve_logging: None,
+    ) -> None:
+        """Publication preserves stdout and emits DEBUG only when elected."""
+        _ = preserve_logging
+        u.configure_structlog(
+            runtime_settings=u.logging_settings().clone(
+                log_level=level, async_logging=False
+            ),
+            settings=m.StructlogOptions(async_logging=False),
+        )
+        target = tmp_path / "output.txt"
+        change = TestsFlextCliFileChanges._change(target, b"published")
+        tm.ok(u.Cli.publish_file_changes([change], lock_path=tmp_path / ".lock"))
+        captured = capsys.readouterr()
+        tm.that(captured.out, eq="")
+        if level == "DEBUG":
+            tm.that("file_changes: verify" in captured.err, eq=True)
+            tm.that("file_changes: publish" in captured.err, eq=True)
+            tm.that(f"path={target}" in captured.err, eq=True)
+            tm.that("desired_bytes=9" in captured.err, eq=True)
+        else:
+            tm.that(captured.err, eq="")
+        tm.that(target.read_bytes(), eq=b"published")
 
     @staticmethod
     def _change(path: Path, content: bytes | None) -> p.Cli.FileChange:
