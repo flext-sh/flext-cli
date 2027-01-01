@@ -8,14 +8,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from openpyxl.cell.cell import Cell
-from openpyxl.utils.exceptions import IllegalCharacterError
-
 from flext_cli import c, r
-from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxFormulaCodec
+from flext_cli._utilities._xlsx import FlextCliUtilitiesXlsxFormulaCodec, engine
 
 if TYPE_CHECKING:
-    from openpyxl.worksheet.worksheet import Worksheet
 
     from flext_cli import p, t
 
@@ -40,7 +36,7 @@ class FlextCliUtilitiesXlsxCells:
     @classmethod
     def _apply_cells(
         cls,
-        worksheet: Worksheet,
+        worksheet: t.Cli.XlsxWorksheet,
         plans: tuple[p.Cli.XlsxCellPlan, ...],
         named_styles: frozenset[str],
     ) -> p.Result[bool]:
@@ -51,14 +47,14 @@ class FlextCliUtilitiesXlsxCells:
                         f"{c.Cli.XlsxError.NAMED_STYLE_MISSING}: {plan.style}",
                     )
                 cell = worksheet.cell(row=plan.at.row, column=plan.at.column)
-                if not isinstance(cell, Cell):
+                if not isinstance(cell, engine.Cell):
                     return r[bool].fail(
                         f"Cannot write merged cell: row={plan.at.row}, "
                         f"column={plan.at.column}",
                     )
                 cell.value = cls._cell_value(plan.value)
                 cell.style = plan.style
-        except (IllegalCharacterError, TypeError, ValueError) as exc:
+        except (engine.IllegalCharacterError, TypeError, ValueError) as exc:
             detail = str(exc).strip() or exc.__class__.__name__
             return r[bool].fail(f"{c.Cli.XlsxError.RENDER_FAILED}: {detail}")
         return r[bool].ok(value=True)

@@ -28,7 +28,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import examples
 from examples import c, cli, m, p, r, t, u
 
 if TYPE_CHECKING:
@@ -108,8 +107,7 @@ class ExamplesFlextCliPydanticDrivenCli:
             connection_pool=20,
         )
         return (
-            examples
-            .r[p.Examples.AdvancedDatabaseConfig]
+            r[p.Examples.AdvancedDatabaseConfig]
             .ok(cli_args)
             .map(cls._step_reporter("✅ Required fields validated"))
             .map(cls._step_reporter("✅ Pydantic validation passed"))

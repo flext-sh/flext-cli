@@ -11,11 +11,36 @@ from __future__ import annotations
 import datetime as dt
 from decimal import Decimal
 from io import BytesIO
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
+
+if TYPE_CHECKING:
+    from openpyxl import Workbook
+    from openpyxl.cell.cell import Cell, MergedCell
+    from openpyxl.styles import Color
+    from openpyxl.styles.borders import Side
+    from openpyxl.styles.styleable import StyleableObject
+    from openpyxl.worksheet.worksheet import Worksheet
+
+
+if TYPE_CHECKING:
+    from openpyxl.formatting.rule import Rule
+    from openpyxl.styles import Alignment, Border, Font, GradientFill, NamedStyle
+    from openpyxl.styles.differential import DifferentialStyle
+    from openpyxl.styles.fills import Fill, PatternFill
+    from openpyxl.worksheet.datavalidation import DataValidation
 
 
 class FlextCliTypesXlsx:
     """XLSX primitives that do not depend on workbook implementations."""
+
+    if TYPE_CHECKING:
+        type XlsxWorksheet = Worksheet
+        type XlsxWorkbook = Workbook
+        type XlsxEngineCell = Cell
+        type XlsxMergedCell = MergedCell
+        type XlsxEngineColor = Color
+        type XlsxEngineSide = Side
+        type XlsxStyleableObject = StyleableObject
 
     # NOTE (multi-agent, mro-j2yt.1): structured workbook payloads remain
     # Pydantic models; this facet contains only scalar and stream aliases.
@@ -64,6 +89,18 @@ class FlextCliTypesXlsx:
         "singleAccounting",
         "doubleAccounting",
     ]
+
+    if TYPE_CHECKING:
+        type XlsxEngineAlignment = Alignment
+        type XlsxEngineBorder = Border
+        type XlsxEngineDataValidation = DataValidation
+        type XlsxEngineDifferentialStyle = DifferentialStyle
+        type XlsxEngineFill = Fill
+        type XlsxEngineFont = Font
+        type XlsxEngineGradientFill = GradientFill
+        type XlsxEngineNamedStyle = NamedStyle
+        type XlsxEnginePatternFill = PatternFill
+        type XlsxEngineRule = Rule
 
 
 __all__: tuple[str, ...] = ("FlextCliTypesXlsx",)

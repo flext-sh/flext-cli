@@ -149,7 +149,7 @@ class FlextCliUtilitiesXlsxArchive(FlextCliUtilitiesXlsxArchiveChecks):
         return r[p.Cli.XlsxArchiveInspection].ok(inspection)
 
     @classmethod
-    def inspect_archive(
+    def xlsx_inspect(
         cls,
         request: p.Cli.XlsxArchiveInspectionRequest,
     ) -> p.Result[p.Cli.XlsxArchiveInspection]:
