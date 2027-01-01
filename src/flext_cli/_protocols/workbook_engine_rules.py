@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Protocol, runtime_checkable
 
 
-class FlextCliProtocolsXlsxEngineRules:
+class FlextCliProtocolsWorkbookEngineRules:
     """Narrow protocols for objects created by the workbook adapter."""
 
     # NOTE (multi-agent, mro-j2yt.1): protocols expose only operations required
@@ -23,7 +23,7 @@ class FlextCliProtocolsXlsxEngineRules:
         def add(
             self,
             cell_range: str,
-            rule: FlextCliProtocolsXlsxEngineRules.XlsxRule,
+            rule: FlextCliProtocolsWorkbookEngineRules.XlsxRule,
         ) -> None: ...
 
     @runtime_checkable
@@ -33,10 +33,10 @@ class FlextCliProtocolsXlsxEngineRules:
     @runtime_checkable
     class XlsxNamedStyle(Protocol):
         name: str
-        font: FlextCliProtocolsXlsxEngineRules.XlsxFont
-        fill: FlextCliProtocolsXlsxEngineRules.XlsxFill
-        border: FlextCliProtocolsXlsxEngineRules.XlsxBorder
-        alignment: FlextCliProtocolsXlsxEngineRules.XlsxAlignment
+        font: FlextCliProtocolsWorkbookEngineRules.XlsxFont
+        fill: FlextCliProtocolsWorkbookEngineRules.XlsxFill
+        border: FlextCliProtocolsWorkbookEngineRules.XlsxBorder
+        alignment: FlextCliProtocolsWorkbookEngineRules.XlsxAlignment
         number_format: str
 
     @runtime_checkable
@@ -52,4 +52,4 @@ class FlextCliProtocolsXlsxEngineRules:
     class XlsxAlignment(Protocol): ...
 
 
-__all__: tuple[str, ...] = ("FlextCliProtocolsXlsxEngineRules",)
+__all__: tuple[str, ...] = ("FlextCliProtocolsWorkbookEngineRules",)

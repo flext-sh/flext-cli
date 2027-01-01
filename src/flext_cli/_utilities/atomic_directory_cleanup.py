@@ -22,7 +22,7 @@ from flext_cli._utilities import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
+    from flext_cli import p
 
 
 class FlextCliUtilitiesAtomicDirectoryCleanup:
@@ -30,7 +30,7 @@ class FlextCliUtilitiesAtomicDirectoryCleanup:
 
     @staticmethod
     def remove_created_directory(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         path: Path,
         identity: tuple[int, int] | None,
         operation_error: BaseException,
@@ -55,7 +55,7 @@ class FlextCliUtilitiesAtomicDirectoryCleanup:
 
     @staticmethod
     def _remove_created_directory(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         path: Path,
         identity: tuple[int, int] | None,
     ) -> None:

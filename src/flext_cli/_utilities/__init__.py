@@ -124,8 +124,7 @@ if TYPE_CHECKING:
     from flext_cli._utilities.file_test_helpers import FlextCliUtilitiesFileTestHelpers
     from flext_cli._utilities.files import FlextCliUtilitiesFiles
     from flext_cli._utilities.formatters import FlextCliUtilitiesFormatters
-    from flext_cli._utilities.framework import FlextCliUtilitiesRuntimeTyper
-    from flext_cli._utilities.framework_operations import FlextCliUtilitiesFramework
+    from flext_cli._utilities.framework import FlextCliUtilitiesFramework
     from flext_cli._utilities.json import FlextCliUtilitiesJson
     from flext_cli._utilities.markdown import FlextCliUtilitiesMarkdown
     from flext_cli._utilities.markdown_links import FlextCliUtilitiesMarkdownLinks
@@ -209,7 +208,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliUtilitiesFileTestHelpers": ".file_test_helpers",
     "FlextCliUtilitiesFiles": ".files",
     "FlextCliUtilitiesFormatters": ".formatters",
-    "FlextCliUtilitiesFramework": ".framework_operations",
+    "FlextCliUtilitiesFramework": ".framework",
     "FlextCliUtilitiesJson": ".json",
     "FlextCliUtilitiesMarkdown": ".markdown",
     "FlextCliUtilitiesMarkdownLinks": ".markdown_links",
@@ -227,7 +226,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextCliUtilitiesPrompts": ".prompts",
     "FlextCliUtilitiesReport": ".report",
     "FlextCliUtilitiesRuntime": ".runtime",
-    "FlextCliUtilitiesRuntimeTyper": ".framework",
     "FlextCliUtilitiesSchema": ".schema",
     "FlextCliUtilitiesSettings": ".settings",
     "FlextCliUtilitiesTables": ".tables",
@@ -307,7 +305,6 @@ __all__ = (
     "FlextCliUtilitiesPrompts",
     "FlextCliUtilitiesReport",
     "FlextCliUtilitiesRuntime",
-    "FlextCliUtilitiesRuntimeTyper",
     "FlextCliUtilitiesSchema",
     "FlextCliUtilitiesSettings",
     "FlextCliUtilitiesTables",

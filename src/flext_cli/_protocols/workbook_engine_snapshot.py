@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
-from flext_cli._protocols import FlextCliProtocolsXlsxEngineSnapshotStructure
+from flext_cli._protocols import FlextCliProtocolsWorkbookEngineStructure
 
 if TYPE_CHECKING:
     from flext_core import p
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from flext_cli._protocols._xlsx import FlextCliProtocolsXlsxXlsxSnapshot
 
 
-class FlextCliProtocolsXlsxEngineSnapshot(FlextCliProtocolsXlsxEngineSnapshotStructure):
+class FlextCliProtocolsWorkbookEngineSnapshot(FlextCliProtocolsWorkbookEngineStructure):
     """Consumer-facing protocols for workbook parity evidence."""
 
     # NOTE (multi-agent, mro-j2yt.1): protocols expose the original immutable
@@ -37,4 +37,4 @@ class FlextCliProtocolsXlsxEngineSnapshot(FlextCliProtocolsXlsxEngineSnapshotStr
         ]: ...
 
 
-__all__: tuple[str, ...] = ("FlextCliProtocolsXlsxEngineSnapshot",)
+__all__: tuple[str, ...] = ("FlextCliProtocolsWorkbookEngineSnapshot",)

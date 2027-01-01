@@ -71,8 +71,8 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
     @staticmethod
     def validate_devices(
         destination: Path,
-        destination_parent: (FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor),
-        staged_parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        destination_parent: p.Cli.PhysicalDirectory,
+        staged_parent: p.Cli.PhysicalDirectory,
         staged: p.Cli.ObservedFile,
     ) -> None:
         """Require the pinned rename parents to occupy one filesystem.
@@ -93,9 +93,9 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
 
     @staticmethod
     def validate_publication(
-        destination_parent: (FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor),
+        destination_parent: p.Cli.PhysicalDirectory,
         destination: Path,
-        staged_parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        staged_parent: p.Cli.PhysicalDirectory,
         staged: p.Cli.StagedFile | m.Cli.AtomicFileReceipt,
     ) -> os.stat_result:
         """Prove replacement consumed the staged name and retained its exact state.
@@ -150,7 +150,7 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
 
     @staticmethod
     def validate_version(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         path: Path,
         state: os.stat_result | None,
         version: tuple[bytes | m.Cli.AtomicFileReceipt | None, int | None],
@@ -164,7 +164,7 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
 
     @staticmethod
     def validate_payload(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         path: Path,
         state: os.stat_result | None,
         expected: bytes | m.Cli.AtomicFileReceipt | None,
@@ -184,7 +184,7 @@ class FlextCliUtilitiesAtomicFilePublishChecks:
             message = f"atomic receipt size differs: {path}"
             raise OSError(errno.ESTALE, message, path)
         with FlextCliUtilitiesAtomicFileDescriptor.entry_descriptor(
-            parent, path, FlextCliUtilitiesAtomicFileRead.READ_FLAGS
+            parent, path, c.Cli.ATOMIC_READ_FLAGS
         ) as descriptor:
             digest = hashlib.sha256()
             for chunk in FlextCliUtilitiesAtomicFileRead.descriptor_chunks(

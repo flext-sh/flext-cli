@@ -108,20 +108,13 @@ class FlextCliUtilitiesAtomicTreeCleanup:
                 )
                 if (opened.state.st_dev, opened.state.st_ino, mount_id) != expected:
                     FlextCliUtilitiesAtomicTreeCleanup._raise_cleanup_changed(path)
-                authenticated = FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor(
-                    path,
-                    opened.descriptor,
-                    opened.state,
-                    opened.ancestry,
-                    opened.lineage,
-                )
-                (FlextCliUtilitiesAtomicFileDurability).sync_parent(authenticated)
+                (FlextCliUtilitiesAtomicFileDurability).sync_parent(opened)
 
     @staticmethod
     @contextmanager
     def _authenticated_parent(
         entry: p.Cli.AtomicPhysicalTreeEntry,
-    ) -> Generator[FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor]:
+    ) -> Generator[p.Cli.PhysicalDirectory]:
         """Open the unlink parent and authenticate it against one manifest entry.
 
         Yields:

@@ -25,7 +25,7 @@ pytestmark = [FlextInfraTestRunner.nodes.mark.slow]
 class TestsFlextCliRuntimeProcessDeadlineScope:
     """An expired deadline stops the owned child and exits with the timeout status."""
 
-    HOLDER: ClassVar[str] = "tests.fixtures.process_deadline_holder"
+    HOLDER: ClassVar[str] = "tests.fixtures.deadline_holder"
     PROJECT: ClassVar[Path] = Path(__file__).resolve().parents[2]
 
     @staticmethod
@@ -58,7 +58,7 @@ class TestsFlextCliRuntimeProcessDeadlineScope:
     @classmethod
     def test_expired_deadline_stops_the_owned_child(cls, tmp_path: Path) -> None:
         """The kernel timer fires; the supervised child is reaped before exit."""
-        cls._expire(tmp_path, "deadline", "15")
+        cls._expire(tmp_path, "deadline", "5")
 
     @classmethod
     def test_expire_on_demand_uses_the_same_stop(cls, tmp_path: Path) -> None:

@@ -14,7 +14,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
-from flext_cli import m, p
+from flext_cli import c, m, p
 from flext_cli._utilities import (
     FlextCliUtilitiesAtomicFileDescriptor,
     FlextCliUtilitiesAtomicFileModel,
@@ -28,6 +28,63 @@ if TYPE_CHECKING:
 
 class FlextCliUtilitiesAtomicFileSnapshot:
     """Canonical namespace owner."""
+
+    class _Reader:
+        """One scoped descriptor serving ranges of an authenticated version."""
+
+        def __init__(
+            self, descriptor: int, path: Path, expected: os.stat_result
+        ) -> None:
+            self.descriptor = descriptor
+            self.path = path
+            self.expected = expected
+            self.version_key = FlextCliUtilitiesAtomicFileRead.state_key(expected)
+
+        def read_range(self, offset: int, length: int) -> bytes:
+            """Read the complete requested range, refusing mutation or short reads.
+
+            Returns:
+                The exact bytes of the requested range from the authenticated
+                version.
+
+            Raises:
+                ValueError: If the requested range lies outside the
+                    authenticated file.
+
+            """
+            integral = not isinstance(offset, bool) and not isinstance(length, bool)
+            if (
+                not integral
+                or offset < 0
+                or length < 0
+                or offset + length > self.expected.st_size
+            ):
+                msg = "atomic range lies outside the authenticated file"
+                raise ValueError(msg)
+            observed = FlextCliUtilitiesAtomicFileRead.state_key(
+                os.fstat(self.descriptor)
+            )
+            if observed != self.version_key:
+                FlextCliUtilitiesAtomicFileRead.raise_changed(
+                    self.path, self.version_key, observed
+                )
+            os.lseek(self.descriptor, offset, os.SEEK_SET)
+            remaining = length
+            chunks: list[bytes] = []
+            while remaining:
+                chunk = os.read(self.descriptor, min(remaining, 1024 * 1024))
+                if not chunk:
+                    FlextCliUtilitiesAtomicFileRead.raise_changed(self.path)
+                chunks.append(chunk)
+                remaining -= len(chunk)
+            observed = FlextCliUtilitiesAtomicFileRead.state_key(
+                os.fstat(self.descriptor)
+            )
+            if observed != self.version_key:
+                FlextCliUtilitiesAtomicFileRead.raise_changed(
+                    self.path, self.version_key, observed
+                )
+            return b"".join(chunks)
 
     @staticmethod
     def read_receipt(
@@ -54,7 +111,7 @@ class FlextCliUtilitiesAtomicFileSnapshot:
                     parent_inode=None if parent is None else parent.state.st_ino,
                 )
             with FlextCliUtilitiesAtomicFileDescriptor.entry_descriptor(
-                parent, path, FlextCliUtilitiesAtomicFileRead.READ_FLAGS
+                parent, path, c.Cli.ATOMIC_READ_FLAGS
             ) as descriptor:
                 digest = hashlib.sha256()
                 size = 0
@@ -115,9 +172,7 @@ class FlextCliUtilitiesAtomicFileSnapshot:
                     receipt.path, receipt.version_key, current
                 )
             with FlextCliUtilitiesAtomicFileDescriptor.entry_descriptor(
-                parent,
-                receipt.path,
-                (FlextCliUtilitiesAtomicFileRead).READ_FLAGS,
+                parent, receipt.path, c.Cli.ATOMIC_READ_FLAGS
             ) as descriptor:
                 digest = hashlib.sha256()
                 for chunk in (FlextCliUtilitiesAtomicFileRead).descriptor_chunks(
@@ -126,7 +181,7 @@ class FlextCliUtilitiesAtomicFileSnapshot:
                     digest.update(chunk)
                 if digest.hexdigest() != receipt.sha256:
                     (FlextCliUtilitiesAtomicFileRead).raise_changed(receipt.path)
-                reader = FlextCliUtilitiesAtomicFileRead.Reader(
+                reader = FlextCliUtilitiesAtomicFileSnapshot._Reader(
                     descriptor, receipt.path, state
                 )
                 try:

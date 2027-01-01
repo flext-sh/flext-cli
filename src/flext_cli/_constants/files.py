@@ -9,6 +9,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import os
 from enum import StrEnum, unique
 from types import MappingProxyType
 from typing import TYPE_CHECKING
@@ -29,6 +30,20 @@ class FlextCliConstantsFiles:
 
     FILE_CHANGES_DIRECTORY_MODE: ClassVar[int] = 0o755
     "Exact mode of parent directories a file-change publication creates."
+
+    ATOMIC_READ_FLAGS: ClassVar[int] = (
+        os.O_RDONLY
+        | getattr(os, "O_NONBLOCK", 0)
+        | getattr(os, "O_CLOEXEC", 0)
+        | getattr(os, "O_BINARY", 0)
+    )
+    "Open flags every authenticated read of a file entry shares."
+
+    @unique
+    class ModePrecondition(StrEnum):
+        """Marker of an atomic write that states no expected destination mode."""
+
+        UNGUARDED = "unguarded"
 
     @unique
     class WriteDurability(StrEnum):

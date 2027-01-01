@@ -13,6 +13,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from flext_cli import p
 from flext_cli._utilities import (
     FlextCliUtilitiesAtomicFileDescriptor,
     FlextCliUtilitiesAtomicFileMode,
@@ -33,7 +34,7 @@ class FlextCliUtilitiesAtomicDirectoryState:
     def directory_destination_state(
         path: Path,
         *,
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor | None = None,
+        parent: p.Cli.PhysicalDirectory | None = None,
     ) -> os.stat_result | None:
         """Read one final directory entry without following it or crossing devices.
 
@@ -51,7 +52,7 @@ class FlextCliUtilitiesAtomicDirectoryState:
     def _validate_destination(
         path: Path,
         state: os.stat_result,
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
     ) -> None:
         """Require one directory entry on its physical parent device.
 
@@ -67,7 +68,7 @@ class FlextCliUtilitiesAtomicDirectoryState:
     @staticmethod
     @contextmanager
     def _open_authenticated_empty_entry(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         path: Path,
         expected: os.stat_result,
     ) -> Generator[int]:
@@ -98,7 +99,7 @@ class FlextCliUtilitiesAtomicDirectoryState:
 
     @staticmethod
     def read_empty_state(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         path: Path,
         expected: os.stat_result,
     ) -> os.stat_result:
@@ -126,7 +127,7 @@ class FlextCliUtilitiesAtomicDirectoryState:
 
     @staticmethod
     def initialize_empty_state(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         path: Path,
         expected: os.stat_result,
         permission_mode: int,
@@ -197,7 +198,7 @@ class FlextCliUtilitiesAtomicDirectoryState:
 
     @staticmethod
     def _require_path_state(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         path: Path,
         expected: os.stat_result,
     ) -> os.stat_result:

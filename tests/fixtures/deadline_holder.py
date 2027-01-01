@@ -1,10 +1,11 @@
 """Hold one supervised child under a process deadline, for deadline-scope tests.
 
-Run as ``python -m tests.fixtures.process_deadline_holder <root> <mode> <seconds>``
+Run as ``python -m tests.fixtures.deadline_holder <root> <mode> <seconds>``
 from the project root.
 ``deadline`` lets the deadline expire; ``expire`` expires it on demand from a
-worker thread once the child recorded its pid; ``child`` is the supervised
-child itself, which records its pid in ``<root>/child.pid`` and waits.
+worker thread once the child recorded its pid; ``storm`` delivers a burst of
+operator signals. ``waiting_child.py`` is the supervised child, which records
+its pid in ``<root>/child.pid`` and waits.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -12,7 +13,6 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import os
 import signal
 import sys
 import threading
@@ -20,8 +20,7 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from tests import u
-from tests import m
+from tests import m, u
 
 if TYPE_CHECKING:
     from typing import ClassVar
@@ -31,6 +30,7 @@ if TYPE_CHECKING:
 class TestsFlextCliProcessDeadlineHolder:
     """Run one deadline-scope role and leave with its status."""
 
+    CHILD: ClassVar[Path] = Path(__file__).with_name("waiting_child.py")
     GRACE_SECONDS: ClassVar[float] = 0.5
 
     @staticmethod
@@ -56,10 +56,6 @@ class TestsFlextCliProcessDeadlineHolder:
 
         """
         pid_file = root / "child.pid"
-        if mode == "child":
-            pid_file.write_text(str(os.getpid()), encoding="utf-8")
-            threading.Event().wait()
-            return 0
         if mode == "expire":
             threading.Thread(
                 target=cls._expire_once_child_runs, args=(pid_file,), daemon=True
@@ -79,11 +75,10 @@ class TestsFlextCliProcessDeadlineHolder:
         with u.Cli.process_deadline_scope(deadline):
             u.Cli.run([
                 sys.executable,
-                "-m",
-                "tests.fixtures.process_deadline_holder",
-                str(root),
-                "child",
-                "0",
+                "-I",
+                "-S",
+                str(cls.CHILD),
+                str(pid_file),
             ])
         return 0
 

@@ -70,9 +70,9 @@ class FlextCliUtilitiesAtomicFile:
                 parent=parent,
             )
             if planned is None:
-                expected_mode: (
-                    int | (FlextCliUtilitiesAtomicFileMode).NoModePrecondition | None
-                ) = FlextCliUtilitiesAtomicFileMode.NO_MODE_PRECONDITION
+                expected_mode: int | c.Cli.ModePrecondition | None = (
+                    c.Cli.ModePrecondition.UNGUARDED
+                )
             else:
                 expected_mode = planned.mode
                 (FlextCliUtilitiesAtomicFileModel).require_parent(planned, parent.state)
@@ -175,7 +175,7 @@ class FlextCliUtilitiesAtomicFile:
 
         def __init__(
             self,
-            parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+            parent: p.Cli.PhysicalDirectory,
             *,
             durable: bool,
             published_paths: MutableSequence[Path] | None = None,
@@ -356,7 +356,7 @@ class FlextCliUtilitiesAtomicFile:
 
     @staticmethod
     def _validate_replacement(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         destination: Path,
         expected: os.stat_result | None,
         staged: p.Cli.StagedFile,
@@ -392,7 +392,7 @@ class FlextCliUtilitiesAtomicFile:
 
     @staticmethod
     def _validate_staged(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         temporary: Path,
         content: bytes,
         mode: int,

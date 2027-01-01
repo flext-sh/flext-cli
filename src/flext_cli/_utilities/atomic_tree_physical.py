@@ -172,7 +172,7 @@ class FlextCliUtilitiesAtomicTreePhysical:
     def _inventory_opened_tree(
         cls,
         root: p.Cli.AtomicPhysicalTreeEntry,
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         reference: p.Cli.AtomicPhysicalTreeManifest | None,
     ) -> p.Cli.AtomicPhysicalTreeManifest:
         entries: list[p.Cli.AtomicPhysicalTreeEntry] = []
@@ -234,7 +234,7 @@ class FlextCliUtilitiesAtomicTreePhysical:
     ) -> Generator[
         tuple[
             p.Cli.AtomicPhysicalTreeEntry,
-            FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+            p.Cli.PhysicalDirectory,
         ]
     ]:
         """Retain one shared root acquisition for shallow and recursive inventories.
@@ -273,13 +273,6 @@ class FlextCliUtilitiesAtomicTreePhysical:
                     mount_id=root_mount_id,
                 ),
             )
-            root_parent = FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor(
-                root_path,
-                opened.descriptor,
-                opened.state,
-                opened.ancestry,
-                opened.lineage,
-            )
 
             def recheck() -> None:
                 (FlextCliUtilitiesAtomicTreeDescriptor).require_directory_state(
@@ -287,12 +280,10 @@ class FlextCliUtilitiesAtomicTreePhysical:
                     root_path,
                     opened.state,
                 )
-                FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(
-                    root_parent
-                )
+                FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(opened)
 
             try:
-                yield root, root_parent
+                yield root, opened
             except BaseException as exc:
                 (FlextCliUtilitiesAtomicParentFailure).preserve_recheck_failure(
                     root_path, exc, recheck
@@ -302,7 +293,7 @@ class FlextCliUtilitiesAtomicTreePhysical:
 
     @staticmethod
     def _inventory_directory(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         parent_mount_id: int,
         entries: list[p.Cli.AtomicPhysicalTreeEntry],
         directory_identities: set[tuple[int, int]],
@@ -362,19 +353,12 @@ class FlextCliUtilitiesAtomicTreePhysical:
                             ),
                         ),
                     )
-                    child_parent = (
-                        FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor(
-                            path,
-                            descriptor,
-                            observed,
-                            (
-                                *parent.ancestry,
-                                (FlextCliUtilitiesAtomicFilePath).path_identity(
-                                    observed
-                                ),
-                            ),
-                            (*parent.lineage, parent.descriptor),
-                        )
+                    child_parent = m.Cli.PhysicalDirectory(
+                        path=path,
+                        descriptor=descriptor,
+                        state=observed,
+                        ancestry=(*parent.ancestry, identity),
+                        lineage=(*parent.lineage, parent.descriptor),
                     )
                     FlextCliUtilitiesAtomicTreePhysical._inventory_directory(
                         child_parent,
@@ -504,7 +488,7 @@ class FlextCliUtilitiesAtomicTreePhysical:
 
     @staticmethod
     def _file_digest(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         path: Path,
         authenticated: os.stat_result,
         mount_id: int,

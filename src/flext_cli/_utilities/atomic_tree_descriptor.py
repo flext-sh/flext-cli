@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from flext_cli import c
 from flext_cli._utilities import (
     FlextCliUtilitiesAtomicFileDescriptor,
     FlextCliUtilitiesAtomicFilePath,
@@ -25,13 +26,15 @@ from flext_cli._utilities import (
 if TYPE_CHECKING:
     from typing import Never
 
+    from flext_cli import p
+
 
 class FlextCliUtilitiesAtomicTreeDescriptor:
     """Canonical namespace owner."""
 
     @staticmethod
     def measure_authenticated_file(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         path: Path,
         expected: os.stat_result,
         *,
@@ -48,7 +51,7 @@ class FlextCliUtilitiesAtomicTreeDescriptor:
         with FlextCliUtilitiesAtomicFileDescriptor.entry_descriptor(
             parent,
             path,
-            FlextCliUtilitiesAtomicFileRead.READ_FLAGS,
+            c.Cli.ATOMIC_READ_FLAGS,
         ) as descriptor:
             FlextCliUtilitiesAtomicTreeDescriptor.require_mount(
                 path,
@@ -155,7 +158,7 @@ class FlextCliUtilitiesAtomicTreeDescriptor:
 
     @staticmethod
     def require_entry_state(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         path: Path,
         expected: os.stat_result,
     ) -> None:
@@ -193,7 +196,7 @@ class FlextCliUtilitiesAtomicTreeDescriptor:
 
     @staticmethod
     def require_listed_entry(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         path: Path,
         expected: os.stat_result,
     ) -> None:

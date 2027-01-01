@@ -11,21 +11,16 @@ import os
 import stat
 from typing import TYPE_CHECKING
 
+from flext_cli import c
+
 if TYPE_CHECKING:
     from pathlib import Path
 
-
-if TYPE_CHECKING:
     from flext_cli import p
 
 
 class FlextCliUtilitiesAtomicFileMode:
     """Canonical namespace owner."""
-
-    class NoModePrecondition:
-        """Marker for callers that do not guard the destination mode."""
-
-    NO_MODE_PRECONDITION = NoModePrecondition()
 
     @staticmethod
     def validate_mode(mode: int | None, *, label: str) -> int | None:
@@ -53,24 +48,16 @@ class FlextCliUtilitiesAtomicFileMode:
     def validate_mode_precondition(
         path: Path,
         state: os.stat_result | None,
-        expected_mode: int | NoModePrecondition | None,
+        expected_mode: int | c.Cli.ModePrecondition | None,
     ) -> None:
         """Require the observed mode to match one explicit planned version.
 
         Raises:
-            OSError: If ``isinstance(expected_mode, NoModePrecondition)``;
-                or if ``observed
-                != planned``.
+            OSError: If ``observed != planned``.
 
         """
-        if expected_mode is FlextCliUtilitiesAtomicFileMode.NO_MODE_PRECONDITION:
+        if isinstance(expected_mode, c.Cli.ModePrecondition):
             return
-        if isinstance(
-            expected_mode,
-            FlextCliUtilitiesAtomicFileMode.NoModePrecondition,
-        ):
-            msg = "expected_mode sentinel must be the canonical singleton"
-            raise OSError(errno.EINVAL, msg, path)
         planned = FlextCliUtilitiesAtomicFileMode.validate_mode(
             expected_mode,
             label="expected_mode",
@@ -84,23 +71,16 @@ class FlextCliUtilitiesAtomicFileMode:
     def validate_guarded_mode_tuple(
         path: Path,
         expected_bytes: bytes | p.Cli.AtomicFileReceipt | None,
-        expected_mode: int | NoModePrecondition | None,
+        expected_mode: int | c.Cli.ModePrecondition | None,
     ) -> None:
         """Require absence or one complete existing byte-and-mode version.
 
         Raises:
-            OSError: If ``isinstance(expected_mode, NoModePrecondition)``; or if
-                ``expected_bytes is None``; or if ``expected_mode is None``.
+            OSError: If ``expected_bytes is None``; or if ``expected_mode is None``.
 
         """
-        if expected_mode is FlextCliUtilitiesAtomicFileMode.NO_MODE_PRECONDITION:
+        if isinstance(expected_mode, c.Cli.ModePrecondition):
             return
-        if isinstance(
-            expected_mode,
-            FlextCliUtilitiesAtomicFileMode.NoModePrecondition,
-        ):
-            msg = "expected_mode sentinel must be the canonical singleton"
-            raise OSError(errno.EINVAL, msg, path)
         if expected_bytes is None:
             if expected_mode is None:
                 return

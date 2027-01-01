@@ -14,17 +14,17 @@ local examples runtime aliases.
 
 ## Start Here
 
-1. `ex_01_getting_started.py` Minimal tour of `s`, `m.Examples`, the public `cli`
+1. `getting_started.py` Minimal tour of `s`, `m.Examples`, the public `cli`
    facade, and the `r` result contract.
-2. `ex_02_output_formatting.py` Table-string export through `cli.format_table()`.
-3. `ex_04_file_operations.py` Typed file reads and writes.
-4. `ex_11_complete_integration.py` A minimal end-to-end workflow using prompts plus JSON
+2. `output_formatting.py` Table-string export through `cli.format_table()`.
+3. `file_operations.py` Typed file reads and writes.
+4. `complete_integration.py` A minimal end-to-end workflow using prompts plus JSON
    persistence.
-5. `ex_12_pydantic_driven_cli.py` Railway-style Pydantic validation for a typed CLI
+5. `pydantic_driven_cli.py` Railway-style Pydantic validation for a typed CLI
    payload.
-6. `ex_13_single_result_command.py` One model-backed command as the whole CLI through
+6. `single_result_command.py` One model-backed command as the whole CLI through
    `cli.run_result_command`; run it with
-   `python -m examples.ex_13_single_result_command --name Ada`.
+   `python -m examples.single_result_command --name Ada`.
 
 ## Quick Start
 
@@ -99,19 +99,19 @@ This is the shortest path to typed settings access and a consistent result contr
 
 ### Beginner
 
-1. `ex_01_getting_started.py`
-2. `ex_02_output_formatting.py`
+1. `getting_started.py`
+2. `output_formatting.py`
 
 ### Intermediate
 
-1. `ex_04_file_operations.py`
-2. `ex_05_authentication.py`
-3. `ex_06_settings.py`
+1. `file_operations.py`
+2. `authentication.py`
+3. `settings_usage.py`
 
 ### Advanced
 
-1. `ex_11_complete_integration.py`
-2. `ex_12_pydantic_driven_cli.py`
+1. `complete_integration.py`
+2. `pydantic_driven_cli.py`
 
 ## Best Practices
 

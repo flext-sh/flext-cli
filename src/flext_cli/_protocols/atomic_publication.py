@@ -61,6 +61,35 @@ class FlextCliProtocolsAtomicPublication:
             ...
 
     @runtime_checkable
+    class PhysicalDirectory(FlextProtocols.BaseModel, Protocol):
+        """Structural data contract projected from the owning model."""
+
+        @property
+        def path(self) -> Path:
+            """Lexical pathname the descriptor opened."""
+            ...
+
+        @property
+        def descriptor(self) -> int:
+            """Open descriptor of the directory."""
+            ...
+
+        @property
+        def state(self) -> os.stat_result:
+            """Native stat observation taken when the directory opened."""
+            ...
+
+        @property
+        def ancestry(self) -> tuple[tuple[int, int], ...]:
+            """Device and inode of each component, root first."""
+            ...
+
+        @property
+        def lineage(self) -> tuple[int, ...]:
+            """Open descriptor of each proper ancestor, root first."""
+            ...
+
+    @runtime_checkable
     class AtomicWriteOptions(FlextProtocols.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 

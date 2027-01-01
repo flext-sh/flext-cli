@@ -522,7 +522,7 @@ class TestsFlextCliAtomicDirectoryPhysicalBoundaries:
                     sys.executable,
                     "-E",
                     "-m",
-                    "tests.fixtures.atomic_inventory_consumer",
+                    "tests.fixtures.inventory_consumer",
                     str(tmp_path),
                     failure,
                 ),

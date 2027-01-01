@@ -63,10 +63,10 @@ the directory inputs does not resolve their semantic collision.
 The cold source closure is `atomic_file_state`, `atomic_file_read`,
 `atomic_file_descriptor`, `atomic_file_parent_descriptor`,
 `atomic_file_parent_failure` and `atomic_file_path`. At runtime these sources import
-the standard library, each other through the exports of `flext_cli._utilities`, and,
-in `atomic_file_descriptor`, `c` from `flext_core`, so loading any of them runs the
-normal package initialization. The native read primitive in `atomic_file_read` owns
-its open flags: every reader takes `READ_FLAGS` from it and no constant repeats them.
+the standard library, each other through the exports of `flext_cli._utilities`, and the
+`c`, `m` and `p` letters of `flext_cli`, so loading any of them runs the normal package
+initialization. `c.Cli.ATOMIC_READ_FLAGS` owns the open flags of an authenticated read,
+and every reader takes them from it.
 Decided and not built: a source-published bootstrap namespace that loads this closure
 without executing or fabricating the `flext_cli` or `_utilities` package initializers.
 The resource publisher would maintain it, never as a second implementation of atomic

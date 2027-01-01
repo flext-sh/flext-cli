@@ -1,6 +1,6 @@
 """Behavioral tests for the ``u.Cli`` auth helpers.
 
-Contract under test (``flext_cli._utilities.auth.FlextCliUtilitiesAuth``):
+Contract under test (``u.Cli.auth_*``):
 - ``auth_token_file_path`` — resolve a token file path, defaulting to the
   canonical ``<state_dir>/auth_token.json`` (XDG state) when no usable path is supplied.
 - ``auth_validate_credentials`` — return a successful ``r[bool]`` only when

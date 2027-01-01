@@ -10,6 +10,7 @@ import errno
 import os
 from typing import TYPE_CHECKING
 
+from flext_cli import c
 from flext_cli._utilities import FlextCliUtilitiesAtomicFileDescriptor
 
 if TYPE_CHECKING:
@@ -17,77 +18,15 @@ if TYPE_CHECKING:
     from pathlib import Path
     from typing import ClassVar
 
+    from flext_cli import p
+
 
 class FlextCliUtilitiesAtomicFileRead:
     """Canonical namespace owner."""
 
-    READ_FLAGS: ClassVar[int] = (
-        os.O_RDONLY
-        | getattr(os, "O_NONBLOCK", 0)
-        | getattr(os, "O_CLOEXEC", 0)
-        | getattr(os, "O_BINARY", 0)
-    )
-
-    class Reader:
-        """One scoped descriptor serving ranges of an authenticated version."""
-
-        def __init__(
-            self, descriptor: int, path: Path, expected: os.stat_result
-        ) -> None:
-            self.descriptor = descriptor
-            self.path = path
-            self.expected = expected
-            self.version_key = FlextCliUtilitiesAtomicFileRead.state_key(expected)
-
-        def read_range(self, offset: int, length: int) -> bytes:
-            """Read the complete requested range, refusing mutation or short reads.
-
-            Returns:
-                The exact bytes of the requested range from the authenticated
-                version.
-
-            Raises:
-                ValueError: If the requested range lies outside the
-                    authenticated file.
-
-            """
-            integral = not isinstance(offset, bool) and not isinstance(length, bool)
-            if (
-                not integral
-                or offset < 0
-                or length < 0
-                or offset + length > self.expected.st_size
-            ):
-                msg = "atomic range lies outside the authenticated file"
-                raise ValueError(msg)
-            observed = FlextCliUtilitiesAtomicFileRead.state_key(
-                os.fstat(self.descriptor)
-            )
-            if observed != self.version_key:
-                FlextCliUtilitiesAtomicFileRead.raise_changed(
-                    self.path, self.version_key, observed
-                )
-            os.lseek(self.descriptor, offset, os.SEEK_SET)
-            remaining = length
-            chunks: list[bytes] = []
-            while remaining:
-                chunk = os.read(self.descriptor, min(remaining, 1024 * 1024))
-                if not chunk:
-                    FlextCliUtilitiesAtomicFileRead.raise_changed(self.path)
-                chunks.append(chunk)
-                remaining -= len(chunk)
-            observed = FlextCliUtilitiesAtomicFileRead.state_key(
-                os.fstat(self.descriptor)
-            )
-            if observed != self.version_key:
-                FlextCliUtilitiesAtomicFileRead.raise_changed(
-                    self.path, self.version_key, observed
-                )
-            return b"".join(chunks)
-
     @staticmethod
     def read_descriptor_bytes(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         path: Path,
         expected: os.stat_result,
     ) -> bytes:
@@ -100,7 +39,7 @@ class FlextCliUtilitiesAtomicFileRead:
         descriptor = FlextCliUtilitiesAtomicFileDescriptor.open_entry(
             parent,
             path,
-            FlextCliUtilitiesAtomicFileRead.READ_FLAGS,
+            c.Cli.ATOMIC_READ_FLAGS,
         )
         try:
             content = b"".join(
@@ -120,7 +59,7 @@ class FlextCliUtilitiesAtomicFileRead:
         return content
 
     # Names of the ``state_key`` fields, in its order.
-    STATE_KEY_FIELDS: ClassVar[tuple[str, ...]] = (
+    _STATE_KEY_FIELDS: ClassVar[tuple[str, ...]] = (
         "st_dev",
         "st_ino",
         "st_mode",
@@ -136,7 +75,7 @@ class FlextCliUtilitiesAtomicFileRead:
 
     # Fields a new or removed hard link to the same inode moves while its
     # bytes, inode, mode, owner, size and mtime stay the same.
-    LINK_FIELDS: ClassVar[frozenset[str]] = frozenset({"st_nlink", "st_ctime_ns"})
+    _LINK_FIELDS: ClassVar[frozenset[str]] = frozenset({"st_nlink", "st_ctime_ns"})
 
     @staticmethod
     def content_key(version_key: tuple[int, ...]) -> tuple[int, ...]:
@@ -147,17 +86,17 @@ class FlextCliUtilitiesAtomicFileRead:
         decide whether the receipted content is still the file read.
 
         Returns:
-            ``version_key`` without ``LINK_FIELDS``.
+            ``version_key`` without the fields a sibling hard link moves.
 
         """
         return tuple(
             value
             for name, value in zip(
-                FlextCliUtilitiesAtomicFileRead.STATE_KEY_FIELDS,
+                FlextCliUtilitiesAtomicFileRead._STATE_KEY_FIELDS,
                 version_key,
                 strict=True,
             )
-            if name not in FlextCliUtilitiesAtomicFileRead.LINK_FIELDS
+            if name not in FlextCliUtilitiesAtomicFileRead._LINK_FIELDS
         )
 
     @staticmethod
@@ -236,7 +175,7 @@ class FlextCliUtilitiesAtomicFileRead:
             changed = ", ".join(
                 f"{name} {before} -> {after}"
                 for name, before, after in zip(
-                    FlextCliUtilitiesAtomicFileRead.STATE_KEY_FIELDS,
+                    FlextCliUtilitiesAtomicFileRead._STATE_KEY_FIELDS,
                     expected,
                     observed,
                     strict=True,

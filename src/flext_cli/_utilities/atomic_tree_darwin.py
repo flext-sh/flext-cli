@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 class FlextCliUtilitiesAtomicTreeDarwin:
     """Own the Darwin descriptor-bound filesystem identity contract."""
 
-    class Statfs(ctypes.Structure):
+    class _Statfs(ctypes.Structure):
         """Darwin's public 64-bit-inode statfs ABI (sys/mount.h)."""
 
         _fields_ = (
@@ -72,10 +72,10 @@ class FlextCliUtilitiesAtomicTreeDarwin:
             raise OSError(errno.ENOTSUP, message, path) from exc
         operation.argtypes = (
             ctypes.c_int,
-            ctypes.POINTER(cls.Statfs),
+            ctypes.POINTER(cls._Statfs),
         )
         operation.restype = ctypes.c_int
-        state = cls.Statfs()
+        state = cls._Statfs()
         ctypes.set_errno(0)
         if operation(descriptor, ctypes.byref(state)) != 0:
             error_number = ctypes.get_errno() or errno.EIO

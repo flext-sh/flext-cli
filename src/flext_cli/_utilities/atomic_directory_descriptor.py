@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import errno
 import os
+import warnings
 from typing import TYPE_CHECKING
-from warnings import deprecated
 
 from flext_cli._utilities import (
     FlextCliUtilitiesAtomicDirectoryNoreplace,
@@ -20,9 +20,7 @@ if TYPE_CHECKING:
     from pathlib import Path
     from typing import ClassVar
 
-
-if TYPE_CHECKING:
-    from flext_cli import t
+    from flext_cli import p, t
 
 
 class FlextCliUtilitiesAtomicDirectoryDescriptor:
@@ -71,7 +69,7 @@ class FlextCliUtilitiesAtomicDirectoryDescriptor:
 
     @staticmethod
     def create_entry(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         path: Path,
     ) -> None:
         """Create one secure empty child through an authenticated parent descriptor."""
@@ -85,7 +83,7 @@ class FlextCliUtilitiesAtomicDirectoryDescriptor:
 
     @staticmethod
     def remove_entry(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         path: Path,
     ) -> None:
         """Remove one empty child through an authenticated parent descriptor."""
@@ -94,20 +92,23 @@ class FlextCliUtilitiesAtomicDirectoryDescriptor:
         os.rmdir(path.name, dir_fd=parent.descriptor)
 
     @staticmethod
-    @deprecated(
-        "compat: u.Cli.rename_entry_noreplace -> u.Cli.rename_noreplace; "
-        "fix: call u.Cli.require_entry(parent, entry) and "
-        "u.Cli.assert_parent_unchanged(parent) for source and destination, then "
-        "u.Cli.rename_noreplace((source_parent.descriptor, source.name), "
-        "(destination_parent.descriptor, destination.name), path=destination)",
-    )
     def rename_entry_noreplace(
-        source_parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        source_parent: p.Cli.PhysicalDirectory,
         source: Path,
-        destination_parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        destination_parent: p.Cli.PhysicalDirectory,
         destination: Path,
     ) -> None:
         """Move one child without clobbering during the one-week migration window."""
+        # Level 3 names the caller of ``u``, past the generated call.
+        warnings.warn(
+            "compat: u.Cli.rename_entry_noreplace -> u.Cli.rename_noreplace; "
+            "fix: call u.Cli.require_entry(parent, entry) and "
+            "u.Cli.assert_parent_unchanged(parent) for source and destination, then "
+            "u.Cli.rename_noreplace((source_parent.descriptor, source.name), "
+            "(destination_parent.descriptor, destination.name), path=destination)",
+            DeprecationWarning,
+            stacklevel=3,
+        )
         for parent, entry in (
             (source_parent, source),
             (destination_parent, destination),

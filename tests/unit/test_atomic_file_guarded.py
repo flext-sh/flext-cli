@@ -31,7 +31,7 @@ class TestsFlextCliAtomicFileGuarded:
         """Retain native failure, competing bytes and authenticated stage cleanup.
 
         The consumer imports the ``tests`` facade tier (0d1c3e24), so it runs as
-        the ``tests.fixtures.atomic_guarded_consumer`` module from the project
+        the ``tests.fixtures.guarded_consumer`` module from the project
         root, as ``tests.fixtures.dag_report`` does; ``-E`` keeps ``PYTHON*``
         variables out of the fresh interpreter.
         """
@@ -42,7 +42,7 @@ class TestsFlextCliAtomicFileGuarded:
                     sys.executable,
                     "-E",
                     "-m",
-                    "tests.fixtures.atomic_guarded_consumer",
+                    "tests.fixtures.guarded_consumer",
                     str(tmp_path),
                     scenario,
                 ),

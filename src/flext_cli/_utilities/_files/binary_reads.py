@@ -299,7 +299,7 @@ class FlextCliUtilitiesFilesBinaryReads:
                 message = f"required atomic file is missing: {path}"
                 raise FileNotFoundError(errno.ENOENT, message, path)
             with FlextCliUtilitiesAtomicFileDescriptor.entry_descriptor(
-                parent, path, FlextCliUtilitiesAtomicFileRead.READ_FLAGS
+                parent, path, c.Cli.ATOMIC_READ_FLAGS
             ) as descriptor:
                 yield from FlextCliUtilitiesAtomicFileRead.descriptor_chunks(
                     descriptor, path, state

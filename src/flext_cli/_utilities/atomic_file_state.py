@@ -13,6 +13,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
+from flext_cli import p
 from flext_cli._utilities import (
     FlextCliUtilitiesAtomicFileDescriptor,
     FlextCliUtilitiesAtomicFilePath,
@@ -62,12 +63,7 @@ class FlextCliUtilitiesAtomicFileState:
         required: bool,
         owner_uid: int | None = None,
         max_bytes: int | None = None,
-    ) -> Generator[
-        tuple[
-            FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor | None,
-            os.stat_result | None,
-        ]
-    ]:
+    ) -> Generator[tuple[p.Cli.PhysicalDirectory | None, os.stat_result | None]]:
         """Retain one checked parent and leaf for the complete read operation.
 
         Yields:
@@ -164,7 +160,7 @@ class FlextCliUtilitiesAtomicFileState:
     def file_destination_state(
         path: Path,
         *,
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor | None = None,
+        parent: p.Cli.PhysicalDirectory | None = None,
     ) -> os.stat_result | None:
         """Return an authorized destination snapshot without following links.
 
@@ -184,7 +180,7 @@ class FlextCliUtilitiesAtomicFileState:
     def linked_file_destination_state(
         path: Path,
         *,
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
     ) -> os.stat_result | None:
         """Elect a regular named file eligible for atomic mutation.
 
@@ -209,7 +205,7 @@ class FlextCliUtilitiesAtomicFileState:
         state: os.stat_result | None,
         expected_bytes: bytes | None,
         *,
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor | None = None,
+        parent: p.Cli.PhysicalDirectory | None = None,
     ) -> None:
         """Authenticate an explicit raw-byte version before staging.
 
@@ -244,7 +240,7 @@ class FlextCliUtilitiesAtomicFileState:
         temporary: Path,
         expected_identity: tuple[int, int],
         *,
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor | None = None,
+        parent: p.Cli.PhysicalDirectory | None = None,
     ) -> None:
         """Require the staged pathname to retain its uniquely owned inode.
 
@@ -282,7 +278,7 @@ class FlextCliUtilitiesAtomicFileState:
         path: Path,
         expected: os.stat_result | None,
         *,
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor | None = None,
+        parent: p.Cli.PhysicalDirectory | None = None,
     ) -> None:
         """Fail before publication when destination identity or state changed.
 
@@ -324,7 +320,7 @@ class FlextCliUtilitiesAtomicFileState:
         path: Path,
         expected: os.stat_result,
         *,
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor | None = None,
+        parent: p.Cli.PhysicalDirectory | None = None,
     ) -> bytes:
         """Read exact bytes and prove the descriptor remains bound to its pathname.
 

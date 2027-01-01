@@ -20,13 +20,15 @@ from flext_cli._utilities import (
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from flext_cli import p
+
 
 class FlextCliUtilitiesAtomicFileCleanup:
     """Canonical namespace owner."""
 
     @staticmethod
     def remove_linked_temporary(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         temporary: Path,
         identity: tuple[int, int],
         operation_error: BaseException,
@@ -59,7 +61,7 @@ class FlextCliUtilitiesAtomicFileCleanup:
 
     @staticmethod
     def remove_failed_temporary(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         temporary: Path,
         identity: tuple[int, int] | None,
         descriptor: int | None,

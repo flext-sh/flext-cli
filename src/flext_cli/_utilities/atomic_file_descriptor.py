@@ -10,11 +10,10 @@ import errno
 import os
 from collections.abc import Generator
 from contextlib import contextmanager
-from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from flext_cli import c
+from flext_cli import c, p
 from flext_cli._utilities import (
     FlextCliUtilitiesAtomicFilePath,
     FlextCliUtilitiesAtomicParentDescriptor,
@@ -28,16 +27,6 @@ if TYPE_CHECKING:
 class FlextCliUtilitiesAtomicFileDescriptor:
     """Canonical namespace owner."""
 
-    @dataclass(frozen=True, slots=True)
-    class ParentDescriptor:
-        """One open physical parent directory bound to its lexical pathname."""
-
-        path: Path
-        descriptor: int
-        state: os.stat_result
-        ancestry: tuple[tuple[int, int], ...]
-        lineage: tuple[int, ...]
-
     @staticmethod
     @contextmanager
     def parent_descriptor(
@@ -45,7 +34,7 @@ class FlextCliUtilitiesAtomicFileDescriptor:
         *,
         replace: bool = False,
         unlink: bool = False,
-    ) -> Generator[ParentDescriptor]:
+    ) -> Generator[p.Cli.PhysicalDirectory]:
         """Yield one authenticated parent descriptor with required OS capabilities.
 
         The descriptor walk that opens the parent is itself the entry
@@ -53,7 +42,7 @@ class FlextCliUtilitiesAtomicFileDescriptor:
         re-walked where time has passed (before a namespace mutation, and on exit).
 
         Yields:
-            Each ``ParentDescriptor``.
+            The authenticated parent directory.
 
         """
         validated = (FlextCliUtilitiesAtomicFilePath).validate_atomic_path(path)
@@ -64,31 +53,24 @@ class FlextCliUtilitiesAtomicFileDescriptor:
         )
         with FlextCliUtilitiesAtomicParentDescriptor.physical_directory(
             validated.parent,
-        ) as opened:
-            handle = FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor(
-                validated.parent,
-                opened.descriptor,
-                opened.state,
-                opened.ancestry,
-                opened.lineage,
-            )
+        ) as parent:
             try:
-                yield handle
+                yield parent
             except BaseException as operation_error:
                 (FlextCliUtilitiesAtomicParentFailure).preserve_recheck_failure(
-                    handle.path,
+                    parent.path,
                     operation_error,
                     lambda: (
                         FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(
-                            handle,
+                            parent,
                         )
                     ),
                 )
                 raise
-            FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(handle)
+            FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(parent)
 
     @staticmethod
-    def assert_parent_unchanged(parent: ParentDescriptor) -> None:
+    def assert_parent_unchanged(parent: p.Cli.PhysicalDirectory) -> None:
         """Require descriptor and pathname to retain the opened directory identity.
 
         Raises:
@@ -119,9 +101,9 @@ class FlextCliUtilitiesAtomicFileDescriptor:
     @staticmethod
     def destination_state(
         path: Path,
-        validate: Callable[[Path, os.stat_result, ParentDescriptor], None],
+        validate: Callable[[Path, os.stat_result, p.Cli.PhysicalDirectory], None],
         *,
-        parent: ParentDescriptor | None = None,
+        parent: p.Cli.PhysicalDirectory | None = None,
     ) -> os.stat_result | None:
         """Read one final entry without following it, validated by its owner.
 
@@ -149,7 +131,7 @@ class FlextCliUtilitiesAtomicFileDescriptor:
         return state
 
     @staticmethod
-    def entry_stat(parent: ParentDescriptor, path: Path) -> os.stat_result:
+    def entry_stat(parent: p.Cli.PhysicalDirectory, path: Path) -> os.stat_result:
         """Read one final entry relative to its authenticated parent descriptor.
 
         Returns:
@@ -161,7 +143,7 @@ class FlextCliUtilitiesAtomicFileDescriptor:
 
     @staticmethod
     def open_entry(
-        parent: ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         path: Path,
         flags: int,
         *,
@@ -183,7 +165,7 @@ class FlextCliUtilitiesAtomicFileDescriptor:
     @staticmethod
     @contextmanager
     def entry_descriptor(
-        parent: ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         path: Path,
         flags: int,
     ) -> Generator[int]:
@@ -216,7 +198,7 @@ class FlextCliUtilitiesAtomicFileDescriptor:
                 )
 
     @staticmethod
-    def unlink_entry(parent: ParentDescriptor, path: Path) -> None:
+    def unlink_entry(parent: p.Cli.PhysicalDirectory, path: Path) -> None:
         """Unlink one entry from the still-authorized physical parent."""
         FlextCliUtilitiesAtomicFileDescriptor.require_entry(parent, path)
         FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(parent)
@@ -239,9 +221,9 @@ class FlextCliUtilitiesAtomicFileDescriptor:
 
     @staticmethod
     def link_entry(
-        source_parent: ParentDescriptor,
+        source_parent: p.Cli.PhysicalDirectory,
         source: Path,
-        destination_parent: ParentDescriptor,
+        destination_parent: p.Cli.PhysicalDirectory,
         destination: Path,
     ) -> None:
         """Publish a new entry without replacing an existing destination."""
@@ -264,9 +246,9 @@ class FlextCliUtilitiesAtomicFileDescriptor:
 
     @staticmethod
     def replace_entry(
-        source_parent: ParentDescriptor,
+        source_parent: p.Cli.PhysicalDirectory,
         source: Path,
-        destination_parent: ParentDescriptor,
+        destination_parent: p.Cli.PhysicalDirectory,
         destination: Path,
     ) -> None:
         """Replace one entry using only authenticated directory descriptors."""
@@ -308,7 +290,7 @@ class FlextCliUtilitiesAtomicFileDescriptor:
             raise OSError(errno.ENOTSUP, message)
 
     @staticmethod
-    def require_entry(parent: ParentDescriptor, path: Path) -> None:
+    def require_entry(parent: p.Cli.PhysicalDirectory, path: Path) -> None:
         """Require one validated path to name a child of the opened parent.
 
         Raises:

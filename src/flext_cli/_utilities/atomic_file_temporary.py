@@ -21,6 +21,8 @@ if TYPE_CHECKING:
     from pathlib import Path
     from typing import ClassVar
 
+    from flext_cli import p
+
 
 class FlextCliUtilitiesAtomicFileTemporary:
     """Canonical namespace owner."""
@@ -28,9 +30,7 @@ class FlextCliUtilitiesAtomicFileTemporary:
     _SECURE_FILE_CREATE_MODE: ClassVar[int] = 0o600
 
     @staticmethod
-    def temporary_path(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
-    ) -> Path:
+    def temporary_path(parent: p.Cli.PhysicalDirectory) -> Path:
         """Return one unpredictable sibling name without probing or retrying.
 
         Returns:
@@ -54,7 +54,7 @@ class FlextCliUtilitiesAtomicFileTemporary:
 
     @staticmethod
     def create_descriptor(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         temporary: Path,
     ) -> int:
         """Create one exclusive, securely permissioned sibling through ``dir_fd``.

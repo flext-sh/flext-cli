@@ -24,9 +24,9 @@ source.
   through MRO — `Auth`, `Cli`, `CommonParams`, `Docx`, `FileTools`, `Formatters`,
   `Pipeline`, `Prompts`, `Pptx`, `Runtime`, `Tables`, `Xlsx` — plus the
   utilities facade (`FlextCliUtilities`).
-- **Framework boundary**: Typer and Click are imported only by
-  `_utilities/framework.py`. Consumers never import them. Several public surfaces still
-  expose them (`p.Cli.Application.add_typer`, `p.Cli.ExternalCommand`,
+- **Framework boundary**: Typer and Click are imported only by the parts in
+  `_utilities/_framework/`. Consumers never import them. Several public surfaces
+  still expose them (`p.Cli.Application.add_typer`, `p.Cli.ExternalCommand`,
   `t.Cli.CommandParameter`, `u.Cli.framework_*`); the single transport contract
   (ADR-019 Decision 5, epic `flext-itpd1.11.8`) makes them private behind
   `cli.run(source)` / `cli.entry(source)`, with the old surfaces kept as deprecated
@@ -84,7 +84,7 @@ src/flext_cli/
 │   ├── runtime.py        # FlextCliRuntime — runtime status
 │   ├── tables.py         # FlextCliTables — ASCII tables via Tabulate
 │   └── xlsx.py           # FlextCliXlsx — Excel workbooks
-├── _utilities/           # domain engines; framework.py is the only Typer/Click import
+├── _utilities/           # domain engines; only _framework/ imports Typer and Click
 ├── _constants/           # declaration family: validated constants
 ├── _models/              # declaration family: validated Pydantic models
 ├── _config.py            # validated configuration (ADR-005)

@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from flext_cli._utilities._runtime import FlextCliUtilitiesRuntimeProcessEntry
+
 if TYPE_CHECKING:
     import signal
     from collections.abc import Callable, Mapping, Sequence
@@ -322,6 +324,7 @@ class FlextCliUtilitiesRuntime(
     _FlextCliUtilitiesRuntimeProcessNativeTools,
     _FlextCliUtilitiesRuntimeProcessOutcome,
     _FlextCliUtilitiesRuntimeWindowsJobState,
+    FlextCliUtilitiesRuntimeProcessEntry,
 ):
     """Expose typed process execution through its owner."""
 

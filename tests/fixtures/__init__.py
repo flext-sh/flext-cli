@@ -12,13 +12,11 @@ from typing import TYPE_CHECKING
 from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
-    from tests.fixtures.process_deadline_holder import (
-        TestsFlextCliProcessDeadlineHolder,
-    )
+    from tests.fixtures.deadline_holder import TestsFlextCliProcessDeadlineHolder
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
-    "TestsFlextCliProcessDeadlineHolder": ".process_deadline_holder",
+    "TestsFlextCliProcessDeadlineHolder": ".deadline_holder",
 }
 __all__ = ("TestsFlextCliProcessDeadlineHolder",)
 

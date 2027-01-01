@@ -10,10 +10,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from flext_cli._protocols import (
-    FlextCliProtocolsXlsxEngineArchive,
-    FlextCliProtocolsXlsxEngineRules,
-    FlextCliProtocolsXlsxEngineSnapshot,
-    FlextCliProtocolsXlsxEngineWorkbook,
+    FlextCliProtocolsWorkbookEngineArchive,
+    FlextCliProtocolsWorkbookEngineRules,
+    FlextCliProtocolsWorkbookEngineSnapshot,
+    FlextCliProtocolsWorkbookEngineWorkbook,
 )
 from flext_cli._protocols._xlsx import (
     FlextCliProtocolsXlsxXlsxArchive,
@@ -49,10 +49,10 @@ class FlextCliProtocolsXlsx(
     FlextCliProtocolsXlsxXlsxStylePrimitives,
     FlextCliProtocolsXlsxXlsxStyleFills,
     FlextCliProtocolsXlsxXlsxCells,
-    FlextCliProtocolsXlsxEngineArchive,
-    FlextCliProtocolsXlsxEngineSnapshot,
-    FlextCliProtocolsXlsxEngineWorkbook,
-    FlextCliProtocolsXlsxEngineRules,
+    FlextCliProtocolsWorkbookEngineArchive,
+    FlextCliProtocolsWorkbookEngineSnapshot,
+    FlextCliProtocolsWorkbookEngineWorkbook,
+    FlextCliProtocolsWorkbookEngineRules,
 ):
     """Consumer protocols for plans, requests, results, and services."""
 
@@ -63,7 +63,7 @@ class FlextCliProtocolsXlsx(
 
     @runtime_checkable
     class XlsxService(
-        FlextCliProtocolsXlsxEngineSnapshot.XlsxSnapshotService, Protocol
+        FlextCliProtocolsWorkbookEngineSnapshot.XlsxSnapshotService, Protocol
     ):
         def xlsx_parse_range(
             self,

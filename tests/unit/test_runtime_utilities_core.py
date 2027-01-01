@@ -64,7 +64,7 @@ def _start_session_descendant(
     result = runner.process_start(
         [
             sys.executable,
-            fixtures_path("process_session_descendant.py"),
+            fixtures_path("session_descendant.py"),
             str(sentinel),
             mode,
             str(pid_file),
@@ -620,7 +620,7 @@ class TestsFlextCliManagedProcesses:
         pid_file = tmp_path / "descendant.pid"
         result = runner.process_start([
             sys.executable,
-            fixtures_path("process_session_descendant.py"),
+            fixtures_path("session_descendant.py"),
             str(sentinel),
             "terminate",
             str(pid_file),

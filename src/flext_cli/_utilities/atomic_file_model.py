@@ -136,12 +136,7 @@ class FlextCliUtilitiesAtomicFileModel:
         *,
         subject: str,
         replace: bool,
-    ) -> Generator[
-        tuple[
-            FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
-            FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
-        ]
-    ]:
+    ) -> Generator[tuple[p.Cli.PhysicalDirectory, p.Cli.PhysicalDirectory]]:
         """Hold both authenticated publication parents bound to their snapshots.
 
         ``paths`` and ``states`` name the destination first, then the staged

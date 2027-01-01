@@ -563,7 +563,7 @@ split-on-trailing-comma = false
   "invalid-module-name",
   "line-too-long",
 ]
-"src/flext_cli/_utilities/framework.py" = ["banned-api"]
+"src/flext_cli/_utilities/_framework/*.py" = ["banned-api"]
 "src/flext_cli/_utilities/native_runtime.py" = [
   "suspicious-subprocess-import",
   "subprocess-without-shell-equals-true",

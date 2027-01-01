@@ -13,7 +13,7 @@ FLEXT-CLI PROVIDES:
 - Exit codes 0 (success), 1 (domain failure) and 2 (usage error)
 
 HOW TO USE IN YOUR CLI:
-``python -m examples.ex_13_single_result_command --name Ada``
+``python -m examples.single_result_command --name Ada``
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT

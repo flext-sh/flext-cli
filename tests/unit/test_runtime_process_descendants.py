@@ -48,9 +48,7 @@ class TestsFlextCliRuntimeProcessDescendants:
         """Read the announced descendant's real state after the public run returns."""
         process_info = tmp_path / "process-info"
         fixture = (
-            Path(__file__).resolve().parents[1]
-            / "fixtures"
-            / "process_owned_descendant.py"
+            Path(__file__).resolve().parents[1] / "fixtures" / "owned_descendant.py"
         )
         deadline = (
             m.Cli.ProcessDeadline(

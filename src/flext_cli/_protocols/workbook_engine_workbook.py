@@ -17,10 +17,10 @@ if TYPE_CHECKING:
 
 
 if TYPE_CHECKING:
-    from flext_cli._protocols import FlextCliProtocolsXlsxEngineRules
+    from flext_cli._protocols import FlextCliProtocolsWorkbookEngineRules
 
 
-class FlextCliProtocolsXlsxEngineWorkbook:
+class FlextCliProtocolsWorkbookEngineWorkbook:
     """Narrow implementation protocols kept inside the XLSX adapter."""
 
     # NOTE (multi-agent, mro-j2yt.1): these objects never enter consumer APIs;
@@ -39,8 +39,8 @@ class FlextCliProtocolsXlsxEngineWorkbook:
     class XlsxCell(Protocol):
         value: t.Cli.XlsxCellPrimitive
         style: str
-        protection: FlextCliProtocolsXlsxEngineWorkbook.XlsxCellProtection
-        comment: FlextCliProtocolsXlsxEngineWorkbook.XlsxComment | None
+        protection: FlextCliProtocolsWorkbookEngineWorkbook.XlsxCellProtection
+        comment: FlextCliProtocolsWorkbookEngineWorkbook.XlsxComment | None
         hyperlink: str | None
 
     @runtime_checkable
@@ -56,7 +56,7 @@ class FlextCliProtocolsXlsxEngineWorkbook:
             self,
             index: int,
             /,
-        ) -> FlextCliProtocolsXlsxEngineWorkbook.XlsxDimension: ...
+        ) -> FlextCliProtocolsWorkbookEngineWorkbook.XlsxDimension: ...
 
         def group(
             self,
@@ -73,7 +73,7 @@ class FlextCliProtocolsXlsxEngineWorkbook:
             self,
             index: str,
             /,
-        ) -> FlextCliProtocolsXlsxEngineWorkbook.XlsxDimension: ...
+        ) -> FlextCliProtocolsWorkbookEngineWorkbook.XlsxDimension: ...
 
         def group(
             self,
@@ -92,13 +92,13 @@ class FlextCliProtocolsXlsxEngineWorkbook:
     class XlsxDefinedNames(Protocol):
         def add(
             self,
-            value: FlextCliProtocolsXlsxEngineWorkbook.XlsxDefinedName,
+            value: FlextCliProtocolsWorkbookEngineWorkbook.XlsxDefinedName,
             /,
         ) -> None: ...
 
         def values(
             self,
-        ) -> Iterable[FlextCliProtocolsXlsxEngineWorkbook.XlsxDefinedName]: ...
+        ) -> Iterable[FlextCliProtocolsWorkbookEngineWorkbook.XlsxDefinedName]: ...
 
     @runtime_checkable
     class XlsxCalculation(Protocol):
@@ -109,58 +109,58 @@ class FlextCliProtocolsXlsxEngineWorkbook:
         title: str
         sheet_state: str
         freeze_panes: str | None
-        auto_filter: FlextCliProtocolsXlsxEngineWorkbook.XlsxAutoFilter
-        row_dimensions: FlextCliProtocolsXlsxEngineWorkbook.XlsxRowDimensions
-        column_dimensions: FlextCliProtocolsXlsxEngineWorkbook.XlsxColumnDimensions
+        auto_filter: FlextCliProtocolsWorkbookEngineWorkbook.XlsxAutoFilter
+        row_dimensions: FlextCliProtocolsWorkbookEngineWorkbook.XlsxRowDimensions
+        column_dimensions: FlextCliProtocolsWorkbookEngineWorkbook.XlsxColumnDimensions
 
         def cell(
             self,
             row: int,
             column: int,
-        ) -> FlextCliProtocolsXlsxEngineWorkbook.XlsxCell: ...
+        ) -> FlextCliProtocolsWorkbookEngineWorkbook.XlsxCell: ...
 
         def merge_cells(self, range_string: str) -> None: ...
 
         def add_table(
-            self, table: FlextCliProtocolsXlsxEngineWorkbook.XlsxTable
+            self, table: FlextCliProtocolsWorkbookEngineWorkbook.XlsxTable
         ) -> None: ...
 
         def add_data_validation(
             self,
-            validation: FlextCliProtocolsXlsxEngineRules.XlsxDataValidation,
+            validation: FlextCliProtocolsWorkbookEngineRules.XlsxDataValidation,
         ) -> None: ...
 
         def iter_rows(
             self,
-        ) -> Iterable[Sequence[FlextCliProtocolsXlsxEngineWorkbook.XlsxCell]]: ...
+        ) -> Iterable[Sequence[FlextCliProtocolsWorkbookEngineWorkbook.XlsxCell]]: ...
 
     @runtime_checkable
     class XlsxWorkbook(Protocol):
-        calculation: FlextCliProtocolsXlsxEngineWorkbook.XlsxCalculation
-        defined_names: FlextCliProtocolsXlsxEngineWorkbook.XlsxDefinedNames
+        calculation: FlextCliProtocolsWorkbookEngineWorkbook.XlsxCalculation
+        defined_names: FlextCliProtocolsWorkbookEngineWorkbook.XlsxDefinedNames
         named_styles: Sequence[str]
         sheetnames: Sequence[str]
-        worksheets: Sequence[FlextCliProtocolsXlsxEngineWorkbook.XlsxWorksheet]
+        worksheets: Sequence[FlextCliProtocolsWorkbookEngineWorkbook.XlsxWorksheet]
 
         def __getitem__(
             self,
             name: str,
             /,
-        ) -> FlextCliProtocolsXlsxEngineWorkbook.XlsxWorksheet: ...
+        ) -> FlextCliProtocolsWorkbookEngineWorkbook.XlsxWorksheet: ...
 
         def create_sheet(
             self,
             title: str,
-        ) -> FlextCliProtocolsXlsxEngineWorkbook.XlsxWorksheet: ...
+        ) -> FlextCliProtocolsWorkbookEngineWorkbook.XlsxWorksheet: ...
 
         def remove(
             self,
-            worksheet: FlextCliProtocolsXlsxEngineWorkbook.XlsxWorksheet,
+            worksheet: FlextCliProtocolsWorkbookEngineWorkbook.XlsxWorksheet,
         ) -> None: ...
 
         def add_named_style(
             self,
-            style: FlextCliProtocolsXlsxEngineRules.XlsxNamedStyle,
+            style: FlextCliProtocolsWorkbookEngineRules.XlsxNamedStyle,
         ) -> None: ...
 
         def save(self, filename: BytesIO) -> None: ...
@@ -172,4 +172,4 @@ class FlextCliProtocolsXlsxEngineWorkbook:
     class XlsxTable(Protocol): ...
 
 
-__all__: tuple[str, ...] = ("FlextCliProtocolsXlsxEngineWorkbook",)
+__all__: tuple[str, ...] = ("FlextCliProtocolsWorkbookEngineWorkbook",)

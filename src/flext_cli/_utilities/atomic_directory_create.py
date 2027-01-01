@@ -112,7 +112,7 @@ class FlextCliUtilitiesAtomicDirectoryCreate:
 
     @staticmethod
     def _require_created_state(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         path: Path,
     ) -> os.stat_result:
         initial = (FlextCliUtilitiesAtomicDirectoryState).directory_destination_state(
@@ -126,7 +126,7 @@ class FlextCliUtilitiesAtomicDirectoryCreate:
 
     @staticmethod
     def _initialize_created(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        parent: p.Cli.PhysicalDirectory,
         path: Path,
         initial: os.stat_result,
         mode: int,

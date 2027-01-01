@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from pathlib import Path
     from typing import TextIO
 
-    from flext_cli._protocols import FlextCliProtocolsXlsxEngineRules
+    from flext_cli._protocols import FlextCliProtocolsWorkbookEngineRules
 
 
 class FlextCliProtocolsDomain:
@@ -146,7 +146,7 @@ class FlextCliProtocolsDomain:
         def add(
             self,
             range_string: str,
-            cf_rule: FlextCliProtocolsXlsxEngineRules.XlsxRule,
+            cf_rule: FlextCliProtocolsWorkbookEngineRules.XlsxRule,
         ) -> None:
             """Register one conditional-format rule over one cell range."""
             ...
@@ -154,7 +154,7 @@ class FlextCliProtocolsDomain:
         def __getitem__(
             self,
             key: Hashable,
-        ) -> Sequence[FlextCliProtocolsXlsxEngineRules.XlsxRule]:
+        ) -> Sequence[FlextCliProtocolsWorkbookEngineRules.XlsxRule]:
             """Return the rules attached to one conditional-format entry."""
             ...
 

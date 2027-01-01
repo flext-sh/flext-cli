@@ -44,6 +44,28 @@ class FlextCliModelsAtomicPublication:
             description="Unchanged native stat observation of the file entry.",
         )
 
+    class PhysicalDirectory(m.ImmutableValueModel):
+        """One open physical directory bound to its lexical pathname.
+
+        ``lineage`` holds one open descriptor per proper ancestor, root first,
+        aligned with ``ancestry[:-1]``. The context that opened them owns every
+        descriptor: the record only names them while that context lives.
+        """
+
+        model_config: ClassVar[t.ConfigDict] = m.ConfigDict(frozen=True, strict=True)
+
+        path: Path = m.Field(description="Lexical pathname the descriptor opened.")
+        descriptor: int = m.Field(description="Open descriptor of the directory.")
+        state: t.Port[os.stat_result] = m.Field(
+            description="Native stat observation taken when the directory opened.",
+        )
+        ancestry: tuple[tuple[int, int], ...] = m.Field(
+            description="Device and inode of each component, root first.",
+        )
+        lineage: tuple[int, ...] = m.Field(
+            description="Open descriptor of each proper ancestor, root first.",
+        )
+
     class AtomicWriteOptions(m.ImmutableValueModel):
         """Precondition, mode, durability and owner policy for one atomic write.
 

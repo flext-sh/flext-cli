@@ -11,10 +11,10 @@ import os
 import stat
 from collections.abc import Generator
 from contextlib import contextmanager
-from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from flext_cli import m, p
 from flext_cli._utilities import (
     FlextCliUtilitiesAtomicFilePath,
     FlextCliUtilitiesAtomicParentFailure,
@@ -27,23 +27,9 @@ if TYPE_CHECKING:
 class FlextCliUtilitiesAtomicParentDescriptor:
     """Canonical namespace owner."""
 
-    @dataclass(frozen=True, slots=True)
-    class PhysicalDirectory:
-        """One descriptor, the exact ancestry used to reach it, and its held lineage.
-
-        ``lineage`` holds one open descriptor per proper ancestor, root first,
-        aligned with ``ancestry[:-1]``; it stays open for the context's lifetime so
-        the pathname can be re-authenticated relative to each held ancestor.
-        """
-
-        descriptor: int
-        state: os.stat_result
-        ancestry: tuple[tuple[int, int], ...]
-        lineage: tuple[int, ...]
-
     @staticmethod
     @contextmanager
-    def physical_directory(path: Path) -> Generator[PhysicalDirectory]:
+    def physical_directory(path: Path) -> Generator[p.Cli.PhysicalDirectory]:
         """Open an absolute directory one non-aliased component at a time.
 
         The descriptor walk is the only traversal: each component is stat'ed
@@ -53,7 +39,9 @@ class FlextCliUtilitiesAtomicParentDescriptor:
         verdict and component path a separate lexical pre-pass would report.
 
         Yields:
-            Each ``PhysicalDirectory``.
+            The opened directory. Its ancestor descriptors stay open for the
+            context's lifetime, so the pathname can be re-authenticated relative
+            to each held ancestor.
 
         """
         FlextCliUtilitiesAtomicParentDescriptor.require_traversal_capabilities(path)
@@ -68,11 +56,12 @@ class FlextCliUtilitiesAtomicParentDescriptor:
                     stop_at_missing=False,
                 )
             )
-            yield FlextCliUtilitiesAtomicParentDescriptor.PhysicalDirectory(
-                descriptor,
-                state,
-                ancestry,
-                tuple(descriptors[:-1]),
+            yield m.Cli.PhysicalDirectory(
+                path=path,
+                descriptor=descriptor,
+                state=state,
+                ancestry=ancestry,
+                lineage=tuple(descriptors[:-1]),
             )
         except BaseException as error:
             operation_error = error

@@ -7,20 +7,22 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import os
+from typing import TYPE_CHECKING
 
 from flext_cli._utilities import (
     FlextCliUtilitiesAtomicFileDescriptor,
     FlextCliUtilitiesAtomicFilePath,
 )
 
+if TYPE_CHECKING:
+    from flext_cli import p
+
 
 class FlextCliUtilitiesAtomicFileDurability:
     """Canonical namespace owner."""
 
     @staticmethod
-    def sync_parent(
-        parent: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
-    ) -> None:
+    def sync_parent(parent: p.Cli.PhysicalDirectory) -> None:
         """Sync one authenticated directory after its namespace was mutated."""
         FlextCliUtilitiesAtomicFileDescriptor.assert_parent_unchanged(parent)
         os.fsync(parent.descriptor)
@@ -28,8 +30,8 @@ class FlextCliUtilitiesAtomicFileDurability:
 
     @staticmethod
     def sync_replacement(
-        source: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
-        destination: FlextCliUtilitiesAtomicFileDescriptor.ParentDescriptor,
+        source: p.Cli.PhysicalDirectory,
+        destination: p.Cli.PhysicalDirectory,
     ) -> None:
         """Sync every physical directory changed by one completed replacement."""
         FlextCliUtilitiesAtomicFileDurability.sync_parent(source)

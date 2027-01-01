@@ -14,34 +14,34 @@ from flext_core.lazy import install_lazy_exports
 if TYPE_CHECKING:
     from flext_core import d, e, h, r, x
 
+    from examples.authentication import ExamplesFlextCliAuthentication
+    from examples.complete_integration import ExamplesFlextCliDataManager
     from examples.constants import ExamplesFlextCliConstants, c
-    from examples.ex_01_getting_started import ExamplesFlextCliGettingStarted
-    from examples.ex_02_output_formatting import ExamplesFlextCliOutputFormatting
-    from examples.ex_04_file_operations import ExamplesFlextCliFileOperations
-    from examples.ex_05_authentication import ExamplesFlextCliAuthentication
-    from examples.ex_06_settings import ExamplesFlextCliSettings
-    from examples.ex_11_complete_integration import ExamplesFlextCliDataManager
-    from examples.ex_12_pydantic_driven_cli import ExamplesFlextCliPydanticDrivenCli
-    from examples.ex_13_single_result_command import ExamplesFlextCliSingleResultCommand
+    from examples.file_operations import ExamplesFlextCliFileOperations
+    from examples.getting_started import ExamplesFlextCliGettingStarted
     from examples.models import ExamplesFlextCliModels, m
+    from examples.output_formatting import ExamplesFlextCliOutputFormatting
     from examples.protocols import ExamplesFlextCliProtocols, p
+    from examples.pydantic_driven_cli import ExamplesFlextCliPydanticDrivenCli
+    from examples.settings_usage import ExamplesFlextCliSettings
+    from examples.single_result_command import ExamplesFlextCliSingleResultCommand
     from examples.typings import ExamplesFlextCliTypes, t
     from examples.utilities import ExamplesFlextCliUtilities, u
     from flext_cli import cli, config, main, report_command, s, settings
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
-    "ExamplesFlextCliAuthentication": ".ex_05_authentication",
+    "ExamplesFlextCliAuthentication": ".authentication",
     "ExamplesFlextCliConstants": ".constants",
-    "ExamplesFlextCliDataManager": ".ex_11_complete_integration",
-    "ExamplesFlextCliFileOperations": ".ex_04_file_operations",
-    "ExamplesFlextCliGettingStarted": ".ex_01_getting_started",
+    "ExamplesFlextCliDataManager": ".complete_integration",
+    "ExamplesFlextCliFileOperations": ".file_operations",
+    "ExamplesFlextCliGettingStarted": ".getting_started",
     "ExamplesFlextCliModels": ".models",
-    "ExamplesFlextCliOutputFormatting": ".ex_02_output_formatting",
+    "ExamplesFlextCliOutputFormatting": ".output_formatting",
     "ExamplesFlextCliProtocols": ".protocols",
-    "ExamplesFlextCliPydanticDrivenCli": ".ex_12_pydantic_driven_cli",
-    "ExamplesFlextCliSettings": ".ex_06_settings",
-    "ExamplesFlextCliSingleResultCommand": ".ex_13_single_result_command",
+    "ExamplesFlextCliPydanticDrivenCli": ".pydantic_driven_cli",
+    "ExamplesFlextCliSettings": ".settings_usage",
+    "ExamplesFlextCliSingleResultCommand": ".single_result_command",
     "ExamplesFlextCliTypes": ".typings",
     "ExamplesFlextCliUtilities": ".utilities",
     "c": ".constants",
