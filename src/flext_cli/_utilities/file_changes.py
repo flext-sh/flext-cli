@@ -11,9 +11,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from filelock import FileLock
+from flext_core import u
 
 from flext_cli import c, r, settings
-from flext_cli._utilities import FlextCliUtilitiesOutput
 from flext_cli._utilities._files import (
     FlextCliUtilitiesFilesBinaryReads,
     FlextCliUtilitiesFilesGuardedPublication,
@@ -89,7 +89,7 @@ class FlextCliUtilitiesFileChanges:
         """
         result_type = r[tuple[Path, ...]]
         with FlextCliUtilitiesFileChanges.file_changes_lock(lock_path):
-            FlextCliUtilitiesOutput.debug(
+            _ = u.debug(
                 f"file_changes: verify pid={os.getpid()} "
                 f"observed={len(changes)} lock={lock_path}"
             )
@@ -107,9 +107,7 @@ class FlextCliUtilitiesFileChanges:
                 evidence = FlextCliUtilitiesFileChanges._publication_evidence(
                     change, nonsecret_source_paths
                 )
-                FlextCliUtilitiesOutput.debug(
-                    f"file_changes: publish pid={os.getpid()} {evidence}"
-                )
+                _ = u.debug(f"file_changes: publish pid={os.getpid()} {evidence}")
                 published = FlextCliUtilitiesFileChanges._publish(
                     change, directory_mode, written
                 )
